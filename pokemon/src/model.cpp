@@ -142,6 +142,7 @@ SaveSlot inactive_copy(const SaveSlot& source, std::string new_id) {
     copy.name += " (copia)";
     copy.state = SlotState::Inactive;
     copy.rival_id.clear();
+    copy.pinned = false;
     return copy;
 }
 

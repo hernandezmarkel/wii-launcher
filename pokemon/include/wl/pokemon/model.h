@@ -100,6 +100,8 @@ struct SaveSlot {
     SlotState state = SlotState::Inactive;
     int icon = 0, color = 0, medals = 0, minutes = 0;
     std::vector<std::string> mod_refs;
+    bool expansion = false, pinned = false;
+    std::string config_json = {};
 };
 bool can_activate(const std::vector<SaveSlot>& slots, const SaveSlot& candidate);
 SaveSlot inactive_copy(const SaveSlot& source, std::string new_id);

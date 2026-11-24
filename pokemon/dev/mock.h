@@ -27,6 +27,7 @@ private:
 };
 const std::vector<Species>& species();
 ProfileSnapshot profile(bool rival);
+ProfileSnapshot battle_profile(bool rival);
 std::vector<SaveSlot> saves();
 
 }  // namespace wl::pokemon::dev

@@ -18,10 +18,6 @@ constexpr const char* generation_names[] = {"Gen I", "Gen II", "Gen III", "Gen I
 constexpr const char* cap_names[] = {"Informativo", "Bloqueo EXP", "Estricto"};
 constexpr const char* locke_names[] = {"Manual", "Asistido", "Estricto"};
 
-std::string folded(std::string text) {
-    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return text;
-}
 bool includes(const std::vector<int>& ids, int id) {
     return std::find(ids.begin(), ids.end(), id) != ids.end();
 }
@@ -106,7 +102,7 @@ void PokemonUi::View::random_page() {
 void PokemonUi::View::random_advanced_page() {
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x, px(340)));
     ImGui::InputTextWithHint("##buscar-regla", "Buscar ajustes, p. ej. Superguarda", random_search.data(), random_search.size());
-    const std::string filter = folded(random_search.data());
+    const std::string_view filter = random_search.data();
     if (filter.empty()) {
         ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x * .66f, px(300)));
         ImGui::Combo("Categoría", &random_category, categories, IM_ARRAYSIZE(categories));
@@ -135,7 +131,7 @@ void PokemonUi::View::random_advanced_page() {
     }
     int found = 0;
     for (const auto& field : fields) {
-        if (filter.empty() ? field.category != category : folded(std::string(field.name) + " " + field.help).find(filter) == std::string::npos)
+        if (filter.empty() ? field.category != category : !matches(std::string(field.name) + " " + field.help, filter))
             continue;
         ++found;
         ImGui::PushID(field.key);

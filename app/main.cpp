@@ -2290,7 +2290,7 @@ int main(int argc, char** argv) {
         app.pokemon.open();
     }
     SDL_ShowWindow(window);
-    if (screenshot.empty() && post_update_journal.empty() && !auto_update) app.updates->start_auto();
+    if (screenshot.empty() && !pokemon_preview && post_update_journal.empty() && !auto_update) app.updates->start_auto();
     // Recién actualizado: una comprobación ya, para traer los instaladores de esta misma versión (p. ej. el parche de MP9)
     // sin esperar a la siguiente comprobación automática (cada 6 h).
     if (!post_update_journal.empty()) app.updates->check_now();  // hilo aparte: no retrasa la ventana
@@ -2416,33 +2416,33 @@ int main(int argc, char** argv) {
         ImGui::SameLine(0, 0);
         ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.bg));
         ImGui::BeginChild("##main", ImVec2(0, io.DisplaySize.y));
-        if (app.page == Page::Pokemon) {
-            app.pokemon.draw(g_regular, g_semibold, g_scale);
-        } else {
-        float width = std::min(ImGui::GetContentRegionAvail().x - px(96.0f), px(860.0f));
-        ImGui::Indent(px(48));
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.card));
         if (app.page != Page::Account) {
             SecureZeroMemory(app.account_password, sizeof app.account_password);
             SecureZeroMemory(app.account_code, sizeof app.account_code);
         }
-        if (app.page == Page::Account) {
-            account_page(app, width);
-        } else if (app.games.empty()) {
-            ImGui::SetCursorPosY(px(40));
-            text(g_semibold, 20, P.text, "No hay juegos en el catálogo.");
-        } else if (app.page == Page::Room && app.room_game >= 0) {
-            room_page(app, width);
-        } else if (app.page == Page::Launcher) {
-            launcher_page(app, width);
-        } else if (app.page == Page::Mods && app.mods) {
-            mods_page(app, width);
+        if (app.page == Page::Pokemon) {
+            app.pokemon.draw(g_regular, g_semibold, g_scale);
         } else {
-            game_page(app, *app.games[app.selected], width);
-        }
-        for (const auto& e : app.catalog_errors) text(g_regular, 12, P.bad, ("Manifest rechazado: " + e).c_str(), width);
-        ImGui::PopStyleColor();
-        ImGui::Unindent(px(48));
+            const float width = std::min(ImGui::GetContentRegionAvail().x - px(96.0f), px(860.0f));
+            ImGui::Indent(px(48));
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.card));
+            if (app.page == Page::Account) {
+                account_page(app, width);
+            } else if (app.games.empty()) {
+                ImGui::SetCursorPosY(px(40));
+                text(g_semibold, 20, P.text, "No hay juegos en el catálogo.");
+            } else if (app.page == Page::Room && app.room_game >= 0) {
+                room_page(app, width);
+            } else if (app.page == Page::Launcher) {
+                launcher_page(app, width);
+            } else if (app.page == Page::Mods && app.mods) {
+                mods_page(app, width);
+            } else {
+                game_page(app, *app.games[app.selected], width);
+            }
+            for (const auto& e : app.catalog_errors) text(g_regular, 12, P.bad, ("Manifest rechazado: " + e).c_str(), width);
+            ImGui::PopStyleColor();
+            ImGui::Unindent(px(48));
         }
         ImGui::EndChild();
         ImGui::PopStyleColor();

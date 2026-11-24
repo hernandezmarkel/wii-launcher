@@ -56,6 +56,15 @@ void port() {
     CHECK(white.state == PortState::Running);
     for (int n = 0; n < 4; ++n) tick();
     CHECK(white.state == PortState::Ready);
+    white.state = PortState::UpdateAvailable;
+    send(white, PortAction::Update, 8);
+    tick();
+    CHECK(white.state == PortState::Updating && mock.cancel(white.edition, 8) && white.request_cancel());
+    tick();
+    CHECK(white.state == PortState::UpdateAvailable);
+    send(white, PortAction::Update, 9);
+    for (int n = 0; n < 6; ++n) tick();
+    CHECK(white.state == PortState::Ready);
 }
 
 void random_rules() {
@@ -96,7 +105,13 @@ void dual_rules() {
     CHECK(next_medal({{},2,true,false,false,false}) == MedalGate::AwaitingSync);
     DualSession dual;
     dual.invitation = Invitation::Accepted;
-    dual.accepted_player = dual.accepted_rival = 1;
+    dual.accepted_player = 1;
+    CHECK(!rules_accepted(dual));
+    dual.accepted_rival = 1;
+    CHECK(rules_accepted(dual));
+    dual.invitation = Invitation::Expired;
+    CHECK(!rules_accepted(dual));
+    dual.invitation = Invitation::Accepted;
     dual.pending_rules = dual.rules;
     dual.pending_rules->revision = 2;
     dual.pending_player = true;
@@ -134,6 +149,8 @@ void saved_and_private() {
     CHECK(copy.state == SlotState::Inactive && !can_activate(slots, copy));
     auto dual = inactive_copy(slots[1], "copy-dual");
     CHECK(dual.rival_id.empty() && !can_activate(slots, dual));
+    dual.rival_id = slots[1].rival_id;
+    CHECK(!can_activate(slots, dual));
     dual.rival_id = "fixture-other";
     CHECK(can_activate(slots, dual));
     auto profile = dev::profile(true);
@@ -144,14 +161,22 @@ void saved_and_private() {
     CHECK(!visible.team[0] && visible.captures.empty() && visible.favorite.empty() && visible.medal_dates.size() == 8);
     visible = rival_view(profile, transparent, transparent);
     CHECK(visible.captures.size() == 2 && !visible.team[0]->ability.empty());
+    const auto historical = rival_view(dev::battle_profile(true), friends, transparent);
+    CHECK(historical.team[0] && historical.team[0]->moves[0].empty() && historical.team[0]->hp == 0);
+    CHECK(rival_view(dev::battle_profile(true), 0, transparent).team[0] == std::nullopt);
     CHECK(presence_text({false,true,true}, profile).location.empty());
     CHECK(!presence_text({true,true,false}, profile).location.empty() && presence_text({true,true,false}, profile).activity.empty());
+    profile.stale = true;
+    CHECK(presence_text({true,true,true}, profile).location.empty());
     DsSettings ds;
     ds.keyboard[0] = ds.keyboard[1] = "A";
     CHECK(!validate(ds).empty());
 }
 int main() {
     CHECK(editions.size() == 9);
+    std::size_t pilots = 0;
+    for (const auto& edition : editions) pilots += edition.pilot;
+    CHECK(pilots == 2);
     port();
     random_rules();
     dual_rules();

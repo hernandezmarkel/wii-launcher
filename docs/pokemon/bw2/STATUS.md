@@ -12,3 +12,5 @@ Siguiente ticket S1. Fijar el contrato y construir los estados y fixtures sinté
 S1 completada. El modelo, el fixture y el contrato están versionados. CTest: 3/3. Siguiente S2, catálogo y navegación nativa.
 
 S2 y S3a/b. Navegación y catálogo integrados. La compilación normal incluye fichas, instalación, ajustes DS, partidas y editor Randomlocke. Captura inicial revisada a 100 %. Fixture de UI en compilación. Siguiente S3c, asistente y gestión Dualocke.
+
+S3c/d. Implementados el asistente y gestión Dualocke, perfil, privacidad, calendario y preparación PvP, más sonidos opcionales y copias de demostración. Primera revisión de ventanas completada. En S4 se verifica la corrección de altura y redibujado de la ficha, y se actualiza la matriz.

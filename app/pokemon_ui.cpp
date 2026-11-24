@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 #include <windows.h>
+#include <mmsystem.h>
 
 namespace wl {
 
@@ -11,6 +12,58 @@ namespace {
 constexpr ImU32 color(unsigned rgb) { return IM_COL32(rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255); }
 ImVec4 tint(ImU32 value) { return ImGui::ColorConvertU32ToFloat4(value); }
 constexpr const char* regional[] = {"Teselia", "Sinnoh", "Johto"};
+constexpr int sample_count = 960;
+constexpr int wave_header = 44;
+using Chime = std::array<unsigned char, wave_header + sample_count * 2>;
+
+Chime make_chime(int volume) {
+    Chime bytes{};
+    const auto text = [&](int offset, const char* name) { std::memcpy(bytes.data() + offset, name, 4); };
+    const auto number = [&](int offset, unsigned value, int count) {
+        for (int i = 0; i < count; ++i) bytes[offset + i] = (value >> (8 * i)) & 0xffu;
+    };
+    text(0, "RIFF");
+    number(4, static_cast<unsigned>(bytes.size() - 8), 4);
+    text(8, "WAVE");
+    text(12, "fmt ");
+    number(16, 16, 4);
+    number(20, 1, 2);
+    number(22, 1, 2);
+    number(24, 16000, 4);
+    number(28, 32000, 4);
+    number(32, 2, 2);
+    number(34, 16, 2);
+    text(36, "data");
+    number(40, sample_count * 2, 4);
+    for (int i = 0; i < sample_count; ++i) {
+        const float t = static_cast<float>(i) / 16000.f;
+        const float envelope = std::min(1.f, t * 400.f) * std::pow(1.f - static_cast<float>(i) / sample_count, 2.f);
+        const float tone = 0.64f * std::sin(6.2831853f * 735.f * t) + 0.26f * std::sin(6.2831853f * 1110.f * t);
+        const auto sample = static_cast<std::int16_t>(tone * envelope * volume * 1150.f);
+        number(wave_header + 2 * i, static_cast<std::uint16_t>(sample), 2);
+    }
+    return bytes;
+}
+
+std::string search_text(std::string_view text) {
+    std::string normalized;
+    normalized.reserve(text.size());
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const auto ch = static_cast<unsigned char>(text[i]);
+        if (ch == 0xc3 && i + 1 < text.size()) {
+            const auto next = static_cast<unsigned char>(text[i+1]) | 0x20u;
+            const char matched = next == 0xa1 ? 'a' : next == 0xa9 ? 'e' : next == 0xad ? 'i' :
+                next == 0xb3 ? 'o' : (next == 0xba || next == 0xbc) ? 'u' : next == 0xb1 ? 'n' : 0;
+            if (matched) {
+                normalized += matched;
+                ++i;
+                continue;
+            }
+        }
+        normalized += ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch + ('a' - 'A')) : text[i];
+    }
+    return normalized;
+}
 }
 
 PokemonUi::PokemonUi() : view_(std::make_unique<View>()) {}
@@ -36,6 +89,8 @@ void PokemonUi::drop(const char* path) {
 }
 bool PokemonUi::busy() const {
     return (view_->intro >= 0 && !view_->reduced && !view_->system_reduced && ImGui::GetTime() - view_->intro < 0.42) ||
+        ImGui::GetTime() < view_->settle_until ||
+        (!view_->reduced && !view_->system_reduced && ImGui::GetTime() < view_->animate_until) ||
         std::any_of(view_->installs.begin(), view_->installs.end(), [](const auto& install) { return install.operation != 0; });
 }
 
@@ -155,7 +210,15 @@ void PokemonUi::View::card(const char* id, float height, const std::function<voi
     if (ImGui::BeginChild(id, ImVec2(width, height == 0 ? 0 : px(height)), flags)) content();
     ImGui::EndChild();
 }
-void PokemonUi::View::tick_sound() const {}
+void PokemonUi::View::tick_sound() const {
+    if (!sounds) return;
+    static const std::array<Chime, 4> levels{make_chime(1), make_chime(2), make_chime(3), make_chime(4)};
+    PlaySoundA(reinterpret_cast<const char*>(levels[volume].data()), nullptr, SND_ASYNC | SND_MEMORY | SND_NODEFAULT);
+}
+
+bool PokemonUi::View::matches(std::string_view text, std::string_view query) {
+    return search_text(text).find(search_text(query)) != std::string::npos;
+}
 
 void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) {
     prefs = &p;
@@ -163,6 +226,9 @@ void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) 
     light = p.get("pokemon.light") == "1";
     reduced = p.get("pokemon.reduced") == "1";
     compact = p.get("pokemon.compact") == "1";
+    sounds = p.get("pokemon.sounds") == "1";
+    const auto volume_text = p.get("pokemon.volume");
+    if (volume_text.size() == 1 && volume_text[0] >= '0' && volume_text[0] <= '3') volume = volume_text[0] - '0';
     const auto token = p.get("pokemon.region");
     region = token == "1" ? 1 : token == "2" ? 2 : 0;
     BOOL animated = TRUE;
@@ -177,6 +243,8 @@ void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) 
     if (preview == "appearance") screen = Screen::Appearance;
 #endif
     init_library();
+    init_profile();
+    init_dual();
 }
 
 void PokemonUi::View::draw() {
@@ -203,11 +271,8 @@ void PokemonUi::View::draw() {
                 case Screen::Saves: saves(); break;
                 case Screen::NewGame: new_game(); break;
                 case Screen::Random: random_page(); break;
-                case Screen::Dual:
-                    if (button("Volver a nueva partida")) go(Screen::NewGame);
-                    heading("Configurar desafío");
-                    body("Este asistente está pendiente de integración.");
-                    break;
+                case Screen::Dual: dual_page(); break;
+                case Screen::Profile: profile_page(); break;
                 default: home(); break;
             }
         }
@@ -232,6 +297,8 @@ void PokemonUi::View::header() {
     nav("Apariencia", Screen::Appearance);
     ImGui::SameLine();
     nav("Partidas", Screen::Saves);
+    ImGui::SameLine();
+    nav("Perfil", Screen::Profile);
     ImGui::Separator();
 }
 void PokemonUi::View::choose_edition(std::size_t index) {
@@ -299,8 +366,7 @@ void PokemonUi::View::home() {
         if (button("Ver biblioteca", true)) go(Screen::Library);
     }, width);
     section("Tus partidas");
-    continue_card();
-    bool any = false;
+    bool any = continue_card();
     for (std::size_t i = 0; i < favorites.size(); ++i) {
         if (!favorites[i]) continue;
         any = true;
@@ -308,7 +374,22 @@ void PokemonUi::View::home() {
         if (button(pokemon::editions[i].name)) choose_edition(i);
         ImGui::PopID();
     }
+    for (const auto& slot : slots) {
+        if (!slot.pinned || slot.state != pokemon::SlotState::Active || slot.id == last_slot) continue;
+        ImGui::PushID(slot.id.c_str());
+        if (button(slot.name.c_str())) {
+            slot_id = slot.id;
+            save_filter = 0;
+            go(Screen::Saves);
+        }
+        ImGui::PopID();
+        any = true;
+    }
     if (!any) body("Aquí aparecerán las partidas que puedas continuar y las ediciones que fijes.");
+    if (button("Abrir Dualocke")) {
+        if (!game().pilot) edition_index = 0;
+        open_dual();
+    }
     section("Ediciones piloto");
     tiles(0, 2, "Teselia · Segunda aventura");
 }
@@ -322,9 +403,9 @@ void PokemonUi::View::tiles(std::size_t first, std::size_t count, const char* la
         if (i != first) ImGui::SameLine();
         const auto& edition = pokemon::editions[i];
         ImGui::PushID(edition.id);
-        card("##edition-card", compact ? 76.f : 91.f, [&] {
+        card("##edition-card", compact ? 68.f : 76.f, [&] {
             const ImVec2 start = ImGui::GetCursorScreenPos();
-            if (ImGui::Selectable("##abrir-edicion", false, ImGuiSelectableFlags_None, ImVec2(0, px(compact ? 44 : 54)))) {
+            if (ImGui::Selectable("##abrir-edicion", false, ImGuiSelectableFlags_None, ImVec2(0, px(compact ? 39 : 43)))) {
                 tick_sound();
                 choose_edition(i);
             }
@@ -333,7 +414,20 @@ void PokemonUi::View::tiles(std::size_t first, std::size_t count, const char* la
             const float x = start.x + px(7), y = start.y + px(6);
             draw->AddRectFilled(ImVec2(x, y), ImVec2(x + px(34), y + px(34)), colors.selection, px(6));
             const auto accent = color(edition.color);
-            const float shift = hovered && !reduced && !system_reduced ? px(2) : 0.f;
+            float shift = 0.f;
+            if (!reduced && !system_reduced) {
+                const double now = ImGui::GetTime();
+                if (tile_focus[i] != hovered) {
+                    tile_focus[i] = hovered;
+                    tile_motion[i] = now;
+                    animate_until = now + 0.16;
+                }
+                if (tile_motion[i] > 0.0) {
+                    const float t = std::clamp(static_cast<float>((now - tile_motion[i]) / 0.14), 0.f, 1.f);
+                    const float ease = (1.f - t) * (1.f - t);
+                    shift = std::round(px(3) * (hovered ? 1.f - ease : ease));
+                }
+            }
             draw->AddRectFilled(ImVec2(x + px(10), y + px(10) - shift), ImVec2(x + px(24), y + px(24) - shift), accent);
             draw->AddRectFilled(ImVec2(x + px(14), y + px(6) - shift), ImVec2(x + px(20), y + px(28) - shift), accent);
             draw->AddRectFilled(ImVec2(x + px(17), y + px(12) - shift), ImVec2(x + px(23), y + px(17) - shift), colors.surface);
@@ -351,13 +445,25 @@ void PokemonUi::View::tiles(std::size_t first, std::size_t count, const char* la
 
 void PokemonUi::View::library() {
     heading("Biblioteca");
-    body("Nueve ediciones principales de Nintendo DS, agrupadas por aventura.");
+    ImGui::InputTextWithHint("##buscar-edicion", "Buscar edición o región", edition_search.data(), edition_search.size());
     ImGui::Spacing();
-    tiles(0, 2, "Teselia · Blanco 2 y Negro 2");
-    tiles(2, 2, "Sinnoh · Diamante y Perla");
-    tiles(4, 1, "Sinnoh · Platino");
-    tiles(5, 2, "Johto · HeartGold y SoulSilver");
-    tiles(7, 2, "Teselia · Negro y Blanco");
+    bool any = false;
+    const auto group = [&](std::size_t first, std::size_t count, const char* label) {
+        const auto from = pokemon::editions.begin() + static_cast<std::ptrdiff_t>(first);
+        const auto to = from + static_cast<std::ptrdiff_t>(count);
+        if (std::any_of(from, to, [&](const auto& edition) {
+            return matches(std::string(edition.name) + " " + edition.region, edition_search.data());
+        })) {
+            tiles(first, count, label);
+            any = true;
+        }
+    };
+    group(0, 2, "Teselia · Blanco 2 y Negro 2");
+    group(2, 2, "Sinnoh · Diamante y Perla");
+    group(4, 1, "Sinnoh · Platino");
+    group(5, 2, "Johto · HeartGold y SoulSilver");
+    group(7, 2, "Teselia · Negro y Blanco");
+    if (!any) body("No hay ediciones que coincidan con la búsqueda.");
 }
 
 void PokemonUi::View::appearance() {
@@ -370,6 +476,14 @@ void PokemonUi::View::appearance() {
         if (ImGui::Checkbox("Movimiento reducido", &reduced)) prefs->set("pokemon.reduced", reduced ? "1" : "0");
         if (system_reduced) body("Windows tiene las animaciones desactivadas.");
         if (ImGui::Checkbox("Modo compacto", &compact)) prefs->set("pokemon.compact", compact ? "1" : "0");
+        if (ImGui::Checkbox("Sonidos de interfaz", &sounds)) prefs->set("pokemon.sounds", sounds ? "1" : "0");
+        const char* levels[] = {"25 %", "50 %", "75 %", "100 %"};
+        ImGui::BeginDisabled(!sounds);
+        ImGui::SetNextItemWidth(px(112));
+        if (ImGui::Combo("Volumen", &volume, levels, 4)) prefs->set("pokemon.volume", std::to_string(volume));
+        ImGui::SameLine();
+        button("Probar sonido");
+        ImGui::EndDisabled();
     });
 }
 }  // namespace wl

@@ -71,13 +71,6 @@ std::optional<DsSettings> decode_settings(const std::string& input) {
     }
     return validate(state).empty() ? std::optional{state} : std::nullopt;
 }
-bool matches(std::string name, const char* query) {
-    const auto lower = [](unsigned char c) { return static_cast<char>(std::tolower(c)); };
-    std::string key(query);
-    std::transform(key.begin(), key.end(), key.begin(), lower);
-    std::transform(name.begin(), name.end(), name.begin(), lower);
-    return name.find(key) != std::string::npos;
-}
 }  // namespace
 
 void PokemonUi::View::init_library() {
@@ -136,11 +129,14 @@ void PokemonUi::View::tick_library() {
     if (auto* p = adapter()) {
         for (const auto& event : p->drain()) {
             auto iter = std::find_if(installs.begin(), installs.end(), [&](const auto& i) { return i.edition == event.edition; });
-            if (iter != installs.end()) iter->apply(event);
+            if (iter != installs.end() && iter->apply(event)) {
+                settle_until = ImGui::GetTime() + 0.10;  // Da a las tarjetas autoredimensionables otro fotograma.
+                if (event.kind == EventKind::Ready) rom_paths[static_cast<std::size_t>(iter - installs.begin())].clear();
+            }
         }
     }
 }
-bool PokemonUi::View::submit(PortAction action) {
+bool PokemonUi::View::submit(PortAction action, std::string_view profile_id) {
     auto* p = adapter();
     if (!p) return false;
     auto& i = installs[edition_index];
@@ -148,7 +144,7 @@ bool PokemonUi::View::submit(PortAction action) {
     const auto op = next_operation++;
     if (!proposed.begin(action, op)) return false;
     const auto path = action == PortAction::Inspect || action == PortAction::Install ? rom_paths[edition_index] : std::filesystem::path{};
-    if (!p->submit({i.edition, op, action, path, slot_id})) {
+    if (!p->submit({i.edition, op, action, path, std::string(profile_id)})) {
         notice = "No se pudo iniciar la operación. Vuelve a intentarlo.";
         return false;
     }
@@ -267,8 +263,9 @@ void PokemonUi::View::installation_page() {
             if (button("Actualizar port", true)) submit(PortAction::Update);
         if (auto* port = adapter(); port && (i.state == PortState::Installing || i.state == PortState::Updating))
             if (button("Cancelar operación", false, cap.cancel) && port->cancel(i.edition, i.operation)) i.request_cancel();
+        ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Confirmar instalación", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            body("La instalación se genera en este equipo a partir de tu ROM \ny puede tardar varios minutos. El guardado usa su propio directorio.");
+            body("La instalación se genera en este equipo a partir de tu ROM y puede tardar varios minutos. El guardado usa su propio directorio.");
             if (!mock_active()) ImGui::Checkbox("Recordar mi elección", &no_confirm);
             if (button("Compilar e instalar", true, cap.install)) {
                 if (no_confirm) { confirm_build = false; prefs->set("pokemon.confirmBuild", "0"); }
@@ -378,9 +375,9 @@ void PokemonUi::View::ds_page() {
     }
 }
 
-void PokemonUi::View::continue_card() {
+bool PokemonUi::View::continue_card() {
     auto it = std::find_if(slots.begin(), slots.end(), [&](const SaveSlot& s) { return s.id == last_slot && s.state == SlotState::Active; });
-    if (it == slots.end()) return;
+    if (it == slots.end()) return false;
     card("##continue", 0, [&] {
         heading(it->name.c_str(), 18);
         body((std::string(modes[static_cast<int>(it->mode)]) + " · " + std::to_string(it->medals) + " medallas").c_str());
@@ -393,6 +390,7 @@ void PokemonUi::View::continue_card() {
             go(Screen::Saves);
         }
     });
+    return true;
 }
 
 void PokemonUi::View::show_stats() {
@@ -407,6 +405,8 @@ bool PokemonUi::View::create_slot(Mode mode, const std::string& rival) {
     SaveSlot slot{"fixture-created-" + std::to_string(next_slot++), game().id, new_name.data(), rival,
         mode, SlotState::Active, new_icon, new_color, 0, 0, {}};
     if (slot.name.empty()) slot.name = "Nueva partida";
+    slot.expansion = mode == Mode::Randomlocke ? random.expansion : new_expansion;
+    if (mode == Mode::Randomlocke) slot.config_json = export_random(random, true);
     if (!can_activate(slots, slot)) {
         slot.state = SlotState::Inactive;
         notice = "El hueco está ocupado. Se conserva como borrador inactivo.";
@@ -456,18 +456,21 @@ void PokemonUi::View::saves() {
         const auto index = static_cast<std::size_t>(edition - editions.data());
         if (button("Continuar partida", true, installs[index].state == PortState::Ready && !installs[index].operation)) {
             edition_index = index;
-            if (submit(PortAction::Play)) last_slot = slot.id;
+            if (submit(PortAction::Play, slot.id)) last_slot = slot.id;
         }
-        if (slot.mode == Mode::Dualocke && button("Ver Dualocke de demostración")) {
-            edition_index = index;
-            go(Screen::Dual);
-        }
-        if (button("Archivar partida")) slot.state = SlotState::Archived;
+        if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
+        if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
     } else if (slot.state != SlotState::Trash && button("Activar", false, can_activate(slots, slot))) {
         slot.state = SlotState::Active;
     }
+    if (slot.mode == Mode::Dualocke && !slot.rival_id.empty() && slot.state != SlotState::Trash &&
+        button("Ver Dualocke de demostración")) {
+        edition_index = static_cast<std::size_t>(edition - editions.data());
+        load_dual(slot);
+        go(Screen::Dual);
+    }
     if (slot.state != SlotState::Trash) {
-        if (button("Mover a la papelera")) slot.state = SlotState::Trash;
+        if (button("Mover a la papelera")) { slot.state = SlotState::Trash; slot.pinned = false; }
         if (button("Duplicar como copia inactiva")) {
             auto duplicate = inactive_copy(slot, "fixture-copy-" + std::to_string(next_slot++));
             slot_id = duplicate.id;
@@ -478,6 +481,7 @@ void PokemonUi::View::saves() {
     } else {
         if (button("Restaurar como inactiva")) slot.state = SlotState::Inactive;
         if (button("Borrar definitivamente")) ImGui::OpenPopup("Borrar partida de demostración");
+        ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Borrar partida de demostración", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             body("Esta acción elimina el fixture seleccionado de la sesión.");
             if (button("Borrar fixture", true)) { slots.erase(found); slot_id.clear(); ImGui::CloseCurrentPopup(); }
@@ -491,14 +495,92 @@ void PokemonUi::View::saves() {
 void PokemonUi::View::saves_cloud() {
     section("Copias y sincronización");
     body("El guardado local se sincronizará al guardar y al cerrar. Los archivos en uso requieren una copia consistente.");
-    button("Crear copia manual", false, false);
-    ImGui::SameLine();
-    button("Importar guardado", false, false);
-    if (ImGui::GetContentRegionAvail().x > px(220)) ImGui::SameLine();
-    button("Exportar guardado y configuración", false, false);
-    body("La importación, exportación y recuperación en otro PC quedan pendientes del servicio de guardados de Pokémon. La nube solo recibe guardados y referencias autorizadas.");
+    if (!mock_active()) {
+        button("Crear copia manual", false, false);
+        ImGui::SameLine();
+        button("Importar guardado", false, false);
+        ImGui::SameLine();
+        button("Exportar guardado y configuración", false, false);
+        body("La importación, exportación y recuperación en otro PC requieren el servicio de guardados de Pokémon. La nube solo recibe guardados y referencias autorizadas.");
+    }
 #ifdef WL_POKEMON_DEV
     if (mock) {
+        ImGui::Checkbox("Simular sin conexión", &cloud_offline);
+        status(cloud_offline ? "Cambios en cola (demo)" : "Servicio disponible (demo)");
+        const SaveSlot* source = nullptr;
+        if (!slots.empty()) {
+            backup_target = std::min(backup_target, slots.size() - 1);
+            if (ImGui::BeginCombo("Partida de prueba", slots[backup_target].name.c_str())) {
+                for (std::size_t index = 0; index < slots.size(); ++index) {
+                    ImGui::PushID(slots[index].id.c_str());
+                    if (ImGui::Selectable(slots[index].name.c_str(), index == backup_target)) backup_target = index;
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+            source = &slots[backup_target];
+        }
+        if (button("Crear copia manual (demo)", false, source && backups.size() < 20)) {
+            const std::string id = "backup-fixture-" + std::to_string(next_slot++);
+            backups.push_back({{id, {}, "24/11/2026 · 19:30", "fixture-v1", source->medals, source->minutes},
+                source->id, source->name, source->mode == Mode::Dualocke, true});
+            notice = "Copia de demostración creada.";
+        }
+        if (button("Importar guardado de muestra", false, source != nullptr)) ImGui::OpenPopup("Importar guardado");
+        ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
+        if (ImGui::BeginPopupModal("Importar guardado", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            body("La muestra de demostración se conserva como copia inactiva. Un guardado importado no recupera la semilla original.");
+            if (button("Crear copia inactiva (demo)", true, source != nullptr)) {
+                auto copy = inactive_copy(*source, "fixture-import-" + std::to_string(next_slot++));
+                copy.config_json.clear();
+                slots.push_back(std::move(copy));
+                source = &slots[backup_target];
+                notice = "Se añadió una copia inactiva de demostración.";
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (button("Volver")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        if (ImGui::CollapsingHeader("Exportación y cambio de PC")) {
+            body("La exportación incluye el guardado, configuración, semilla disponible y referencias de mods del titular. En otro PC se vuelve a identificar la ROM local.");
+            if (button("Copiar manifiesto de ejemplo", false, source != nullptr)) {
+                auto data = mods::Json::object();
+                data.set("schema", schema_version);
+                data.set("kind", "wii-launcher.pokemon.save-fixture");
+                data.set("edition", source->edition);
+                data.set("medals", source->medals);
+                data.set("modRefs", mods::Json::array());
+                ImGui::SetClipboardText(data.dump().c_str());
+                notice = "Manifiesto sintético copiado. La muestra no contiene archivos de guardado.";
+            }
+            if (button("Comprobar requisitos en otro PC (demo)", false, !cloud_offline))
+                notice = "Fixture recuperable. Comprueba la ROM local y el runtime de la edición antes de jugar.";
+        }
+        if (!backups.empty() && ImGui::CollapsingHeader("Copias disponibles", ImGuiTreeNodeFlags_DefaultOpen)) {
+            for (const auto& backup : backups) {
+                ImGui::PushID(backup.revision.id.c_str());
+                body((backup.profile_name + " · " + backup.revision.date + (backup.manual ? " · Manual" : " · Automática")).c_str());
+                if (button("Preparar restauración (demo)")) {
+                    restore_version = backup.revision.id;
+                    restore_requested = restore_approved = false;
+                }
+                if (restore_version == backup.revision.id) {
+                    if (backup.dual) {
+                        if (button("Solicitar aprobación (demo)", false, !restore_requested && !cloud_offline)) restore_requested = true;
+                        if (restore_requested && !restore_approved) {
+                            status("Pendiente de aprobación del rival");
+                            if (button("Aprobar como rival (demo)", false, !cloud_offline)) restore_approved = true;
+                        }
+                    }
+                    if (button("Restaurar copia (demo)", true, !backup.dual || restore_approved)) {
+                        restore_version.clear();
+                        notice = "Restauración simulada. Las revisiones anteriores se conservan.";
+                    }
+                }
+                ImGui::PopID();
+            }
+        }
         section("Demostración de conflicto");
         if (ImGui::CollapsingHeader("Comparar revisiones local y nube", ImGuiTreeNodeFlags_DefaultOpen)) {
             const SaveConflict conflict{"fixture-normal",{"r-4","r-3","24/11/2026 · 19:05","fixture-v1",2,224},
@@ -512,7 +594,11 @@ void PokemonUi::View::saves_cloud() {
                 }
                 ImGui::EndTable();
             }
-            if (button("Simular copia de ambas versiones", false, !conflict_backup)) conflict_backup = true;
+            if (button("Simular copia de ambas versiones", false, !conflict_backup)) {
+                backups.push_back({conflict.local, conflict.profile_id, "Revisión local", false, false});
+                backups.push_back({conflict.cloud, conflict.profile_id, "Revisión nube", false, false});
+                conflict_backup = true;
+            }
             if (button("Conservar local (demo)", true, conflict_backup)) notice = "Conflicto simulado resuelto a favor de la copia local.";
             ImGui::SameLine();
             if (button("Conservar nube (demo)", false, conflict_backup)) notice = "Conflicto simulado resuelto a favor de la nube.";
@@ -530,7 +616,7 @@ bool PokemonUi::View::mock_active() const {
     return false;
 #endif
 }
-void PokemonUi::View::open_dual() { go(Screen::Dual); }
+
 
 void PokemonUi::View::new_game() {
     if (button("Volver a partidas")) go(Screen::Saves);
@@ -552,7 +638,7 @@ void PokemonUi::View::new_game() {
     if (new_mode == Mode::Randomlocke) {
         if (button("Configurar Randomlocke", true)) open_random();
     } else if (new_mode == Mode::Dualocke) {
-        if (button("Configurar Dualocke", true)) open_dual();
+        if (button("Configurar Dualocke", true)) begin_dual();
     } else {
         if (button("Crear partida", true, capabilities().saves && (!new_expansion || capabilities().expansion)) && create_slot(new_mode)) {
             save_filter = static_cast<int>(slots.back().state);

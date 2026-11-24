@@ -123,6 +123,19 @@ ProfileSnapshot profile(bool rival) {
     return result;
 }
 
+ProfileSnapshot battle_profile(bool rival) {
+    auto snapshot = profile(rival);
+    snapshot.updated_at = "24/11/2026 · 19:10";
+    snapshot.location.clear();
+    snapshot.activity.clear();
+    snapshot.captures.clear();
+    for (auto& member : snapshot.team) if (member) {
+        member->level = 20;
+        member->origin.clear();
+    }
+    return snapshot;
+}
+
 std::vector<SaveSlot> saves() {
     return {{"fixture-normal","pokemon-white-2","Camino a Porcelana","",Mode::Normal,SlotState::Active,0,0,2,224,{}},
         {"fixture-dual","pokemon-black-2","Dos caminos","fixture-ambar",Mode::Dualocke,SlotState::Active,1,1,2,183,{}},

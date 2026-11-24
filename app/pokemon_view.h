@@ -7,6 +7,7 @@
 
 #include <cfloat>
 #include <functional>
+#include <map>
 #include <mutex>
 
 #ifdef WL_POKEMON_DEV
@@ -37,8 +38,11 @@ struct PokemonUi::View {
     std::array<bool, 9> favorites{};
     int region = 0, detail_tab = 0;
     bool light = false, reduced = false, system_reduced = false, compact = false, sounds = false;
+    int volume = 2;
     bool first_entry = true, focus_screen = true;
-    double intro = -1.0;
+    double intro = -1.0, animate_until = 0.0;
+    std::array<double, 9> tile_motion{};
+    std::array<bool, 9> tile_focus{};
     std::string preview;
     std::string notice;
     struct FileSelection { std::size_t edition; std::filesystem::path path; };
@@ -51,7 +55,7 @@ struct PokemonUi::View {
     std::vector<pokemon::Installation> installs;
     std::array<std::filesystem::path, 9> rom_paths;
     std::uint64_t next_operation = 1;
-    double next_tick = 0;
+    double next_tick = 0, settle_until = 0;
     bool confirm_build = true, no_confirm = false;
     pokemon::DsSettings ds_global;
     std::array<std::optional<pokemon::DsSettings>, 9> ds_override;
@@ -59,7 +63,7 @@ struct PokemonUi::View {
     std::string slot_id;
     int save_filter = 0;
     bool active_save = false;
-    std::array<char, 80> save_search{};
+    std::array<char, 80> save_search{}, edition_search{};
     std::array<char, 80> new_name{};
     int new_color = 0, new_icon = 0;
     pokemon::Mode new_mode = pokemon::Mode::Normal;
@@ -73,6 +77,32 @@ struct PokemonUi::View {
     std::array<char, 100> random_search{};
     std::array<char, 65537> random_json{};
     int list_id = 0;
+
+    pokemon::DualSession dual;
+    pokemon::DualProgress dual_progress;
+    pokemon::DualRules proposal;
+    struct SessionView {
+        pokemon::DualSession session;
+        pokemon::DualProgress progress;
+        std::vector<pokemon::BattleResult> results;
+        bool validated = false, archived = false;
+    };
+    std::map<std::string, SessionView> dual_slots;
+    std::string current_dual_slot;
+    pokemon::ProfileSnapshot own_profile, rival_profile;
+    std::vector<pokemon::BattleResult> battles;
+    pokemon::Permissions own_visibility = pokemon::friends, rival_visibility = pokemon::friends;
+    pokemon::Presence presence;
+    int dual_step = 0, dual_tab = 0, invitation_type = 0, friend_index = 0, profile_tab = 0, avatar_index = 0, background_index = 0;
+    int calendar_kind = 0, pvp_fixture = 0;
+    int own_member = 0, rival_member = 0;
+    std::uint64_t next_calendar = 1;
+    bool dual_manage = false, proposal_regenerates = false, manifest_checked = false;
+    bool calendar_official = true, calendar_required = true, radar = false, dual_archived = false, stranger_code = false;
+    std::array<char, 26> invitation_code{};
+    std::array<char, 65> shared_seed{};
+    std::array<char, 64> stage_name{};
+    std::array<char, 72> favorite_species{};
 
     const pokemon::Edition& game() const;
     float px(float logical) const;
@@ -107,16 +137,44 @@ struct PokemonUi::View {
     void random_lists(const char* title, std::vector<int>& ids, bool species = false);
     void sync_seed();
     void open_dual();
+    void begin_dual();
+    void remember_dual();
+    void load_dual(const pokemon::SaveSlot& slot);
+    void init_dual();
+    void dual_page();
+    void dual_create();
+    void dual_dashboard();
+    void dual_rules(pokemon::DualRules& rules);
+    void dual_progress_page();
+    void dual_battle_page();
+    void dual_manifest_page();
+    void dual_agreement();
+    void seed_dual_fixture();
+    void init_profile();
+    void profile_page();
+    void profile_settings();
+    void team_page(const pokemon::ProfileSnapshot& profile, bool rival, pokemon::Permissions view);
+    void journal_page(const pokemon::ProfileSnapshot& profile, bool cemetery);
+    void medals(const pokemon::ProfileSnapshot& profile);
+    void stat_chart(const std::array<int, 6>& stats);
     bool mock_active() const;
-    bool conflict_backup = false;
+    bool conflict_backup = false, cloud_offline = false, restore_requested = false, restore_approved = false;
+    std::size_t backup_target = 0;
+    struct Backup {
+        pokemon::SaveRevision revision;
+        std::string profile_id, profile_name;
+        bool dual = false, manual = false;
+    };
+    std::vector<Backup> backups;
+    std::string restore_version;
     void new_game();
     void show_stats();
-    void continue_card();
+    bool continue_card();
     void choose_rom();
     void inspect(FileSelection selection);
     pokemon::Capabilities capabilities() const;
     pokemon::PortAdapter* adapter();
-    bool submit(pokemon::PortAction action);
+    bool submit(pokemon::PortAction action, std::string_view profile_id = {});
     void toggle_favorite();
     bool create_slot(pokemon::Mode mode, const std::string& rival = {});
     static void file_picked(void* data, const char* const* files, int filter);
@@ -124,6 +182,7 @@ struct PokemonUi::View {
     void choose_edition(std::size_t index);
     void tick_sound() const;
     Colors palette() const;
+    static bool matches(std::string_view text, std::string_view query);
 
 #ifdef WL_POKEMON_DEV
     std::unique_ptr<pokemon::dev::Mock> mock;
