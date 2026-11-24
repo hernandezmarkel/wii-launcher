@@ -30,9 +30,13 @@ void PokemonUi::draw(ImFont* normal, ImFont* strong, float scale) {
     view_->scale = scale;
     view_->draw();
 }
-void PokemonUi::drop(const char*) {}
+void PokemonUi::drop(const char* path) {
+    if (path && view_->screen == View::Screen::Edition && view_->detail_tab == 0)
+        view_->inspect({view_->edition_index, std::filesystem::u8path(path)});
+}
 bool PokemonUi::busy() const {
-    return view_->intro >= 0 && !view_->reduced && !view_->system_reduced && ImGui::GetTime() - view_->intro < 0.42;
+    return (view_->intro >= 0 && !view_->reduced && !view_->system_reduced && ImGui::GetTime() - view_->intro < 0.42) ||
+        std::any_of(view_->installs.begin(), view_->installs.end(), [](const auto& install) { return install.operation != 0; });
 }
 
 PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
@@ -172,9 +176,11 @@ void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) 
     if (preview == "edition") screen = Screen::Edition;
     if (preview == "appearance") screen = Screen::Appearance;
 #endif
+    init_library();
 }
 
 void PokemonUi::View::draw() {
+    tick_library();
     colors = palette();
     Style style(colors, compact, scale);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, colors.bg);
@@ -194,6 +200,14 @@ void PokemonUi::View::draw() {
                 case Screen::Library: library(); break;
                 case Screen::Edition: edition(); break;
                 case Screen::Appearance: appearance(); break;
+                case Screen::Saves: saves(); break;
+                case Screen::NewGame: new_game(); break;
+                case Screen::Random: random_page(); break;
+                case Screen::Dual:
+                    if (button("Volver a nueva partida")) go(Screen::NewGame);
+                    heading("Configurar desafío");
+                    body("Este asistente está pendiente de integración.");
+                    break;
                 default: home(); break;
             }
         }
@@ -216,6 +230,8 @@ void PokemonUi::View::header() {
     nav("Biblioteca", Screen::Library);
     ImGui::SameLine();
     nav("Apariencia", Screen::Appearance);
+    ImGui::SameLine();
+    nav("Partidas", Screen::Saves);
     ImGui::Separator();
 }
 void PokemonUi::View::choose_edition(std::size_t index) {
@@ -283,6 +299,7 @@ void PokemonUi::View::home() {
         if (button("Ver biblioteca", true)) go(Screen::Library);
     }, width);
     section("Tus partidas");
+    continue_card();
     bool any = false;
     for (std::size_t i = 0; i < favorites.size(); ++i) {
         if (!favorites[i]) continue;
@@ -343,17 +360,6 @@ void PokemonUi::View::library() {
     tiles(7, 2, "Teselia · Negro y Blanco");
 }
 
-void PokemonUi::View::edition() {
-    if (button("Volver a biblioteca")) go(Screen::Library);
-    caption(game().region, colors.accent);
-    heading(game().name, 30);
-    status(game().pilot ? "Port pendiente de integración" : "Próximamente");
-    if (button(favorites[edition_index] ? "Quitar de favoritas" : "Fijar en inicio")) {
-        auto& favorite = favorites[edition_index];
-        favorite = !favorite;
-        prefs->set(std::string("pokemon.favorite.") + game().id, favorite ? "1" : "0");
-    }
-}
 void PokemonUi::View::appearance() {
     heading("Apariencia");
     body("Elige una región y combínala con tema claro u oscuro.");
