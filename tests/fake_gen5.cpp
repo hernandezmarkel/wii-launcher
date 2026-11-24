@@ -139,7 +139,8 @@ static int real_main(int argc, char** argv) {
         const char* settings = std::getenv("GEN5_SETTINGS_FILE");
         if (!state || !settings) return 3;
         std::ofstream(fs::u8path(state) / "save.bin") << "partida";
-        std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings;
+        const char* patch = std::getenv("GEN5_ROM_PATCH");
+        std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings << "\n" << (patch ? patch : "");
         return 0;
     }
     return 1;

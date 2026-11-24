@@ -105,7 +105,22 @@ void PokemonUi::View::init_library() {
 #ifdef WL_POKEMON_DEV
     if (!mock)
 #endif
-        if (auto config = gen5_config()) port = make_gen5_adapter(std::move(*config));
+        if (auto config = gen5_config()) {
+            // Partidas reales: la lista vive junto a los guardados; «principal» es la partida normal de siempre.
+            store.root = config->state_root;
+            std::string error;
+            if (store.load(error)) {
+                std::vector<std::string> pilots;
+                for (const auto& e : editions) if (e.pilot) pilots.push_back(e.id);
+                store.ensure_main(pilots);
+                slots = store.slots;
+                real_slots = true;
+                if (!slots.empty()) last_slot = slots.front().id;
+            } else {
+                notice = "No se pudo leer la lista de partidas: " + error;
+            }
+            port = make_gen5_adapter(std::move(*config));
+        }
 #ifdef WL_POKEMON_DEV
     if (mock) {
         slots = dev::saves();
@@ -139,6 +154,7 @@ Capabilities PokemonUi::View::capabilities() const {
     return {};
 }
 void PokemonUi::View::tick_library() {
+    tick_random();
     std::optional<FileSelection> found;
     {
         std::lock_guard lock(picker->mutex);
@@ -438,6 +454,24 @@ void PokemonUi::View::show_stats() {
 }
 
 bool PokemonUi::View::create_slot(Mode mode, const std::string& rival) {
+    if (real_slots && !mock_active()) {
+        if (!capabilities().saves || mode == Mode::Dualocke) return false;
+        if (mode == Mode::Randomlocke) {
+            // La partida aparece cuando el parche está generado y verificado (ver tick_random).
+            start_random_slot();
+            return false;
+        }
+        SaveSlot slot{store.new_id("normal"), game().id, new_name.data(), "", Mode::Normal, SlotState::Active, new_icon, new_color, 0, 0, {}};
+        if (slot.name.empty()) slot.name = "Nueva partida";
+        if (!can_activate(slots, slot)) {
+            slot.state = SlotState::Inactive;
+            notice = "Ya hay una aventura normal activa en esta edición. La nueva queda inactiva hasta que la actives.";
+        } else last_slot = slot.id;
+        slot_id = slot.id;
+        slots.push_back(std::move(slot));
+        persist_slots();
+        return true;
+    }
     if (!mock_active() || !capabilities().saves) return false;
     SaveSlot slot{"fixture-created-" + std::to_string(next_slot++), game().id, new_name.data(), rival,
         mode, SlotState::Active, new_icon, new_color, 0, 0, {}};
@@ -508,7 +542,20 @@ void PokemonUi::View::saves() {
     }
     if (slot.state != SlotState::Trash) {
         if (button("Mover a la papelera")) { slot.state = SlotState::Trash; slot.pinned = false; }
-        if (button("Duplicar como copia inactiva")) {
+        if (real_slots && !mock_active() && button("Duplicar como copia inactiva")) {
+            // Copia real de la carpeta (guardado y, si la hay, la partida aleatoria) como partida inactiva.
+            SaveSlot copy;
+            std::string error;
+            store.slots = slots;
+            if (store.duplicate(slot, copy, error)) {
+                slots = store.slots;
+                slot_id = copy.id;
+                save_filter = 1;
+                persist_slots();
+            } else notice = error;
+            return;
+        }
+        if (!real_slots && button("Duplicar como copia inactiva")) {
             auto duplicate = inactive_copy(slot, "fixture-copy-" + std::to_string(next_slot++));
             slot_id = duplicate.id;
             slots.push_back(std::move(duplicate));
@@ -517,6 +564,10 @@ void PokemonUi::View::saves() {
         }
     } else {
         if (button("Restaurar como inactiva")) slot.state = SlotState::Inactive;
+        if (real_slots && !mock_active()) {
+            body("Las partidas de la papelera conservan su guardado en este PC. Puedes restaurarlas cuando quieras.");
+            return;
+        }
         if (button("Borrar definitivamente")) ImGui::OpenPopup("Borrar partida de demostración");
         ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Borrar partida de demostración", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {

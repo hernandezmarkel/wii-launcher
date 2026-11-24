@@ -1,4 +1,4 @@
-// Contrato del proveedor real Gen5: traducción del protocolo JSONL y recorrido completo del adapter contra
+﻿// Contrato del proveedor real Gen5: traducción del protocolo JSONL y recorrido completo del adapter contra
 // un gen5 sintético (tests/fake_gen5.cpp). No usa ROMs, compilador ni red.
 #include "wl/pokemon/gen5.h"
 
@@ -126,7 +126,8 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(!h.adapter->capabilities(editions[0]).inspect || true);
         h.pump([&] { return h.white.state == PortState::MissingRom && h.black.state == PortState::MissingRom; });
         CHECK(h.adapter->capabilities(editions[0]).install && !h.adapter->capabilities(editions[2]).inspect);
-        CHECK(!h.adapter->capabilities(editions[0]).saves && !h.adapter->capabilities(editions[0]).random);
+        CHECK(h.adapter->capabilities(editions[0]).saves && h.adapter->capabilities(editions[0]).random);
+        CHECK(!h.adapter->capabilities(editions[0]).cloud && !h.adapter->capabilities(editions[0]).dual && !h.adapter->capabilities(editions[0]).expansion);
 
         // A02/A03: edición distinta, ROM inválida y juego no compatible.
         CHECK(h.send(h.white, PortAction::Inspect, rom(roms, "negro.nds", "black2")));
@@ -197,6 +198,30 @@ static void adapter_flow(const fs::path& exe) {
             std::string text((std::istreambuf_iterator<char>(f)), {});
             CHECK(text.find("\"layout\": \"Split\"") != std::string::npos);
         }
+        // Partida aleatoria: el parche solo se pasa si el manifest corresponde a la instalación y al hash.
+        const auto run_dir = h.state_root / "pokemon-white-2" / "random-1" / "random";
+        fs::create_directories(run_dir);
+        std::ofstream(run_dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
+        const auto manifest = [&](const std::string& code, const std::string& sha) {
+            std::ofstream(run_dir / "run.json") << "{\"kind\":\"wii-launcher.pokemon.randomrun\",\"edition\":\"pokemon-white-2\",\"gameCode\":\"" << code
+                                                << "\",\"patchSha256\":\"" << sha << "\"}";
+        };
+        const std::string sha = "1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4";  // de "G5RP-prueba"
+        manifest("IREO", sha);  // otra edición
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Error && h.white.message.find("no coincide") != std::string::npos);
+        h.white.state = PortState::Ready;
+        manifest("IRDO", sha);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready);
+        for (auto& p : fs::recursive_directory_iterator(root / "caché de prueba"))
+            if (p.path().filename() == "last-run") {
+                std::ifstream f(p.path());
+                std::string text((std::istreambuf_iterator<char>(f)), {});
+                CHECK(text.find("run.g5rp") != std::string::npos);
+            }
     }
     {
         // Relanzar el launcher: el snapshot recupera la instalación lista sin repetir el build.

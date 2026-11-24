@@ -42,6 +42,7 @@ void PokemonUi::View::open_random() {
         if (!random.generations) random.generations = static_cast<std::uint16_t>((1u << generation) - 1);
     }
     sync_seed();
+    start_catalog();
     go(Screen::Random);
 }
 
@@ -66,7 +67,7 @@ void PokemonUi::View::random_page() {
             body("Los tres presets son propuestas del launcher. Puedes revisar y ajustar cada opción.");
             for (int i = 0; i < IM_ARRAYSIZE(presets); ++i) {
                 if (i) ImGui::SameLine();
-                if (button(preset_names[i], random.preset == presets[i])) apply_preset(random, presets[i]);
+                if (button(preset_names[i], random.preset == presets[i])) { apply_preset(random, presets[i]); sanitize_random(); }
             }
         });
         card("##random-summary", 0, [&] {
@@ -81,16 +82,22 @@ void PokemonUi::View::random_page() {
     }
     random_seed();
     if (ImGui::CollapsingHeader("Borradores, presets e intercambio")) random_exchange();
-    const std::vector<Species>* catalog = nullptr;
+    std::vector<Species> real_species;
+    if (catalog) for (const auto& s : catalog->species)
+        real_species.push_back({s.id, s.generation, s.bst, s.legendary, s.mythical, s.ultra, s.name.c_str()});
+    const std::vector<Species>* species_catalog = catalog ? &real_species : nullptr;
 #ifdef WL_POKEMON_DEV
-    if (mock) catalog = &dev::species();
+    if (mock) species_catalog = &dev::species();
 #endif
-    const auto errors = validate(random, catalog);
+    const auto errors = validate(random, species_catalog);
     for (const auto& error : errors) status(error.c_str(), true);
     const auto capabilities_now = capabilities();
-    const bool available = capabilities_now.random && capabilities_now.saves &&
+    const bool generating = random_job != nullptr;  // se libera en tick_random al terminar
+    const bool available = capabilities_now.random && capabilities_now.saves && (mock_active() || catalog) &&
         (!random.expansion || capabilities_now.expansion);
-    if (button("Crear Randomlocke", true, available && errors.empty() && !random.seed.empty()) && create_slot(Mode::Randomlocke)) {
+    if (!mock_active() && capabilities_now.random && !catalog) body(catalog_job && !catalog_job->done ? "Leyendo el catálogo de tu instalación…" : "Instala la edición para crear una Randomlocke.");
+    if (catalog) for (const auto& note : catalog->notes) caption(note.c_str());
+    if (button(generating ? "Generando…" : "Crear Randomlocke", true, available && !generating && errors.empty() && !random.seed.empty()) && create_slot(Mode::Randomlocke)) {
         save_filter = static_cast<int>(slots.back().state);
         go(Screen::Saves);
     }
@@ -109,7 +116,10 @@ void PokemonUi::View::random_advanced_page() {
     }
     const auto category = static_cast<Category>(random_category);
     if (filter.empty() && category == Category::Species) {
-        if (ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion)) {
+        ImGui::BeginDisabled(!mock_active() && !capabilities().expansion);
+        const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
+        ImGui::EndDisabled();
+        if (toggled) {
             if (!random.expansion) random.generations &= static_cast<std::uint16_t>((1u << game().generation) - 1);
             random.preset = "custom";
         }
@@ -137,6 +147,8 @@ void PokemonUi::View::random_advanced_page() {
         ImGui::PushID(field.key);
         bool changed = false;
         auto& value = random[field.option];
+        const bool usable = option_available(field.option);
+        ImGui::BeginDisabled(!usable);
         if (field.choices) {
             ImGui::SetNextItemWidth(std::min(px(246), ImGui::GetContentRegionAvail().x * .55f));
             changed = ImGui::Combo(field.name, &value, field.choices);
@@ -149,8 +161,11 @@ void PokemonUi::View::random_advanced_page() {
             changed = ImGui::InputInt(field.name, &value, 0, 0);
             if (changed) value = std::clamp(value, field.minimum, field.maximum);
         }
+        ImGui::EndDisabled();
         if (changed) random.preset = "custom";
         body(field.help);
+        if (!usable) caption(field.option == Option::LevelCap ? "Solo informativo: el bloqueo de EXP y el modo estricto aún no funcionan." :
+                             field.option == Option::Nuzlocke ? "Solo manual: el launcher todavía no aplica las reglas." : "Todavía sin soporte en esta edición.");
         ImGui::PopID();
     }
     if (!found && !filter.empty()) body("No hay ajustes que coincidan con la búsqueda.");
@@ -174,27 +189,54 @@ void PokemonUi::View::random_advanced_page() {
 void PokemonUi::View::random_lists(const char* title, std::vector<int>& ids, bool species_list) {
     if (!ImGui::CollapsingHeader(title)) return;
     ImGui::PushID(title);
+    const auto toggle = [&](int id, bool enabled) {
+        if (enabled) ids.push_back(id);
+        else ids.erase(std::find(ids.begin(), ids.end(), id));
+        if (screen == Screen::Random) random.preset = "custom";
+    };
+    // Nombre real del catálogo de la instalación (o del fixture de QA) para cada identificador.
+    const auto name_of = [&](int id) -> std::string {
+        if (catalog) {
+            if (species_list) { if (id >= 1 && id <= static_cast<int>(catalog->species.size())) return catalog->species[static_cast<std::size_t>(id - 1)].name; }
+            else if (std::string(title).find("Habilidad") != std::string::npos) {
+                for (const auto& a : catalog->abilities) if (a.id == id) return a.name;
+            } else for (const auto& m : catalog->moves) if (m.id == id) return m.name;
+            return "no existe en esta edición";
+        }
+        return {};
+    };
+    bool listed = false;
 #ifdef WL_POKEMON_DEV
     if (mock && species_list) {
+        listed = true;
         for (const auto& entry : dev::species()) {
             bool enabled = includes(ids, entry.id);
             ImGui::PushID(entry.id);
-            if (ImGui::Checkbox(entry.name, &enabled)) {
-                if (enabled) ids.push_back(entry.id);
-                else ids.erase(std::find(ids.begin(), ids.end(), entry.id));
-                if (screen == Screen::Random) random.preset = "custom";
-            }
+            if (ImGui::Checkbox(entry.name, &enabled)) toggle(entry.id, enabled);
             ImGui::SameLine();
             caption(("Gen " + std::to_string(entry.generation) + " · BST " + std::to_string(entry.bst)).c_str());
             ImGui::PopID();
         }
-    } else
-#else
-    (void)species_list;
-#endif
-    {
-        body("Puedes anotar IDs en el borrador. El catálogo del motor comprobará su disponibilidad.");
     }
+#endif
+    if (!listed && catalog && species_list) {
+        listed = true;
+        ImGui::BeginChild("##especies", ImVec2(-FLT_MIN, px(220)), true);
+        ImGuiListClipper clipper;
+        clipper.Begin(static_cast<int>(catalog->species.size()));
+        while (clipper.Step())
+            for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+                const auto& s = catalog->species[static_cast<std::size_t>(row)];
+                bool enabled = includes(ids, s.id);
+                ImGui::PushID(s.id);
+                if (ImGui::Checkbox(s.name.c_str(), &enabled)) toggle(s.id, enabled);
+                ImGui::SameLine();
+                caption(("#" + std::to_string(s.id) + " · Gen " + std::to_string(s.generation) + " · BST " + std::to_string(s.bst)).c_str());
+                ImGui::PopID();
+            }
+        ImGui::EndChild();
+    }
+    if (!listed) body(catalog ? "Añade identificadores; se muestra su nombre en esta edición." : "Puedes anotar IDs en el borrador. El catálogo del motor comprobará su disponibilidad.");
     ImGui::SetNextItemWidth(px(120));
     ImGui::InputInt("##identificador", &list_id, 0, 0);
     ImGui::SameLine();
@@ -203,9 +245,11 @@ void PokemonUi::View::random_lists(const char* title, std::vector<int>& ids, boo
         list_id = 0;
         if (screen == Screen::Random) random.preset = "custom";
     }
+    if (catalog && list_id > 0) { ImGui::SameLine(); caption(name_of(list_id).c_str()); }
     for (std::size_t i = 0; i < ids.size(); ++i) {
         ImGui::PushID(ids[i]);
-        const std::string text = "Quitar ID " + std::to_string(ids[i]);
+        const auto name = name_of(ids[i]);
+        const std::string text = "Quitar ID " + std::to_string(ids[i]) + (name.empty() ? "" : " · " + name);
         if (button(text.c_str())) {
             ids.erase(ids.begin() + static_cast<std::ptrdiff_t>(i));
             if (screen == Screen::Random) random.preset = "custom";

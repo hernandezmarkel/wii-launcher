@@ -4,6 +4,8 @@
 #include "prefs.h"
 
 #include "imgui.h"
+#include "wl/pokemon/rand/gen5.h"
+#include "wl/pokemon/slots.h"
 
 #include <cfloat>
 #include <functional>
@@ -77,6 +79,25 @@ struct PokemonUi::View {
     std::array<char, 100> random_search{};
     std::array<char, 65537> random_json{};
     int list_id = 0;
+    // Partidas reales y randomizador (proveedor Gen5). Los trabajos pesados corren en otro hilo.
+    struct RandomJob {
+        std::mutex m;
+        bool done = false, ok = false;
+        std::string error, edition;
+        pokemon::rand::Gen5Catalog catalog;
+        pokemon::rand::Gen5Result result;
+        pokemon::SaveSlot slot;
+    };
+    pokemon::SlotStore store;
+    bool real_slots = false;
+    std::shared_ptr<RandomJob> catalog_job, random_job;
+    std::optional<pokemon::rand::Gen5Catalog> catalog;
+    void persist_slots();
+    void start_catalog();
+    void start_random_slot();
+    void tick_random();
+    bool option_available(pokemon::Option option) const;
+    void sanitize_random();
 
     pokemon::DualSession dual;
     pokemon::DualProgress dual_progress;

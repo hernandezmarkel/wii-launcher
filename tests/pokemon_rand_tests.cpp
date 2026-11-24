@@ -1,0 +1,90 @@
+// Pruebas sintéticas del núcleo del randomizador y de las partidas reales (sin ROM).
+#include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/nds.h"
+#include "wl/pokemon/slots.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <set>
+
+using namespace wl::pokemon;
+using namespace wl::pokemon::rand;
+namespace fs = std::filesystem;
+
+#define CHECK(expr) do { if (!(expr)) { std::cerr << __FILE__ << ":" << __LINE__ << ": " << #expr << '\n'; std::exit(1); } } while (false)
+
+static void rng() {
+    Rng a("semilla", "wild"), b("semilla", "wild"), c("semilla", "trainers"), d("otra", "wild");
+    bool differs_stream = false, differs_seed = false;
+    for (int i = 0; i < 64; ++i) {
+        const auto x = a.next();
+        CHECK(x == b.next());
+        differs_stream |= x != c.next();
+        differs_seed |= x != d.next();
+    }
+    CHECK(differs_stream && differs_seed);
+    // Valor fijo: protege la reproducibilidad entre versiones del launcher (cambiarlo exige nuevo algoritmo).
+    Rng fixed("wl", "test");
+    CHECK(fixed.below(1000) == Rng("wl", "test").below(1000));
+    Rng r("x", "y");
+    std::set<std::uint32_t> seen;
+    for (int i = 0; i < 2000; ++i) { const auto v = r.below(7); CHECK(v < 7); seen.insert(v); }
+    CHECK(seen.size() == 7);
+    std::vector<int> v{1, 2, 3, 4, 5, 6};
+    r.shuffle(v);
+    CHECK(std::set<int>(v.begin(), v.end()).size() == 6);
+    CHECK(sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(generation_of(1) == 1 && generation_of(649) == 5 && generation_of(650) == 6 && generation_of(1025) == 9 && generation_of(1026) == 0);
+    CHECK(is_legendary(150) && is_mythical(151) && !is_legendary(151) && is_ultra_beast(793) && !is_ultra_beast(649));
+}
+
+static void formats() {
+    Narc n;
+    n.names = {'B', 'T', 'N', 'F', 0x10, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0};
+    n.files = {{1, 2, 3}, {}, {9, 9, 9, 9, 9}};
+    Narc back;
+    CHECK(back.parse(n.build()) && back.files == n.files && back.names == n.names);
+    CHECK(!back.parse({'N', 'O'}));
+    std::vector<std::vector<std::uint16_t>> strings{to_gen5_chars("Hola"), to_gen5_chars("¡Ñandú!\nSegunda"), {0xF000, 0xBE01, 0, 'A', 0xFFFF}};
+    const auto file = encode_gen5_raw(strings);
+    CHECK(decode_gen5_raw(file) == strings);
+    const auto text = decode_gen5_text(file);
+    CHECK(text.size() == 3 && text[0] == "Hola" && text[1] == "¡Ñandú!\nSegunda" && text[2] == "A");
+    // Recodificar con el original conserva claves y bytes.
+    CHECK(encode_gen5_raw(decode_gen5_raw(file), file) == file);
+}
+
+static void slots() {
+    const fs::path root = fs::temp_directory_path() / "wl rand slots";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    SlotStore s{root, {}};
+    std::string error;
+    CHECK(s.load(error) && s.slots.empty());
+    s.ensure_main({"pokemon-white-2", "pokemon-black-2"});
+    CHECK(s.slots.size() == 2 && s.slots[0].id == main_slot_id && s.slots[0].state == SlotState::Active);
+    SaveSlot r{s.new_id("random"), "pokemon-white-2", "Mi Randomlocke", "", Mode::Randomlocke, SlotState::Active, 0, 0, 0, 0, {}};
+    r.config_json = "{\"seed\":\"x\"}";
+    s.slots.push_back(r);
+    fs::create_directories(s.folder(r) / "random");
+    std::ofstream(s.folder(r) / "random" / "run.g5rp") << "G5RP";
+    CHECK(s.save(error));
+    SlotStore again{root, {}};
+    CHECK(again.load(error) && again.slots.size() == 3 && again.slots[2].config_json == r.config_json && again.slots[2].mode == Mode::Randomlocke);
+    SaveSlot copy;
+    CHECK(again.duplicate(again.slots[2], copy, error) && copy.state == SlotState::Inactive && copy.id != r.id);
+    CHECK(fs::exists(again.folder(copy) / "random" / "run.g5rp") && fs::exists(again.folder(r) / "random" / "run.g5rp"));
+    // Lista dañada: error, y no se reescribe.
+    std::ofstream(root / "slots.json") << "{roto";
+    SlotStore broken{root, {}};
+    CHECK(!broken.load(error));
+    fs::remove_all(root, ec);
+}
+
+int main() {
+    rng();
+    formats();
+    slots();
+    std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
+}

@@ -671,9 +671,28 @@ void do_play(Shared& s, PortRequest r) {
             if (ok) fs::rename(tmp, settings_file, ec);
         }
     }
+    // Partida aleatoria: su parche solo se aplica si el manifest corresponde a esta ROM y el hash coincide.
+    std::wstring patch;
+    const auto random_dir = state_dir / "random";
+    if (fs::exists(random_dir / "run.g5rp", ec) || fs::exists(random_dir / "run.json", ec)) {
+        std::ifstream in(random_dir / "run.json", std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(in)), {});
+        mods::Json manifest;
+        std::string perr;
+        const bool ok = mods::parse_json(text, manifest, perr, {256 * 1024, 6, 128 * 1024, 4096}) && manifest.is_object() && manifest["kind"].str() == "wii-launcher.pokemon.randomrun" &&
+                        manifest["gameCode"].str() == st->game_code && manifest["edition"].str() == r.edition &&
+                        manifest["patchSha256"].str() == sha256_file(random_dir / "run.g5rp");
+        if (!ok) {
+            s.emit({EventKind::Failed, r.edition, r.operation, "La partida aleatoria no coincide con esta instalación o está dañada. No se ha abierto para no mezclar datos."});
+            finish(s, r.edition);
+            return;
+        }
+        patch = (random_dir / "run.g5rp").wstring();
+    }
     const std::vector<std::pair<std::wstring, std::wstring>> env{
         {L"GEN5_STATE_DIR", state_dir.wstring()},
-        {L"GEN5_SETTINGS_FILE", settings_file.wstring()}};
+        {L"GEN5_SETTINGS_FILE", settings_file.wstring()},
+        {L"GEN5_ROM_PATCH", patch}};
     auto res = play(s.config.gen5, {L"run", cache.wstring()}, env, s.log(r.edition, "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
@@ -731,7 +750,7 @@ public:
     Capabilities capabilities(const Edition& edition) const override {
         Capabilities c;
         std::lock_guard lock(s_->m);
-        if (s_->verified && edition.pilot) c.inspect = c.install = c.update = c.cancel = c.play = c.settings = true;
+        if (s_->verified && edition.pilot) c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = c.random = true;
         return c;
     }
     bool submit(const PortRequest& request) override {
@@ -769,6 +788,13 @@ public:
             WriteFile(c.input, "cancel\n", 7, &written, nullptr);
         }
         return true;
+    }
+    std::optional<fs::path> rom_image(std::string_view edition) const override {
+        std::lock_guard lock(s_->m);
+        const auto it = s_->installs.find(std::string(edition));
+        std::error_code ec;
+        if (it == s_->installs.end() || !fs::is_regular_file(it->second / "rom.nds", ec)) return std::nullopt;
+        return it->second / "rom.nds";
     }
     std::vector<PortEvent> drain() override {
         std::lock_guard lock(s_->m);
