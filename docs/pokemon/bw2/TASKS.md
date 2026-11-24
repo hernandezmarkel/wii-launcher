@@ -20,7 +20,7 @@
 | P-F2-HARNESS | P-F1-ROM | Claude | Smoke headless con timeout, código de salida y assertions por edición | DOING: tools/pokemon-smoke.ps1 sin assertions semánticas |
 | P-F4-SAVES | P-F2-HARNESS | Usuario | Saves en español antes del rival, Ruta 20, gimnasio 1 y Porcelana por edición | BLOCKED: pedirlos al usuario |
 | P-F3-MOTE | — | Claude | Con pantalla única, el teclado del mote tras elegir inicial queda oculto (informe del usuario, Blanco 2) | DOING: arreglo en gen5-recomp `claude-markel/teclado-mote` d8f4c73 con prueba unitaria; falta compilar (gen5.exe en uso) y que el usuario lo confirme |
-| P-F3-RIVAL | P-F4-SAVES | Claude | Explicar el bucle de diálogo antes del primer combate con save español | TODO |
+| P-F3-RIVAL | — | Claude | Bucle de diálogo antes del primer combate | DONE: no se da en una partida española real (G02 humano PASS); solo con el checkpoint inglés |
 | P-F5-ADAPTER | P-F0 | Claude | Adapter real conectado a la UI, sin mock en producción | DOING: probado con gen5 real y ambas ROM; falta recorrido manual en la UI |
 | P-F5-SHA256 | P-F5-ADAPTER | Claude | SHA-256 local de la ROM además del CRC de upstream | DONE: se calcula al inspeccionar y se exige igual al instalar (ctest + flujo real W2) |
 | P-F5-SETTINGS | P-F1-ROM | Claude | Mapear Pantallas y controles al esquema real de `pc-settings.json` | DONE parcial: distribución, escala, pantalla completa y continuar; táctil y asignaciones no tienen equivalente (F1 en el juego) |
