@@ -3,7 +3,10 @@
 //   wl_pokemon_rand info <rom>                       código, tamaño, espacio libre
 //   wl_pokemon_rand find-text <rom> <narc> <texto>  busca una cadena en un NARC de textos
 //   wl_pokemon_rand text-poc <rom> <narc> <archivo> <índice> <texto> <salida.g5rp>
+#include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
+
+#include <chrono>
 
 #include <cstdio>
 #include <fstream>
@@ -58,6 +61,48 @@ int main(int argc, char** argv) {
         const auto bytes = patch.serialize();
         std::ofstream(std::filesystem::u8path(argv[7]), std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         std::cout << "parche " << bytes.size() << " bytes, " << patch.ranges() << " rangos\n";
+        return 0;
+    }
+    if (cmd == "generate" && argc >= 6) {
+        // generate <rom> <edición> <semilla> <preset> [salida.g5rp] [config.json]
+        Gen5Catalog catalog;
+        if (!load_gen5_catalog(rom, catalog, error)) { std::cerr << error << '\n'; return 1; }
+        std::cout << "catalogo " << catalog.hash << " especies " << catalog.base_species << " movimientos " << catalog.moves.size()
+                  << " habilidades " << catalog.abilities.size() << " OHKO " << catalog.ohko_moves.size() << '\n';
+        for (const auto& note : catalog.notes) std::cout << "nota: " << note << '\n';
+        wl::pokemon::RandomConfig config;
+        wl::pokemon::apply_preset(config, argv[5]);
+        if (argc >= 8) {
+            std::ifstream in(std::filesystem::u8path(argv[7]), std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(in)), {});
+            if (!wl::pokemon::import_random(text, config, error)) { std::cerr << "config: " << error << '\n'; return 1; }
+        }
+        config.edition = argv[3];
+        config.seed = argv[4];
+        config.generations = 0x1f;
+        for (const auto& f : wl::pokemon::fields) if (!catalog.supported.count(f.option)) config[f.option] = 0;
+        if (std::getenv("WL_RAND_DEBUG")) {
+            Narc p; Bytes b; rom.read_file(*rom.file_id("a/0/1/6"), b); p.parse(b);
+            std::cout << "personal " << p.files.size() << '\n';
+            for (std::size_t i = 1; i < p.files.size(); ++i) if (p.files[i].size() >= 76 && p.files[i][32] > 1) std::cout << i << ":" << int(p.files[i][32]) << "@" << u16(p.files[i], 28) << " ";
+            std::cout << '\n';
+        }
+        for (const auto& e : wl::pokemon::validate(config)) { std::cerr << "config: " << e << '\n'; return 1; }
+        const auto start = std::chrono::steady_clock::now();
+        Gen5Result a, b;
+        if (!randomize_gen5(rom, catalog, config, a, error) || !randomize_gen5(rom, catalog, config, b, error)) { std::cerr << error << '\n'; return 1; }
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() / 2;
+        std::cout << "parche " << a.patch.size() << " bytes sha " << a.patch_sha256 << " en " << ms << " ms\n";
+        std::cout << "determinista " << (a.patch == b.patch && a.manifest == b.manifest ? "SI" : "NO") << '\n';
+        for (const auto& line : a.summary) std::cout << "  " << line << '\n';
+        Gen5Scan scan;
+        if (!scan_gen5(rom, a.patch, catalog, scan, error)) { std::cerr << error << '\n'; return 1; }
+        std::cout << "scan OHKO nivel " << scan.ohko_learnset << " huevo " << scan.ohko_egg << " entrenadores " << scan.ohko_trainer
+                  << " superguarda " << scan.wonder_guard << " huecos salvajes " << scan.wild_slots << " pokemon entrenador " << scan.trainer_mons << '\n';
+        if (argc >= 7) {
+            std::ofstream(std::filesystem::u8path(argv[6]), std::ios::binary).write(reinterpret_cast<const char*>(a.patch.data()), static_cast<std::streamsize>(a.patch.size()));
+            std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".json"), std::ios::binary) << a.manifest;
+        }
         return 0;
     }
     std::cerr << "orden desconocida\n";

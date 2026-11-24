@@ -117,8 +117,12 @@ endif()
 target_compile_options(wl_pokemon PRIVATE -Wall -Wextra)
 
 # Randomizador: núcleo compartido (NDS, NARC, textos, parches) y adaptadores por familia de juegos.
-add_library(wl_pokemon_rand STATIC pokemon/random/src/nds.cpp)
+add_library(wl_pokemon_rand STATIC pokemon/random/src/nds.cpp pokemon/random/src/core.cpp pokemon/random/src/gen5.cpp)
 target_include_directories(wl_pokemon_rand PUBLIC pokemon/random/include)
+target_link_libraries(wl_pokemon_rand PUBLIC wl_pokemon PRIVATE wl_mods)
+if(WIN32)
+    target_link_libraries(wl_pokemon_rand PRIVATE bcrypt)
+endif()
 target_compile_options(wl_pokemon_rand PRIVATE -Wall -Wextra)
 add_executable(wl_pokemon_rand_tool tools/wl_pokemon_rand.cpp)
 target_link_libraries(wl_pokemon_rand_tool PRIVATE wl_pokemon_rand)

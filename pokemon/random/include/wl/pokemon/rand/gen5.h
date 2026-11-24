@@ -1,0 +1,55 @@
+#pragma once
+// Adaptador del randomizador para la familia Gen V de DS (Blanco 2 / Negro 2). Lee los datos de la ROM
+// local, construye el catálogo real de la instalación y genera el parche G5RP de una partida.
+#include "wl/pokemon/model.h"
+#include "wl/pokemon/rand/nds.h"
+
+#include <set>
+#include <string>
+#include <vector>
+
+namespace wl::pokemon::rand {
+
+inline constexpr const char* gen5_algorithm = "wl-rand-gen5-1";
+
+struct SpeciesEntry {
+    int id = 0, generation = 0, bst = 0, stage = 0, family = 0;
+    int types[2]{};
+    bool legendary = false, mythical = false, ultra = false, evolves = false;
+    std::string name;
+};
+struct MoveEntry {
+    int id = 0, type = 0, category = 0, power = 0, accuracy = 0, effect = 0;
+    bool ohko = false;
+    std::string name;
+};
+struct NamedId { int id = 0; std::string name; };
+
+struct Gen5Catalog {
+    std::string game_code, hash;  // hash: SHA-256 de los NARC que usa el randomizador
+    int base_species = 0;          // especies base (sin formas), deducido de los datos
+    std::vector<SpeciesEntry> species;
+    std::vector<MoveEntry> moves;
+    std::vector<NamedId> abilities;
+    std::vector<int> ohko_moves;       // por efecto, no solo por nombre
+    std::set<Option> supported;        // opciones con efecto real en esta ROM
+    std::vector<std::string> notes;    // limitaciones detectadas (p. ej. desplazamientos no verificados)
+};
+
+bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& out, std::string& error);
+
+struct Gen5Result {
+    Bytes patch;
+    std::string manifest;              // JSON, sin rutas ni datos privados
+    std::vector<std::string> summary;  // resumen sin spoilers (recuentos)
+    std::string patch_sha256;
+    int starters[3]{};
+};
+// `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
+bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config, Gen5Result& out, std::string& error);
+
+// Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
+struct Gen5Scan { int ohko_learnset = 0, ohko_egg = 0, ohko_trainer = 0, wonder_guard = 0, wild_slots = 0, trainer_mons = 0; };
+bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& catalog, Gen5Scan& out, std::string& error);
+
+}  // namespace wl::pokemon::rand
