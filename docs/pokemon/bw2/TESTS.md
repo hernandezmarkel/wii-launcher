@@ -115,3 +115,21 @@ Rama `claude-markel/pokemon-bw2-randomizer`; gen5 `0.1.0+7b6e94e268`. Comando de
 | T32 | R/U | PASS pruebas | ctest 5/5. |
 | T34 | R | PASS arranque | Ambas ROM españolas arrancan con parche aleatorio hasta Ciudad Engobe (`*-random-intro`). |
 | T28, T33, T35 | — | NOT RUN | Sin nube ni mods de Pokémon; el resumen solo da recuentos (sin spoilers). |
+
+### QA del relevo · primer corte
+
+Base `3bca09f`; protección `47ee239`; motor `3a37b1d` con runtime `0.1.0+7b6e94e268`. Windows x64, MinGW 15.2; `ctest --test-dir build-pokemon --output-on-failure` dio 5/5. Evidencia en `build-pokemon/qa-randomizer-relevo/`. Se movió solo la salida incremental a `bin/` porque el launcher anterior estaba abierto.
+
+| ID | Estado en este corte | Evidencia |
+|---|---|---|
+| T01, T22 | PASS integridad; NOT RUN recarga de guardado | SHA-256 de original y copia QA iguales en IRDS/IRES. Las dos runs desde UI se escribieron en sus carpetas aisladas. |
+| T02–T03, T25 | PASS | Tres presets × dos seeds por edición. Cada ejecución genera dos veces y exige parche y manifest idénticos. Cambiar semilla cambió el SHA. 276–343 ms por semilla en el lote, sin recompilar. |
+| T05, T14 | PASS datos; pendiente efecto en combate | Se verifican 30 variantes del rival por edición y el primer triple se escanea en el G5RP final. |
+| T08 | PASS datos | Superguarda cero con veto. Con el veto desactivado se observaron cuatro slots en cada ROM del fixture personalizado. |
+| T12 | PASS fuentes auditadas; pendientes otras | OHKO/Metrónomo cero en learnsets, huevo y entrenadores procesados. Auditoría `audit-tm-tutores.json`: 101 MT/MO y 60 tutores sin los cinco IDs conocidos en ambas revisiones. |
+| T17 | PASS | Configuración con precisión 100 y tipo propio rechazada sin sustituir un movimiento de otro tipo. |
+| T21 | PASS creación y arranque | UI de producción aislada → nueva Randomlocke → generar → Continuar. Manifest con CRC y SHA verificado por edición; log Gen5 `Booting ARM9` y ventana visible. B2 salió de «Generando…» sin intervención tras corregir el evento SDL. |
+| T23, T26 | PASS sintético para archivos ausentes y revisión | Adapter rechazó copia sin archivos y CRC incoherente sin crear save. Manifest anterior correcto siguió cargando. Crash, disco y permisos reales pendientes. |
+| T32 | PASS regresión | Cinco suites CTest, incluidos adaptador, cuentas, Wii y mods. |
+
+Las ROM y sus parches, saves y capturas permanecen fuera de Git. Los recorridos en curso se consignan por edición en el cierre.

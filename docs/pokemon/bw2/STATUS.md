@@ -53,3 +53,7 @@ Los dos originales españoles están disponibles localmente. El binario Gen5 dev
 Ticket RZ-REAL, R5. Encontrar una instalación utilizable por edición o recuperar una base de prueba nueva solo si falta. Después comprobar consumo semántico del parche dentro del juego con el runtime y los replays existentes. C08 indirectos, regalos/estáticos, T22 y T23 siguen abiertos.
 
 R5 continúa. Protección contra arranque vanilla de una Randomlocke dañada superó el test de adapter. Blanco 2 `EA70C572` restaurado con el runtime existente. Negro 2 `06CE7DD3` en preparación. RZ-REAL sigue abierto hasta ver resultados en partida.
+
+### R5 · compilación y UI reales
+
+El nuevo motor pasa las cinco suites CTest. Las ediciones españolas IRDS e IRES, revisión 0, generan sus parches y arrancan desde la UI real. El SHA-256 de cada copia instalada coincide con el original. Se corrigió el repintado al terminar los trabajos de catálogo y generación en segundo plano. Los replays siguen hasta el mirador para separar la prueba en partida de la prueba de arranque.

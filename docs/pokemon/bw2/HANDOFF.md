@@ -95,3 +95,7 @@ El launcher previo está en ejecución y bloquea su EXE. Para compilar en el mis
 Algoritmo `wl-rand-gen5-2` para nuevas runs. CTest 5/5. Se recuperaron ambas instalaciones españolas en `build-pokemon/qa-randomizer-relevo/cache`, con gen5 `0.1.0+7b6e94e268`. Generación validada con tres presets × dos semillas por edición, y configuraciones que activan el filtro estricto o permiten Superguarda. La carga del parche y el avance de intro W2 se observaron en `runs/*w2-r2-intro`; eso todavía no demuestra los cambios en los combates.
 
 El siguiente paso es reproducir la escena de Bel, elegir un inicial y observar el primer combate con el payload final en cada edición. Las pruebas de datos ya confirman la ternaria del primer rival y las 30 variantes por edición. Replays en QA `*w2-r2-directo` y `*b2-final-directo`. Capturas cada 460 fotogramas, estado aislado, watchdog de 750 s.
+
+#### UI en runtime real
+
+Las dos ediciones crearon y abrieron una Randomlocke en el launcher de QA con `WL_LOCALAPPDATA` y `WL_APPDATA` exclusivos. Se reprodujo una interfaz detenida en «Generando…» hasta mover el ratón. El worker avisa ahora con un evento SDL y B2 confirmó el avance a Partidas sin otra entrada. Las acciones se limitan al proceso propio de QA. Consultar `ui-local/WiiLauncher/pokemon/logs` y `ui-roaming/WiiLauncher/pokemon/saves` dentro de `build-pokemon/qa-randomizer-relevo`.

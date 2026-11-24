@@ -2,6 +2,8 @@
 // No cambia el diseño: solo estados, validaciones y trabajos en segundo plano.
 #include "pokemon_view.h"
 
+#include <SDL3/SDL_events.h>
+
 #include <fstream>
 #include <thread>
 
@@ -10,6 +12,12 @@ using namespace pokemon;
 namespace fs = std::filesystem;
 
 namespace {
+void wake_randomizer() {
+    SDL_Event event{};
+    event.type = SDL_EVENT_USER;
+    SDL_PushEvent(&event);
+}
+
 std::string signature(const std::vector<SaveSlot>& slots) {
     std::string s;
     for (const auto& x : slots)
@@ -73,11 +81,14 @@ void PokemonUi::View::start_catalog() {
         std::string error;
         rand::Gen5Catalog c;
         const bool ok = image.open(path, error) && rand::load_gen5_catalog(image, c, error);
-        std::lock_guard lock(job->m);
-        job->catalog = std::move(c);
-        job->error = error;
-        job->ok = ok;
-        job->done = true;
+        {
+            std::lock_guard lock(job->m);
+            job->catalog = std::move(c);
+            job->error = error;
+            job->ok = ok;
+            job->done = true;
+        }
+        wake_randomizer();
     }).detach();
 }
 
@@ -134,11 +145,14 @@ void PokemonUi::View::start_random_slot() {
                 if (error.empty()) error = "No se pudo escribir la partida en el disco.";
             }
         }
-        std::lock_guard lock(job->m);
-        job->result = std::move(result);
-        job->error = error;
-        job->ok = ok;
-        job->done = true;
+        {
+            std::lock_guard lock(job->m);
+            job->result = std::move(result);
+            job->error = error;
+            job->ok = ok;
+            job->done = true;
+        }
+        wake_randomizer();
     }).detach();
 }
 
@@ -148,7 +162,11 @@ void PokemonUi::View::tick_random() {
         if (catalog_job->done && !catalog) {
             const auto& identity = installs[edition_index].rom;
             if (catalog_job->edition == game().id && identity && catalog_job->rom_crc == identity->crc32) {
-                if (catalog_job->ok) { catalog = catalog_job->catalog; sanitize_random(); }
+                if (catalog_job->ok) {
+                    catalog = catalog_job->catalog;
+                    sanitize_random();
+                    settle_until = ImGui::GetTime() + 0.10;
+                }
                 else notice = "Catálogo no disponible: " + catalog_job->error;
             }
         }
@@ -170,7 +188,9 @@ void PokemonUi::View::tick_random() {
                 slot_id = slot.id;
                 save_filter = static_cast<int>(slot.state);
                 slots.push_back(std::move(slot));
+                const auto result_notice = std::move(notice);
                 go(Screen::Saves);
+                notice = result_notice;
             }
         }
     }

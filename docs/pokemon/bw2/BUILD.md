@@ -48,3 +48,15 @@ Rollback: el launcher solo lee `gen5.exe`; borrar `<cache>\<edición>.install` h
 ## Randomizador
 
 `cargo build --release --locked` en la rama `claude-markel/parche-rom` de gen5-recomp (aplica `GEN5_ROM_PATCH`). En el launcher, `wl_pokemon_rand` (biblioteca), `wl_pokemon_rand_tool` (herramienta local, sale como `wl_pokemon_rand.exe`) y `wl_pokemon_rand_tests` (ctest). Los parches y manifests generados quedan en `%APPDATA%\WiiLauncher\pokemon\saves\<edición>\<partida>andom\` o en `qaandom\` y nunca se versionan.
+
+### Reproducción del relevo
+
+```powershell
+. .\tools\entorno-gen5.ps1
+$qa = Join-Path $PWD 'build-pokemon/qa-randomizer-relevo'
+cmake -S . -B build-pokemon "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$qa/bin"
+cmake --build build-pokemon --parallel 3
+ctest --test-dir build-pokemon --output-on-failure
+```
+
+El ejecutable anterior sigue utilizable porque la salida nueva está en `$qa/bin`. El fork del runtime ya tiene binario verificado. Si faltan sus instalaciones, gen5 puede reconstruir las dos bases aisladas una vez con `install`, reutilizadas por todas las seeds. Los logs JSONL y replays, parches y estados de prueba están en `$qa`. Para detectar las instalaciones en la UI aislada, los dos índices `.install` bajo `WL_LOCALAPPDATA/WiiLauncher/pokemon/cache` contienen exactamente la ruta de la instalación, sin BOM ni salto al final. No se relocaliza una instalación existente del usuario.
