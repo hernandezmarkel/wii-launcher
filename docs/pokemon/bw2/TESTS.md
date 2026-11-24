@@ -70,6 +70,7 @@ ROM locales (copias de los cartuchos del usuario, no versionadas):
 | G01 | B2 | PASS (smoke) | Mismo replay `intro-es.inputs` 13200 en Negro 2: mismo recorrido y escena final. Prueba independiente de la de W2. |
 | G02 | W2 | BLOCKED | El checkpoint inglés `before-first-combat` (save upstream, no verificado por su autor) carga en la ROM española y llega al mirador, pero el diálogo de Bel se repite en bucle con solo A, y con abajo+izquierda (como en `battle.inputs`) la cámara queda en la escalera sin que empiece el combate. Sin ROM inglesa no se puede atribuir a la ROM española, al save o a los inputs. Requiere save propio del usuario antes del combate con el rival. |
 | G02 | B2 | BLOCKED | Sin save ni replay de Negro 2. |
+| R02 | B2 | PASS parcial | Ajustes del launcher (apilada, ventana, escala 2) escritos en `pc-settings.json` y aceptados por gen5 al abrir Negro 2. Sin revisión visual de la ventana ni del táctil. |
 | L01 | B2 y W2 | PASS (adapter) | `wl_pokemon_gen5_tests --real`: snapshot, inspección, instalación verificada, snapshot Ready al relanzar, Play abre la ventana del juego con guardado en `<saves>\<edición>\qa`, cierre forzado → Ready. Falta el recorrido manual en la UI. |
 | U01 | — | PASS | Pruebas de contrato con `fake_gen5` en ctest y flujo real anterior. Sin mock en el binario normal. |
 | L03 | — | PASS (pruebas) | `ctest --test-dir build-pokemon` 4/4. No se ejecutaron los juegos Wii. |

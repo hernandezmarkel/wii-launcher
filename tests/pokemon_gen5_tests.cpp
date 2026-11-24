@@ -51,6 +51,25 @@ static void protocol() {
     CHECK(!gen5_state(Gen5Status{}));
     CHECK(profile_folder("") == "principal" && profile_folder("../a b") == "___a_b" && profile_folder("slot-1_A") == "slot-1_A");
 
+    // pc-settings.json: solo las claves del launcher; el resto (floats, mandos) queda intacto.
+    DsSettings ds;
+    ds.layout = ScreenLayout::Separate;
+    ds.resolution = 3;
+    ds.fullscreen = false;
+    const std::string serde = "{\n  \"resolution\": null,\n  \"scale\": null,\n  \"widescreen\": true,\n  \"layout\": \"Single\",\n"
+        "  \"fullscreen\": true,\n  \"stick_dead_zone\": 0.5,\n  \"auto_continue\": false,\n  \"bindings\": {\n    \"keyboard\": [\n      \"X\"\n    ],\n"
+        "    \"layout\": \"no-tocar\"\n  }\n}\n";
+    auto merged = merge_gen5_settings(serde, ds);
+    CHECK(merged && merged->find("  \"layout\": \"Split\",") != std::string::npos && merged->find("\"scale\": 3,") != std::string::npos);
+    CHECK(merged->find("\"fullscreen\": false,") != std::string::npos && merged->find("\"stick_dead_zone\": 0.5,") != std::string::npos);
+    CHECK(merged->find("    \"layout\": \"no-tocar\"") != std::string::npos && merged->find("\"auto_continue\": false,") != std::string::npos);
+    auto fresh = merge_gen5_settings("", ds);
+    CHECK(fresh && fresh->front() == '{' && fresh->find("\"layout\": \"Split\"") != std::string::npos);
+    CHECK(fresh->find(",\n}") == std::string::npos);  // JSON válido: sin coma final
+    ds.layout = ScreenLayout::RuntimeDefault;
+    CHECK(merge_gen5_settings(serde, ds)->find("  \"layout\": \"Single\",") != std::string::npos);
+    CHECK(!merge_gen5_settings("no es json", ds));
+
     // Snapshot inicial: solo sin operación en curso y con estados estables.
     Installation white(editions[0]);
     PortEvent snap{EventKind::Snapshot, white.edition, 0};
@@ -84,10 +103,10 @@ struct Harness {
         }
         CHECK(!"tiempo agotado");
     }
-    bool send(Installation& i, PortAction a, const fs::path& rom = {}, std::string profile = {}) {
+    bool send(Installation& i, PortAction a, const fs::path& rom = {}, std::string profile = {}, std::optional<DsSettings> ds = {}) {
         const auto op = next++;
         if (!i.begin(a, op)) return false;
-        return adapter->submit({i.edition, op, a, rom, profile});
+        return adapter->submit({i.edition, op, a, rom, profile, ds});
     }
 };
 
@@ -166,11 +185,18 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(!h.adapter->submit({h.white.edition, 999, PortAction::Inspect, good, {}}));  // una operación por edición
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready);
-        CHECK(h.send(h.white, PortAction::Play, {}, "perfil/../malo"));
+        DsSettings split;
+        split.layout = ScreenLayout::Separate;
+        CHECK(h.send(h.white, PortAction::Play, {}, "perfil/../malo", split));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready);
         CHECK(fs::exists(h.state_root / "pokemon-white-2" / "perfil____malo" / "save.bin"));
         CHECK(!fs::exists(h.state_root / "pokemon-black-2"));
+        {
+            std::ifstream f(h.state_root / "pokemon-white-2" / "pc-settings.json");
+            std::string text((std::istreambuf_iterator<char>(f)), {});
+            CHECK(text.find("\"layout\": \"Split\"") != std::string::npos);
+        }
     }
     {
         // Relanzar el launcher: el snapshot recupera la instalación lista sin repetir el build.
@@ -230,7 +256,11 @@ static int real(char** a) {
     auto& i = h.of(edition);
     h.pump([&] { return i.state != PortState::Unavailable; }, 60000);
     CHECK(i.state == PortState::Ready);
-    CHECK(h.send(i, PortAction::Play, {}, "qa"));
+    DsSettings ds;
+    ds.layout = ScreenLayout::Stacked;
+    ds.fullscreen = false;
+    ds.resolution = 2;
+    CHECK(h.send(i, PortAction::Play, {}, "qa", ds));
     h.pump([&] { return i.state == PortState::Running; }, 60000);
     std::cout << "juego abierto\n";
     std::this_thread::sleep_for(std::chrono::seconds(12));

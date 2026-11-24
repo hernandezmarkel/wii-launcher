@@ -137,6 +137,52 @@ Gen5Line parse_gen5_line(std::string_view line) {
     return out;
 }
 
+std::optional<std::string> merge_gen5_settings(std::string_view current, const DsSettings& s) {
+    std::vector<std::pair<std::string, std::string>> wanted;
+    switch (s.layout) {
+        case ScreenLayout::Single: wanted.push_back({"layout", "\"Single\""}); break;
+        case ScreenLayout::Stacked: wanted.push_back({"layout", "\"Stacked\""}); break;
+        case ScreenLayout::Separate: wanted.push_back({"layout", "\"Split\""}); break;
+        default: break;  // valor del runtime o distribuciones aún no soportadas
+    }
+    wanted.push_back({"fullscreen", s.fullscreen ? "true" : "false"});
+    if (s.resolution >= 0 && s.resolution <= 4) wanted.push_back({"scale", s.resolution == 0 ? "null" : std::to_string(s.resolution)});
+    wanted.push_back({"auto_continue", s.continue_saved ? "true" : "false"});
+
+    std::vector<std::string> lines;
+    {
+        std::string text(current), line;
+        for (char c : text) {
+            if (c == '\n') { if (!line.empty() && line.back() == '\r') line.pop_back(); lines.push_back(line); line.clear(); }
+            else line += c;
+        }
+        if (!line.empty()) lines.push_back(line);
+    }
+    while (!lines.empty() && lines.back().find_first_not_of(" \t") == std::string::npos) lines.pop_back();
+    if (lines.empty()) lines = {"{", "}"};
+    if (lines.front() != "{" || lines.back() != "}") return std::nullopt;
+    // Solo se tocan claves de primer nivel (dos espacios de sangría); el resto de líneas queda intacto.
+    for (auto& [key, value] : wanted) {
+        const std::string prefix = "  \"" + key + "\": ";
+        bool found = false;
+        for (auto& l : lines) {
+            if (l.rfind(prefix, 0) != 0) continue;
+            const bool comma = !l.empty() && l.back() == ',';
+            const auto rest = l.substr(prefix.size());
+            if (rest.find('{') != std::string::npos || rest.find('[') != std::string::npos) return std::nullopt;
+            l = prefix + value + (comma ? "," : "");
+            found = true;
+        }
+        if (!found) {
+            const bool empty = lines.size() == 2;
+            lines.insert(lines.begin() + 1, prefix + value + (empty ? "" : ","));
+        }
+    }
+    std::string out;
+    for (const auto& l : lines) out += l + "\n";
+    return out;
+}
+
 std::string profile_folder(std::string_view id) {
     std::string out;
     for (char c : id) {
@@ -605,9 +651,29 @@ void do_play(Shared& s, PortRequest r) {
         finish(s, r.edition);
         return;
     }
+    // Ajustes del launcher → pc-settings.json, antes de abrir el juego (nunca con el juego abierto).
+    const auto settings_file = edition_dir / "pc-settings.json";
+    if (r.settings) {
+        std::string current;
+        {
+            std::ifstream f(settings_file, std::ios::binary);
+            current.assign(std::istreambuf_iterator<char>(f), {});
+        }
+        if (auto merged = merge_gen5_settings(current, *r.settings)) {
+            fs::path tmp = settings_file;
+            tmp += ".tmp";
+            bool ok;
+            {
+                std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+                f << *merged;
+                ok = static_cast<bool>(f.flush());
+            }
+            if (ok) fs::rename(tmp, settings_file, ec);
+        }
+    }
     const std::vector<std::pair<std::wstring, std::wstring>> env{
         {L"GEN5_STATE_DIR", state_dir.wstring()},
-        {L"GEN5_SETTINGS_FILE", (edition_dir / "pc-settings.json").wstring()}};
+        {L"GEN5_SETTINGS_FILE", settings_file.wstring()}};
     auto res = play(s.config.gen5, {L"run", cache.wstring()}, env, s.log(r.edition, "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
@@ -665,7 +731,7 @@ public:
     Capabilities capabilities(const Edition& edition) const override {
         Capabilities c;
         std::lock_guard lock(s_->m);
-        if (s_->verified && edition.pilot) c.inspect = c.install = c.update = c.cancel = c.play = true;
+        if (s_->verified && edition.pilot) c.inspect = c.install = c.update = c.cancel = c.play = c.settings = true;
         return c;
     }
     bool submit(const PortRequest& request) override {

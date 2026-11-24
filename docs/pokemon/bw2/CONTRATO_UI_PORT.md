@@ -48,3 +48,13 @@ Referencia fijada el 24/11/2026 a `a0ede91dc62dd8c6d94fab81938e0214306e3d6f`. Co
 `pokemon/dev/mock.*` avanza en pasos deterministas y no lee rutas, archivos ni datos de la cuenta. El target `wl_pokemon_tests` comprueba ambos IDs, op IDs, cancelación, fallo y reintento, validación e importación del Randomlocke, medallas, compatibilidad, privacidad, slots e idempotencia. El binario normal deja fuera el código de demostración. La opción `WL_POKEMON_DEV` es exclusiva de verificación local.
 
 Integrar el proveedor real por separado tras aprobación de la interfaz. F1/F5 deben verificar la CLI con dumps legítimos por edición, diagnosticar errores de revisión real, validar escritura safe de settings y establecer el snapshot status con recibo de build. Ajustes, partidas, juego y motores no se deducen del fixture.
+
+## Cambios del port (Claude, v1.1)
+
+Compatibles con el mock y la UI de Sol; detalle en [DECISIONS](DECISIONS.md) D07–D09.
+
+- `EventKind::Snapshot` + `PortEvent::state`: estado inicial del proveedor real (operación 0).
+- `Inspected` con soporte `Experimental` → `NotInstalled` con aviso (ROM españolas).
+- `RomIdentity::sha256`: hash local; `install` exige la misma ROM que se inspeccionó.
+- `PortRequest::settings`: ajustes DS efectivos en Play, aplicados a `pc-settings.json`.
+- Proveedor real: `pokemon/include/wl/pokemon/gen5.h` (`make_gen5_adapter`). Capacidades: inspect, install, update, cancel, play y settings. `saves`, `cloud`, Randomlocke, expansión y Dualocke siguen apagadas.

@@ -39,6 +39,12 @@ struct Gen5Line {
 };
 Gen5Line parse_gen5_line(std::string_view line);
 
+// Aplica los ajustes del launcher a pc-settings.json (formato serde_json pretty de gen5) cambiando solo
+// layout, fullscreen, scale y auto_continue; el resto (mandos, velocidad, zona muerta...) se conserva.
+// `current` vacío = archivo inexistente. nullopt si el archivo no tiene el formato esperado: entonces no se toca.
+// Sin equivalente en el runtime: táctil (siempre activo) y asignaciones (se cambian con F1 dentro del juego).
+std::optional<std::string> merge_gen5_settings(std::string_view current, const DsSettings& settings);
+
 // Perfil → nombre de carpeta seguro (sin separadores ni puntos iniciales). Vacío → "principal".
 std::string profile_folder(std::string_view profile_id);
 

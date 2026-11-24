@@ -44,12 +44,23 @@ struct RomIdentity {
     enum class Support { Supported, Experimental, Unsupported } support = Support::Unsupported;
     std::string sha256 = {};  // calculado localmente por el proveedor real; nunca sale del equipo
 };
+enum class ScreenLayout { RuntimeDefault, Single, Stacked, Separate, SideBySide, LargePrimary };
+struct DsSettings {
+    ScreenLayout layout = ScreenLayout::RuntimeDefault;
+    int resolution = 0;
+    bool fullscreen = true, touch = true, continue_saved = false;
+    std::array<std::string, 12> keyboard;
+    std::array<std::string, 12> gamepad;
+};
+std::vector<std::string> validate(const DsSettings& settings);
+
 struct PortRequest {
     std::string edition;
     std::uint64_t operation = 0;
     PortAction action = PortAction::Inspect;
     std::filesystem::path local_rom;
     std::string profile_id;
+    std::optional<DsSettings> settings = {};  // solo en Play: ajustes efectivos de la edición
 };
 struct PortEvent {
     EventKind kind;
@@ -84,16 +95,6 @@ struct Installation {
 private:
     PortAction action_ = PortAction::Inspect;
 };
-
-enum class ScreenLayout { RuntimeDefault, Single, Stacked, Separate, SideBySide, LargePrimary };
-struct DsSettings {
-    ScreenLayout layout = ScreenLayout::RuntimeDefault;
-    int resolution = 0;
-    bool fullscreen = true, touch = true, continue_saved = false;
-    std::array<std::string, 12> keyboard;
-    std::array<std::string, 12> gamepad;
-};
-std::vector<std::string> validate(const DsSettings& settings);
 
 enum class Mode { Normal, Randomlocke, Dualocke };
 enum class SlotState { Active, Inactive, Archived, Trash };

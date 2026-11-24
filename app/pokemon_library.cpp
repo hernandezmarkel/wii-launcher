@@ -170,7 +170,9 @@ bool PokemonUi::View::submit(PortAction action, std::string_view profile_id) {
     const auto op = next_operation++;
     if (!proposed.begin(action, op)) return false;
     const auto path = action == PortAction::Inspect || action == PortAction::Install ? rom_paths[edition_index] : std::filesystem::path{};
-    if (!p->submit({i.edition, op, action, path, std::string(profile_id)})) {
+    std::optional<DsSettings> settings;
+    if (action == PortAction::Play) settings = ds_override[edition_index].value_or(ds_global);
+    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings})) {
         notice = "No se pudo iniciar la operación. Vuelve a intentarlo.";
         return false;
     }
