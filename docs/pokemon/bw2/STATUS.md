@@ -8,3 +8,5 @@
 - El upstream consultado es `danicenador/gen5-recomp@a0ede91dc62dd8c6d94fab81938e0214306e3d6f`. Su documentación distingue las revisiones inglesas piloto de otras regiones y reconoce una cobertura desigual por edición. [Interfaz upstream](https://github.com/danicenador/gen5-recomp/blob/a0ede91dc62dd8c6d94fab81938e0214306e3d6f/docs/launcher.md)
 
 Siguiente ticket S1. Fijar el contrato y construir los estados y fixtures sintéticos.
+
+S1 completada. El modelo, el fixture y el contrato están versionados. CTest: 3/3. Siguiente S2, catálogo y navegación nativa.

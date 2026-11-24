@@ -108,7 +108,18 @@ target_link_libraries(wl_account PUBLIC wl_mods crypt32)
 target_compile_options(wl_account PRIVATE -Wall -Wextra)
 target_compile_definitions(wl_account PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
+add_library(wl_pokemon STATIC pokemon/src/model.cpp pokemon/src/random.cpp)
+target_include_directories(wl_pokemon PUBLIC pokemon/include)
+target_link_libraries(wl_pokemon PRIVATE wl_mods)
+target_compile_options(wl_pokemon PRIVATE -Wall -Wextra)
+
+option(WL_POKEMON_DEV "Habilitar fixtures locales del módulo Pokémon. Solo para QA" OFF)
+
 enable_testing()
+add_executable(wl_pokemon_tests tests/pokemon_tests.cpp pokemon/dev/mock.cpp)
+target_include_directories(wl_pokemon_tests PRIVATE pokemon/dev)
+target_link_libraries(wl_pokemon_tests PRIVATE wl_pokemon)
+add_test(NAME wl_pokemon_tests COMMAND wl_pokemon_tests)
 add_executable(wl_account_tests tests/account_tests.cpp)
 target_link_libraries(wl_account_tests PRIVATE wl_account)
 add_test(NAME wl_account_tests COMMAND wl_account_tests)

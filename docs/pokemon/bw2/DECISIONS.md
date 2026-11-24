@@ -11,3 +11,7 @@ Crear ilustraciones pixeladas y sonidos de interfaz propios. Los nombres de las 
 ## D03. Demostración local separada
 
 Compilar la demostración de interfaz mediante una opción explícita y mantenerla apagada por defecto. El contrato de producción parte de capacidades no disponibles hasta que exista un proveedor verificado.
+
+## D04. Apoyo a QA
+
+Skill oficial screenshot instalada desde openai/skills@49f948faa9258a0c61caceaf225e179651397431. El script Windows usa System.Drawing y escritura local. Sin ejecución durante instalación. Para QA, preferir las capturas del propio launcher.
