@@ -217,6 +217,12 @@ void PokemonUi::View::random_lists(const char* title, std::vector<int>& ids, boo
     ImGui::PopID();
 }
 
+std::string PokemonUi::View::generate_seed() {
+    std::random_device entropy;
+    char text[32]{};
+    std::snprintf(text, sizeof text, "%08x-%08x", static_cast<unsigned>(entropy()), static_cast<unsigned>(entropy()));
+    return text;
+}
 void PokemonUi::View::random_seed() {
     section("Semilla");
     ImGui::SetNextItemWidth(std::min(px(270), ImGui::GetContentRegionAvail().x * .58f));
@@ -224,10 +230,7 @@ void PokemonUi::View::random_seed() {
         random.seed = seed_buffer.data();
     ImGui::SameLine();
     if (button("Generar")) {
-        std::random_device entropy;
-        char text[32]{};
-        std::snprintf(text, sizeof text, "%08x-%08x", static_cast<unsigned>(entropy()), static_cast<unsigned>(entropy()));
-        random.seed = text;
+        random.seed = generate_seed();
         sync_seed();
     }
     ImGui::SameLine();

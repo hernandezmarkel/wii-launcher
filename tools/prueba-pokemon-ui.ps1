@@ -14,7 +14,7 @@ if (!(Test-Path $normal) -or !(Test-Path $dev)) {
     throw 'Compila la variante normal y la variante WL_POKEMON_DEV=ON antes del smoke de UI.'
 }
 Add-Type -AssemblyName System.Drawing
-$keys = @('SDL_VIDEO_DRIVER', 'SDL_RENDER_DRIVER', 'WL_LOCALAPPDATA', 'WL_APPDATA', 'WL_SCALE')
+$keys = @('SDL_VIDEO_DRIVER', 'SDL_RENDER_DRIVER', 'WL_LOCALAPPDATA', 'WL_APPDATA', 'WL_SCALE', 'WL_POKEMON_QA_MIN_WINDOW')
 $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key, 'Process') }
 $cases = @(
@@ -25,6 +25,7 @@ $cases = @(
     @{Name='randomlocke'; Exe=$dev; Args='--pokemon-preview random'; Scale='1'}
     @{Name='random-avanzado'; Exe=$dev; Args='--pokemon-preview random-advanced'; Scale='1.25'}
     @{Name='dualocke-reglas'; Exe=$dev; Args='--pokemon-preview dual-rules'; Scale='1'}
+    @{Name='dualocke-ventana-minima'; Exe=$dev; Args='--pokemon-preview dual-rules'; Scale='1'; Min=$true}
     @{Name='dualocke-progreso'; Exe=$dev; Args='--pokemon-preview dual-session'; Scale='1'}
     @{Name='combate'; Exe=$dev; Args='--pokemon-preview pvp'; Scale='1'}
     @{Name='perfil'; Exe=$dev; Args='--pokemon-preview profile'; Scale='1'}
@@ -38,6 +39,7 @@ try {
     $env:SDL_RENDER_DRIVER = 'software'
     foreach ($case in $cases) {
         $env:WL_SCALE = $case.Scale
+        $env:WL_POKEMON_QA_MIN_WINDOW = if ($case.Min) { '1' } else { $null }
         $env:WL_LOCALAPPDATA = Join-Path $session "$($case.Name)-local"
         $env:WL_APPDATA = Join-Path $session "$($case.Name)-roaming"
         $bmp = Join-Path $session "$($case.Name).bmp"

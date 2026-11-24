@@ -2191,7 +2191,15 @@ int main(int argc, char** argv) {
     float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     if (scale <= 0) scale = 1;
     if (const char* forced = SDL_getenv("WL_SCALE")) scale = (float)std::atof(forced);  // pruebas de escalado
-    SDL_Window* window = SDL_CreateWindow("Wii Ports", (int)(1120 * scale), (int)(700 * scale), SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+    int logical_width = 1120, logical_height = 700;
+#ifdef WL_POKEMON_DEV
+    if (pokemon_preview && SDL_getenv("WL_POKEMON_QA_MIN_WINDOW")) {
+        logical_width = 900;
+        logical_height = 580;
+    }
+#endif
+    SDL_Window* window = SDL_CreateWindow("Wii Ports", (int)(logical_width * scale), (int)(logical_height * scale),
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
     if (!window || !renderer) {
         std::fprintf(stderr, "ventana: %s\n", SDL_GetError());

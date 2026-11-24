@@ -100,7 +100,7 @@ struct PokemonUi::View {
     bool dual_manage = false, proposal_regenerates = false, manifest_checked = false;
     bool calendar_official = true, calendar_required = true, radar = false, dual_archived = false, stranger_code = false;
     std::array<char, 26> invitation_code{};
-    std::array<char, 65> shared_seed{};
+    std::array<char, 65> dual_seed{};
     std::array<char, 64> stage_name{};
     std::array<char, 72> favorite_species{};
 
@@ -136,6 +136,7 @@ struct PokemonUi::View {
     void random_exchange();
     void random_lists(const char* title, std::vector<int>& ids, bool species = false);
     void sync_seed();
+    static std::string generate_seed();
     void open_dual();
     void begin_dual();
     void remember_dual();

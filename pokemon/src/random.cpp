@@ -51,6 +51,10 @@ RandomConfig::RandomConfig() {
 void apply_preset(RandomConfig& config, std::string_view preset) {
     for (const auto& field : fields) config[field.option] = field.initial;
     config.preset = preset;
+    config.species_exclude.clear();
+    config.bst_exceptions.clear();
+    config.ability_exclude.clear();
+    config.move_exclude.clear();
     if (preset == "balanced") {
         config[O::Hidden] = 1;
         config[O::Ground] = 1;

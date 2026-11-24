@@ -75,7 +75,7 @@ void PokemonUi::View::begin_dual() {
     current_dual_slot.clear();
     dual_manage = dual_archived = manifest_checked = proposal_regenerates = false;
     dual_step = dual_tab = 0;
-    invitation_code[0] = shared_seed[0] = 0;
+    invitation_code[0] = dual_seed[0] = 0;
     open_dual();
 }
 
@@ -204,30 +204,41 @@ void PokemonUi::View::dual_create() {
             "Semillas independientes. Cada participante conserva la suya.");
         body(("Revisión " + std::to_string(dual.rules.revision) + " · " +
             std::to_string(dual.rules.calendar.size()) + " hitos de calendario · máximo una medalla de diferencia").c_str());
-        if (dual.rules.shared_seed) ImGui::InputTextWithHint("Semilla compartida", "Hasta 64 caracteres", shared_seed.data(), shared_seed.size());
+        ImGui::BeginDisabled(dual.invitation == Invitation::Pending || dual.invitation == Invitation::Invited);
+        ImGui::SetNextItemWidth(std::min(px(250), ImGui::GetContentRegionAvail().x * .48f));
+        ImGui::InputTextWithHint(dual.rules.shared_seed ? "Semilla compartida" : "Mi semilla",
+            "Hasta 64 caracteres", dual_seed.data(), dual_seed.size());
+        ImGui::SameLine();
+        if (button("Generar semilla"))
+            std::snprintf(dual_seed.data(), dual_seed.size(), "%s", generate_seed().c_str());
+        ImGui::EndDisabled();
         status(invitation_text(dual.invitation), dual.invitation == Invitation::Error || dual.invitation == Invitation::Offline);
         const bool invite_ok = (invitation_type == 0 || valid_code(invitation_code.data())) &&
             compatible_editions(game().id, dual.rival.edition) && validate(dual.rules.battle).empty();
         RandomConfig seed_check;
-        seed_check.seed = shared_seed.data();
-        const bool seed_ok = !dual.rules.shared_seed || (shared_seed[0] && validate(seed_check).empty());
+        seed_check.seed = dual_seed.data();
+        const bool seed_ok = dual_seed[0] && validate(seed_check).empty();
+        if (!seed_ok) body("Introduce o genera una semilla válida para tu partida.");
         const char* invite_label = invitation_type == 1 && stranger_code ? "Revisar código recibido" : "Enviar invitación";
         if (button(invite_label, true, capabilities().dual && invite_ok && seed_ok &&
             dual.invitation != Invitation::Pending && dual.invitation != Invitation::Invited && dual.invitation != Invitation::Accepted)) {
             dual.invitation = stranger_code && invitation_type == 1 ? Invitation::Invited : Invitation::Pending;
             dual.accepted_player = dual.invitation == Invitation::Pending ? dual.rules.revision : 0;
             dual.accepted_rival = 0;
+            dual.player.seed = dual_seed.data();
         }
         if (!capabilities().dual) body("Enviar y aceptar invitaciones requiere el servicio Dualocke.");
 #ifdef WL_POKEMON_DEV
         if (mock && (dual.invitation == Invitation::Pending || dual.invitation == Invitation::Invited)) {
             if (button("Aceptar ambas partes (demo)", true)) {
                 const auto rival_edition = dual.rival.edition;
+                const auto player_seed = dual.player.seed;
                 seed_dual_fixture();
                 dual.player.edition = game().id;
                 dual.rival.edition = rival_edition;
                 dual.rival_id = friend_index == 0 ? "fixture-ambar" : "fixture-lumen";
-                if (dual.rules.shared_seed) dual.player.seed = dual.rival.seed = shared_seed.data();
+                dual.player.seed = player_seed;
+                if (dual.rules.shared_seed) dual.rival.seed = player_seed;
                 if (create_slot(Mode::Dualocke, dual.rival_id)) {
                     current_dual_slot = slots.back().id;
                     dual.id = current_dual_slot;

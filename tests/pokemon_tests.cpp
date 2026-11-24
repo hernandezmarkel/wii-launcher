@@ -92,6 +92,8 @@ void random_rules() {
     a[Option::BstMax] = 0;
     a.generations = 0;
     CHECK(!validate(a).empty());
+    apply_preset(b, "chaos");
+    CHECK(b.seed == "Mix-1+3" && b.species_exclude.empty() && b.bst_exceptions.empty() && b[Option::Wild] == 2);
 }
 
 void dual_rules() {
