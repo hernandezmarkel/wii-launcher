@@ -46,3 +46,15 @@ Ejecución local del 24/11/2026 en Windows x64, Intel Iris Xe, MinGW 15.2 y SDL3
 | U24 | PASS | Documento de entrega, contrato y SHA, reproducción de QA, regresiones Wii y tickets del relevo registrados. |
 
 La puerta visual sigue abierta. Quedan U22 y la revisión del usuario, más el QA del port real cuando se conecte el proveedor. El [QA del motor](plan/MATRIZ_QA.md) conserva sus criterios independientes.
+
+## QA del port (Claude)
+
+Entorno: Windows 11 Pro 26300, i5-1334U, Iris Xe, 16 GB. gen5 `0.1.0+a0ede91dc6`. Rust 1.100.0 GNU, MinGW 15.2. Launcher en `3db889c`.
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| A01 | PASS | `cargo build --release --locked` exit 0, 231 s en frío. `cargo test --release --locked -- --test-threads=1`: 172 PASS, 6 ignorados por requerir ROM inglesa. Logs en `%LOCALAPPDATA%\Gen5Toolchain\logs\`. |
+| U01 | PASS (sintético) | `wl_pokemon_gen5_tests` con `fake_gen5`: protocolo JSONL, snapshot al relanzar, edición distinta, ROM inválida, juego no compatible, español experimental instalable, cancelación por stdin, fallo sin rutas en el mensaje, ruta con espacios y «ñ», update con guardado intacto, perfil saneado, sin runtime → capacidades apagadas. Falta repetir con gen5 real. |
+| L03 | PASS (pruebas) | `ctest --test-dir build-pokemon` 4/4 (`wl_tests`, cuentas y Pokémon). No se ejecutaron los juegos Wii. |
+| A02–A06, G01–G07, B01–B04, S01–S04, L01, L02, I01 | BLOCKED | Falta la confirmación del origen de las ROM. |
+| Resto | NOT RUN | — |

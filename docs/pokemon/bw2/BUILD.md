@@ -25,3 +25,22 @@ ctest --test-dir build-pokemon-dev --output-on-failure
 Ejecutar las dos suites CTest por separado. Las pruebas existentes de salas y mods comparten puertos y directorios temporales. Los PNG y BMP de smoke se guardan en una carpeta propia en `build-pokemon/qa/`, con datos locales y roaming aislados por proceso. El caso de ventana mínima usa `WL_POKEMON_QA_MIN_WINDOW` en la compilación de QA.
 
 Para un recorrido interactivo, crear directorios de prueba y definir `WL_LOCALAPPDATA` y `WL_APPDATA` antes de abrir `build-pokemon-dev/wii-launcher.exe --pokemon-preview home`. Los accesos `library`, `edition`, `ds`, `new`, `saves`, `conflict`, `random`, `random-advanced`, `dual`, `dual-rules`, `dual-session`, `pvp` y `profile` abren vistas concretas. El proceso de prueba desactiva la consulta automática de actualizaciones y los escenarios se reinician al cerrarlo.
+
+## Port Gen5 Recomp (Claude)
+
+Upstream en `..\gen5-recomp` (`git clone https://github.com/danicenador/gen5-recomp.git`, `git checkout a0ede91dc62dd8c6d94fab81938e0214306e3d6f`). Toolchain: Rust 1.100.0 GNU en `%LOCALAPPDATA%\Gen5Toolchain` y MinGW 15.2 del toolchain de MP9.
+
+```powershell
+. .\tools\entorno-gen5.ps1
+cd $env:GEN5_SRC
+cargo build --release --locked                 # A01: 231 s en frío en i5-1334U, 16 GB
+cargo test --release --locked -- --test-threads=1
+cd -
+cmake --build build-pokemon --parallel 6
+ctest --test-dir build-pokemon --output-on-failure   # incluye wl_pokemon_gen5_tests con fake_gen5
+.\build-pokemon\wii-launcher.exe --pokemon            # usa WL_GEN5_EXE / WL_GEN5_CC del entorno
+```
+
+Para probar sin tocar datos reales, definir antes `WL_LOCALAPPDATA` y `WL_APPDATA` a carpetas temporales. Las instalaciones (~1,2 GB cada una según upstream) y guardados quedan ahí. Instalar desde la CLI directamente: `gen5 install <rom> --data-dir=<dir> --cc=<gcc> --json`.
+
+Rollback: el launcher solo lee `gen5.exe`; borrar `<cache>\<edición>.install` hace que vuelva a pedir la ROM sin tocar el guardado.

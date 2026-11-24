@@ -15,3 +15,19 @@ Compilar la demostración de interfaz mediante una opción explícita y mantener
 ## D04. Apoyo a QA
 
 Skill oficial screenshot instalada desde openai/skills@49f948faa9258a0c61caceaf225e179651397431. El script Windows usa System.Drawing y escritura local. Sin ejecución durante instalación. Para QA, preferir las capturas del propio launcher.
+
+## D05. Base del port: Gen5 Recomp a0ede91 (Claude)
+
+Se usa `danicenador/gen5-recomp` en `a0ede91dc62dd8c6d94fab81938e0214306e3d6f`, el SHA que fijó Sol, que coincidía con `master` el 24/11/2026. MIT o Apache-2.0, solo código propio. Alternativas (pokebw2, GPL-3.0; Frigate) no se compilan: no hay evidencia de que superen la cobertura de gen5 y mezclar runtimes está prohibido. El clon vive fuera del repo del launcher; el launcher solo consume `gen5.exe`.
+
+## D06. Toolchain local, sin cambios globales
+
+Rust 1.100.0 con rustup en `%LOCALAPPDATA%\Gen5Toolchain` (`--no-modify-path`, host `x86_64-pc-windows-gnu`, como el CI de upstream). `rustup-init.exe` oficial verificado con su `.sha256`. MinGW 15.2 reutilizado del toolchain de MP9. Upstream usa UCRT64 en CI; la diferencia queda anotada por si aparece un problema de enlace.
+
+## D07. Cambios mínimos al contrato UI v1
+
+- `EventKind::Snapshot` y `PortEvent::state`: el proveedor real informa del estado inicial (operación 0). `Installation::apply` solo lo acepta sin operación en curso y con estados estables. El mock no lo usa.
+- `Inspected` con soporte `Experimental` pasa a `NotInstalled` (antes `Incompatible`), con un mensaje que dice «experimental». Sin esto las ROM españolas del usuario no se podrían instalar. `Unsupported` y edición distinta siguen en `Incompatible`.
+- Errores mostrados: textos propios en español; nunca el `message` ni el stderr de gen5, que pueden contener rutas. El stderr va a `%LOCALAPPDATA%\WiiLauncher\pokemon\logs\<edición>-<operación>.log`.
+- Rutas: caché en `%LOCALAPPDATA%\WiiLauncher\pokemon\cache`, guardado en `%APPDATA%\WiiLauncher\pokemon\saves\<edición>\<perfil>\` (`GEN5_STATE_DIR`) y `pc-settings.json` por edición (`GEN5_SETTINGS_FILE`). Reinstalar o actualizar no toca el guardado.
+- Capacidades activas solo tras `gen5 version --json` correcto: inspeccionar, instalar, actualizar, cancelar y jugar. `settings`, `saves`, `cloud` y las de Randomlocke/Dualocke siguen apagadas.
