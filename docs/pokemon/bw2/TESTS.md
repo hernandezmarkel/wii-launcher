@@ -76,4 +76,5 @@ ROM locales (copias de los cartuchos del usuario, no versionadas):
 | U01 | — | PASS | Pruebas de contrato con `fake_gen5` en ctest y flujo real anterior. Sin mock en el binario normal. |
 | L03 | — | PASS (pruebas) | `ctest --test-dir build-pokemon` 4/4. No se ejecutaron los juegos Wii. |
 | I01 | B2 y W2 | PASS parcial | Textos, acentos, ¿ ¡ y teclado de nombre en español correctos en la introducción. Progresión más allá de Ciudad Engobe sin probar. |
-| S01–S04, B01–B04, R01–R05, P01–P03, G03–G07 | — | NOT RUN / BLOCKED | Sin saves del usuario ni replays en español; R02–R04 requieren revisión en ventana. |
+| P01 | B2 y W2 | PASS parcial | Build gen5 231 s en frío; instalación W2 303 s, B2 321 s; reinstalación sobre una existente 10–11 s. Headless de 13200 fotogramas (intro): B2 1,9 ms de juego + 0,1 ms 3D por fotograma, 137 fotogramas por encima de 16,7 ms (pico 233 ms en carga). W2 3,3 ms + 0,7 ms, 464 por encima, pero se ejecutó a la vez que la compilación de B2: repetir sin carga. Sin medida en ventana. |
+| S01–S04, B01–B04, R01, R03–R05, P02–P03, G03–G07 | — | NOT RUN / BLOCKED | Sin saves del usuario ni replays en español; R02–R04 requieren revisión en ventana. |
