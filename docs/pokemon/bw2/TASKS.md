@@ -26,3 +26,16 @@
 | P-F5-SETTINGS | P-F1-ROM | Claude | Mapear Pantallas y controles al esquema real de `pc-settings.json` | DONE parcial: distribución, escala, pantalla completa y continuar; táctil y asignaciones no tienen equivalente (F1 en el juego) |
 | P-F5-SAVES | P-F1-ROM | Claude | Copias de seguridad del guardado antes de jugar y servicio de partidas | TODO (capacidad `saves` apagada) |
 | P-F7-PACK | P-F5-ADAPTER | Claude | Empaquetar `gen5.exe` y un MinGW portable en `pokemon\gen5\` del ZIP, solo artefactos autorizados | DOING: `tools/preparar-runtime-pokemon.ps1` prepara la carpeta en local; meterla en el ZIP y en una release necesita autorización |
+
+## Randomizador (Claude)
+
+| ID | Criterio | Estado |
+|---|---|---|
+| RZ-R1 | Parche consumido por el port real sin recompilar | DONE (PoC de texto, `2cc733d`) |
+| RZ-CORE | Núcleo determinista, catálogo dinámico, manifest | DONE (`8bfbbf1`, ctest `wl_pokemon_rand_tests`) |
+| RZ-DATA | Categorías de R3 sobre datos, sin OHKO ni Superguarda | DONE (escaneo en ambas ediciones) |
+| RZ-UI | Crear y continuar Randomlocke desde la UI, aislada | DONE (`66df21d` y siguientes) |
+| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | BLOCKED: prueba humana pedida |
+| RZ-GIFTS | Regalos y Pokémon estáticos (scripts) | TODO, opción deshabilitada |
+| RZ-CAPS | Level Caps con bloqueo/estricto; Nuzlocke asistido/estricto | TODO, deshabilitados (solo informativo/manual) |
+| RZ-CRY | Grito de los iniciales (overlay 316, código) | TODO, limitación documentada |

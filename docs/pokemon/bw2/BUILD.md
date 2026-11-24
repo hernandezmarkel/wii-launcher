@@ -44,3 +44,7 @@ ctest --test-dir build-pokemon --output-on-failure   # incluye wl_pokemon_gen5_t
 Para probar sin tocar datos reales, definir antes `WL_LOCALAPPDATA` y `WL_APPDATA` a carpetas temporales. Las instalaciones (~1,2 GB cada una según upstream) y guardados quedan ahí. Instalar desde la CLI directamente: `gen5 install <rom> --data-dir=<dir> --cc=<gcc> --json`.
 
 Rollback: el launcher solo lee `gen5.exe`; borrar `<cache>\<edición>.install` hace que vuelva a pedir la ROM sin tocar el guardado.
+
+## Randomizador
+
+`cargo build --release --locked` en la rama `claude-markel/parche-rom` de gen5-recomp (aplica `GEN5_ROM_PATCH`). En el launcher, `wl_pokemon_rand` (biblioteca), `wl_pokemon_rand_tool` (herramienta local, sale como `wl_pokemon_rand.exe`) y `wl_pokemon_rand_tests` (ctest). Los parches y manifests generados quedan en `%APPDATA%\WiiLauncher\pokemon\saves\<edición>\<partida>andom\` o en `qaandom\` y nunca se versionan.

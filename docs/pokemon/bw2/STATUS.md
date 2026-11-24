@@ -27,3 +27,19 @@ Actualizado el 24/11/2026. Etapa **PORT**, agente Claude. Rama local `claude-mar
 1. Pedir al usuario saves en español de cada edición en puntos concretos (justo antes del combate con el rival, Ruta 20, primer gimnasio, Ciudad Porcelana) para G02–G04, S01 y B01–B03.
 2. Recorrido manual de la UI con el proveedor real (L01 visual) y revisión en ventana de dos pantallas, mando y audio (R02–R04).
 3. Hecho: SHA-256 de ROM, ajustes DS → `pc-settings.json`, diagnóstico y [BETA_TESTERS](BETA_TESTERS.md). Pendiente de autorización: meter `pokemongen5` (`tools/preparar-runtime-pokemon.ps1`) en el ZIP y la release.
+
+# Etapa RANDOMIZER (Claude)
+
+Rama `claude-markel/pokemon-bw2-randomizer` (desde `claude-markel/pokemon-bw2-port`). Runtime: `gen5-recomp`, rama `claude-markel/parche-rom` (`7b6e94e`, incluye el arreglo del teclado del mote). Instrucciones: [plan-randomizador](plan-randomizador/PROMPT_MAESTRO_CLAUDE_RANDOMIZADOR.md).
+
+| Fase | Estado |
+|---|---|
+| R0 | Hecha. |
+| R1 | Hecha: ruta A (parche G5RP por partida, DECISIONS R-D01), PoC real en Blanco 2. |
+| R2 | Hecha: núcleo `pokemon/random`, PRNG con flujos, catálogo dinámico desde la ROM (649 especies, sin tope fijo), manifest. |
+| R3 | Hecha a nivel de datos: salvajes, iniciales (con gráficos), entrenadores, habilidades (veto a Superguarda), movimientos y MT, objetos (suelo, equipados, tiendas, MT), sin OHKO en ambos bandos. Regalos y estáticos: sin soporte. |
+| R4 | Hecha: partidas reales (`slots.json`, carpeta por partida), Randomlocke creada desde la UI y abierta con su parche; opciones sin soporte deshabilitadas. |
+| R5 | Parcial: pruebas sintéticas y de datos en ambas ediciones; arranque real con parche hasta Ciudad Engobe. Falta ver iniciales, salvajes y entrenadores aleatorios en una partida real. |
+| R6 | Entrega parcial: ver TESTS («QA del randomizador») y HANDOFF. |
+
+Siguiente tarea exacta: con una Randomlocke real de cada edición, confirmar iniciales, primer combate con el rival y hierba de la Ruta 19; corregir lo que salga.

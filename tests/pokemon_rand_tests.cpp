@@ -63,7 +63,8 @@ static void slots() {
     std::string error;
     CHECK(s.load(error) && s.slots.empty());
     s.ensure_main({"pokemon-white-2", "pokemon-black-2"});
-    CHECK(s.slots.size() == 2 && s.slots[0].id == main_slot_id && s.slots[0].state == SlotState::Active);
+    CHECK(s.slots.size() == 2 && s.slots[0].id == "principal-pokemon-white-2" && s.slots[0].state == SlotState::Active && s.slots[1].state == SlotState::Active);
+    CHECK(slot_folder(s.slots[0]) == "principal" && s.folder(s.slots[1]) == root / "pokemon-black-2" / "principal");
     SaveSlot r{s.new_id("random"), "pokemon-white-2", "Mi Randomlocke", "", Mode::Randomlocke, SlotState::Active, 0, 0, 0, 0, {}};
     r.config_json = "{\"seed\":\"x\"}";
     s.slots.push_back(r);

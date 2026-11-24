@@ -1,3 +1,32 @@
+# Handoff RANDOMIZER — 24/11/2026 (noche)
+Agente: Claude (Claude Code)
+Rama/worktree: `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`
+Runtime: `Documents\GitHub\gen5-recomp`, rama `claude-markel/parche-rom` (`7b6e94e` = upstream `a0ede91` + arreglo del teclado del mote + `GEN5_ROM_PATCH`). Hay que compilarlo (`cargo build --release --locked`) para que el launcher aplique parches.
+Etapa / ticket: RANDOMIZER / RZ-REAL (BLOCKED, prueba humana)
+Contrato UI: v1.1 + `PortAdapter::rom_image`, `SlotStore` y capacidades `saves`/`random` (CONTRATO_UI_PORT, DECISIONS R-D01–R-D03)
+Adapter: REAL. Randomizador: REAL a nivel de datos y de lanzamiento; efecto en partida sin confirmar.
+Configuración y semilla de prueba: presets `classic`, `balanced`, `chaos`; semillas `prueba-1`, `prueba-2`. Catálogos: W2 `3b5765f20d394ae9`, B2 `3c9762e2d80cda3f`. Algoritmo `wl-rand-gen5-1`.
+
+## Hecho
+- Núcleo `pokemon/random` (NDS, NARC, textos Gen V, parche G5RP, PRNG) y adaptador Gen V — ver TESTS «QA del randomizador».
+- Partidas reales (`pokemon/src/slots.cpp`) y UI (`app/pokemon_randomizer.cpp`, cambios mínimos en `pokemon_library.cpp` y `pokemon_random.cpp`).
+- Herramienta `build-pokemon\wl_pokemon_rand.exe` (`info`, `find-text`, `text-poc`, `generate`).
+
+## Reproducción
+- `. .\tools\entorno-gen5.ps1`; `cmake --build build-pokemon`; `ctest --test-dir build-pokemon`.
+- Datos: `.\build-pokemon\wl_pokemon_rand.exe generate <rom> pokemon-white-2 prueba-1 classic <salida.g5rp>`.
+- Headless con parche: `$env:GEN5_ROM_PATCH=<salida.g5rp>; .\tools\pokemon-smoke.ps1 -Cache <instalación> -Inputs tools\pokemon-replays\intro-es.inputs -Frames 13200 -Name x`.
+- UI aislada: `WL_LOCALAPPDATA`/`WL_APPDATA` temporales y un `<local>\WiiLauncher\pokemon\cache\<edición>.install` con la ruta de una instalación.
+
+## Siguiente acción exacta
+1. Con la prueba del usuario: si los iniciales, salvajes o entrenadores no cambian, comparar el NARC parcheado con lo que lee el juego (`GEN5_ROM_PATCH` + `debug boot`) y revisar el desplazamiento del script 854 en la ROM española.
+2. RZ-GIFTS solo con desplazamientos verificados por ROM.
+
+## Qué NO hacer
+- No versionar parches, manifests ni catálogos (derivan de la ROM). No push, merge ni release. No empezar expansión, Dualocke, SoulLink, PKHeX, huevos, tracker ni laboratorio.
+
+---
+
 # Handoff — 24/11/2026 (tarde)
 Agente: Claude (Claude Code)
 Rama/worktree: `claude-markel/pokemon-bw2-port` en `Documents\GitHub\wii-launcher-pokemon` (worktree del repo wii-launcher)

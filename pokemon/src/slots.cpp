@@ -80,15 +80,22 @@ bool SlotStore::save(std::string& error) const {
 
 void SlotStore::ensure_main(const std::vector<std::string>& pilots) {
     for (const auto& edition : pilots) {
-        const bool has = std::any_of(slots.begin(), slots.end(), [&](const SaveSlot& s) { return s.edition == edition && s.id == main_slot_id; });
+        const std::string id = std::string(main_slot_id) + "-" + edition;
+        const bool has = std::any_of(slots.begin(), slots.end(), [&](const SaveSlot& s) { return s.id == id; });
         if (has) continue;
-        SaveSlot main{main_slot_id, edition, "Aventura", "", Mode::Normal, SlotState::Active, 0, 0, 0, 0, {}};
+        const auto* e = find_edition(edition);
+        SaveSlot main{id, edition, std::string("Aventura · ") + (e ? e->name : edition.c_str()), "", Mode::Normal, SlotState::Active, 0, 0, 0, 0, {}};
         if (!can_activate(slots, main)) main.state = SlotState::Inactive;
         slots.push_back(std::move(main));
     }
 }
 
-fs::path SlotStore::folder(const SaveSlot& slot) const { return root / slot.edition / slot.id; }
+std::string slot_folder(const SaveSlot& slot) {
+    // La aventura normal de cada edición usa la carpeta «principal» de siempre.
+    return slot.id.rfind(std::string(main_slot_id) + "-", 0) == 0 ? main_slot_id : slot.id;
+}
+
+fs::path SlotStore::folder(const SaveSlot& slot) const { return root / slot.edition / slot_folder(slot); }
 
 std::string SlotStore::new_id(std::string_view prefix) const {
     const auto now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();

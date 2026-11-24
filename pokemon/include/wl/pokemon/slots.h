@@ -10,7 +10,8 @@
 
 namespace wl::pokemon {
 
-inline constexpr const char* main_slot_id = "principal";
+inline constexpr const char* main_slot_id = "principal";  // carpeta; el id es "principal-<edición>"
+std::string slot_folder(const SaveSlot& slot);  // nombre de la carpeta (y perfil del adapter)
 
 struct SlotStore {
     std::filesystem::path root;

@@ -527,7 +527,7 @@ void PokemonUi::View::saves() {
         const auto index = static_cast<std::size_t>(edition - editions.data());
         if (button("Continuar partida", true, installs[index].state == PortState::Ready && !installs[index].operation)) {
             edition_index = index;
-            if (submit(PortAction::Play, slot.id)) last_slot = slot.id;
+            if (submit(PortAction::Play, real_slots ? slot_folder(slot) : slot.id)) last_slot = slot.id;
         }
         if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
         if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }

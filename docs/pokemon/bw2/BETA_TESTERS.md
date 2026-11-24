@@ -43,3 +43,7 @@ Save antes del fallo adjunto (opcional, solo tuyo): sí / no
 ```
 
 3. Si puedes, adjunta una copia de `save.bin` y `firmware.bin` de **antes** del fallo y el `*-run.log` de `%LOCALAPPDATA%\WiiLauncher\pokemon\logs`. Nada se sube solo: tú decides qué compartir.
+
+## Randomlocke (experimental)
+
+Partidas → Nueva partida → Modalidad Randomlocke → Configurar → elige preset → Generar semilla → Crear Randomlocke. Comprueba y anota: los tres iniciales de la caja, el Pokémon del rival en el primer combate, dos o tres Pokémon salvajes de la Ruta 19 y una habilidad en el resumen. La aventura normal no cambia. Comparte la semilla y la configuración (Copiar), nunca el parche.

@@ -79,3 +79,39 @@ ROM locales (copias de los cartuchos del usuario, no versionadas):
 | P01 | B2 y W2 | PASS parcial | Build gen5 231 s en frío; instalación W2 303 s, B2 321 s; reinstalación sobre una existente 10–11 s. Headless de 13200 fotogramas (intro): B2 1,9 ms de juego + 0,1 ms 3D por fotograma, 137 fotogramas por encima de 16,7 ms (pico 233 ms en carga). W2 3,3 ms + 0,7 ms, 464 por encima, pero se ejecutó a la vez que la compilación de B2: repetir sin carga. Sin medida en ventana. |
 | R02b | W2 | FAIL → arreglo pendiente de confirmar | Informe del usuario: tras elegir a Tepig, «¿Qué mote quieres ponerle a Tepig?» con la pantalla inferior escondida en pantalla única. Espacio la muestra (solución temporal). Arreglo `d8f4c73` en gen5-recomp; prueba unitaria PASS, sin prueba en ventana. |
 | S01–S04, B01–B04, R01, R03–R05, P02–P03, G03–G07 | — | NOT RUN / BLOCKED | Sin saves del usuario ni replays en español; R02–R04 requieren revisión en ventana. |
+
+## QA del randomizador (Claude)
+
+Rama `claude-markel/pokemon-bw2-randomizer`; gen5 `0.1.0+7b6e94e268`. Comando de datos: `build-pokemon\wl_pokemon_rand.exe generate <rom> <edición> <semilla> <preset> [salida.g5rp]` (genera dos veces, compara y escanea el resultado parcheado). Evidencia local en `%LOCALAPPDATA%\Gen5Toolchain\qa\random\` y `qa\runs\`.
+
+| ID | Tipo | Estado | Evidencia |
+|---|---|---|---|
+| T01 | R | PASS parcial | `rom.nds` de la instalación intacto (SHA-256 1B0243FD…); las partidas normales no reciben parche (`GEN5_ROM_PATCH` vacío, prueba con `fake_gen5`). Guardar y recargar con parche: NOT RUN. |
+| T02 | S/D | PASS | Misma ROM, configuración y semilla → mismo parche y manifest (12 combinaciones, ambas ediciones). |
+| T03 | S/D | PASS | Semillas `prueba-1` y `prueba-2` dan parches distintos en los tres presets y ambas ediciones. |
+| T04 | S | PASS | PRNG SHA-256 + xoshiro256**, sin reloj, locale ni orden de contenedores hash (`wl_pokemon_rand_tests`). |
+| T05 | D/R | PASS datos, BLOCKED real | Script 854 escrito en las 9 posiciones, verificadas antes de escribir; gráficos de la caja sustituidos. Falta verlo en partida. |
+| T06 | D/R | PASS datos, BLOCKED real | 5276 huecos y 238 especies sustituidas; niveles y métodos conservados. |
+| T07, T09 | D | PASS datos | 708 entradas con habilidades nuevas; por familia con «Conservar habilidad». |
+| T08 | S/D | PASS | 0 Superguarda tras escaneo con el veto activo (también en el hueco oculto). |
+| T10, T11 | D | PASS datos | 9993 movimientos por nivel; MT aleatorias con las MO intactas. |
+| T12 | D | PASS | 0 OHKO en movimientos por nivel, huevo y equipos fijos de entrenador (por efecto de Guillotina, Perforador, Fisura y Frío Polar); se retiraron 52, 12 y 10. Movimientos que invocan otros (Metrónomo…): no filtrados, documentado. |
+| T13 | R | NOT RUN | Combate real con NPC. |
+| T14 | D | PASS datos | 1808 Pokémon de entrenador; tamaño mínimo por formato; jefes conservan tamaño con «Restringir jefes». |
+| T15 | D | PASS datos | 574 objetos del suelo; MT barajadas entre sí; MO y objetos clave nunca se tocan; tiendas de MT y básicas intactas. |
+| T16 | S/D | PASS | Estadísticas, tipos y evoluciones no se escriben (solo habilidades, MT y objetos del archivo personal). |
+| T17 | S | PASS | Pool vacío o BST contradictorio rechazados por `validate` y por el generador, sin relajar filtros. |
+| T18 | S/U | PASS | Gen VI–IX deshabilitadas en la base; tablas de generación hasta 1025 sin tope en el catálogo. |
+| T19, T20 | U | PASS (Sol) | Presets, borradores e importación de Sol; ahora con catálogo real y opciones sin soporte deshabilitadas. |
+| T21 | R/U | PASS | UI real aislada: Partidas → Nueva → Randomlocke → Generar semilla → Crear Randomlocke: aparece `random-…/random/{run.g5rp,run.json}` y la partida activa; «Continuar partida» abrió gen5 con el parche (manifest y hash verificados). |
+| T22 | R | PASS parcial | Carpeta y parche por partida; la normal sigue en `principal`; la lista sobrevive al reinicio. |
+| T23 | S/R | PASS parcial | Publicación con staging y rename; un fallo de escritura borra el staging. No se ofrece cancelar (0,1 s). |
+| T24 | R | PASS | Una sola operación por edición: no se lanza otra con el juego abierto. |
+| T25 | D/R | PASS | 90–140 ms por semilla, sin recompilar; parche de ~1,2 MB. |
+| T26 | U/R | PASS parcial | El manifest fija algoritmo, catálogo y configuración; si no coincide la instalación o el hash, la partida no se abre (`fake_gen5`). |
+| T27 | S/U | PASS | Manifest sin rutas ni datos de la ROM. |
+| T29 | R/U | PASS parcial | Level Caps informativo: 13, 18, 24, 30, 33, 39, 48, 51 en el manifest; bloqueo y estricto deshabilitados. |
+| T30, T31 | U | PASS | Nuzlocke solo manual; regalos y expansión deshabilitados con aviso. |
+| T32 | R/U | PASS pruebas | ctest 5/5. |
+| T34 | R | PASS arranque | Ambas ROM españolas arrancan con parche aleatorio hasta Ciudad Engobe (`*-random-intro`). |
+| T28, T33, T35 | — | NOT RUN | Sin nube ni mods de Pokémon; el resumen solo da recuentos (sin spoilers). |

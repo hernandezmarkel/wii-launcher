@@ -54,3 +54,11 @@ Evidencia (R1): gen5 ejecuta el código desde la instalación (`code/` + `game.d
 Descartadas: B (Universal Pokémon Randomizer ZX como herramienta separada): GPL-3.0, Java, su CLI no admite semilla explícita según la referencia, y produce una ROM nueva entera; C (ROM distinta + recompilación por semilla): minutos y 1,2 GB por semilla. UPR ZX (`7f00eb8`, clon local `..\upr-zx-referencia`) se usa solo como referencia de formatos y desplazamientos (hechos sobre los datos del juego); no se copia su código. Las CRC de archivos de su `gen5_offsets.ini` sirven para verificar que los NARC de la ROM son los esperados.
 
 Límite: solo cambia lo que es dato. Lo que vive en el ARM9 o en overlays (lista de MT, gritos de iniciales en el overlay 316, tutores en el overlay 36) no se toca.
+
+## R-D02. Partidas reales y su carpeta
+
+`%APPDATA%\WiiLauncher\pokemon\saves\slots.json` guarda la lista; cada partida vive en `<edición>\<id>\` (la aventura normal sigue en `principal`, con id `principal-<edición>`). Una Randomlocke añade `random\run.g5rp` y `random\run.json`, publicados con staging y rename. Nunca se regenera una partida existente; duplicar copia la carpeta como inactiva; la papelera conserva los datos (sin borrado definitivo desde la UI real).
+
+## R-D03. Reglas de selección
+
+Similar = BST ±10 %, ampliando de 5 en 5 %; Alta (entrenadores) = +10 % a +30 %. Salvajes: una correspondencia por especie original en todo el juego. Movimientos: Potencia Original ±10, Similar ±25, Libre; precisión mínima; tipo; STAB al 50 %. Habilidades excluidas siempre: Predicción, Multitipo, Ilusión y Modo Daruma. Objetos: rangos de objetos clave, MT/MO y exclusivos fuera del reparto (identificadores tomados como referencia de UPR ZX). Entrenadores con especie nueva pierden los movimientos fijos y usan los aprendidos por nivel (sin OHKO).

@@ -526,7 +526,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     }
 
     // --- Entrenadores ---
-    std::vector<int> caps;
+    std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)
     {
         Rng rng(seed, "trainers");
         Rng items(seed, "trainer-items");
@@ -552,7 +552,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             if (among(kLeaders, static_cast<int>(t))) {
                 int top = 0;
                 for (const auto& m : team) top = std::max(top, static_cast<int>(u16(m.base, 2)));
-                caps.push_back(top);
+                caps[static_cast<int>(t)] = top;
             }
             const int difficulty = cfg[O::TrainerDifficulty];
             const bool randomize = difficulty > 0;
@@ -687,7 +687,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
     auto cap = Json::array();
-    for (int level : caps) cap.push(level);
+    for (int leader : kLeaders) if (caps.count(leader)) cap.push(caps[leader]);  // en orden de gimnasio
     m.set("levelCaps", std::move(cap));
     auto lines = Json::array();
     for (const auto& line : summary) lines.push(line);
