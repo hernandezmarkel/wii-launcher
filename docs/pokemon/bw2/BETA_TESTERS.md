@@ -22,7 +22,7 @@ Marca cada punto con la fecha y el número de medallas. Si algo falla, para y re
 | Ciudad Porcelana y alcantarillas | | |
 | Gimnasios 3–8 | | |
 | Liga, campeón y créditos | | |
-| Postgame (PWT, Ciudad Blanca/Bosque Negro) | | |
+| Postgame (PWT y contenido exclusivo de cada edición) | | |
 
 Comprobad también, al menos una vez: guardar, cerrar y continuar; capturar; evolución; tienda; caja del PC; Pokédex; mando y teclado; cambiar entre pantalla única, apilada y ventanas separadas; sonido en cambios de zona.
 
