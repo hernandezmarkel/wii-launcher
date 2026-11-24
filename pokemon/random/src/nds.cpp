@@ -1,0 +1,328 @@
+#include "wl/pokemon/rand/nds.h"
+
+#include <algorithm>
+
+namespace wl::pokemon::rand {
+
+bool NdsRom::read(std::uint64_t at, std::size_t n, Bytes& out) const {
+    if (at + n > size_) return false;
+    out.resize(n);
+    file_.clear();
+    file_.seekg(static_cast<std::streamoff>(at));
+    file_.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(n));
+    return static_cast<std::size_t>(file_.gcount()) == n;
+}
+
+bool NdsRom::open(const std::filesystem::path& path, std::string& error) {
+    file_.open(path, std::ios::binary);
+    std::error_code ec;
+    size_ = std::filesystem::file_size(path, ec);
+    if (!file_ || ec || size_ < 0x4000) { error = "No se puede leer la ROM."; return false; }
+    if (!read(0, 0x1000, header_)) { error = "Cabecera de ROM incompleta."; return false; }
+    code_.assign(reinterpret_cast<const char*>(&header_[0x0C]), 4);
+    const auto fnt = u32(header_, 0x40), fnt_size = u32(header_, 0x44);
+    fat_offset_ = u32(header_, 0x48);
+    const auto fat_size = u32(header_, 0x4C);
+    Bytes table, names;
+    if (!read(fat_offset_, fat_size, table) || !read(fnt, fnt_size, names) || fat_size % 8) {
+        error = "Tablas de archivos dañadas.";
+        return false;
+    }
+    for (std::size_t i = 0; i < fat_size; i += 8) fat_.push_back({u32(table, i), u32(table, i + 4)});
+    // FNT: tabla principal de directorios (8 bytes cada uno) y subtablas de nombres.
+    const std::size_t dirs = u16(names, 6);
+    if (dirs == 0 || dirs * 8 > names.size()) { error = "Tabla de nombres dañada."; return false; }
+    struct Pending { std::uint16_t dir; std::string prefix; };
+    std::vector<Pending> stack{{0xF000, ""}};
+    while (!stack.empty()) {
+        auto [dir, prefix] = stack.back();
+        stack.pop_back();
+        const std::size_t index = dir & 0x0FFF;
+        if (index >= dirs) { error = "Directorio fuera de rango."; return false; }
+        std::size_t at = u32(names, index * 8);
+        std::uint16_t file = u16(names, index * 8 + 4);
+        while (at < names.size()) {
+            const std::uint8_t type = names[at++];
+            if (type == 0) break;
+            const std::size_t len = type & 0x7F;
+            if (at + len > names.size()) { error = "Nombre fuera de rango."; return false; }
+            std::string name(reinterpret_cast<const char*>(&names[at]), len);
+            at += len;
+            if (type & 0x80) {
+                stack.push_back({u16(names, at), prefix + name + "/"});
+                at += 2;
+            } else {
+                paths_[prefix + name] = file++;
+            }
+        }
+    }
+    return true;
+}
+
+std::optional<std::uint16_t> NdsRom::file_id(std::string_view path) const {
+    const auto it = paths_.find(std::string(path));
+    if (it == paths_.end()) return std::nullopt;
+    return it->second;
+}
+
+bool NdsRom::read_file(std::uint16_t id, Bytes& out) const {
+    if (id >= fat_.size() || fat_[id].second < fat_[id].first) return false;
+    return read(fat_[id].first, fat_[id].second - fat_[id].first, out);
+}
+
+std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::free_space() const {
+    // Todo lo que la cabecera o la FAT referencian está ocupado.
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> used{{0, 0x8000}};
+    for (const auto& [start, end] : fat_) if (end > start) used.push_back({start, end});
+    for (std::size_t at : {0x20u, 0x30u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 0xC)});
+    for (std::size_t at : {0x40u, 0x48u, 0x50u, 0x58u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 4)});
+    if (u32(header_, 0x68)) used.push_back({u32(header_, 0x68), u32(header_, 0x68) + 0x2400});
+    std::uint64_t limit = size_;
+    const bool twl = header_[0x12] & 0x02;
+    if (twl) {
+        // Juego mejorado para DSi: no tocar la región TWL ni sus tablas.
+        for (std::size_t at : {0x1C0u, 0x1D0u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 0xC)});
+        for (std::size_t at : {0x1E0u, 0x1E8u, 0x1F0u, 0x1F8u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 4)});
+        const std::uint64_t twl_start = static_cast<std::uint64_t>(u16(header_, 0x92)) * 0x80000;
+        if (twl_start) limit = std::min(limit, twl_start);
+    }
+    std::sort(used.begin(), used.end());
+    std::uint64_t cursor = 0;
+    for (const auto& [start, end] : used) {
+        if (start >= limit) break;
+        cursor = std::max<std::uint64_t>(cursor, end);
+    }
+    // Solo el hueco tras el último dato NTR, y solo si está realmente vacío.
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> out;
+    cursor = (cursor + 0x1FF) & ~std::uint64_t{0x1FF};
+    if (cursor >= limit) return out;
+    Bytes probe;
+    std::uint64_t end = cursor;
+    const std::uint8_t fill = read(cursor, 1, probe) ? probe[0] : 0;
+    if (fill != 0xFF && fill != 0x00) return out;
+    while (end < limit) {
+        const std::size_t n = static_cast<std::size_t>(std::min<std::uint64_t>(1 << 20, limit - end));
+        if (!read(end, n, probe)) break;
+        const auto bad = std::find_if(probe.begin(), probe.end(), [fill](std::uint8_t b) { return b != fill; });
+        end += static_cast<std::uint64_t>(bad - probe.begin());
+        if (bad != probe.end()) break;
+    }
+    if (end > cursor) out.push_back({cursor, end & ~std::uint64_t{0x1FF}});
+    // Tras el final de la región TWL (o del NTR en juegos solo DS) queda el relleno hasta la capacidad.
+    const std::uint64_t tail = twl && u32(header_, 0x210) ? u32(header_, 0x210) : u32(header_, 0x80);
+    if (tail > cursor && tail < size_) {
+        std::uint64_t from = (tail + 0x1FF) & ~std::uint64_t{0x1FF}, to = from;
+        if (read(from, 1, probe) && (probe[0] == 0xFF || probe[0] == 0x00)) {
+            const std::uint8_t pad = probe[0];
+            while (to < size_ && to - from < (std::uint64_t{64} << 20)) {  // basta con 64 MiB comprobados
+                const std::size_t n = static_cast<std::size_t>(std::min<std::uint64_t>(1 << 20, size_ - to));
+                if (!read(to, n, probe)) break;
+                const auto bad = std::find_if(probe.begin(), probe.end(), [pad](std::uint8_t b) { return b != pad; });
+                to += static_cast<std::uint64_t>(bad - probe.begin());
+                if (bad != probe.end()) break;
+            }
+            if (to > from) out.push_back({from, to & ~std::uint64_t{0x1FF}});
+        }
+    }
+    return out;
+}
+
+bool Narc::parse(const Bytes& d) {
+    files.clear();
+    names.clear();
+    if (d.size() < 16 || d[0] != 'N' || d[1] != 'A' || d[2] != 'R' || d[3] != 'C') return false;
+    std::size_t at = u16(d, 12);
+    if (at + 12 > d.size() || d[at] != 'B' || d[at + 1] != 'T' || d[at + 2] != 'A' || d[at + 3] != 'F') return false;
+    const std::uint32_t fat_size = u32(d, at + 4), count = u16(d, at + 8);
+    const std::size_t entries = at + 12;
+    const std::size_t fnt = at + fat_size;
+    if (fnt + 8 > d.size() || d[fnt] != 'B' || d[fnt + 1] != 'T' || d[fnt + 2] != 'N' || d[fnt + 3] != 'F') return false;
+    const auto fnt_size = u32(d, fnt + 4);
+    names.assign(d.begin() + static_cast<std::ptrdiff_t>(fnt), d.begin() + static_cast<std::ptrdiff_t>(fnt + fnt_size));
+    const std::size_t img = fnt + fnt_size;
+    if (img + 8 > d.size() || d[img] != 'G' || d[img + 1] != 'M' || d[img + 2] != 'I' || d[img + 3] != 'F') return false;
+    const std::size_t base = img + 8;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto start = u32(d, entries + i * 8), end = u32(d, entries + i * 8 + 4);
+        if (end < start || base + end > d.size()) return false;
+        files.emplace_back(d.begin() + static_cast<std::ptrdiff_t>(base + start), d.begin() + static_cast<std::ptrdiff_t>(base + end));
+    }
+    return true;
+}
+
+Bytes Narc::build() const {
+    Bytes gmif;
+    Bytes fat(12 + files.size() * 8);
+    fat[0] = 'B'; fat[1] = 'T'; fat[2] = 'A'; fat[3] = 'F';
+    put32(fat, 4, static_cast<std::uint32_t>(fat.size()));
+    put16(fat, 8, static_cast<std::uint32_t>(files.size()));
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        put32(fat, 12 + i * 8, static_cast<std::uint32_t>(gmif.size()));
+        gmif.insert(gmif.end(), files[i].begin(), files[i].end());
+        put32(fat, 16 + i * 8, static_cast<std::uint32_t>(gmif.size()));
+        while (gmif.size() % 4) gmif.push_back(0xFF);
+    }
+    Bytes out(16);
+    out[0] = 'N'; out[1] = 'A'; out[2] = 'R'; out[3] = 'C';
+    put16(out, 4, 0xFFFE);
+    put16(out, 6, 0x0100);
+    put16(out, 12, 16);
+    put16(out, 14, 3);
+    out.insert(out.end(), fat.begin(), fat.end());
+    out.insert(out.end(), names.begin(), names.end());
+    Bytes head(8);
+    head[0] = 'G'; head[1] = 'M'; head[2] = 'I'; head[3] = 'F';
+    put32(head, 4, static_cast<std::uint32_t>(gmif.size() + 8));
+    out.insert(out.end(), head.begin(), head.end());
+    out.insert(out.end(), gmif.begin(), gmif.end());
+    put32(out, 8, static_cast<std::uint32_t>(out.size()));
+    return out;
+}
+
+namespace {
+void utf8(std::string& out, std::uint32_t c) {
+    if (c < 0x80) out += static_cast<char>(c);
+    else if (c < 0x800) { out += static_cast<char>(0xC0 | c >> 6); out += static_cast<char>(0x80 | (c & 0x3F)); }
+    else { out += static_cast<char>(0xE0 | c >> 12); out += static_cast<char>(0x80 | ((c >> 6) & 0x3F)); out += static_cast<char>(0x80 | (c & 0x3F)); }
+}
+std::vector<std::uint16_t> utf16(std::string_view s) {
+    std::vector<std::uint16_t> out;
+    for (std::size_t i = 0; i < s.size();) {
+        const auto c = static_cast<std::uint8_t>(s[i]);
+        if (c < 0x80) { out.push_back(c); ++i; }
+        else if ((c & 0xE0) == 0xC0 && i + 1 < s.size()) { out.push_back(static_cast<std::uint16_t>((c & 0x1F) << 6 | (s[i + 1] & 0x3F))); i += 2; }
+        else if ((c & 0xF0) == 0xE0 && i + 2 < s.size()) {
+            out.push_back(static_cast<std::uint16_t>((c & 0x0F) << 12 | (s[i + 1] & 0x3F) << 6 | (s[i + 2] & 0x3F)));
+            i += 3;
+        } else { out.push_back('?'); ++i; }
+    }
+    return out;
+}
+std::uint16_t rotl3(std::uint16_t k) { return static_cast<std::uint16_t>(k << 3 | k >> 13); }
+std::uint16_t rotr3(std::uint16_t k) { return static_cast<std::uint16_t>(k >> 3 | k << 13); }
+}  // namespace
+
+std::vector<std::vector<std::uint16_t>> decode_gen5_raw(const Bytes& d) {
+    std::vector<std::vector<std::uint16_t>> out;
+    if (d.size() < 16 || u16(d, 0) < 1) return out;
+    const std::size_t count = u16(d, 2), section = u32(d, 12);
+    if (section + 4 + count * 8 > d.size()) return out;
+    for (std::size_t j = 0; j < count; ++j) {
+        const std::size_t entry = section + 4 + j * 8;
+        const std::size_t at = section + u32(d, entry), chars = u16(d, entry + 4);
+        std::vector<std::uint16_t> plain(chars);
+        if (chars && at + chars * 2 <= d.size()) {
+            std::uint16_t key = static_cast<std::uint16_t>(u16(d, at + (chars - 1) * 2) ^ 0xFFFF);
+            for (std::size_t k = chars; k-- > 0;) {
+                plain[k] = static_cast<std::uint16_t>(u16(d, at + k * 2) ^ key);
+                key = rotr3(key);
+            }
+        } else plain.clear();
+        out.push_back(std::move(plain));
+    }
+    return out;
+}
+
+std::vector<std::string> decode_gen5_text(const Bytes& d) {
+    std::vector<std::string> out;
+    for (const auto& plain : decode_gen5_raw(d)) {
+        std::string text;
+        if (!plain.empty() && plain[0] != 0xF100) {  // 0xF100: comprimido, no se usa en estas ediciones
+            for (std::size_t k = 0; k < plain.size(); ++k) {
+                const auto c = plain[k];
+                if (c == 0xFFFF) break;
+                if (c == 0xF000 && k + 2 < plain.size()) { k += 2 + plain[k + 2]; continue; }  // control: tipo, nº de args, args
+                if (c == 0xFFFE) { text += '\n'; continue; }
+                if (c > 20 && c < 0xF000) utf8(text, c);
+            }
+        }
+        out.push_back(std::move(text));
+    }
+    return out;
+}
+
+Bytes encode_gen5_raw(const std::vector<std::vector<std::uint16_t>>& strings, const Bytes& original) {
+    const bool keep = original.size() >= 16 && u16(original, 2) == strings.size();
+    const std::size_t original_section = keep ? u32(original, 12) : 0;
+    Bytes table(4 + strings.size() * 8), data;
+    for (std::size_t j = 0; j < strings.size(); ++j) {
+        auto chars = strings[j];
+        if (chars.empty() || chars.back() != 0xFFFF) chars.push_back(0xFFFF);
+        // El juego descifra hacia delante desde una clave inicial por entrada: se reutiliza la del original
+        // (se obtiene descifrando hacia atrás desde el terminador) o la fórmula de Gen V.
+        std::uint16_t key = static_cast<std::uint16_t>(0x7C89 + j * 0x2983);
+        if (keep) {
+            const std::size_t entry = original_section + 4 + j * 8;
+            const std::size_t at = original_section + u32(original, entry), n = u16(original, entry + 4);
+            if (n && at + n * 2 <= original.size()) {
+                key = static_cast<std::uint16_t>(u16(original, at + (n - 1) * 2) ^ 0xFFFF);
+                for (std::size_t k = n; k-- > 1;) key = rotr3(key);
+            }
+        }
+        put32(table, 4 + j * 8, static_cast<std::uint32_t>(table.size() + data.size()));
+        put16(table, 8 + j * 8, static_cast<std::uint32_t>(chars.size()));
+        put16(table, 10 + j * 8, keep ? u16(original, original_section + 4 + j * 8 + 6) : 0);
+        for (const auto c : chars) {
+            const auto v = static_cast<std::uint16_t>(c ^ key);
+            data.push_back(v & 0xFF);
+            data.push_back(v >> 8);
+            key = rotl3(key);
+        }
+    }
+    while ((table.size() + data.size()) % 4) data.push_back(0);
+    put32(table, 0, static_cast<std::uint32_t>(table.size() + data.size()));
+    Bytes out(16);
+    put16(out, 0, 1);
+    put16(out, 2, static_cast<std::uint32_t>(strings.size()));
+    put32(out, 4, static_cast<std::uint32_t>(table.size() + data.size()));
+    put32(out, 8, keep ? u32(original, 8) : 0);
+    put32(out, 12, 16);
+    out.insert(out.end(), table.begin(), table.end());
+    out.insert(out.end(), data.begin(), data.end());
+    return out;
+}
+
+std::vector<std::uint16_t> to_gen5_chars(std::string_view text) {
+    auto chars = utf16(text);
+    for (auto& c : chars) if (c == '\n') c = 0xFFFE;
+    chars.push_back(0xFFFF);
+    return chars;
+}
+
+RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), free_(rom.free_space()) {}
+
+bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& error) {
+    if (id >= rom_.file_count()) { error = "Archivo fuera de rango."; return false; }
+    auto [start, end] = rom_.file_range(id);
+    std::uint64_t at = start;
+    if (data.size() > end - start) {
+        // No cabe en su sitio: al primer hueco libre suficiente, alineado a 0x200.
+        auto it = std::find_if(free_.begin(), free_.end(), [&](const auto& gap) { return gap.second - gap.first >= data.size(); });
+        if (it == free_.end()) { error = "No hay espacio libre en la imagen para el archivo modificado."; return false; }
+        at = it->first;
+        it->first = (at + data.size() + 0x1FF) & ~std::uint64_t{0x1FF};
+        if (it->first >= it->second) free_.erase(it);
+    }
+    ranges_[at] = data;
+    Bytes entry(8);
+    put32(entry, 0, static_cast<std::uint32_t>(at));
+    put32(entry, 4, static_cast<std::uint32_t>(at + data.size()));
+    ranges_[rom_.fat_offset() + std::uint64_t{id} * 8] = entry;
+    return true;
+}
+
+Bytes RomPatch::serialize() const {
+    Bytes out{'G', '5', 'R', 'P', 1, 0, 0, 0, 0, 0, 0, 0};
+    put32(out, 8, static_cast<std::uint32_t>(ranges_.size()));
+    for (const auto& [at, data] : ranges_) {
+        Bytes head(12);
+        put32(head, 0, static_cast<std::uint32_t>(at));
+        put32(head, 4, static_cast<std::uint32_t>(at >> 32));
+        put32(head, 8, static_cast<std::uint32_t>(data.size()));
+        out.insert(out.end(), head.begin(), head.end());
+        out.insert(out.end(), data.begin(), data.end());
+    }
+    return out;
+}
+
+}  // namespace wl::pokemon::rand

@@ -116,6 +116,14 @@ if(WIN32)
 endif()
 target_compile_options(wl_pokemon PRIVATE -Wall -Wextra)
 
+# Randomizador: núcleo compartido (NDS, NARC, textos, parches) y adaptadores por familia de juegos.
+add_library(wl_pokemon_rand STATIC pokemon/random/src/nds.cpp)
+target_include_directories(wl_pokemon_rand PUBLIC pokemon/random/include)
+target_compile_options(wl_pokemon_rand PRIVATE -Wall -Wextra)
+add_executable(wl_pokemon_rand_tool tools/wl_pokemon_rand.cpp)
+target_link_libraries(wl_pokemon_rand_tool PRIVATE wl_pokemon_rand)
+set_target_properties(wl_pokemon_rand_tool PROPERTIES OUTPUT_NAME wl_pokemon_rand)
+
 option(WL_POKEMON_DEV "Habilitar fixtures locales del módulo Pokémon. Solo para QA" OFF)
 
 enable_testing()

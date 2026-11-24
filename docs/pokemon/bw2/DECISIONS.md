@@ -44,3 +44,13 @@ Rust 1.100.0 con rustup en `%LOCALAPPDATA%\Gen5Toolchain` (`--no-modify-path`, h
 ## D10. Cambios locales sobre gen5-recomp
 
 Las correcciones del runtime se hacen en el clon `..\gen5-recomp`, rama `claude-markel/teclado-mote` sobre `a0ede91`, con commits pequeños y pruebas (licencia MIT/Apache del upstream). Primer cambio, `d8f4c73`: en pantalla única con «Smart», el teclado de nombres fuera de la introducción (mote del inicial, capturas) cambia las pantallas (motor A abajo) sin la superposición 280 o con la del mapa cargada; ahora ese intercambio sube la pantalla inferior. Causa: `scene_wants_panel` solo miraba el intercambio en la escena `Opening`. No se ha podido reproducir en headless (no hay replay hasta el inicial en español); lo confirma el usuario. Cambiar `version` de gen5 marca las instalaciones como `outdated`: «Actualizar port» las pone al día sin tocar el guardado.
+
+# Etapa RANDOMIZER
+
+## R-D01. Ruta A: parche de datos por partida sobre la ROM, núcleo propio en C++
+
+Evidencia (R1): gen5 ejecuta el código desde la instalación (`code/` + `game.dll`), pero todos los archivos de datos (NARC) se leen en tiempo de ejecución por el cartucho desde `rom.nds`. Se añadió al runtime (`gen5-recomp`, rama `claude-markel/parche-rom`, `7b6e94e`) `GEN5_ROM_PATCH`: un archivo G5RP con rangos que se superponen a las lecturas del cartucho. Cada partida aleatoria = un parche propio (NARC reescritos en su sitio o en el relleno libre de la ROM tras la región TWL, y sus entradas de FAT). Sin copia de la ROM de 512 MiB, sin tocar la instalación ni la ROM original y sin recompilar. PoC: cambiar la cadena 54:6 de `a/0/0/2` («¡Hooola! ¿Qué tal?») hizo que Blanco 2 mostrara «¡Parche del launcher!» en headless (run `20261124-222447-w2-poc-texto`).
+
+Descartadas: B (Universal Pokémon Randomizer ZX como herramienta separada): GPL-3.0, Java, su CLI no admite semilla explícita según la referencia, y produce una ROM nueva entera; C (ROM distinta + recompilación por semilla): minutos y 1,2 GB por semilla. UPR ZX (`7f00eb8`, clon local `..\upr-zx-referencia`) se usa solo como referencia de formatos y desplazamientos (hechos sobre los datos del juego); no se copia su código. Las CRC de archivos de su `gen5_offsets.ini` sirven para verificar que los NARC de la ROM son los esperados.
+
+Límite: solo cambia lo que es dato. Lo que vive en el ARM9 o en overlays (lista de MT, gritos de iniciales en el overlay 316, tutores en el overlay 36) no se toca.
