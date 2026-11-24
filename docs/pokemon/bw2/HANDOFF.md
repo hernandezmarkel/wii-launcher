@@ -32,7 +32,7 @@ Ver [TESTS](TESTS.md). PASS: A01, A02, A04, G01 (ambas), L01 (adapter), U01, L03
 
 ## Siguiente acción exacta
 1. Con saves del usuario: copiar `save.bin` a una carpeta local de fixtures (fuera de Git) y ejecutar el smoke con `-State` desde cada punto.
-2. Sin saves: recorrido manual de la UI (`.\build-pokemon\wii-launcher.exe --pokemon` con `WL_GEN5_EXE`), P-F7-PACK y P-F5-SHA256.
+2. Sin saves: recorrido manual de la UI (`.build-pokemonwii-launcher.exe --pokemon` con `WL_GEN5_EXE`) y F6 (frame pacing con `GEN5_PROFILE`, alt-tab, mando).
 
 ## Riesgos y límites
 - Español es `experimental` upstream; la introducción funciona en ambas ediciones, el resto sin probar.
