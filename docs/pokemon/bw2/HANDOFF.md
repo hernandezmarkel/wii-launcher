@@ -73,3 +73,19 @@ Ver [TESTS](TESTS.md). PASS: A01, A02, A04, G01 (ambas), L01 (adapter), U01, L03
 - No push, merge ni release sin autorización.
 - No randomizador, expansión, Dualocke ni otras ediciones.
 - No editar flags del save ni relajar comprobaciones para avanzar.
+
+### Relevo Codex · S0
+
+24/11/2026, propietario Codex. Launcher `claude-markel/pokemon-bw2-randomizer` en `3bca09fe40a136e1fa419241fd670e4e3be07316`. Runtime `claude-markel/parche-rom` en `7b6e94e26852cbf4715a96d0e6dad9add8184178`. Ambos árboles limpios, sin submódulos ni cambios pendientes que copiar. Se ven procesos Claude inactivos, sin compilador ni ejecución de Gen5. No se intervino en ellos. El usuario indica el relevo.
+
+Los dos originales españoles están disponibles localmente. El binario Gen5 devuelve `0.1.0+7b6e94e268`. No se localiza la carpeta de QA anterior en `%LOCALAPPDATA%/Gen5Toolchain`. Se conservan commits y evidencias documentadas de generación/PoC, y se comprueba primero el contrato con `wl_pokemon_rand_tests`.
+
+Ticket RZ-REAL, R5. Encontrar una instalación utilizable por edición o recuperar una base de prueba nueva solo si falta. Después comprobar consumo semántico del parche dentro del juego con el runtime y los replays existentes. C08 indirectos, regalos/estáticos, T22 y T23 siguen abiertos.
+
+Preparación de QA del relevo. La búsqueda de `game.dll` y `rom.nds` en QA, launcher local y checkouts no encuentra instalaciones reutilizables. Se recupera una base aislada por edición con `gen5 install <rom> --data-dir=<build-pokemon/qa-randomizer-relevo/cache> --cc=<gcc> --json`, sin recompilar gen5 ni generar instalaciones por semilla. Logs `install-w2.jsonl` y `install-b2.jsonl` en el directorio de QA. Límite previsto de diez minutos por edición. Antes de ejecutar el port, comprobar `finished`, `state=ready` y el CRC esperado de cada edición.
+
+#### RZ-REAL · protección de arranque
+
+Núcleo recuperado. El adapter transporta `requires_random` (incluye las copias sin prefijo `random-`) y solo lanza la partida si Gen5 entiende G5RP y coinciden manifiesto, edición y SHA del parche. El rechazo deja la instalación utilizable, no crea guardado y se muestra en Partidas. El runtime del fork del relevo se reconoce por versión. Una versión nueva puede declarar `romPatch: 1` en `version --json`. CTest enfocado 3/3, incluido el caso de copia sin sus dos archivos.
+
+El launcher previo está en ejecución y bloquea su EXE. Para compilar en el mismo árbol sin cerrarlo se cambió en caché `CMAKE_RUNTIME_OUTPUT_DIRECTORY` a `build-pokemon/qa-randomizer-relevo/bin`. No se cambió el nombre ni empaquetado del launcher. W2 restaurado, B2 en compilación. Siguiente acción: cerrar el escaneo C08 y medir resultados en los juegos con replays aislados.

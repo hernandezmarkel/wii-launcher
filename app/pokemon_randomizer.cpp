@@ -55,7 +55,7 @@ void PokemonUi::View::sanitize_random() {
 }
 
 void PokemonUi::View::start_catalog() {
-    if (mock_active() || !port) return;
+    if (mock_active() || !port || !capabilities().random) return;
     if (catalog && catalog_job && catalog_job->edition == game().id) return;
     if (catalog_job && !catalog_job->done) return;
     const auto rom = port->rom_image(game().id);
@@ -78,7 +78,7 @@ void PokemonUi::View::start_catalog() {
 }
 
 void PokemonUi::View::start_random_slot() {
-    if (!port || !catalog || (random_job && !random_job->done)) return;
+    if (!port || !capabilities().random || !catalog || (random_job && !random_job->done)) return;
     const auto rom = port->rom_image(game().id);
     if (!rom) { notice = "Instala la edición antes de crear una Randomlocke."; return; }
     sanitize_random();

@@ -43,3 +43,13 @@ Rama `claude-markel/pokemon-bw2-randomizer` (desde `claude-markel/pokemon-bw2-po
 | R6 | Entrega parcial: ver TESTS («QA del randomizador») y HANDOFF. |
 
 Siguiente tarea exacta: con una Randomlocke real de cada edición, confirmar iniciales, primer combate con el rival y hierba de la Ruta 19; corregir lo que salga.
+
+### Relevo Codex · S0
+
+24/11/2026, propietario Codex. Launcher `claude-markel/pokemon-bw2-randomizer` en `3bca09fe40a136e1fa419241fd670e4e3be07316`. Runtime `claude-markel/parche-rom` en `7b6e94e26852cbf4715a96d0e6dad9add8184178`. Ambos árboles limpios, sin submódulos ni cambios pendientes que copiar. Se ven procesos Claude inactivos, sin compilador ni ejecución de Gen5. No se intervino en ellos. El usuario indica el relevo.
+
+Los dos originales españoles están disponibles localmente. El binario Gen5 devuelve `0.1.0+7b6e94e268`. No se localiza la carpeta de QA anterior en `%LOCALAPPDATA%/Gen5Toolchain`. Se conservan commits y evidencias documentadas de generación/PoC, y se comprueba primero el contrato con `wl_pokemon_rand_tests`.
+
+Ticket RZ-REAL, R5. Encontrar una instalación utilizable por edición o recuperar una base de prueba nueva solo si falta. Después comprobar consumo semántico del parche dentro del juego con el runtime y los replays existentes. C08 indirectos, regalos/estáticos, T22 y T23 siguen abiertos.
+
+R5 continúa. Protección contra arranque vanilla de una Randomlocke dañada superó el test de adapter. Blanco 2 `EA70C572` restaurado con el runtime existente. Negro 2 `06CE7DD3` en preparación. RZ-REAL sigue abierto hasta ver resultados en partida.

@@ -174,11 +174,12 @@ void PokemonUi::View::tick_library() {
             if (iter != installs.end() && iter->apply(event)) {
                 settle_until = ImGui::GetTime() + 0.10;  // Da a las tarjetas autoredimensionables otro fotograma.
                 if (event.kind == EventKind::Ready) rom_paths[static_cast<std::size_t>(iter - installs.begin())].clear();
+                if (event.kind == EventKind::PlayRejected) notice = event.message;
             }
         }
     }
 }
-bool PokemonUi::View::submit(PortAction action, std::string_view profile_id) {
+bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, bool requires_random) {
     auto* p = adapter();
     if (!p) return false;
     auto& i = installs[edition_index];
@@ -188,7 +189,7 @@ bool PokemonUi::View::submit(PortAction action, std::string_view profile_id) {
     const auto path = action == PortAction::Inspect || action == PortAction::Install ? rom_paths[edition_index] : std::filesystem::path{};
     std::optional<DsSettings> settings;
     if (action == PortAction::Play) settings = ds_override[edition_index].value_or(ds_global);
-    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings})) {
+    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random})) {
         notice = "No se pudo iniciar la operación. Vuelve a intentarlo.";
         return false;
     }
@@ -496,6 +497,7 @@ void PokemonUi::View::saves() {
         if (edition_only) save_filter = 0;
         go(Screen::NewGame);
     }
+    if (!notice.empty() && save_filter != 4) body(notice.c_str());
     const char* filters[] = {"Activas", "Inactivas", "Archivadas", "Papelera", "Copias y nube"};
     ImGui::Combo("Vista", &save_filter, filters, 5);
     if (save_filter == 4) {
@@ -527,7 +529,9 @@ void PokemonUi::View::saves() {
         const auto index = static_cast<std::size_t>(edition - editions.data());
         if (button("Continuar partida", true, installs[index].state == PortState::Ready && !installs[index].operation)) {
             edition_index = index;
-            if (submit(PortAction::Play, real_slots ? slot_folder(slot) : slot.id)) last_slot = slot.id;
+            notice.clear();
+            if (submit(PortAction::Play, real_slots ? slot_folder(slot) : slot.id, slot.mode == Mode::Randomlocke))
+                last_slot = slot.id;
         }
         if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
         if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }

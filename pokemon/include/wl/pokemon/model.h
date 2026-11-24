@@ -36,7 +36,7 @@ enum class PortState {
 };
 enum class PortAction { Inspect, Install, Update, Play };
 // Snapshot: estado inicial que el proveedor lee al arrancar (operación 0). Solo se aplica sin operación en curso.
-enum class EventKind { Phase, Progress, Inspected, Ready, Started, Closing, Exited, Cancelled, Failed, Snapshot };
+enum class EventKind { Phase, Progress, Inspected, Ready, Started, Closing, Exited, Cancelled, Failed, Snapshot, PlayRejected };
 
 struct RomIdentity {
     std::string edition, code, region, crc32;
@@ -61,6 +61,7 @@ struct PortRequest {
     std::filesystem::path local_rom;
     std::string profile_id;
     std::optional<DsSettings> settings = {};  // solo en Play: ajustes efectivos de la edición
+    bool requires_random = false;             // una Randomlocke nunca arranca sin su payload
 };
 struct PortEvent {
     EventKind kind;

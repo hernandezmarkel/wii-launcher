@@ -1,4 +1,4 @@
-﻿// Contrato del proveedor real Gen5: traducción del protocolo JSONL y recorrido completo del adapter contra
+// Contrato del proveedor real Gen5: traducción del protocolo JSONL y recorrido completo del adapter contra
 // un gen5 sintético (tests/fake_gen5.cpp). No usa ROMs, compilador ni red.
 #include "wl/pokemon/gen5.h"
 
@@ -103,10 +103,11 @@ struct Harness {
         }
         CHECK(!"tiempo agotado");
     }
-    bool send(Installation& i, PortAction a, const fs::path& rom = {}, std::string profile = {}, std::optional<DsSettings> ds = {}) {
+    bool send(Installation& i, PortAction a, const fs::path& rom = {}, std::string profile = {},
+              std::optional<DsSettings> ds = {}, bool requires_random = false) {
         const auto op = next++;
         if (!i.begin(a, op)) return false;
-        return adapter->submit({i.edition, op, a, rom, profile, ds});
+        return adapter->submit({i.edition, op, a, rom, profile, ds, requires_random});
     }
 };
 
@@ -199,6 +200,10 @@ static void adapter_flow(const fs::path& exe) {
             CHECK(text.find("\"layout\": \"Split\"") != std::string::npos);
         }
         // Partida aleatoria: el parche solo se pasa si el manifest corresponde a la instalación y al hash.
+        CHECK(h.send(h.white, PortAction::Play, {}, "copia-sin-parche", {}, true));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("falta") != std::string::npos);
+        CHECK(!fs::exists(h.state_root / "pokemon-white-2" / "copia-sin-parche"));
         const auto run_dir = h.state_root / "pokemon-white-2" / "random-1" / "random";
         fs::create_directories(run_dir);
         std::ofstream(run_dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
@@ -210,8 +215,8 @@ static void adapter_flow(const fs::path& exe) {
         manifest("IREO", sha);  // otra edición
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });
-        CHECK(h.white.state == PortState::Error && h.white.message.find("no coincide") != std::string::npos);
-        h.white.state = PortState::Ready;
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("no coincide") != std::string::npos);
+        CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
         manifest("IRDO", sha);
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });

@@ -112,6 +112,9 @@ bool Installation::apply(const PortEvent& event) {
             if (state != PortState::Cancelling) return false;
             state = action_ == PortAction::Update ? PortState::UpdateAvailable : PortState::NotInstalled;
             break;
+        case EventKind::PlayRejected:
+            if (action_ != PortAction::Play || state != PortState::Ready) return false;
+            break;  // El fallo pertenece a la partida, no a la instalación.
         case EventKind::Failed:
             state = PortState::Error;
             break;

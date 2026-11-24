@@ -58,3 +58,7 @@ Compatibles con el mock y la UI de Sol; detalle en [DECISIONS](DECISIONS.md) D07
 - `RomIdentity::sha256`: hash local; `install` exige la misma ROM que se inspeccionó.
 - `PortRequest::settings`: ajustes DS efectivos en Play, aplicados a `pc-settings.json`.
 - Proveedor real: `pokemon/include/wl/pokemon/gen5.h` (`make_gen5_adapter`). Capacidades: inspect, install, update, cancel, play y settings. `saves`, `cloud`, Randomlocke, expansión y Dualocke siguen apagadas.
+
+### Relevo Randomlocke
+
+`PortRequest::requires_random` declara que el perfil depende de G5RP, incluso si el ID se creó al duplicar una partida. `PlayRejected` finaliza el intento y conserva `Ready` de la instalación. Antes de escribir ajustes o crear la carpeta de guardado se exige un runtime con soporte, el payload y el manifiesto de la partida, su edición/código y su SHA-256. El fork fijado `0.1.0+7b6e94e268` se reconoce explícitamente. Otros runtimes pueden anunciar `romPatch: 1` en el JSON de versión.

@@ -196,7 +196,7 @@ struct PokemonUi::View {
     void inspect(FileSelection selection);
     pokemon::Capabilities capabilities() const;
     pokemon::PortAdapter* adapter();
-    bool submit(pokemon::PortAction action, std::string_view profile_id = {});
+    bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false);
     void toggle_favorite();
     bool create_slot(pokemon::Mode mode, const std::string& rival = {});
     static void file_picked(void* data, const char* const* files, int filter);

@@ -458,6 +458,7 @@ struct Shared {
     std::map<std::string, fs::path> installs;
     std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
+    bool rom_patch = false;
     std::string version;
 
     void emit(PortEvent e) {
@@ -631,9 +632,11 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
 
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
+    bool runtime_has_patch;
     {
         std::lock_guard lock(s.m);
         cache = s.installs[r.edition];
+        runtime_has_patch = s.rom_patch;
     }
     auto st = status_of(s, r.edition, cache);
     if (!st || st->state != "ready") {
@@ -645,6 +648,41 @@ void do_play(Shared& s, PortRequest r) {
     const auto edition_dir = s.config.state_root / r.edition;
     const auto state_dir = edition_dir / profile_folder(r.profile_id);
     std::error_code ec;
+    const auto random_dir = state_dir / "random";
+    const auto patch_file = random_dir / "run.g5rp";
+    const auto manifest_file = random_dir / "run.json";
+    const bool has_patch = fs::exists(patch_file, ec);
+    const bool has_manifest = fs::exists(manifest_file, ec);
+    const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
+    std::wstring patch;
+    if (requires_random || has_patch || has_manifest) {
+        if (!runtime_has_patch) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation, "Este runtime de Gen5 no admite el parche de Randomlocke."});
+            finish(s, r.edition);
+            return;
+        }
+        mods::Json manifest;
+        std::string error;
+        const auto size = fs::file_size(manifest_file, ec);
+        bool parsed = false;
+        if (has_patch && has_manifest && !ec && size <= 256 * 1024) {
+            std::ifstream input(manifest_file, std::ios::binary);
+            std::string text(static_cast<std::size_t>(size), '\0');
+            if (input.read(text.data(), static_cast<std::streamsize>(text.size())))
+                parsed = mods::parse_json(text, manifest, error, {256 * 1024, 6, 128 * 1024, 4096});
+        }
+        const std::string expected = manifest["patchSha256"].str();
+        if (!parsed || manifest["kind"].str() != "wii-launcher.pokemon.randomrun" ||
+            manifest["gameCode"].str() != st->game_code || manifest["edition"].str() != r.edition ||
+            expected.size() != 64 || expected != sha256_file(patch_file)) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                "El parche de esta Randomlocke falta, no coincide con la instalación o está dañado. La partida se conserva."});
+            finish(s, r.edition);
+            return;
+        }
+        patch = patch_file.wstring();
+    }
+    ec.clear();
     fs::create_directories(state_dir, ec);
     if (ec) {
         s.emit({EventKind::Failed, r.edition, r.operation, "No se pudo crear la carpeta de guardado."});
@@ -671,24 +709,6 @@ void do_play(Shared& s, PortRequest r) {
             if (ok) fs::rename(tmp, settings_file, ec);
         }
     }
-    // Partida aleatoria: su parche solo se aplica si el manifest corresponde a esta ROM y el hash coincide.
-    std::wstring patch;
-    const auto random_dir = state_dir / "random";
-    if (fs::exists(random_dir / "run.g5rp", ec) || fs::exists(random_dir / "run.json", ec)) {
-        std::ifstream in(random_dir / "run.json", std::ios::binary);
-        std::string text((std::istreambuf_iterator<char>(in)), {});
-        mods::Json manifest;
-        std::string perr;
-        const bool ok = mods::parse_json(text, manifest, perr, {256 * 1024, 6, 128 * 1024, 4096}) && manifest.is_object() && manifest["kind"].str() == "wii-launcher.pokemon.randomrun" &&
-                        manifest["gameCode"].str() == st->game_code && manifest["edition"].str() == r.edition &&
-                        manifest["patchSha256"].str() == sha256_file(random_dir / "run.g5rp");
-        if (!ok) {
-            s.emit({EventKind::Failed, r.edition, r.operation, "La partida aleatoria no coincide con esta instalación o está dañada. No se ha abierto para no mezclar datos."});
-            finish(s, r.edition);
-            return;
-        }
-        patch = (random_dir / "run.g5rp").wstring();
-    }
     const std::vector<std::pair<std::wstring, std::wstring>> env{
         {L"GEN5_STATE_DIR", state_dir.wstring()},
         {L"GEN5_SETTINGS_FILE", settings_file.wstring()},
@@ -712,6 +732,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
         std::lock_guard lock(s->m);
         s->verified = true;
         s->version = j["version"].str();
+        // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
+        s->rom_patch = j["romPatch"].num() == 1 || s->version == "0.1.0+7b6e94e268";
     }
     for (const auto& e : editions) {
         if (!e.pilot) continue;
@@ -750,7 +772,10 @@ public:
     Capabilities capabilities(const Edition& edition) const override {
         Capabilities c;
         std::lock_guard lock(s_->m);
-        if (s_->verified && edition.pilot) c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = c.random = true;
+        if (s_->verified && edition.pilot) {
+            c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = true;
+            c.random = s_->rom_patch;
+        }
         return c;
     }
     bool submit(const PortRequest& request) override {
