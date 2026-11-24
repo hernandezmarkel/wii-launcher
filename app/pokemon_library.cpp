@@ -1,6 +1,8 @@
 #include "pokemon_view.h"
 
+#include "wl/adapter.h"
 #include "wl/mods/json.h"
+#include "wl/pokemon/gen5.h"
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -71,6 +73,26 @@ std::optional<DsSettings> decode_settings(const std::string& input) {
     }
     return validate(state).empty() ? std::optional{state} : std::nullopt;
 }
+// Runtime Gen5 Recomp: WL_GEN5_EXE / WL_GEN5_CC (desarrollo) o la carpeta pokemon/gen5 junto al launcher,
+// o %LOCALAPPDATA%\WiiLauncher\pokemon\runtime. Sin gen5.exe no hay proveedor y las capacidades siguen apagadas.
+std::optional<Gen5Config> gen5_config() {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> roots;
+    if (const char* base = SDL_GetBasePath()) roots.push_back(fs::u8path(base) / "pokemon" / "gen5");
+    const auto local = local_app_data() / "WiiLauncher" / "pokemon";
+    roots.push_back(local / "runtime");
+    Gen5Config c;
+    std::error_code ec;
+    if (const char* exe = std::getenv("WL_GEN5_EXE")) c.gen5 = fs::u8path(exe);
+    else for (const auto& r : roots) if (fs::is_regular_file(r / "gen5.exe", ec)) { c.gen5 = r / "gen5.exe"; break; }
+    if (c.gen5.empty() || !fs::is_regular_file(c.gen5, ec)) return std::nullopt;
+    if (const char* cc = std::getenv("WL_GEN5_CC")) c.cc = fs::u8path(cc);
+    else for (const auto& r : roots) if (fs::is_regular_file(r / "mingw" / "bin" / "gcc.exe", ec)) { c.cc = r / "mingw" / "bin" / "gcc.exe"; break; }
+    c.data_dir = local / "cache";
+    c.log_dir = local / "logs";
+    c.state_root = roaming_app_data() / "WiiLauncher" / "pokemon" / "saves";
+    return c;
+}
 }  // namespace
 
 void PokemonUi::View::init_library() {
@@ -80,6 +102,10 @@ void PokemonUi::View::init_library() {
         installs.emplace_back(editions[i]);
         ds_override[i] = decode_settings(prefs->get(std::string("pokemon.ds.") + editions[i].id));
     }
+#ifdef WL_POKEMON_DEV
+    if (!mock)
+#endif
+        if (auto config = gen5_config()) port = make_gen5_adapter(std::move(*config));
 #ifdef WL_POKEMON_DEV
     if (mock) {
         slots = dev::saves();
@@ -101,15 +127,15 @@ void PokemonUi::View::init_library() {
 
 PortAdapter* PokemonUi::View::adapter() {
 #ifdef WL_POKEMON_DEV
-    return mock.get();
-#else
-    return nullptr;
+    if (mock) return mock.get();
 #endif
+    return port.get();
 }
 Capabilities PokemonUi::View::capabilities() const {
 #ifdef WL_POKEMON_DEV
     if (mock) return mock->capabilities(game());
 #endif
+    if (port) return port->capabilities(game());
     return {};
 }
 void PokemonUi::View::tick_library() {

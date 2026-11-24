@@ -185,6 +185,7 @@ struct PokemonUi::View {
     Colors palette() const;
     static bool matches(std::string_view text, std::string_view query);
 
+    std::unique_ptr<pokemon::PortAdapter> port;  // proveedor real (Gen5 Recomp); nulo si no hay runtime
 #ifdef WL_POKEMON_DEV
     std::unique_ptr<pokemon::dev::Mock> mock;
 #endif

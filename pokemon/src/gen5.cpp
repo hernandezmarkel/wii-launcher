@@ -1,0 +1,672 @@
+#include "wl/pokemon/gen5.h"
+
+#include "wl/mods/json.h"
+
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <system_error>
+#include <thread>
+#include <utility>
+#include <vector>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
+namespace fs = std::filesystem;
+
+namespace wl::pokemon {
+
+namespace {
+
+bool parse(std::string_view text, mods::Json& out) {
+    std::string error;
+    mods::JsonLimits limits{64 * 1024, 4, 4096, 256, true};
+    return mods::parse_json(std::string(text), out, error, limits) && out.is_object();
+}
+
+bool pilot(std::string_view edition) {
+    const auto* e = find_edition(edition);
+    return e && e->pilot;
+}
+
+const char* step_title(const std::string& step) {
+    if (step == "import") return "Copiando los archivos y el código de la ROM";
+    if (step == "analyze") return "Buscando las funciones del juego";
+    if (step == "codegen") return "Traduciendo el código a C";
+    if (step == "build") return "Compilando la biblioteca del juego";
+    return "Preparando la instalación";
+}
+
+Gen5Status read_status(const mods::Json& j) {
+    Gen5Status s;
+    s.cache = j["cache"].str();
+    s.state = j["state"].str();
+    s.game = j["game"].str();
+    s.game_code = j["game_code"].str();
+    s.rom_crc32 = j["rom_crc32"].str();
+    s.built_with = j["built_with"].str();
+    s.current = j["current"].str();
+    s.has_rom = j["has_rom"].boolean();
+    return s;
+}
+
+}  // namespace
+
+std::string region_name(std::string_view code) {
+    if (code.size() != 4) return "Región desconocida";
+    switch (code[3]) {
+        case 'O': return "Inglés (internacional)";
+        case 'E': return "Inglés (América)";
+        case 'P': return "Europa";
+        case 'S': return "Español";
+        case 'F': return "Francés";
+        case 'D': return "Alemán";
+        case 'I': return "Italiano";
+        case 'J': return "Japonés";
+        case 'K': return "Coreano";
+        default: return "Región desconocida";
+    }
+}
+
+std::optional<RomIdentity> parse_gen5_inspect(std::string_view json) {
+    mods::Json j;
+    if (!parse(json, j)) return std::nullopt;
+    RomIdentity id;
+    id.edition = j["game"].str();  // null en `unsupported`
+    id.code = j["game_code"].str();
+    id.crc32 = j["rom_crc32"].str();
+    id.revision = static_cast<int>(j["revision"].num());
+    id.region = region_name(id.code);
+    const auto support = j["support"].str();
+    if (support == "supported") id.support = RomIdentity::Support::Supported;
+    else if (support == "experimental") id.support = RomIdentity::Support::Experimental;
+    else if (support == "unsupported") id.support = RomIdentity::Support::Unsupported;
+    else return std::nullopt;
+    if (id.code.size() != 4 || id.crc32.size() != 8) return std::nullopt;
+    if (id.support != RomIdentity::Support::Unsupported && !find_edition(id.edition)) id.support = RomIdentity::Support::Unsupported;
+    return id;
+}
+
+std::optional<Gen5Status> parse_gen5_status(std::string_view json) {
+    mods::Json j;
+    if (!parse(json, j) || !j["state"].is_string()) return std::nullopt;
+    return read_status(j);
+}
+
+std::optional<PortState> gen5_state(const Gen5Status& s) {
+    if (s.state == "missing") return PortState::MissingRom;
+    if (s.state == "not-built" || s.state == "outdated") return PortState::UpdateAvailable;
+    if (s.state == "ready") return PortState::Ready;
+    return std::nullopt;
+}
+
+Gen5Line parse_gen5_line(std::string_view line) {
+    Gen5Line out;
+    mods::Json j;
+    if (!parse(line, j)) return out;
+    const auto event = j["event"].str();
+    if (event == "step") {
+        const auto number = j["number"].num(), steps = j["steps"].num();
+        out.kind = Gen5Line::Kind::Step;
+        out.message = step_title(j["step"].str());
+        if (number > 0 && steps >= number) out.message += " (paso " + std::to_string(number) + " de " + std::to_string(steps) + ")";
+    } else if (event == "progress") {
+        const auto done = j["done"].num(), total = j["total"].num();
+        out.kind = Gen5Line::Kind::Progress;
+        out.message = step_title(j["step"].str());
+        if (total > 0 && done >= 0 && done <= total) {
+            out.progress = static_cast<float>(done) / static_cast<float>(total);
+            out.message += " · " + std::to_string(done) + "/" + std::to_string(total);
+        }
+    } else if (event == "finished") {
+        out.kind = Gen5Line::Kind::Finished;
+        out.status = read_status(j);
+    } else if (event == "failed") {
+        out.kind = Gen5Line::Kind::Failed;
+    } else if (event == "cancelled") {
+        out.kind = Gen5Line::Kind::Cancelled;
+    }
+    return out;
+}
+
+std::string profile_folder(std::string_view id) {
+    std::string out;
+    for (char c : id) {
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+        out += ok ? c : '_';
+        if (out.size() >= 64) break;
+    }
+    return out.empty() ? "principal" : out;
+}
+
+#ifdef _WIN32
+namespace {
+
+// Control compartido entre la operación y cancel(): stdin del proceso y su Job Object.
+struct Control {
+    std::mutex m;
+    HANDLE input = nullptr;
+    HANDLE job = nullptr;
+    bool cancel = false, kill = false;
+    std::chrono::steady_clock::time_point cancel_at;
+};
+
+struct RunResult {
+    bool started = false, timed_out = false, killed = false, overflow = false;
+    DWORD exit = static_cast<DWORD>(-1);
+    std::string error;
+};
+
+std::wstring quote(const std::wstring& a) {
+    if (!a.empty() && a.find_first_of(L" \t\"") == std::wstring::npos) return a;
+    std::wstring out = L"\"";
+    size_t slashes = 0;
+    for (wchar_t c : a) {
+        if (c == L'\\') { ++slashes; continue; }
+        if (c == L'"') out.append(slashes * 2 + 1, L'\\');
+        else out.append(slashes, L'\\');
+        slashes = 0;
+        out += c;
+    }
+    out.append(slashes * 2, L'\\');
+    return out + L"\"";
+}
+
+std::wstring environment(const std::vector<std::pair<std::wstring, std::wstring>>& env) {
+    std::vector<std::wstring> vars;
+    auto upper = [](std::wstring s) { for (auto& c : s) c = towupper(c); return s; };
+    for (const auto& [k, v] : env) vars.push_back(k + L"=" + v);
+    if (wchar_t* block = GetEnvironmentStringsW()) {
+        for (wchar_t* p = block; *p; p += wcslen(p) + 1) {
+            std::wstring entry = p;
+            const auto key = upper(entry.substr(0, entry.find(L'=', 1)));
+            bool replaced = false;
+            for (const auto& [k, v] : env) replaced |= upper(k) == key;
+            if (!replaced) vars.push_back(entry);
+        }
+        FreeEnvironmentStringsW(block);
+    }
+    std::wstring out;
+    for (const auto& v : vars) out += v + L'\0';
+    return out + L'\0';
+}
+
+// Ejecuta sin shell, con argumentos Unicode, stdout por tubería (JSONL), stderr a un log local y stdin
+// por tubería para `cancel`. Con `job`, el árbol entero muere si se mata o se cierra el launcher.
+RunResult run(const fs::path& exe, const std::vector<std::wstring>& args,
+              const std::vector<std::pair<std::wstring, std::wstring>>& env, const fs::path& log,
+              int timeout_ms, bool job, const std::function<void(std::string_view)>& on_line,
+              const std::shared_ptr<Control>& control) {
+    RunResult r;
+    SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
+    HANDLE out_r = nullptr, out_w = nullptr, in_r = nullptr, in_w = nullptr;
+    std::error_code ec;
+    fs::create_directories(log.parent_path(), ec);
+    HANDLE err = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (!CreatePipe(&out_r, &out_w, &sa, 0) || !CreatePipe(&in_r, &in_w, &sa, 0) || err == INVALID_HANDLE_VALUE) {
+        r.error = "No se pudieron preparar las tuberías del proceso.";
+        for (HANDLE h : {out_r, out_w, in_r, in_w}) if (h) CloseHandle(h);
+        if (err != INVALID_HANDLE_VALUE) CloseHandle(err);
+        return r;
+    }
+    SetHandleInformation(out_r, HANDLE_FLAG_INHERIT, 0);
+    SetHandleInformation(in_w, HANDLE_FLAG_INHERIT, 0);
+
+    // Solo se heredan las tres asas de este proceso, no las de operaciones simultáneas.
+    HANDLE inherit[3] = {in_r, out_w, err};
+    SIZE_T size = 0;
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
+    std::vector<char> attr_buf(size);
+    auto* attrs = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attr_buf.data());
+    InitializeProcThreadAttributeList(attrs, 1, 0, &size);
+    UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit, sizeof inherit, nullptr, nullptr);
+    STARTUPINFOEXW si{};
+    si.StartupInfo.cb = sizeof si;
+    si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    si.StartupInfo.hStdInput = in_r;
+    si.StartupInfo.hStdOutput = out_w;
+    si.StartupInfo.hStdError = err;
+    si.lpAttributeList = attrs;
+
+    std::wstring cmd = quote(exe.wstring());
+    for (const auto& a : args) cmd += L" " + quote(a);
+    auto block = environment(env);
+    PROCESS_INFORMATION pi{};
+    const DWORD flags = CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED;
+    const BOOL ok = CreateProcessW(exe.wstring().c_str(), cmd.data(), nullptr, nullptr, TRUE, flags, block.data(),
+                                   exe.parent_path().wstring().c_str(), &si.StartupInfo, &pi);
+    DeleteProcThreadAttributeList(attrs);
+    CloseHandle(in_r);
+    CloseHandle(out_w);
+    CloseHandle(err);
+    if (!ok) {
+        r.error = "No se pudo iniciar Gen5 Recomp (error " + std::to_string(GetLastError()) + ").";
+        CloseHandle(out_r);
+        CloseHandle(in_w);
+        return r;
+    }
+    HANDLE job_handle = nullptr;
+    if (job) {
+        job_handle = CreateJobObjectW(nullptr, nullptr);
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION info{};
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (job_handle) {
+            SetInformationJobObject(job_handle, JobObjectExtendedLimitInformation, &info, sizeof info);
+            AssignProcessToJobObject(job_handle, pi.hProcess);
+        }
+    }
+    ResumeThread(pi.hThread);
+    CloseHandle(pi.hThread);
+    r.started = true;
+    {
+        std::lock_guard lock(control->m);
+        control->input = in_w;
+        control->job = job_handle;
+    }
+
+    // Vigilante: tiempo máximo, cancelación sin respuesta (30 s) y cierre del launcher.
+    std::atomic<bool> reading{true};
+    std::thread watchdog([&] {
+        const auto start = std::chrono::steady_clock::now();
+        for (;;) {
+            if (WaitForSingleObject(pi.hProcess, 200) == WAIT_OBJECT_0) {
+                // Un compilador huérfano puede mantener abierta la tubería: margen de 3 s y se corta.
+                for (int i = 0; i < 15 && reading; ++i) Sleep(200);
+                if (reading) {
+                    if (job_handle) TerminateJobObject(job_handle, 1);
+                    CancelIoEx(out_r, nullptr);
+                }
+                return;
+            }
+            const auto now = std::chrono::steady_clock::now();
+            bool terminate = false;
+            {
+                std::lock_guard lock(control->m);
+                if (control->kill) { terminate = true; r.killed = true; }
+                if (control->cancel && now - control->cancel_at > std::chrono::seconds(30)) { terminate = true; r.killed = true; }
+            }
+            if (timeout_ms > 0 && now - start > std::chrono::milliseconds(timeout_ms)) { terminate = true; r.timed_out = true; }
+            if (terminate) {
+                if (job_handle) TerminateJobObject(job_handle, 1);
+                else TerminateProcess(pi.hProcess, 1);
+            }
+        }
+    });
+
+    std::string pending;
+    char buf[4096];
+    DWORD got = 0;
+    while (ReadFile(out_r, buf, sizeof buf, &got, nullptr) && got) {
+        pending.append(buf, got);
+        size_t nl;
+        while ((nl = pending.find('\n')) != std::string::npos) {
+            std::string line = pending.substr(0, nl);
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            pending.erase(0, nl + 1);
+            if (on_line && !line.empty()) on_line(line);
+        }
+        if (pending.size() > 64 * 1024) {  // línea anómala: no se acumula sin límite
+            r.overflow = true;
+            pending.clear();
+        }
+    }
+    reading = false;
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    watchdog.join();
+    GetExitCodeProcess(pi.hProcess, &r.exit);
+    CloseHandle(pi.hProcess);
+    CloseHandle(out_r);
+    {
+        std::lock_guard lock(control->m);
+        control->input = nullptr;
+        control->job = nullptr;
+    }
+    CloseHandle(in_w);
+    if (job_handle) CloseHandle(job_handle);
+    return r;
+}
+
+// Ejecuta el juego: proceso independiente que sobrevive al launcher, sin tuberías.
+RunResult play(const fs::path& exe, const std::vector<std::wstring>& args,
+               const std::vector<std::pair<std::wstring, std::wstring>>& env, const fs::path& log,
+               const std::function<void()>& on_started) {
+    RunResult r;
+    SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
+    std::error_code ec;
+    fs::create_directories(log.parent_path(), ec);
+    HANDLE err = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE nul = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
+    if (err == INVALID_HANDLE_VALUE || nul == INVALID_HANDLE_VALUE) {
+        if (err != INVALID_HANDLE_VALUE) CloseHandle(err);
+        if (nul != INVALID_HANDLE_VALUE) CloseHandle(nul);
+        r.error = "No se pudo preparar el registro local del juego.";
+        return r;
+    }
+    HANDLE inherit[2] = {nul, err};
+    SIZE_T size = 0;
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
+    std::vector<char> attr_buf(size);
+    auto* attrs = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(attr_buf.data());
+    InitializeProcThreadAttributeList(attrs, 1, 0, &size);
+    UpdateProcThreadAttribute(attrs, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit, sizeof inherit, nullptr, nullptr);
+    STARTUPINFOEXW si{};
+    si.StartupInfo.cb = sizeof si;
+    si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    si.StartupInfo.hStdInput = nul;
+    si.StartupInfo.hStdOutput = err;
+    si.StartupInfo.hStdError = err;
+    si.lpAttributeList = attrs;
+    std::wstring cmd = quote(exe.wstring());
+    for (const auto& a : args) cmd += L" " + quote(a);
+    auto block = environment(env);
+    PROCESS_INFORMATION pi{};
+    const BOOL ok = CreateProcessW(exe.wstring().c_str(), cmd.data(), nullptr, nullptr, TRUE,
+                                   CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT,
+                                   block.data(), exe.parent_path().wstring().c_str(), &si.StartupInfo, &pi);
+    DeleteProcThreadAttributeList(attrs);
+    CloseHandle(err);
+    CloseHandle(nul);
+    if (!ok) {
+        r.error = "No se pudo abrir el juego (error " + std::to_string(GetLastError()) + ").";
+        return r;
+    }
+    CloseHandle(pi.hThread);
+    r.started = true;
+    on_started();
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    GetExitCodeProcess(pi.hProcess, &r.exit);
+    CloseHandle(pi.hProcess);
+    return r;
+}
+
+struct Active {
+    std::uint64_t operation = 0;
+    PortAction action = PortAction::Inspect;
+    std::shared_ptr<Control> control;
+};
+
+struct Shared {
+    explicit Shared(Gen5Config c) : config(std::move(c)) {}
+    const Gen5Config config;
+    std::mutex m;
+    std::vector<PortEvent> events;
+    std::map<std::string, Active> active;
+    std::map<std::string, fs::path> installs;
+    bool verified = false;
+    std::string version;
+
+    void emit(PortEvent e) {
+        std::lock_guard lock(m);
+        events.push_back(std::move(e));
+    }
+    fs::path index(const std::string& edition) const { return config.data_dir / (edition + ".install"); }
+    fs::path log(const std::string& edition, const char* what) const { return config.log_dir / (edition + "-" + what + ".log"); }
+};
+
+std::vector<std::wstring> with_cc(std::vector<std::wstring> args, const Gen5Config& c) {
+    if (!c.cc.empty()) args.push_back(L"--cc=" + c.cc.wstring());
+    args.push_back(L"--json");
+    return args;
+}
+
+// Comandos breves (`version`, `inspect`, `status`): un único objeto JSON en stdout.
+std::optional<std::string> capture(Shared& s, const std::vector<std::wstring>& args, const fs::path& log, int timeout_ms, DWORD* exit = nullptr) {
+    std::string last;
+    auto control = std::make_shared<Control>();
+    auto r = run(s.config.gen5, args, {}, log, timeout_ms, true, [&](std::string_view line) { last = line; }, control);
+    if (exit) *exit = r.exit;
+    if (!r.started || r.timed_out || r.overflow || r.exit != 0 || last.empty()) return std::nullopt;
+    return last;
+}
+
+std::optional<Gen5Status> status_of(Shared& s, const std::string& edition, const fs::path& cache) {
+    auto out = capture(s, {L"status", cache.wstring(), L"--json"}, s.log(edition, "status"), 30000);
+    if (!out) return std::nullopt;
+    auto st = parse_gen5_status(*out);
+    if (!st || (st->state != "missing" && st->game != edition)) return std::nullopt;
+    return st;
+}
+
+bool save_index(Shared& s, const std::string& edition, const fs::path& cache) {
+    std::error_code ec;
+    fs::create_directories(s.config.data_dir, ec);
+    const fs::path target = s.index(edition);
+    fs::path tmp = target;
+    tmp += ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        f << cache.u8string();
+        if (!f.flush()) return false;
+    }
+    fs::rename(tmp, target, ec);
+    return !ec;
+}
+
+std::optional<fs::path> load_index(const Shared& s, const std::string& edition) {
+    std::ifstream f(s.index(edition), std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(f)), {});
+    if (text.empty() || text.size() > 4096) return std::nullopt;
+    return fs::u8path(text);
+}
+
+void finish(Shared& s, const std::string& edition) {
+    std::lock_guard lock(s.m);
+    s.active.erase(edition);
+}
+
+void do_inspect(Shared& s, PortRequest r) {
+    DWORD code = 0;
+    auto out = capture(s, {L"inspect", r.local_rom.wstring(), L"--json"}, s.log(r.edition, "inspect"), 120000, &code);
+    auto id = out ? parse_gen5_inspect(*out) : std::nullopt;
+    if (!id) {
+        s.emit({EventKind::Failed, r.edition, r.operation,
+                code == 1 ? "El archivo no es una imagen de Nintendo DS válida." : "No se pudo inspeccionar la ROM. Revisa el registro local."});
+    } else {
+        std::string msg;
+        if (id->support == RomIdentity::Support::Unsupported) msg = "Esta ROM no es un juego de Pokémon de quinta generación compatible.";
+        else if (id->edition != r.edition) msg = "La ROM corresponde a otra edición. Selecciónala en su propia ficha.";
+        else if (id->support == RomIdentity::Support::Experimental)
+            msg = "Región " + id->region + ": experimental. El port solo se ha probado con las versiones inglesas.";
+        else msg = "ROM reconocida: versión inglesa probada por el port.";
+        s.emit({EventKind::Inspected, r.edition, r.operation, msg, {}, id});
+    }
+    finish(s, r.edition);
+}
+
+void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
+    std::vector<std::wstring> args;
+    if (r.action == PortAction::Install) {
+        args = with_cc({L"install", r.local_rom.wstring(), L"--data-dir=" + s.config.data_dir.wstring()}, s.config);
+    } else {
+        fs::path cache;
+        {
+            std::lock_guard lock(s.m);
+            cache = s.installs[r.edition];
+        }
+        args = with_cc({L"update", cache.wstring()}, s.config);
+    }
+    Gen5Line terminal;
+    auto res = run(s.config.gen5, args, {}, s.log(r.edition, "build"), 0, true, [&](std::string_view text) {
+        auto line = parse_gen5_line(text);
+        if (line.kind == Gen5Line::Kind::Step) s.emit({EventKind::Phase, r.edition, r.operation, line.message});
+        else if (line.kind == Gen5Line::Kind::Progress) s.emit({EventKind::Progress, r.edition, r.operation, line.message, line.progress});
+        else if (line.kind != Gen5Line::Kind::Ignored) terminal = line;
+    }, control);
+    bool cancelled;
+    {
+        std::lock_guard lock(control->m);
+        cancelled = control->cancel;
+    }
+    if (terminal.kind == Gen5Line::Kind::Cancelled && res.exit == 2) {
+        s.emit({EventKind::Cancelled, r.edition, r.operation, "Cancelación confirmada. Al reintentar se reutiliza lo ya compilado."});
+    } else if (terminal.kind == Gen5Line::Kind::Finished && res.exit == 0 && terminal.status && !terminal.status->cache.empty()) {
+        // Ready solo tras comprobar el estado postoperación con un `status` independiente.
+        const fs::path cache = fs::u8path(terminal.status->cache);
+        auto st = status_of(s, r.edition, cache);
+        if (st && st->state == "ready" && st->game == r.edition && st->has_rom && save_index(s, r.edition, cache)) {
+            {
+                std::lock_guard lock(s.m);
+                s.installs[r.edition] = cache;
+            }
+            s.emit({EventKind::Ready, r.edition, r.operation, "Instalación lista y verificada."});
+        } else {
+            s.emit({EventKind::Failed, r.edition, r.operation, "La instalación terminó pero no superó la verificación. Reintenta."});
+        }
+    } else if (cancelled && res.killed) {
+        s.emit({EventKind::Cancelled, r.edition, r.operation, "La operación no respondió y se detuvo. Al reintentar se reutiliza lo ya compilado."});
+    } else if (!res.started) {
+        s.emit({EventKind::Failed, r.edition, r.operation, res.error});
+    } else {
+        s.emit({EventKind::Failed, r.edition, r.operation,
+                "La compilación falló. Comprueba el compilador MinGW-w64 y el espacio en disco, y reintenta."});
+    }
+    finish(s, r.edition);
+}
+
+void do_play(Shared& s, PortRequest r) {
+    fs::path cache;
+    {
+        std::lock_guard lock(s.m);
+        cache = s.installs[r.edition];
+    }
+    auto st = status_of(s, r.edition, cache);
+    if (!st || st->state != "ready") {
+        s.emit({EventKind::Failed, r.edition, r.operation, "La instalación necesita actualizarse antes de jugar."});
+        finish(s, r.edition);
+        return;
+    }
+    // Guardado por edición y perfil, fuera de la caché: reinstalar o actualizar nunca lo toca.
+    const auto edition_dir = s.config.state_root / r.edition;
+    const auto state_dir = edition_dir / profile_folder(r.profile_id);
+    std::error_code ec;
+    fs::create_directories(state_dir, ec);
+    if (ec) {
+        s.emit({EventKind::Failed, r.edition, r.operation, "No se pudo crear la carpeta de guardado."});
+        finish(s, r.edition);
+        return;
+    }
+    const std::vector<std::pair<std::wstring, std::wstring>> env{
+        {L"GEN5_STATE_DIR", state_dir.wstring()},
+        {L"GEN5_SETTINGS_FILE", (edition_dir / "pc-settings.json").wstring()}};
+    auto res = play(s.config.gen5, {L"run", cache.wstring()}, env, s.log(r.edition, "run"),
+                    [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
+    if (!res.started) {
+        s.emit({EventKind::Failed, r.edition, r.operation, res.error});
+    } else {
+        s.emit({EventKind::Exited, r.edition, r.operation,
+                res.exit == 0 ? "Partida cerrada." : "El juego se cerró con un error (código " + std::to_string(res.exit) + "). Revisa el registro local."});
+    }
+    finish(s, r.edition);
+}
+
+void bootstrap(std::shared_ptr<Shared> s) {
+    auto out = capture(*s, {L"version", L"--json"}, s->config.log_dir / "version.log", 30000);
+    mods::Json j;
+    if (!out || !parse(*out, j) || j["version"].str().empty()) return;  // sin runtime verificado: todo desactivado
+    {
+        std::lock_guard lock(s->m);
+        s->verified = true;
+        s->version = j["version"].str();
+    }
+    for (const auto& e : editions) {
+        if (!e.pilot) continue;
+        PortEvent ev{EventKind::Snapshot, e.id, 0, ""};
+        ev.state = PortState::MissingRom;
+        if (auto cache = load_index(*s, e.id)) {
+            if (auto st = status_of(*s, e.id, *cache)) {
+                if (auto state = gen5_state(*st); state && *state != PortState::MissingRom) {
+                    std::lock_guard lock(s->m);
+                    s->installs[e.id] = *cache;
+                    ev.state = state;
+                    ev.rom = RomIdentity{st->game, st->game_code, region_name(st->game_code), st->rom_crc32, 0,
+                                         st->game_code.size() == 4 && st->game_code[3] == 'O' ? RomIdentity::Support::Supported
+                                                                                              : RomIdentity::Support::Experimental};
+                    ev.message = *state == PortState::Ready ? "Instalación verificada." : "Hay una versión nueva del port: actualiza la instalación.";
+                }
+            }
+        }
+        s->emit(std::move(ev));
+    }
+}
+
+class Gen5Adapter final : public PortAdapter {
+public:
+    explicit Gen5Adapter(Gen5Config config) : s_(std::make_shared<Shared>(std::move(config))) {
+        std::thread(bootstrap, s_).detach();
+    }
+    ~Gen5Adapter() override {
+        // Compilaciones e inspecciones mueren con su Job; una partida abierta sigue viva.
+        std::lock_guard lock(s_->m);
+        for (auto& [_, a] : s_->active) {
+            std::lock_guard c(a.control->m);
+            a.control->kill = true;
+        }
+    }
+    Capabilities capabilities(const Edition& edition) const override {
+        Capabilities c;
+        std::lock_guard lock(s_->m);
+        if (s_->verified && edition.pilot) c.inspect = c.install = c.update = c.cancel = c.play = true;
+        return c;
+    }
+    bool submit(const PortRequest& request) override {
+        if (!pilot(request.edition) || !request.operation) return false;
+        auto control = std::make_shared<Control>();
+        {
+            std::lock_guard lock(s_->m);
+            if (!s_->verified || s_->active.count(request.edition)) return false;
+            const bool needs_rom = request.action == PortAction::Inspect || request.action == PortAction::Install;
+            if (needs_rom && request.local_rom.empty()) return false;
+            if (!needs_rom && !s_->installs.count(request.edition)) return false;
+            s_->active[request.edition] = {request.operation, request.action, control};
+        }
+        auto s = s_;
+        switch (request.action) {
+            case PortAction::Inspect: std::thread([s, request] { do_inspect(*s, request); }).detach(); break;
+            case PortAction::Install:
+            case PortAction::Update: std::thread([s, request, control] { do_build(*s, request, control); }).detach(); break;
+            case PortAction::Play: std::thread([s, request] { do_play(*s, request); }).detach(); break;
+        }
+        return true;
+    }
+    bool cancel(std::string_view edition, std::uint64_t operation) override {
+        std::lock_guard lock(s_->m);
+        auto it = s_->active.find(std::string(edition));
+        if (it == s_->active.end() || it->second.operation != operation ||
+            (it->second.action != PortAction::Install && it->second.action != PortAction::Update)) return false;
+        auto& c = *it->second.control;
+        std::lock_guard cl(c.m);
+        if (c.cancel) return true;
+        c.cancel = true;
+        c.cancel_at = std::chrono::steady_clock::now();
+        if (c.input) {
+            DWORD written = 0;
+            WriteFile(c.input, "cancel\n", 7, &written, nullptr);
+        }
+        return true;
+    }
+    std::vector<PortEvent> drain() override {
+        std::lock_guard lock(s_->m);
+        return std::exchange(s_->events, {});
+    }
+
+private:
+    std::shared_ptr<Shared> s_;
+};
+
+}  // namespace
+
+std::unique_ptr<PortAdapter> make_gen5_adapter(Gen5Config config) {
+    return std::make_unique<Gen5Adapter>(std::move(config));
+}
+#else
+std::unique_ptr<PortAdapter> make_gen5_adapter(Gen5Config) { return nullptr; }
+#endif
+
+}  // namespace wl::pokemon

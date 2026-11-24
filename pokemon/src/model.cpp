@@ -57,6 +57,21 @@ bool Installation::begin(PortAction action, std::uint64_t id) {
 }
 
 bool Installation::apply(const PortEvent& event) {
+    if (event.kind == EventKind::Snapshot) {
+        // Lectura inicial del proveedor real: nunca pisa una operación en curso ni estados transitorios.
+        if (operation || event.operation || event.edition != edition || !event.state) return false;
+        switch (*event.state) {
+            case PortState::Unavailable: case PortState::MissingRom: case PortState::NotInstalled:
+            case PortState::Ready: case PortState::UpdateAvailable: case PortState::Error: break;
+            default: return false;
+        }
+        if (*event.state == PortState::NotInstalled && !event.rom) return false;
+        state = *event.state;
+        rom = event.rom;
+        message = event.message;
+        progress.reset();
+        return true;
+    }
     if (!operation || event.operation != operation || event.edition != edition) return false;
     const bool building = state == PortState::Installing || state == PortState::Updating;
     switch (event.kind) {
@@ -69,7 +84,8 @@ bool Installation::apply(const PortEvent& event) {
             return true;
         case EventKind::Inspected:
             if (state != PortState::Inspecting || !event.rom) return false;
-            if (event.rom->edition == edition && event.rom->support == RomIdentity::Support::Supported) {
+            // Experimental (otra región, p. ej. español) se puede instalar; la UI lo muestra en el mensaje.
+            if (event.rom->edition == edition && event.rom->support != RomIdentity::Support::Unsupported) {
                 rom = event.rom;
                 state = PortState::NotInstalled;
             } else {
@@ -99,6 +115,8 @@ bool Installation::apply(const PortEvent& event) {
         case EventKind::Failed:
             state = PortState::Error;
             break;
+        case EventKind::Snapshot:
+            return false;  // tratado arriba
     }
     message = event.message;
     progress.reset();

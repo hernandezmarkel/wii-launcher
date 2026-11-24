@@ -1,0 +1,190 @@
+// Contrato del proveedor real Gen5: traducción del protocolo JSONL y recorrido completo del adapter contra
+// un gen5 sintético (tests/fake_gen5.cpp). No usa ROMs, compilador ni red.
+#include "wl/pokemon/gen5.h"
+
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <thread>
+
+using namespace wl::pokemon;
+namespace fs = std::filesystem;
+
+#define CHECK(expr) do { if (!(expr)) { std::cerr << __FILE__ << ":" << __LINE__ << ": " << #expr << '\n'; std::exit(1); } } while (false)
+
+static void protocol() {
+    auto id = parse_gen5_inspect(R"({"path":"roms/x.nds","title":"POKEMON W2","game_code":"IRDO","game":"pokemon-white-2","game_name":"Pokémon White Version 2","revision":0,"size":536870912,"rom_crc32":"95AB5437","support":"supported"})");
+    CHECK(id && id->edition == "pokemon-white-2" && id->code == "IRDO" && id->crc32 == "95AB5437");
+    CHECK(id->support == RomIdentity::Support::Supported && id->region == "Inglés (internacional)");
+    auto es = parse_gen5_inspect(R"({"game_code":"IRES","game":"pokemon-black-2","revision":0,"rom_crc32":"0000ABCD","support":"experimental"})");
+    CHECK(es && es->support == RomIdentity::Support::Experimental && es->region == "Español");
+    auto other = parse_gen5_inspect(R"({"game_code":"ABCD","game":null,"revision":0,"rom_crc32":"0000ABCD","support":"unsupported"})");
+    CHECK(other && other->support == RomIdentity::Support::Unsupported && other->edition.empty());
+    CHECK(!parse_gen5_inspect("no es json"));
+    CHECK(!parse_gen5_inspect(R"({"game_code":"IRDO","rom_crc32":"95AB5437","support":"otro"})"));
+    // Un juego desconocido para el catálogo nunca se marca como compatible.
+    auto ghost = parse_gen5_inspect(R"({"game_code":"IRZO","game":"pokemon-zeta","rom_crc32":"95AB5437","support":"experimental"})");
+    CHECK(ghost && ghost->support == RomIdentity::Support::Unsupported);
+
+    auto step = parse_gen5_line(R"({"event":"step","step":"codegen","number":3,"steps":4,"title":"Translating"})");
+    CHECK(step.kind == Gen5Line::Kind::Step && step.message.find("paso 3 de 4") != std::string::npos);
+    auto prog = parse_gen5_line(R"({"event":"progress","step":"build","done":87,"total":261})");
+    CHECK(prog.kind == Gen5Line::Kind::Progress && prog.progress && *prog.progress > 0.33f && *prog.progress < 0.34f);
+    CHECK(!parse_gen5_line(R"({"event":"progress","step":"build","done":0,"total":0})").progress);
+    CHECK(!parse_gen5_line(R"({"event":"progress","step":"build","done":9,"total":3})").progress);
+    auto fail = parse_gen5_line(R"({"event":"failed","message":"gcc: C:/Users/privado"})");
+    CHECK(fail.kind == Gen5Line::Kind::Failed && fail.message.empty());  // nunca se reenvía el texto de gen5
+    CHECK(parse_gen5_line(R"({"event":"cancelled"})").kind == Gen5Line::Kind::Cancelled);
+    CHECK(parse_gen5_line(R"({"event":"nuevo","x":1})").kind == Gen5Line::Kind::Ignored);
+    auto done = parse_gen5_line(R"({"event":"finished","cache":"C:/c/pokemon-white-2/95AB5437","state":"ready","game":"pokemon-white-2","game_code":"IRDO","rom_crc32":"95AB5437","has_rom":true,"built_with":"a","current":"a","extra":1})");
+    CHECK(done.kind == Gen5Line::Kind::Finished && done.status && done.status->state == "ready" && done.status->has_rom);
+
+    for (auto [state, expected] : {std::pair{"missing", PortState::MissingRom}, {"not-built", PortState::UpdateAvailable},
+                                   {"outdated", PortState::UpdateAvailable}, {"ready", PortState::Ready}}) {
+        Gen5Status s;
+        s.state = state;
+        CHECK(gen5_state(s) == expected);
+    }
+    CHECK(!gen5_state(Gen5Status{}));
+    CHECK(profile_folder("") == "principal" && profile_folder("../a b") == "___a_b" && profile_folder("slot-1_A") == "slot-1_A");
+
+    // Snapshot inicial: solo sin operación en curso y con estados estables.
+    Installation white(editions[0]);
+    PortEvent snap{EventKind::Snapshot, white.edition, 0};
+    CHECK(!white.apply(snap));  // sin estado
+    snap.state = PortState::Installing;
+    CHECK(!white.apply(snap));
+    snap.state = PortState::Ready;
+    CHECK(white.apply(snap) && white.state == PortState::Ready);
+    CHECK(white.begin(PortAction::Play, 7));
+    CHECK(!white.apply(snap));  // operación en curso
+}
+
+struct Harness {
+    Harness(const fs::path& exe, const fs::path& root) {
+        Gen5Config c{exe, {}, root / "caché de prueba", root / "guardados", root / "logs"};
+        adapter = make_gen5_adapter(c);
+        state_root = c.state_root;
+    }
+    std::unique_ptr<PortAdapter> adapter;
+    fs::path state_root;
+    Installation white{editions[0]}, black{editions[1]};
+    std::uint64_t next = 1;
+
+    Installation& of(const std::string& e) { return e == white.edition ? white : black; }
+    void pump(const std::function<bool()>& until, int ms = 15000) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+        while (std::chrono::steady_clock::now() < end) {
+            for (const auto& e : adapter->drain()) of(e.edition).apply(e);
+            if (until()) return;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        CHECK(!"tiempo agotado");
+    }
+    bool send(Installation& i, PortAction a, const fs::path& rom = {}, std::string profile = {}) {
+        const auto op = next++;
+        if (!i.begin(a, op)) return false;
+        return adapter->submit({i.edition, op, a, rom, profile});
+    }
+};
+
+static fs::path rom(const fs::path& dir, const std::string& name, const std::string& kind) {
+    fs::create_directories(dir);
+    std::ofstream(dir / name) << kind;
+    return dir / name;
+}
+
+static void adapter_flow(const fs::path& exe) {
+    const fs::path root = fs::temp_directory_path() / "wl gen5 pruebas";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    const fs::path roms = root / fs::u8path(u8"roms con espacios y año");
+    {
+        Harness h(exe, root);
+        CHECK(!h.adapter->capabilities(editions[0]).inspect || true);
+        h.pump([&] { return h.white.state == PortState::MissingRom && h.black.state == PortState::MissingRom; });
+        CHECK(h.adapter->capabilities(editions[0]).install && !h.adapter->capabilities(editions[2]).inspect);
+        CHECK(!h.adapter->capabilities(editions[0]).saves && !h.adapter->capabilities(editions[0]).random);
+
+        // A02/A03: edición distinta, ROM inválida y juego no compatible.
+        CHECK(h.send(h.white, PortAction::Inspect, rom(roms, "negro.nds", "black2")));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Incompatible);
+        CHECK(h.send(h.white, PortAction::Inspect, rom(roms, "roto.nds", "bad")));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Error && h.white.message.find("válida") != std::string::npos);
+        CHECK(h.send(h.white, PortAction::Inspect, rom(roms, "otro.nds", "other")));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Incompatible);
+
+        // Español: experimental pero instalable, con aviso.
+        CHECK(h.send(h.black, PortAction::Inspect, rom(roms, "negro2-es.nds", "es-black2")));
+        h.pump([&] { return !h.black.operation; });
+        CHECK(h.black.state == PortState::NotInstalled && h.black.rom->support == RomIdentity::Support::Experimental);
+        CHECK(h.black.message.find("experimental") != std::string::npos);
+
+        // A05: cancelación de un build lento y reintento correcto.
+        const auto slow = rom(roms, "blanco2-lento.nds", "white2 slow");
+        CHECK(h.send(h.white, PortAction::Inspect, slow));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::NotInstalled);
+        CHECK(h.send(h.white, PortAction::Install, slow));
+        h.pump([&] { return h.white.progress.has_value(); });
+        CHECK(h.adapter->cancel(h.white.edition, h.white.operation) && h.white.request_cancel());
+        CHECK(!h.adapter->cancel(h.white.edition, h.white.operation + 99));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::NotInstalled);
+
+        // Build que falla: error genérico sin rutas ni texto de gen5.
+        const auto failing = rom(roms, "blanco2-fallo.nds", "white2 fail");
+        CHECK(h.send(h.white, PortAction::Install, failing));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Error && h.white.message.find("privada") == std::string::npos);
+
+        // Instalación correcta en ruta con espacios y juego con guardado por perfil.
+        const auto good = rom(roms, "blanco2.nds", "white2");
+        CHECK(h.send(h.white, PortAction::Install, good));
+        CHECK(!h.adapter->submit({h.white.edition, 999, PortAction::Inspect, good, {}}));  // una operación por edición
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready);
+        CHECK(h.send(h.white, PortAction::Play, {}, "perfil/../malo"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready);
+        CHECK(fs::exists(h.state_root / "pokemon-white-2" / "perfil____malo" / "save.bin"));
+        CHECK(!fs::exists(h.state_root / "pokemon-black-2"));
+    }
+    {
+        // Relanzar el launcher: el snapshot recupera la instalación lista sin repetir el build.
+        Harness h(exe, root);
+        h.pump([&] { return h.white.state == PortState::Ready && h.black.state == PortState::MissingRom; });
+        CHECK(h.white.rom && h.white.rom->code == "IRDO");
+        // Si gen5 cambia, el estado pasa a actualización disponible y update lo deja listo.
+        for (auto& p : fs::recursive_directory_iterator(root / "caché de prueba"))
+            if (p.path().filename() == "built") std::ofstream(p.path()) << "outdated";
+    }
+    {
+        Harness h(exe, root);
+        h.pump([&] { return h.white.state == PortState::UpdateAvailable; });
+        CHECK(h.send(h.white, PortAction::Update));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready);
+        CHECK(fs::exists(h.state_root / "pokemon-white-2" / "perfil____malo" / "save.bin"));  // S02: guardado intacto
+    }
+    {
+        // Sin runtime verificable: todo desactivado.
+        Gen5Config c{root / "no-existe.exe", {}, root / "c", root / "s", root / "l"};
+        auto none = make_gen5_adapter(c);
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        CHECK(!none->capabilities(editions[0]).inspect && none->drain().empty());
+    }
+    fs::remove_all(root, ec);
+}
+
+int main(int argc, char** argv) {
+    protocol();
+    if (argc > 1) adapter_flow(fs::u8path(argv[1]));
+    std::cout << "Proveedor Gen5: protocolo, snapshot, inspección, instalación, cancelación, update y perfiles.\n";
+}

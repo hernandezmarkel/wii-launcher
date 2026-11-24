@@ -35,7 +35,8 @@ enum class PortState {
     Cancelling, Error, Ready, UpdateAvailable, Updating, Running, Closing
 };
 enum class PortAction { Inspect, Install, Update, Play };
-enum class EventKind { Phase, Progress, Inspected, Ready, Started, Closing, Exited, Cancelled, Failed };
+// Snapshot: estado inicial que el proveedor lee al arrancar (operación 0). Solo se aplica sin operación en curso.
+enum class EventKind { Phase, Progress, Inspected, Ready, Started, Closing, Exited, Cancelled, Failed, Snapshot };
 
 struct RomIdentity {
     std::string edition, code, region, crc32;
@@ -56,6 +57,7 @@ struct PortEvent {
     std::string message = {};
     std::optional<float> progress = {};
     std::optional<RomIdentity> rom = {};
+    std::optional<PortState> state = {};  // solo en Snapshot
 };
 
 class PortAdapter {
