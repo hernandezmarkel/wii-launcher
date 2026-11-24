@@ -4,13 +4,14 @@
 #include "wl/pokemon/model.h"
 #include "wl/pokemon/rand/nds.h"
 
+#include <array>
 #include <set>
 #include <string>
 #include <vector>
 
 namespace wl::pokemon::rand {
 
-inline constexpr const char* gen5_algorithm = "wl-rand-gen5-1";
+inline constexpr const char* gen5_algorithm = "wl-rand-gen5-2";
 
 struct SpeciesEntry {
     int id = 0, generation = 0, bst = 0, stage = 0, family = 0;
@@ -46,10 +47,16 @@ struct Gen5Result {
     int starters[3]{};
 };
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
-bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config, Gen5Result& out, std::string& error);
+bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,
+                    Gen5Result& out, std::string& error, std::string_view rom_crc = {});
 
 // Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
-struct Gen5Scan { int ohko_learnset = 0, ohko_egg = 0, ohko_trainer = 0, wonder_guard = 0, wild_slots = 0, trainer_mons = 0; };
+struct Gen5Scan {
+    int ohko_learnset = 0, ohko_egg = 0, ohko_trainer = 0;
+    int metronome_learnset = 0, metronome_egg = 0, metronome_trainer = 0;
+    int wonder_guard = 0, wild_slots = 0, trainer_mons = 0;
+    std::array<int, 3> first_rival{};
+};
 bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& catalog, Gen5Scan& out, std::string& error);
 
 }  // namespace wl::pokemon::rand

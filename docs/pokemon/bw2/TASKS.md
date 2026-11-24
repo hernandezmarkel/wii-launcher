@@ -39,3 +39,16 @@
 | RZ-GIFTS | Regalos y Pokémon estáticos (scripts) | TODO, opción deshabilitada |
 | RZ-CAPS | Level Caps con bloqueo/estricto; Nuzlocke asistido/estricto | TODO, deshabilitados (solo informativo/manual) |
 | RZ-CRY | Grito de los iniciales (overlay 316, código) | TODO, limitación documentada |
+
+### Inventario S1 del relevo
+
+| Requisito | Datos, UI y estado de verificación |
+|---|---|
+| C01–C03 | UI de Sol y catálogo base Gen V activo. Generaciones, exclusiones y BST llegan a los pools; Gen VI–IX y formas avanzadas quedan fuera de la base. T17 revalidada con restricciones. |
+| C04–C05 | NARC salvajes y script de iniciales, gráficos y variantes del rival. T05/T06 de datos; ejecución semántica en curso. |
+| C06–C08 | Habilidades, Superguarda, movimientos, MT y fuentes conocidas, ambos idiomas españoles. T12 ampliada a Metrónomo, MT y tutores. Fuentes especiales pendientes. |
+| C09–C11 | Entrenadores y objetos del suelo, equipados, tiendas y MT. Regalos no verificados y deshabilitados. No se reescriben stats/tipos/evoluciones. |
+| C12–C13 | Level Cap indicativo y modo Nuzlocke manual. |
+| C14–C15 | RNG y presets existentes, hashes y algoritmo actualizado. T02/T03 comprobados en ambas ediciones. |
+| C16–C17 | Partidas independientes, staging seguro y rechazo de arranque sin parche/por revisión. T22/T23 pendientes a nivel de save real. |
+| C18 | La sincronización Pokémon no tiene proveedor activo. Sin interacción con el backend de cuenta. |

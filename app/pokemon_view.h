@@ -7,6 +7,7 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/slots.h"
 
+#include <atomic>
 #include <cfloat>
 #include <functional>
 #include <map>
@@ -82,8 +83,9 @@ struct PokemonUi::View {
     // Partidas reales y randomizador (proveedor Gen5). Los trabajos pesados corren en otro hilo.
     struct RandomJob {
         std::mutex m;
-        bool done = false, ok = false;
-        std::string error, edition;
+        std::atomic<bool> done{false};
+        bool ok = false;
+        std::string error, edition, rom_crc;
         pokemon::rand::Gen5Catalog catalog;
         pokemon::rand::Gen5Result result;
         pokemon::SaveSlot slot;

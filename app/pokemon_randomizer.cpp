@@ -51,18 +51,22 @@ void PokemonUi::View::sanitize_random() {
     random.expansion = false;
     random.algorithm = rand::gen5_algorithm;
     random.catalog = catalog->hash;
-    random.rom_revision = catalog->game_code;
+    const auto& rom = installs[edition_index].rom;
+    random.rom_revision = rom ? rom->code + "-" + std::to_string(rom->revision) + "-" + rom->crc32 : catalog->game_code;
 }
 
 void PokemonUi::View::start_catalog() {
     if (mock_active() || !port || !capabilities().random) return;
-    if (catalog && catalog_job && catalog_job->edition == game().id) return;
+    const auto& identity = installs[edition_index].rom;
+    if (!identity || identity->crc32.empty()) { catalog.reset(); return; }
+    if (catalog && catalog_job && catalog_job->edition == game().id && catalog_job->rom_crc == identity->crc32) return;
     if (catalog_job && !catalog_job->done) return;
     const auto rom = port->rom_image(game().id);
     catalog.reset();
     if (!rom) return;
     auto job = std::make_shared<RandomJob>();
     job->edition = game().id;
+    job->rom_crc = identity->crc32;
     catalog_job = job;
     std::thread([job, path = *rom] {
         rand::NdsRom image;
@@ -80,7 +84,12 @@ void PokemonUi::View::start_catalog() {
 void PokemonUi::View::start_random_slot() {
     if (!port || !capabilities().random || !catalog || (random_job && !random_job->done)) return;
     const auto rom = port->rom_image(game().id);
-    if (!rom) { notice = "Instala la edición antes de crear una Randomlocke."; return; }
+    const auto& identity = installs[edition_index].rom;
+    if (!rom || !identity || identity->crc32.size() != 8 || !catalog_job ||
+        catalog_job->edition != game().id || catalog_job->rom_crc != identity->crc32) {
+        notice = "Verifica la instalación de la edición antes de crear una Randomlocke.";
+        return;
+    }
     sanitize_random();
     const auto errors = validate(random);
     if (!errors.empty()) { notice = errors.front(); return; }
@@ -94,23 +103,36 @@ void PokemonUi::View::start_random_slot() {
     random_job = job;
     notice = "Generando la partida aleatoria…";
     const auto folder = store.folder(slot);
-    std::thread([job, path = *rom, config = random, folder] {
+    std::thread([job, path = *rom, config = random, crc = identity->crc32, folder] {
         rand::NdsRom image;
         std::string error;
         rand::Gen5Result result;
-        bool ok = image.open(path, error) && rand::randomize_gen5(image, job->catalog, config, result, error);
+        bool ok = image.open(path, error) && rand::randomize_gen5(image, job->catalog, config, result, error, crc);
         if (ok) {
             // Staging y publicación atómica: la carpeta solo aparece completa y verificada.
             std::error_code ec;
             auto staging = folder;
             staging += ".tmp";
-            fs::remove_all(staging, ec);
-            fs::create_directories(staging / "random", ec);
-            ok = !ec && write_file(staging / "random" / "run.g5rp", result.patch.data(), result.patch.size()) &&
-                 write_file(staging / "random" / "run.json", result.manifest.data(), result.manifest.size());
-            if (ok && fs::exists(folder, ec)) ok = false, error = "Ya existe una carpeta con ese identificador.";
+            fs::create_directories(folder.parent_path(), ec);
+            const bool owns_staging = !ec && fs::create_directory(staging, ec);
+            const auto payload = staging / "random";
+            ok = owns_staging && !ec && fs::create_directory(payload, ec) &&
+                 write_file(payload / "run.g5rp", result.patch.data(), result.patch.size()) &&
+                 write_file(payload / "run.json", result.manifest.data(), result.manifest.size());
+            if (ok && (fs::exists(folder, ec) || ec)) {
+                ok = false;
+                error = "No se pudo reservar el identificador de esta partida.";
+            }
             if (ok) { fs::rename(staging, folder, ec); ok = !ec; }
-            if (!ok) { fs::remove_all(staging, ec); if (error.empty()) error = "No se pudo escribir la partida en el disco."; }
+            if (!ok) {
+                if (owns_staging) {
+                    fs::remove(payload / "run.g5rp", ec);
+                    fs::remove(payload / "run.json", ec);
+                    fs::remove(payload, ec);
+                    fs::remove(staging, ec);
+                }
+                if (error.empty()) error = "No se pudo escribir la partida en el disco.";
+            }
         }
         std::lock_guard lock(job->m);
         job->result = std::move(result);
@@ -124,8 +146,11 @@ void PokemonUi::View::tick_random() {
     if (catalog_job) {
         std::lock_guard lock(catalog_job->m);
         if (catalog_job->done && !catalog) {
-            if (catalog_job->ok && catalog_job->edition == game().id) { catalog = catalog_job->catalog; sanitize_random(); }
-            else if (!catalog_job->ok) notice = "Catálogo no disponible: " + catalog_job->error;
+            const auto& identity = installs[edition_index].rom;
+            if (catalog_job->edition == game().id && identity && catalog_job->rom_crc == identity->crc32) {
+                if (catalog_job->ok) { catalog = catalog_job->catalog; sanitize_random(); }
+                else notice = "Catálogo no disponible: " + catalog_job->error;
+            }
         }
     }
     if (auto job = random_job) {

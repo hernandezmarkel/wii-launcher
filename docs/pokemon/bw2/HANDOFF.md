@@ -89,3 +89,9 @@ Preparación de QA del relevo. La búsqueda de `game.dll` y `rom.nds` en QA, lau
 Núcleo recuperado. El adapter transporta `requires_random` (incluye las copias sin prefijo `random-`) y solo lanza la partida si Gen5 entiende G5RP y coinciden manifiesto, edición y SHA del parche. El rechazo deja la instalación utilizable, no crea guardado y se muestra en Partidas. El runtime del fork del relevo se reconoce por versión. Una versión nueva puede declarar `romPatch: 1` en `version --json`. CTest enfocado 3/3, incluido el caso de copia sin sus dos archivos.
 
 El launcher previo está en ejecución y bloquea su EXE. Para compilar en el mismo árbol sin cerrarlo se cambió en caché `CMAKE_RUNTIME_OUTPUT_DIRECTORY` a `build-pokemon/qa-randomizer-relevo/bin`. No se cambió el nombre ni empaquetado del launcher. W2 restaurado, B2 en compilación. Siguiente acción: cerrar el escaneo C08 y medir resultados en los juegos con replays aislados.
+
+#### RZ-REAL · segundo checkpoint
+
+Algoritmo `wl-rand-gen5-2` para nuevas runs. CTest 5/5. Se recuperaron ambas instalaciones españolas en `build-pokemon/qa-randomizer-relevo/cache`, con gen5 `0.1.0+7b6e94e268`. Generación validada con tres presets × dos semillas por edición, y configuraciones que activan el filtro estricto o permiten Superguarda. La carga del parche y el avance de intro W2 se observaron en `runs/*w2-r2-intro`; eso todavía no demuestra los cambios en los combates.
+
+El siguiente paso es reproducir la escena de Bel, elegir un inicial y observar el primer combate con el payload final en cada edición. Las pruebas de datos ya confirman la ternaria del primer rival y las 30 variantes por edición. Replays en QA `*w2-r2-directo` y `*b2-final-directo`. Capturas cada 460 fotogramas, estado aislado, watchdog de 750 s.

@@ -62,3 +62,11 @@ Límite: solo cambia lo que es dato. Lo que vive en el ARM9 o en overlays (lista
 ## R-D03. Reglas de selección
 
 Similar = BST ±10 %, ampliando de 5 en 5 %; Alta (entrenadores) = +10 % a +30 %. Salvajes: una correspondencia por especie original en todo el juego. Movimientos: Potencia Original ±10, Similar ±25, Libre; precisión mínima; tipo; STAB al 50 %. Habilidades excluidas siempre: Predicción, Multitipo, Ilusión y Modo Daruma. Objetos: rangos de objetos clave, MT/MO y exclusivos fuera del reparto (identificadores tomados como referencia de UPR ZX). Entrenadores con especie nueva pierden los movimientos fijos y usan los aprendidos por nivel (sin OHKO).
+
+## R-D04. Filtros estrictos y protección de contenido por run
+
+`wl-rand-gen5-2` devuelve un error si un hueco de aprendizaje queda sin candidatos con los filtros elegidos. STAB y evitar duplicados son preferencias. Un hueco marcado «ofensivo» puede reemplazar un movimiento sin potencia. La restricción de etapa salvaje y el rango bajo de iniciales no amplían el conjunto si queda vacío. Elegir los iniciales sin reposición evita que una opción de fuerza similar se quede repitiendo el mismo candidato. El rival deriva su inicial de la familia original verificada en cada variante. Los equipos de sus eventos conservan el tamaño.
+
+Los nuevos parches excluyen Metrónomo como vía para invocar OHKO fuera de los movimientos conocidos. Se verifica que ni las 101 MT/MO ni los 60 movimientos de tutor contienen esos IDs en IRDS e IRES rev. 0. Regalos, Pokémon estáticos y tablas especiales aún requieren auditoría. El veto no modifica propiedades de movimientos ni la aventura normal.
+
+Los parches anteriores conservan el manifest y SHA originales. Las nuevas partidas creadas desde UI guardan el CRC de la instalación. El catálogo en memoria se liga a edición y CRC; se rechaza un arranque incoherente antes de escribir datos. El staging se reserva de forma exclusiva y solo se limpian los archivos de una preparación propia.

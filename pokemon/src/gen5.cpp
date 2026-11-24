@@ -674,6 +674,7 @@ void do_play(Shared& s, PortRequest r) {
         const std::string expected = manifest["patchSha256"].str();
         if (!parsed || manifest["kind"].str() != "wii-launcher.pokemon.randomrun" ||
             manifest["gameCode"].str() != st->game_code || manifest["edition"].str() != r.edition ||
+            (manifest.has("romCrc32") && manifest["romCrc32"].str() != st->rom_crc32) ||
             expected.size() != 64 || expected != sha256_file(patch_file)) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation,
                 "El parche de esta Randomlocke falta, no coincide con la instalación o está dañado. La partida se conserva."});

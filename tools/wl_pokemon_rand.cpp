@@ -6,6 +6,7 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
 
+#include <algorithm>
 #include <chrono>
 
 #include <cstdio>
@@ -79,8 +80,9 @@ int main(int argc, char** argv) {
         }
         config.edition = argv[3];
         config.seed = argv[4];
-        config.generations = 0x1f;
-        for (const auto& f : wl::pokemon::fields) if (!catalog.supported.count(f.option)) config[f.option] = 0;
+        if (argc < 8)
+            for (const auto& f : wl::pokemon::fields)
+                if (!catalog.supported.count(f.option)) config[f.option] = 0;
         if (std::getenv("WL_RAND_DEBUG")) {
             Narc p; Bytes b; rom.read_file(*rom.file_id("a/0/1/6"), b); p.parse(b);
             std::cout << "personal " << p.files.size() << '\n';
@@ -93,12 +95,31 @@ int main(int argc, char** argv) {
         if (!randomize_gen5(rom, catalog, config, a, error) || !randomize_gen5(rom, catalog, config, b, error)) { std::cerr << error << '\n'; return 1; }
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() / 2;
         std::cout << "parche " << a.patch.size() << " bytes sha " << a.patch_sha256 << " en " << ms << " ms\n";
-        std::cout << "determinista " << (a.patch == b.patch && a.manifest == b.manifest ? "SI" : "NO") << '\n';
+        if (a.patch != b.patch || a.manifest != b.manifest) { std::cerr << "La generación no fue determinista.\n"; return 1; }
+        std::cout << "determinista SI\n";
         for (const auto& line : a.summary) std::cout << "  " << line << '\n';
         Gen5Scan scan;
         if (!scan_gen5(rom, a.patch, catalog, scan, error)) { std::cerr << error << '\n'; return 1; }
         std::cout << "scan OHKO nivel " << scan.ohko_learnset << " huevo " << scan.ohko_egg << " entrenadores " << scan.ohko_trainer
+                  << " metronomo " << scan.metronome_learnset << '/' << scan.metronome_egg << '/' << scan.metronome_trainer
                   << " superguarda " << scan.wonder_guard << " huecos salvajes " << scan.wild_slots << " pokemon entrenador " << scan.trainer_mons << '\n';
+        if (a.starters[0]) {
+            std::array<int, 3> starters{a.starters[0], a.starters[1], a.starters[2]};
+            std::sort(starters.begin(), starters.end());
+            std::sort(scan.first_rival.begin(), scan.first_rival.end());
+            if (starters != scan.first_rival) {
+                std::cerr << "El primer rival no conserva las variantes de iniciales.\n";
+                return 1;
+            }
+            if (std::getenv("WL_RAND_DEBUG"))
+                std::cout << "iniciales (orden de caja): " << a.starters[0] << ' ' << a.starters[1] << ' ' << a.starters[2] << '\n';
+        }
+        if (scan.ohko_learnset || scan.ohko_egg || scan.ohko_trainer ||
+            scan.metronome_learnset || scan.metronome_egg || scan.metronome_trainer ||
+            (config[wl::pokemon::Option::Abilities] && config[wl::pokemon::Option::WonderGuard] && scan.wonder_guard)) {
+            std::cerr << "El parche conserva movimientos o habilidades vetados.\n";
+            return 1;
+        }
         if (argc >= 7) {
             std::ofstream(std::filesystem::u8path(argv[6]), std::ios::binary).write(reinterpret_cast<const char*>(a.patch.data()), static_cast<std::streamsize>(a.patch.size()));
             std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".json"), std::ios::binary) << a.manifest;
