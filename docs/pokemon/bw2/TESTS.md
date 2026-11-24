@@ -49,12 +49,29 @@ La puerta visual sigue abierta. Quedan U22 y la revisión del usuario, más el Q
 
 ## QA del port (Claude)
 
-Entorno: Windows 11 Pro 26300, i5-1334U, Iris Xe, 16 GB. gen5 `0.1.0+a0ede91dc6`. Rust 1.100.0 GNU, MinGW 15.2. Launcher en `3db889c`.
+Entorno: Windows 11 Pro 26300, i5-1334U (12 hilos), Iris Xe, 16 GB. gen5 `0.1.0+a0ede91dc6`. Rust 1.100.0 GNU, MinGW 15.2. Evidencia local (fuera de Git) en `%LOCALAPPDATA%\Gen5Toolchain\qa\` (`runs\<fecha>-<escenario>\` con `report.txt`, `summary.json` y capturas). Smoke: `tools/pokemon-smoke.ps1`; replays en `tools/pokemon-replays/`.
 
-| ID | Estado | Evidencia |
-|---|---|---|
-| A01 | PASS | `cargo build --release --locked` exit 0, 231 s en frío. `cargo test --release --locked -- --test-threads=1`: 172 PASS, 6 ignorados por requerir ROM inglesa. Logs en `%LOCALAPPDATA%\Gen5Toolchain\logs\`. |
-| U01 | PASS (sintético) | `wl_pokemon_gen5_tests` con `fake_gen5`: protocolo JSONL, snapshot al relanzar, edición distinta, ROM inválida, juego no compatible, español experimental instalable, cancelación por stdin, fallo sin rutas en el mensaje, ruta con espacios y «ñ», update con guardado intacto, perfil saneado, sin runtime → capacidades apagadas. Falta repetir con gen5 real. |
-| L03 | PASS (pruebas) | `ctest --test-dir build-pokemon` 4/4 (`wl_tests`, cuentas y Pokémon). No se ejecutaron los juegos Wii. |
-| A02–A06, G01–G07, B01–B04, S01–S04, L01, L02, I01 | BLOCKED | Falta la confirmación del origen de las ROM. |
-| Resto | NOT RUN | — |
+ROM locales (copias de los cartuchos del usuario, no versionadas):
+
+| Edición | Código | Rev. | CRC32 | SHA-256 | Soporte gen5 |
+|---|---|---|---|---|---|
+| Blanco 2 (España) | IRDS | 0 | EA70C572 | 1B0243FD…8ED7C360 | experimental |
+| Negro 2 (España) | IRES | 0 | 06CE7DD3 | 87FFDB8E…080A98BC | experimental |
+
+| ID | Edición | Estado | Evidencia |
+|---|---|---|---|
+| A01 | — | PASS | `cargo build --release --locked` exit 0, 231 s en frío. `cargo test --release --locked -- --test-threads=1`: 172 PASS, 6 ignorados (requieren ROM inglesa). |
+| A02 | B2 y W2 | PASS | `gen5 inspect`: IRDS → `pokemon-white-2`, IRES → `pokemon-black-2`, rev. 0, `experimental`. El adapter rechaza la ROM de la otra edición (prueba sintética). |
+| A03 | — | PASS (sintético) | ROM inválida, juego no Gen V y edición cruzada con `fake_gen5`. No se probó una ROM real truncada. |
+| A04 | B2 y W2 | PASS | `gen5 install` exit 0: W2 303 s, B2 321 s (sin otra carga en el equipo salvo un smoke corto), 1,2 GB cada una. Ruta Unicode y espacios solo con `fake_gen5`. |
+| A05 | — | PASS (sintético) | Cancelación por stdin y reintento con `fake_gen5`. Pendiente con gen5 real. |
+| A06 | B2 y W2 | PASS parcial | Reinstalar sobre la instalación existente desde el adapter: 10 s, Ready verificado. Update tras cambio de versión solo sintético. |
+| G01 | W2 | PASS (smoke) | `w2-baseline` 2300 fotogramas: Juniper «¡Hooola! ¿Qué tal?» con acentos correctos. `intro-es.inputs` 13200: teclado de nombre en español (Á É Í…), llegada a Ciudad Engobe con 3D y diálogo «¿Diga? ¿Sí? ¿Quién es?». Intro inglesa de upstream se desincroniza (textos más largos). |
+| G01 | B2 | PASS (smoke) | Mismo replay `intro-es.inputs` 13200 en Negro 2: mismo recorrido y escena final. Prueba independiente de la de W2. |
+| G02 | W2 | BLOCKED | El checkpoint inglés `before-first-combat` (save upstream, no verificado por su autor) carga en la ROM española y llega al mirador, pero el diálogo de Bel se repite en bucle con solo A, y con abajo+izquierda (como en `battle.inputs`) la cámara queda en la escalera sin que empiece el combate. Sin ROM inglesa no se puede atribuir a la ROM española, al save o a los inputs. Requiere save propio del usuario antes del combate con el rival. |
+| G02 | B2 | BLOCKED | Sin save ni replay de Negro 2. |
+| L01 | B2 y W2 | PASS (adapter) | `wl_pokemon_gen5_tests --real`: snapshot, inspección, instalación verificada, snapshot Ready al relanzar, Play abre la ventana del juego con guardado en `<saves>\<edición>\qa`, cierre forzado → Ready. Falta el recorrido manual en la UI. |
+| U01 | — | PASS | Pruebas de contrato con `fake_gen5` en ctest y flujo real anterior. Sin mock en el binario normal. |
+| L03 | — | PASS (pruebas) | `ctest --test-dir build-pokemon` 4/4. No se ejecutaron los juegos Wii. |
+| I01 | B2 y W2 | PASS parcial | Textos, acentos, ¿ ¡ y teclado de nombre en español correctos en la introducción. Progresión más allá de Ciudad Engobe sin probar. |
+| S01–S04, B01–B04, R01–R05, P01–P03, G03–G07 | — | NOT RUN / BLOCKED | Sin saves del usuario ni replays en español; R02–R04 requieren revisión en ventana. |

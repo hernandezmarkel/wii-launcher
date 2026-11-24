@@ -1,31 +1,28 @@
 # Estado del módulo Pokémon
 
-Actualizado el 24/11/2026. Etapa **PORT**, agente Claude. Rama local `claude-markel/pokemon-bw2-port`, creada desde `codex/pokemon-ui-v3` (`81e5c11`, entrega UI de Sol). Instrucciones activas: [plan-claude](plan-claude/PROMPT_MAESTRO_CLAUDE.md) (paquete «solo ports»). El paquete V3 de [plan](plan/README.md) queda como referencia de la fase UI.
+Actualizado el 24/11/2026. Etapa **PORT**, agente Claude. Rama local `claude-markel/pokemon-bw2-port` desde `codex/pokemon-ui-v3` (`81e5c11`, entrega UI de Sol). Instrucciones activas: [plan-claude](plan-claude/PROMPT_MAESTRO_CLAUDE.md). El paquete V3 de [plan](plan/README.md) queda como referencia de la fase UI.
 
-## Fases del port (WORKFLOW de Claude)
+## Fases del port
 
 | Fase | Estado |
 |---|---|
-| F0 | Hecha. Inventario, toolchain local, upstream fijado, riesgos. Ver [BUILD](BUILD.md) y [DECISIONS](DECISIONS.md). |
-| F1 | Parcial. gen5 compila (A01 PASS) y pasa sus pruebas sin ROM. Inspección e instalación de las dos ediciones **BLOCKED**: falta la confirmación del usuario sobre el origen de las ROM. |
-| F2 | No iniciada. Reutilizará `debug boot`, `GEN5_INPUT` y los replays upstream. |
-| F3/F4 | No iniciadas (dependen de F1). |
-| F5 | Adapter real implementado y probado contra un gen5 sintético (U01 parcial). Falta la prueba con el gen5 real y ROM. |
+| F0 | Hecha. Toolchain local, upstream `a0ede91`, riesgos y relevo. |
+| F1 | Hecha para lo accesible: build y pruebas upstream, inspección e instalación de ambas ROM españolas, arranque headless. |
+| F2 | Parcial: `tools/pokemon-smoke.ps1` (estado aislado, watchdog, informe, código de salida) y `tools/pokemon-replays/` (intro en español, Continuar). Sin assertions semánticas automáticas: las capturas se revisan a mano. |
+| F3 | Sin defectos atribuibles todavía. Abierto: bucle de diálogo con el checkpoint inglés antes del primer combate (ver TESTS G02). |
+| F4 | Bloqueada en G02+ por falta de saves del usuario en español. |
+| F5 | Adapter real probado con gen5 real y ambas ROM (inspección, instalación, snapshot, jugar). Falta recorrido manual en la UI. |
 | F6/F7 | No iniciadas. |
 
 ## Por edición
 
-| Edición | ROM local | Código | Soporte upstream | Estado |
-|---|---|---|---|---|
-| Blanco 2 | Española, 512 MiB | (esperado `IRDS`, sin inspeccionar) | experimental | BLOCKED |
-| Negro 2 | Española, 512 MiB | (esperado `IRES`, sin inspeccionar) | experimental | BLOCKED |
-
-Upstream solo marca como `supported` las inglesas (`IRDO`/`IREO`). Los checkpoints de `debug/checkpoints/white2/` exigen el CRC de la ROM inglesa, así que no sirven directamente con las españolas.
-
-## Bloqueo actual
-
-Junto a cada ROM hay un `Vimm's Lair.txt`, indicio de descarga y no de volcado propio. El paquete y Gen5 Recomp exigen copia del cartucho propio. Pregunta hecha al usuario; hasta su respuesta no se lee ninguna ROM.
+| Edición | ROM | Instalación | Smoke |
+|---|---|---|---|
+| Blanco 2 | IRDS rev 0, CRC EA70C572 (experimental upstream) | OK, 303 s, 1,2 GB | Título, intro, nombre y Ciudad Engobe OK. Checkpoint inglés carga. |
+| Negro 2 | IRES rev 0, CRC 06CE7DD3 (experimental upstream) | OK, 321 s, 1,2 GB | Título, intro, nombre y Ciudad Engobe OK. |
 
 ## Siguiente tarea exacta
 
-Con la confirmación: `gen5 inspect` de ambas ROM (A02), instalación desde el launcher con `WL_GEN5_EXE` (A04/L01), arranque headless con `gen5 boot` y captura por edición (G01). Sin ella: seguir con F2 (harness sin ROM) y empaquetado del runtime.
+1. Pedir al usuario saves en español de cada edición en puntos concretos (justo antes del combate con el rival, Ruta 20, primer gimnasio, Ciudad Porcelana) para G02–G04, S01 y B01–B03.
+2. Recorrido manual de la UI con el proveedor real (L01 visual) y revisión en ventana de dos pantallas, mando y audio (R02–R04).
+3. Empaquetado de `gen5.exe` + MinGW para el ZIP del launcher (P-F7-PACK) y SHA-256 de ROM (P-F5-SHA256).

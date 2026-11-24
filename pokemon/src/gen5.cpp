@@ -198,6 +198,16 @@ std::wstring environment(const std::vector<std::pair<std::wstring, std::wstring>
     return out + L'\0';
 }
 
+// stderr de una operación a su log local. Si el archivo está ocupado (otro proceso con el mismo log) o no se
+// puede crear, el diagnóstico va a NUL: un log nunca impide la operación.
+HANDLE open_log(const fs::path& log, SECURITY_ATTRIBUTES& sa) {
+    HANDLE h = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &sa,
+                           CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        h = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
+    return h;
+}
+
 // Ejecuta sin shell, con argumentos Unicode, stdout por tubería (JSONL), stderr a un log local y stdin
 // por tubería para `cancel`. Con `job`, el árbol entero muere si se mata o se cierra el launcher.
 RunResult run(const fs::path& exe, const std::vector<std::wstring>& args,
@@ -209,7 +219,7 @@ RunResult run(const fs::path& exe, const std::vector<std::wstring>& args,
     HANDLE out_r = nullptr, out_w = nullptr, in_r = nullptr, in_w = nullptr;
     std::error_code ec;
     fs::create_directories(log.parent_path(), ec);
-    HANDLE err = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE err = open_log(log, sa);
     if (!CreatePipe(&out_r, &out_w, &sa, 0) || !CreatePipe(&in_r, &in_w, &sa, 0) || err == INVALID_HANDLE_VALUE) {
         r.error = "No se pudieron preparar las tuberías del proceso.";
         for (HANDLE h : {out_r, out_w, in_r, in_w}) if (h) CloseHandle(h);
@@ -341,7 +351,7 @@ RunResult play(const fs::path& exe, const std::vector<std::wstring>& args,
     SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
     std::error_code ec;
     fs::create_directories(log.parent_path(), ec);
-    HANDLE err = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE err = open_log(log, sa);
     HANDLE nul = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);
     if (err == INVALID_HANDLE_VALUE || nul == INVALID_HANDLE_VALUE) {
         if (err != INVALID_HANDLE_VALUE) CloseHandle(err);
@@ -473,7 +483,7 @@ void do_inspect(Shared& s, PortRequest r) {
         if (id->support == RomIdentity::Support::Unsupported) msg = "Esta ROM no es un juego de Pokémon de quinta generación compatible.";
         else if (id->edition != r.edition) msg = "La ROM corresponde a otra edición. Selecciónala en su propia ficha.";
         else if (id->support == RomIdentity::Support::Experimental)
-            msg = "Región " + id->region + ": experimental. El port solo se ha probado con las versiones inglesas.";
+            msg = "ROM en " + id->region + ": experimental. El port solo se ha probado con las versiones inglesas.";
         else msg = "ROM reconocida: versión inglesa probada por el port.";
         s.emit({EventKind::Inspected, r.edition, r.operation, msg, {}, id});
     }

@@ -16,9 +16,11 @@
 |---|---|---|---|---|
 | P-F0 | — | Claude | Inventario, toolchain local, upstream fijado, documentos de relevo | DONE (`3db889c` y este checkpoint) |
 | P-F1-BUILD | P-F0 | Claude | gen5 compila con `--locked` y pasa sus pruebas sin ROM | DONE (231 s, 172 PASS / 6 ignorados) |
-| P-F1-ROM | P-F1-BUILD | Claude | `inspect` + `install` + `boot` de Blanco 2 y Negro 2 por separado | BLOCKED: confirmación del usuario sobre el origen de las ROM |
-| P-F2-HARNESS | P-F1-ROM | Claude | Smoke headless con timeout, código de salida y assertions por edición | TODO |
-| P-F5-ADAPTER | P-F0 | Claude | Adapter real conectado a la UI, sin mock en producción | DOING: hecho contra gen5 sintético; falta gen5 real con ROM |
+| P-F1-ROM | P-F1-BUILD | Claude | `inspect` + `install` + `boot` de Blanco 2 y Negro 2 por separado | DONE (TESTS A02, A04, G01) |
+| P-F2-HARNESS | P-F1-ROM | Claude | Smoke headless con timeout, código de salida y assertions por edición | DOING: tools/pokemon-smoke.ps1 sin assertions semánticas |
+| P-F4-SAVES | P-F2-HARNESS | Usuario | Saves en español antes del rival, Ruta 20, gimnasio 1 y Porcelana por edición | BLOCKED: pedirlos al usuario |
+| P-F3-RIVAL | P-F4-SAVES | Claude | Explicar el bucle de diálogo antes del primer combate con save español | TODO |
+| P-F5-ADAPTER | P-F0 | Claude | Adapter real conectado a la UI, sin mock en producción | DOING: probado con gen5 real y ambas ROM; falta recorrido manual en la UI |
 | P-F5-SHA256 | P-F5-ADAPTER | Claude | SHA-256 local de la ROM además del CRC de upstream | TODO |
 | P-F5-SETTINGS | P-F1-ROM | Claude | Mapear Pantallas y controles al esquema real de `pc-settings.json` | TODO (capacidad `settings` apagada hasta verificar) |
 | P-F5-SAVES | P-F1-ROM | Claude | Copias de seguridad del guardado antes de jugar y servicio de partidas | TODO (capacidad `saves` apagada) |

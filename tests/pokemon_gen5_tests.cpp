@@ -183,7 +183,51 @@ static void adapter_flow(const fs::path& exe) {
     fs::remove_all(root, ec);
 }
 
+// Prueba manual con el gen5 real y una ROM local (no está en ctest): inspección, instalación/puesta al día,
+// snapshot al relanzar y apertura del juego, que se cierra tras unos segundos.
+// wl_pokemon_gen5_tests --real <gen5.exe> <gcc.exe> <rom.nds> <edición> <data-dir> <saves-dir>
+static int real(char** a) {
+    const fs::path root = fs::u8path(a[4]);
+    Gen5Config c{fs::u8path(a[0]), fs::u8path(a[1]), root, fs::u8path(a[5]), root / "logs"};
+    const std::string edition = a[3];
+    const fs::path rom_path = fs::u8path(a[2]);
+    {
+        Harness h(c.gen5, root);
+        h.adapter = make_gen5_adapter(c);
+        auto& i = h.of(edition);
+        h.pump([&] { return i.state != PortState::Unavailable; }, 60000);
+        std::cout << "snapshot inicial: " << static_cast<int>(i.state) << '\n';
+        if (i.state == PortState::Ready || i.state == PortState::UpdateAvailable) i.state = PortState::MissingRom;  // forzar el flujo completo
+        CHECK(h.send(i, PortAction::Inspect, rom_path));
+        h.pump([&] { return !i.operation; }, 60000);
+        std::cout << "inspección: " << i.message << " (" << i.rom->code << ", " << i.rom->crc32 << ")\n";
+        CHECK(i.state == PortState::NotInstalled);
+        const auto start = std::chrono::steady_clock::now();
+        CHECK(h.send(i, PortAction::Install, rom_path));
+        int phases = 0;
+        h.pump([&] { if (i.progress) ++phases; return !i.operation; }, 1800000);
+        std::cout << "instalación: " << i.message << " en " << std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start).count() << " s\n";
+        CHECK(i.state == PortState::Ready);
+    }
+    Harness h(c.gen5, root);
+    h.adapter = make_gen5_adapter(c);
+    auto& i = h.of(edition);
+    h.pump([&] { return i.state != PortState::Unavailable; }, 60000);
+    CHECK(i.state == PortState::Ready);
+    CHECK(h.send(i, PortAction::Play, {}, "qa"));
+    h.pump([&] { return i.state == PortState::Running; }, 60000);
+    std::cout << "juego abierto\n";
+    std::this_thread::sleep_for(std::chrono::seconds(12));
+    std::system("taskkill /IM gen5.exe /F >NUL 2>&1");
+    h.pump([&] { return !i.operation; }, 60000);
+    std::cout << "cierre: " << i.message << '\n';
+    CHECK(i.state == PortState::Ready);
+    CHECK(fs::exists(fs::u8path(a[5]) / edition / "qa"));
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 8 && std::string(argv[1]) == "--real") return real(argv + 2);
     protocol();
     if (argc > 1) adapter_flow(fs::u8path(argv[1]));
     std::cout << "Proveedor Gen5: protocolo, snapshot, inspección, instalación, cancelación, update y perfiles.\n";
