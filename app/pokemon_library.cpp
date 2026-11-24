@@ -318,8 +318,17 @@ void PokemonUi::View::installation_page() {
 #endif
     section("Requisitos", "Windows x64, un compilador MinGW-w64 y gráficos compatibles con Direct3D 12 o Vulkan. Las revisiones en español requieren validación.");
     if (button("Copiar diagnóstico local")) {
-        const auto report = "Pokémon UI / v1\nEdición: " + i.edition + "\nEstado: " + state_text(i.state) +
-            "\nCapacidades activas: " + (cap.inspect ? "inspección" : "ninguna");
+        // Sin rutas, cuenta ni contenido del guardado: solo lo necesario para reproducir.
+        auto report = "Pokémon UI / v1.1\nEdición: " + i.edition + "\nEstado: " + state_text(i.state) +
+            "\nCapacidades activas: " + (cap.play ? "port Gen5 Recomp" : cap.inspect ? "inspección" : "ninguna");
+        if (i.rom) {
+            const char* support = i.rom->support == RomIdentity::Support::Supported ? "probada" :
+                i.rom->support == RomIdentity::Support::Experimental ? "experimental" : "no compatible";
+            report += "\nROM: " + i.rom->code + " rev. " + std::to_string(i.rom->revision) + " · CRC32 " + i.rom->crc32 +
+                " · " + i.rom->region + " (" + support + ")";
+        }
+        if (!i.message.empty()) report += "\nÚltimo mensaje: " + i.message;
+        if (port) report += "\nRegistros locales: %LOCALAPPDATA%\\WiiLauncher\\pokemon\\logs";
         ImGui::SetClipboardText(report.c_str());
         notice = "Diagnóstico copiado al portapapeles.";
     }
