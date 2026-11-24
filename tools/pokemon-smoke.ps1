@@ -1,4 +1,4 @@
-# Smoke headless de Blanco 2 / Negro 2 con gen5 (F2). Estado aislado, watchdog, informe y código de salida.
+﻿# Smoke headless de Blanco 2 / Negro 2 con gen5 (F2). Estado aislado, watchdog, informe y código de salida.
 # Todo lo generado (capturas, save.bin, informe) queda en una carpeta local fuera de Git.
 # Uso: .\tools\pokemon-smoke.ps1 -Cache <instalación> [-Inputs archivo] [-Frames 2300] [-State carpeta]
 # Salida: 0 PASS (llega al fotograma pedido), 1 FAIL (se detiene antes o gen5 falla), 2 BLOCKED (sin instalación/gen5).

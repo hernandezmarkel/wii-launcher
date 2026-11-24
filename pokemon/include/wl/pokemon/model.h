@@ -42,6 +42,7 @@ struct RomIdentity {
     std::string edition, code, region, crc32;
     int revision = 0;
     enum class Support { Supported, Experimental, Unsupported } support = Support::Unsupported;
+    std::string sha256 = {};  // calculado localmente por el proveedor real; nunca sale del equipo
 };
 struct PortRequest {
     std::string edition;

@@ -111,6 +111,9 @@ target_compile_definitions(wl_account PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_ME
 add_library(wl_pokemon STATIC pokemon/src/model.cpp pokemon/src/random.cpp pokemon/src/gen5.cpp)
 target_include_directories(wl_pokemon PUBLIC pokemon/include)
 target_link_libraries(wl_pokemon PRIVATE wl_mods)
+if(WIN32)
+    target_link_libraries(wl_pokemon PRIVATE bcrypt)
+endif()
 target_compile_options(wl_pokemon PRIVATE -Wall -Wextra)
 
 option(WL_POKEMON_DEV "Habilitar fixtures locales del módulo Pokémon. Solo para QA" OFF)

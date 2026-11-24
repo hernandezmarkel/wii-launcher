@@ -139,13 +139,29 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(h.white.state == PortState::NotInstalled);
 
         // Build que falla: error genérico sin rutas ni texto de gen5.
+        const auto inspect = [&](const fs::path& p) {
+            CHECK(h.send(h.white, PortAction::Inspect, p));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.state == PortState::NotInstalled && h.white.rom->sha256.size() == 64);
+        };
         const auto failing = rom(roms, "blanco2-fallo.nds", "white2 fail");
+        inspect(failing);
         CHECK(h.send(h.white, PortAction::Install, failing));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Error && h.white.message.find("privada") == std::string::npos);
+        CHECK(h.white.message.find("compilación") != std::string::npos);
+
+        // La ROM cambia entre la inspección y la instalación: se rechaza sin lanzar gen5.
+        const auto good = rom(roms, "blanco2.nds", "white2");
+        inspect(good);
+        rom(roms, "blanco2.nds", "white2 cambiada");
+        CHECK(h.send(h.white, PortAction::Install, good));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Error && h.white.message.find("cambiado") != std::string::npos);
 
         // Instalación correcta en ruta con espacios y juego con guardado por perfil.
-        const auto good = rom(roms, "blanco2.nds", "white2");
+        rom(roms, "blanco2.nds", "white2");
+        inspect(good);
         CHECK(h.send(h.white, PortAction::Install, good));
         CHECK(!h.adapter->submit({h.white.edition, 999, PortAction::Inspect, good, {}}));  // una operación por edición
         h.pump([&] { return !h.white.operation; });

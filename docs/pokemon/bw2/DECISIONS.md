@@ -31,3 +31,8 @@ Rust 1.100.0 con rustup en `%LOCALAPPDATA%\Gen5Toolchain` (`--no-modify-path`, h
 - Errores mostrados: textos propios en español; nunca el `message` ni el stderr de gen5, que pueden contener rutas. El stderr va a `%LOCALAPPDATA%\WiiLauncher\pokemon\logs\<edición>-<operación>.log`.
 - Rutas: caché en `%LOCALAPPDATA%\WiiLauncher\pokemon\cache`, guardado en `%APPDATA%\WiiLauncher\pokemon\saves\<edición>\<perfil>\` (`GEN5_STATE_DIR`) y `pc-settings.json` por edición (`GEN5_SETTINGS_FILE`). Reinstalar o actualizar no toca el guardado.
 - Capacidades activas solo tras `gen5 version --json` correcto: inspeccionar, instalar, actualizar, cancelar y jugar. `settings`, `saves`, `cloud` y las de Randomlocke/Dualocke siguen apagadas.
+
+## D08. Identidad de la ROM y runtime distribuible
+
+- El adapter calcula el SHA-256 local (CNG) al inspeccionar y lo expone en `RomIdentity::sha256`, que no sale del equipo. `install` se rechaza si el archivo ya no coincide con el inspeccionado: nunca se instala una ROM distinta de la verificada.
+- El runtime distribuible es solo `pokemon\gen5\gen5.exe` con LICENSE-MIT, LICENSE-APACHE y `VERSION.txt` (SHA upstream y hash del binario), más un MinGW-w64 opcional en `pokemon\gen5\mingw`. `tools/preparar-runtime-pokemon.ps1` lo arma y falla si aparece un `.nds`, `.bin`, `.sav`, `game.dll` o un manifest de instalación. Publicarlo en el ZIP o en una release lo decide el usuario.

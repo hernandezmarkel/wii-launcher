@@ -1,4 +1,4 @@
-# Entorno local para Gen5 Recomp (ports de Pokémon Blanco 2 / Negro 2). No toca el PATH del sistema.
+﻿# Entorno local para Gen5 Recomp (ports de Pokémon Blanco 2 / Negro 2). No toca el PATH del sistema.
 # Uso: . .\tools\entorno-gen5.ps1   (luego cargo, rustc y gcc están en el PATH de esta consola)
 # Rust se instaló con rustup en %LOCALAPPDATA%\Gen5Toolchain (--no-modify-path, host x86_64-pc-windows-gnu).
 $g5 = Join-Path $env:LOCALAPPDATA 'Gen5Toolchain'

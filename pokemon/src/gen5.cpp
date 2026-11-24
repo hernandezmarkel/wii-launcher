@@ -17,6 +17,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <bcrypt.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -409,6 +410,7 @@ struct Shared {
     std::vector<PortEvent> events;
     std::map<std::string, Active> active;
     std::map<std::string, fs::path> installs;
+    std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
     std::string version;
 
@@ -471,10 +473,40 @@ void finish(Shared& s, const std::string& edition) {
     s.active.erase(edition);
 }
 
+// SHA-256 local de la ROM (CNG). Vacío si no se puede leer.
+std::string sha256_file(const fs::path& path) {
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    std::string out;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) != 0) return out;
+    std::ifstream f(path, std::ios::binary);
+    if (f && BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0) == 0) {
+        std::vector<char> buf(1 << 20);
+        bool ok = true;
+        while (ok && f) {
+            f.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+            if (f.gcount() > 0) ok = BCryptHashData(hash, reinterpret_cast<PUCHAR>(buf.data()), static_cast<ULONG>(f.gcount()), 0) == 0;
+        }
+        unsigned char digest[32];
+        if (ok && f.eof() && BCryptFinishHash(hash, digest, sizeof digest, 0) == 0) {
+            static const char* hex = "0123456789abcdef";
+            for (unsigned char b : digest) { out += hex[b >> 4]; out += hex[b & 15]; }
+        }
+        BCryptDestroyHash(hash);
+    }
+    BCryptCloseAlgorithmProvider(alg, 0);
+    return out;
+}
+
 void do_inspect(Shared& s, PortRequest r) {
     DWORD code = 0;
     auto out = capture(s, {L"inspect", r.local_rom.wstring(), L"--json"}, s.log(r.edition, "inspect"), 120000, &code);
     auto id = out ? parse_gen5_inspect(*out) : std::nullopt;
+    if (id) {
+        id->sha256 = sha256_file(r.local_rom);
+        std::lock_guard lock(s.m);
+        s.inspected[r.edition] = id->sha256;
+    }
     if (!id) {
         s.emit({EventKind::Failed, r.edition, r.operation,
                 code == 1 ? "El archivo no es una imagen de Nintendo DS válida." : "No se pudo inspeccionar la ROM. Revisa el registro local."});
@@ -493,6 +525,17 @@ void do_inspect(Shared& s, PortRequest r) {
 void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
     std::vector<std::wstring> args;
     if (r.action == PortAction::Install) {
+        // La ROM que se instala debe ser exactamente la inspeccionada: nunca se sustituye por otra.
+        std::string expected;
+        {
+            std::lock_guard lock(s.m);
+            expected = s.inspected[r.edition];
+        }
+        if (expected.empty() || sha256_file(r.local_rom) != expected) {
+            s.emit({EventKind::Failed, r.edition, r.operation, "La ROM ha cambiado desde la inspección. Vuelve a seleccionarla."});
+            finish(s, r.edition);
+            return;
+        }
         args = with_cc({L"install", r.local_rom.wstring(), L"--data-dir=" + s.config.data_dir.wstring()}, s.config);
     } else {
         fs::path cache;
