@@ -43,6 +43,7 @@ seeprom.bin
 *.srm
 .gen5-cache/
 firmware.bin
+save.bin
 
 # Datos de usuario, partidas y registros
 *.log

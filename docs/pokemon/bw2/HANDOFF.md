@@ -1,13 +1,11 @@
-# Punto de relevo
+# Relevo Pokémon V3
 
-S0. Base limpia del launcher en `codex/pokemon-ui-v3`. Los checkouts anterior y de cuentas se conservan. Los requisitos de la interfaz están en [la especificación V3](plan/ESPECIFICACION_UI_POKEMON.md).
+**Rama local:** `codex/pokemon-ui-v3`. Base `ac4aa3f`, código del módulo `12b99f9`. Revisar [ENTREGA_UI.md](ENTREGA_UI.md), [CONTRATO_UI_PORT.md](CONTRATO_UI_PORT.md), [TESTS.md](TESTS.md) y [STATUS.md](STATUS.md). La especificación y los once documentos V3 están en [plan](plan/README.md).
 
-Codex implementa la interfaz de Update 1, incluidos Randomlocke y Dualocke. Empieza por el catálogo y el contrato de capacidades. La prueba del port, la implementación de los motores y la aprobación visual del usuario se registrarán cuando tengan evidencia propia.
+El módulo de Update 1 está integrado en el launcher. La revisión visual explícita del usuario sigue pendiente. El piloto no tiene un runtime verificable conectado. En producción el catálogo y los editores están accesibles con estados pendientes, y el fixture de pruebas se compila únicamente con la opción local de QA.
 
-Consultar [tareas](TASKS.md), [decisiones](DECISIONS.md), [compilación](BUILD.md) y [QA](TESTS.md).
+## Próximo ticket
 
-S1. Consulta [el contrato versión 1](CONTRATO_UI_PORT.md) y pokemon/include/wl/pokemon/model.h. Las tres suites CTest pasan en Windows. El adaptador real conserva el estado pendiente.
+Revisar la CLI del SHA fijado y documentar el estado inicial real de cada edición, diferencias de idioma/revisión, archivos en `GEN5_STATE_DIR`, settings y operaciones asíncronas. Tras la aprobación del usuario, seguir F0/F1 y F5 del [workflow de Claude](plan/WORKFLOW.md). Conservar el UI y comprobar primero Blanco 2 y Negro 2 por separado. Las pruebas de Randomlocke, Dualocke y Supabase del modelo requieren validación con sus proveedores reales cuando existan.
 
-S3a/b. Las vistas de biblioteca, fichas y guardados viven en app/pokemon_library.cpp. Randomlocke y sus borradores versionados están en app/pokemon_random.cpp. La compilación normal es correcta. Falta validar los recorridos gráficos completos y añadir Dualocke.
-
-S3c/d. Dualocke se implementa en app/pokemon_dual.cpp. Las vistas de equipo, historial y privacidad se implementan en app/pokemon_profile.cpp. Los fixtures permanecen aislados bajo WL_POKEMON_DEV y usan preferencias de prueba separadas. Siguiente S4, pruebas y capturas finales.
+Los resultados de QA dejan constancia de la ventana mínima, escalas, navegación, fixture de instalación y regresiones del launcher. El mando físico, audio audible, confirmación de soporte de ROM en español y revisión visual del usuario quedan abiertos.
