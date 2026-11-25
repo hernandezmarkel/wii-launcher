@@ -159,3 +159,7 @@ Siguiente tarea exacta (EX-E2-LIMITES): localizar en el código ARM9/overlays de
 ### EXPANSION · mapa de límites
 
 25/11/2026. `LIMITES_EXPANSION.md`: especies 650–685 ocupadas (huevo y atrezo), Pokédex del guardado limitada a 672 especies y `lastSpecies` a 1023, habilidad de 8 bits (máximo 255 frente a 316), 17 tipos en tablas fijas. Diseño: índices internos propios 686+ con número nacional en el catálogo y formato de guardado expandido solo para partidas expandidas. Siguiente tarea exacta: microprototipo con una entrada nueva en el índice 710 del archivo personal (copia de una especie existente) usada en un encuentro de la Ruta 19 desde el guardado de QA de Sol, para ver qué rutas del código la aceptan o la rechazan.
+
+### EXPANSION · microprototipo
+
+Ver «Microprototipo E2» en `LIMITES_EXPANSION.md`: los archivos de datos admiten entradas nuevas y reubicación; el archivo de nombres no admite más entradas (bloquea el arranque); los gráficos necesitan índices propios. Siguiente tarea exacta: `WL_PROTO_SKIP="a/0/0/4 a/0/0/2"` y el replay de captura de Sol desde `runs/*w2-guardar-en-ruta19/state` para ver el encuentro con la especie 710.

@@ -49,6 +49,50 @@ int main(int argc, char** argv) {
     }
     NdsRom rom;
     if (!rom.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
+    // proto-species <rom> <especie origen> <salida.g5rp>: microprototipo E2. Añade una copia de la especie al
+    // final de los archivos indexados por especie (personal, movimientos, evolución, gráficos, nombres) y pone
+    // esa entrada nueva en todos los huecos salvajes, para ver qué partes del juego aceptan un índice > 685.
+    if (cmd == "proto-species" && argc == 5) {
+        const int source = std::stoi(argv[3]);
+        RomPatch patch(rom);
+        Narc personal, learn, evo, gfx, text, wild;
+        Bytes b;
+        const auto load = [&](const char* path, Narc& n) { return rom.read_file(*rom.file_id(path), b) && n.parse(b); };
+        if (!load("a/0/1/6", personal) || !load("a/0/1/8", learn) || !load("a/0/1/9", evo) || !load("a/0/0/4", gfx) ||
+            !load("a/0/0/2", text) || !load("a/1/2/7", wild)) { std::cerr << "no se pudieron leer los NARC\n"; return 1; }
+        const int index = static_cast<int>(personal.files.size());
+        std::cout << "personal " << personal.files.size() << " learnsets " << learn.files.size() << " evoluciones " << evo.files.size()
+                  << " gráficos " << gfx.files.size() << " (" << gfx.files.size() / 20 << " especies)\n";
+        const auto grow = [&](Narc& n, std::size_t count, const std::vector<Bytes>& copy) {
+            while (n.files.size() < count) n.files.push_back(copy.at(n.files.size() % copy.size()));
+        };
+        personal.files.push_back(personal.files.at(static_cast<std::size_t>(source)));
+        grow(learn, static_cast<std::size_t>(index), {Bytes{0xFF, 0xFF, 0xFF, 0xFF}});
+        learn.files.push_back(learn.files.at(static_cast<std::size_t>(source)));
+        grow(evo, static_cast<std::size_t>(index), {Bytes(42, 0)});
+        evo.files.push_back(Bytes(evo.files.at(static_cast<std::size_t>(source)).size(), 0));  // sin evolución
+        std::vector<Bytes> sprite(gfx.files.begin() + source * 20, gfx.files.begin() + source * 20 + 20);
+        // Los gráficos de las formas ya ocupan índices altos: el prototipo sobrescribe el hueco 710 (solo en QA).
+        while (gfx.files.size() < (static_cast<std::size_t>(index) + 1) * 20) gfx.files.push_back(Bytes{});
+        std::copy(sprite.begin(), sprite.end(), gfx.files.begin() + index * 20);
+        auto names = decode_gen5_raw(text.files.at(90));
+        const auto label = to_gen5_chars("Prototipo");
+        while (names.size() <= static_cast<std::size_t>(index)) names.push_back(label);
+        text.files.at(90) = encode_gen5_raw(names, text.files.at(90));
+        int slots = 0;
+        for (auto& f : wild.files)
+            for (std::size_t s = 0; s + 232 <= f.size(); s += 232)
+                for (std::size_t k = 0; k < 56; ++k) { put16(f, s + 8 + k * 4, static_cast<std::uint32_t>(index)); ++slots; }
+        // WL_PROTO_SKIP: lista de rutas que no se parchean (para aislar qué archivo rompe el arranque).
+        const std::string skip = std::getenv("WL_PROTO_SKIP") ? std::getenv("WL_PROTO_SKIP") : "";
+        for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo}, {"a/0/0/4", &gfx}, {"a/0/0/2", &text}, {"a/1/2/7", &wild}})
+            if (skip.find(path) == std::string::npos)
+            if (!patch.replace_file(*rom.file_id(path), n->build(), error)) { std::cerr << error << '\n'; return 1; }
+        const auto out = patch.serialize();
+        std::ofstream(std::filesystem::u8path(argv[4]), std::ios::binary).write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
+        std::cout << "índice nuevo " << index << " (copia de " << source << "), huecos salvajes " << slots << ", parche " << out.size() << " bytes\n";
+        return 0;
+    }
     // compare-catalog <rom> <carpeta de fuentes>: diferencias entre la ROM y la referencia Gen IX.
     if (cmd == "compare-catalog" && argc == 4) {
         const auto dir = std::filesystem::u8path(argv[3]);

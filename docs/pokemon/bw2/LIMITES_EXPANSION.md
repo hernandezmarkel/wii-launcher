@@ -41,3 +41,15 @@
 2. La expansión necesita un **formato de guardado expandido** propio (Pokédex de 1025 y, si se quieren todas las habilidades, habilidad de 16 bits). Solo lo usan las partidas expandidas; las vanilla no se migran nunca.
 3. Si no se amplía el formato de los datos del Pokémon, el máximo es 255 habilidades: habría que elegir cuáles entran. Es una decisión que se presentará con datos cuando llegue E4.
 4. Pokédex, resumen, combate y cajas tienen tamaños fijos en su código: cada uno es un trabajo de código que gen5 recompila una vez por instalación expandida, no por semilla.
+
+## Microprototipo E2 (25/11/2026)
+
+`wl_pokemon_rand proto-species <rom> 25 <salida.g5rp>` añade una copia de Pikachu en el índice 710 (personal, movimientos por nivel, evolución, gráficos y nombre) y la pone en todos los huecos salvajes. `WL_PROTO_SKIP` excluye archivos para aislar fallos. Blanco 2 español, headless 2300 fotogramas con `baseline.inputs`, comparado con vanilla (611 intercambios de 3D):
+
+| Variante | Resultado |
+|---|---|
+| Personal, movimientos, evolución y salvajes ampliados (reubicados en el relleno de la ROM) | Igual que vanilla (611). El juego acepta archivos de datos con más entradas y reubicados. |
+| Además, gráficos `a/0/0/4` con el hueco 710 sobrescrito | Se degrada (293 intercambios): ese hueco ya lo usa el gráfico de una forma; los gráficos nuevos necesitan índices propios. |
+| Además, 25 nombres añadidos al archivo de nombres (`a/0/0/2` 90) | **No arranca** (0 intercambios). Reubicar `a/0/0/2` sí funciona (PoC del randomizador); lo que rompe es cambiar el número de entradas del archivo de nombres. Los nombres nuevos irán en un archivo de texto propio leído por el código de la expansión. |
+
+Aún no probado: el encuentro con la especie 710 en la Ruta 19 (el replay se detuvo en el arranque por la variante con nombres). Siguiente paso: repetirlo sin tocar nombres ni gráficos.
