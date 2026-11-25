@@ -109,3 +109,7 @@ Siguiente tarea exacta (EX-E2-LIMITES): localizar en el código ARM9/overlays de
 ### EXPANSION · microprototipo
 
 Ver «Microprototipo E2» en `LIMITES_EXPANSION.md`: los archivos de datos admiten entradas nuevas y reubicación; el archivo de nombres no admite más entradas (bloquea el arranque); los gráficos necesitan índices propios. Siguiente tarea exacta: `WL_PROTO_SKIP="a/0/0/4 a/0/0/2"` y el replay de captura de Sol desde `runs/*w2-guardar-en-ruta19/state` para ver el encuentro con la especie 710.
+
+### EXPANSION · prototipo en combate
+
+25/11/2026. Blanco 2 español: un combate salvaje real con la especie 710 (datos de Pikachu) funciona; nombre «?????» y sprite del hueco ocupado, como se esperaba. Siguiente tarea exacta: diseñar el archivo de nombres de la expansión y el índice de gráficos propio (sin cambiar el número de entradas de `a/0/0/2` 90), probando que el nombre y el sprite correcto aparecen en ese mismo combate; después repetir en Negro 2.

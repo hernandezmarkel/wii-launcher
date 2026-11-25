@@ -1,4 +1,4 @@
-# Mapa de límites de Blanco 2 / Negro 2 para la expansión (E2)
+﻿# Mapa de límites de Blanco 2 / Negro 2 para la expansión (E2)
 
 25/11/2026, Claude. Fuente: decompilación `fuddlesworth/pokebw2` (`cdfda02`, GPL-3.0; solo consultada para localizar estructuras, sin copiar código), datos de las ROM españolas y el catálogo de referencia. Cada límite indica dónde está y qué implica.
 
@@ -49,7 +49,7 @@
 | Variante | Resultado |
 |---|---|
 | Personal, movimientos, evolución y salvajes ampliados (reubicados en el relleno de la ROM) | Igual que vanilla (611). El juego acepta archivos de datos con más entradas y reubicados. |
-| Además, gráficos `a/0/0/4` con el hueco 710 sobrescrito | Se degrada (293 intercambios): ese hueco ya lo usa el gráfico de una forma; los gráficos nuevos necesitan índices propios. |
-| Además, 25 nombres añadidos al archivo de nombres (`a/0/0/2` 90) | **No arranca** (0 intercambios). Reubicar `a/0/0/2` sí funciona (PoC del randomizador); lo que rompe es cambiar el número de entradas del archivo de nombres. Los nombres nuevos irán en un archivo de texto propio leído por el código de la expansión. |
+| Solo gráficos `a/0/0/4` con el hueco 710 sobrescrito | Se degrada (293 intercambios): ese hueco ya lo usa el gráfico de una forma; los gráficos nuevos necesitan índices propios. |
+| Solo 25 nombres añadidos al archivo de nombres (`a/0/0/2` 90) | **No arranca** (0 intercambios). Reubicar `a/0/0/2` sí funciona (PoC del randomizador); lo que rompe es cambiar el número de entradas del archivo de nombres. Los nombres nuevos irán en un archivo de texto propio leído por el código de la expansión. |
 
-Aún no probado: el encuentro con la especie 710 en la Ruta 19 (el replay se detuvo en el arranque por la variante con nombres). Siguiente paso: repetirlo sin tocar nombres ni gráficos.
+**Encuentro real con la especie 710 (PASS parcial).** Con la variante de datos (sin nombres ni gráficos) y el replay de captura de Sol desde su guardado de Ruta 19 (`runs/20261125-184732-w2-proto-encuentro`), el combate salvaje empieza con la especie 710 al nivel 2: el motor de combate, los datos personales y los movimientos de un índice > 685 funcionan. El nombre sale como «?????» (no hay entrada de nombre) y el sprite es el que ya ocupa el hueco 710 de gráficos (un Unown), como se esperaba. Conclusión: los datos de especie nueva funcionan sin tocar código; nombres y gráficos necesitan su propio archivo y su propio índice, y la Pokédex, el formato de guardado expandido.
