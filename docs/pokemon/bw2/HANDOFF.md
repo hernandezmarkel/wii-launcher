@@ -189,3 +189,9 @@ Siguiente tarea exacta (EX-E2-GRAFICOS): repetir el prototipo de índice 754 con
 25/11/2026. Las especies nuevas usan índices internos desde 756: el juego busca el sprite de la especie `s` > 651 en `(s − 2)·20`, y hasta el archivo 15 065 están las formas y sus paletas. Especie 756 con datos, movimientos, nombre y sprite propios: combate normal en Blanco 2; la captura no se llegó a completar en el replay (`LIMITES_EXPANSION.md`, quinta ronda).
 
 Siguiente tarea exacta (EX-E2-ICONOS): con el mismo prototipo, comprobar icono (`a/0/0/7`), grito, Pokédex y guardado de la especie 756 tras capturarla (equipo, caja, guardar y recargar).
+
+### EXPANSION · E2: especie nueva en el equipo
+
+25/11/2026. Causa del «Huevo malo»: protección del overlay 36 que corrompe a propósito todo Pokémon con especie > 649 al volver del combate. `gen5-recomp` `cbf4a0f` añade el gancho `SpeciesLimit` (activo solo con `GEN5_SPECIES_LIMIT`). Con él y el icono añadido, la especie 756 aparece en el equipo con su nombre, nivel y PS (`LIMITES_EXPANSION.md`, séptima ronda).
+
+Siguiente tarea exacta (EX-E2-ICONOS): gancho para la paleta del icono de especies ≥ 756 (tabla `sPokeIconPalettes`), luego resumen, caja y guardar/cargar. Inventario pendiente: 32 comparaciones más con 649 en el código.

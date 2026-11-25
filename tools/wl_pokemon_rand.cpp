@@ -55,11 +55,11 @@ int main(int argc, char** argv) {
     if (cmd == "proto-species" && argc == 5) {
         const int source = std::stoi(argv[3]);
         RomPatch patch(rom);
-        Narc personal, learn, evo, gfx, text, wild;
+        Narc personal, learn, evo, gfx, text, wild, icons;
         Bytes b;
         const auto load = [&](const char* path, Narc& n) { return rom.read_file(*rom.file_id(path), b) && n.parse(b); };
         if (!load("a/0/1/6", personal) || !load("a/0/1/8", learn) || !load("a/0/1/9", evo) || !load("a/0/0/4", gfx) ||
-            !load("a/0/0/2", text) || !load("a/1/2/7", wild)) { std::cerr << "no se pudieron leer los NARC\n"; return 1; }
+            !load("a/0/0/2", text) || !load("a/1/2/7", wild) || !load("a/0/0/7", icons)) { std::cerr << "no se pudieron leer los NARC\n"; return 1; }
         // WL_PROTO_INDEX: índice interno de la especie nueva (por defecto, el primero libre del archivo personal).
         const int index = std::getenv("WL_PROTO_INDEX") ? std::stoi(std::getenv("WL_PROTO_INDEX")) : static_cast<int>(personal.files.size());
         if (index < static_cast<int>(personal.files.size())) { std::cerr << "el índice ya existe\n"; return 1; }
@@ -93,6 +93,12 @@ int main(int argc, char** argv) {
             }
             std::cout << "claves con la fórmula " << same << "/" << count << " (desconocido de cabecera " << u32(f, 8) << ")\n";
         }
+        // Iconos (a/0/0/7): 8 archivos de paletas y animaciones, luego 2 por especie (macho y hembra); el juego
+        // usa 8 + s·2 sin el desplazamiento de los sprites.
+        std::cout << "iconos " << icons.files.size() << '\n';
+        while (icons.files.size() < 8 + (static_cast<std::size_t>(index) + 1) * 2) icons.files.push_back(icons.files.at(8));
+        icons.files.at(8 + static_cast<std::size_t>(index) * 2) = icons.files.at(8 + static_cast<std::size_t>(source) * 2);
+        icons.files.at(9 + static_cast<std::size_t>(index) * 2) = icons.files.at(9 + static_cast<std::size_t>(source) * 2);
         auto names = decode_gen5_raw(text.files.at(90));
         const auto pad = to_gen5_chars("-");
         while (names.size() < static_cast<std::size_t>(index)) names.push_back(pad);
@@ -105,7 +111,7 @@ int main(int argc, char** argv) {
                 for (std::size_t k = 0; k < 56; ++k) { put16(f, s + 8 + k * 4, static_cast<std::uint32_t>(index)); ++slots; }
         // WL_PROTO_SKIP: lista de rutas que no se parchean (para aislar qué archivo rompe el arranque).
         const std::string skip = std::getenv("WL_PROTO_SKIP") ? std::getenv("WL_PROTO_SKIP") : "";
-        for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo}, {"a/0/0/4", &gfx}, {"a/0/0/2", &text}, {"a/1/2/7", &wild}})
+        for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo}, {"a/0/0/4", &gfx}, {"a/0/0/2", &text}, {"a/1/2/7", &wild}, {"a/0/0/7", &icons}})
             if (skip.find(path) == std::string::npos)
             if (!patch.replace_file(*rom.file_id(path), n->build(), error)) { std::cerr << error << '\n'; return 1; }
         if (std::getenv("WL_PROTO_STARTER")) {

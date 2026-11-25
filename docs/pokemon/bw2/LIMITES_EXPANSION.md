@@ -107,3 +107,15 @@ Con esto, una especie nueva visible en combate (datos, movimientos, nombre y spr
 - Tras el combate, en el equipo aparece como **«Huevo malo»** con cualquier índice ≥ 756; Pikachu con el mismo parche, no. La Pokédex no es la causa (rechaza especies > 649).
 - La marca la pone `PML_PkmDecryptCheck` (`0x0201DDF4` en Blanco 2 ES) al curar el equipo tras el combate (`0x02020F38`, llamada desde el overlay 12). Con una compilación de diagnóstico solo de QA (`build-pokemon/qa-randomizer-relevo/cache-diag`, vigilancia de escrituras en el Pokémon) no hay escrituras entre el último cifrado y la comprobación: la suma se calcula sobre datos distintos de los que se cifran, o el cifrado y el descifrado usan estados distintos. Siguiente paso: registrar las lecturas/escrituras del bloque completo (0x88 + 0x54) durante la vuelta del combate y comparar con Pikachu.
 - Corrección: en la quinta ronda la Poké Ball se lanzó pero la captura no se completó.
+
+### Séptima ronda: causa del «Huevo malo» (25/11/2026)
+
+Con un registro de escrituras sobre el Pokémon (compilación de diagnóstico solo de QA) se vio que, al volver del combate, una función del overlay 36 (`0x021C9DDC` en Blanco 2 ES) recorre el equipo y, si la especie es **mayor que 649**, escribe `0xFF` en los bytes `0x1E–0x1F` de los datos cifrados. Es una protección deliberada: la siguiente lectura detecta la suma de control incorrecta y marca el Pokémon como huevo malo.
+
+Solución: `gen5-recomp` `cbf4a0f` añade un gancho (`Hle::SpeciesLimit`) que se identifica por la secuencia Thumb que construye el 649 (válido en cualquier región con el mismo código) y, solo si `GEN5_SPECIES_LIMIT` está definido, sube ese límite. Sin la variable el juego se comporta igual que antes. Requiere regenerar el C de la instalación (`gen5 codegen` + `gen5 build`, unos 2 min).
+
+Resultado con el límite subido: la especie 756 sigue siendo ella misma tras el combate (no huevo malo), pero abrir el equipo daba el error del juego («Se ha producido un error»). Primera hipótesis: el archivo de iconos `a/0/0/7` (1510 archivos: 8 + 2 por especie, sin desplazamiento) no tenía el índice 756. El prototipo ahora añade el icono.
+
+Hay al menos 32 comparaciones más con 649 en el código (main y overlays 12, 36, 165, 197, 199, 299, 302, 332): validaciones de especie, Pokédex y bucles. No se pueden subir todas a la vez (la Pokédex escribiría fuera de su bloque de guardado); cada una necesita decidirse por separado.
+
+**Confirmado (W2, `runs/20261125-234301-w2-iconos2-756`):** con el límite subido y el icono añadido, tras el combate contra el rival la especie 756 aparece en el equipo como «Prototipo», Nv. 5, PS 18/18, con su icono. Pendiente: el color del icono sale de la tabla `sPokeIconPalettes` del código (756 entradas, `0x0208C548` en arm9 W2 ES); para la 756 se lee el byte siguiente a la tabla y la paleta no es la correcta (sale rosa). Necesita otro gancho que dé la paleta de las especies nuevas.
