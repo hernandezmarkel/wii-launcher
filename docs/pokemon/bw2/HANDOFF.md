@@ -111,3 +111,7 @@ Siguiente acción exacta. Usar `starter-con-rival.inputs` y `starter-confirm.tou
 25/11/2026. La prueba del rival pasó en ambas ediciones. El bucle de «¡Oye, oye!» era la interacción repetida con Bel. En `runs/20261125-110310-{b2,w2}-rival-combate/replay.inputs`, los pulsos B cierran su diálogo y caminar un paso abajo y girar a la derecha permite iniciar el combate con el rival. Continuar con A hasta el Centro Pokémon. Las dos salidas de Centro llegan a la entrega de las Deportivas.
 
 El siguiente replay es `runs/20261125-111410-{b2,w2}-ruta19-v4/replay.inputs`, con los parches `{w2,b2}-v4-classic-prueba-1.g5rp` y los checkpoints previos al selector de cada edición. Tras las Deportivas y los mapas, cerrar los textos, guardar desde X y salir por el paso norte. La hierba de Ruta 19 debe producir una de las especies verificadas de `audit-preserve-v3.json`. La auditoría de v4 comprueba que las tablas de encuentros son las mismas.
+
+#### Checkpoint utilizable tras el primer combate
+
+Los dos guardados válidos de QA son `runs/20261125-111410-w2-ruta19-v4/state` y `runs/20261125-111410-b2-ruta19-v4/state`. Cargar sus copias con `-State`. Las pruebas confirmaron ambos SHA y el resumen real del inicial. Los replays largos pueden terminar por el watchdog. Para seguir en la Ruta 19 usar las copias del checkpoint y `runs/20261125-130048-{b2,w2}-hierba-v5/replay.inputs` con el parche `*-v5-classic-prueba-1.g5rp`, sin rehacer el primer combate. Al ordenar capturas usar el número de fotograma, porque el nombre se amplía a seis dígitos a partir de 100000.

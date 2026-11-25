@@ -39,7 +39,12 @@ constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
 constexpr int kStarterScript = 854, kStarterMessages = 169, kFirstStarterLabel = 37, kTypeNames = 398;
 constexpr std::size_t kFacilityRecordSize = 16;
 constexpr std::array<std::size_t, 4> kFacilityMoves{2, 4, 6, 8};
-constexpr int kStarterOffsets[3][3] = {{0x58B, 0x590, 0x595}, {0x5C0, 0x5C5, 0x5CA}, {0x5E2, 0x5E7, 0x5EC}};
+// Cada fila contiene la entrega y los argumentos de nombre de los diálogos de Ciudad Engobe.
+constexpr int kStarterOffsets[3][7] = {
+    {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F},
+    {0x5C0, 0x5C5, 0x5CA, 0x7EE, 0xB33, 0xECE, 0x108D},
+    {0x5E2, 0x5E7, 0x5EC, 0x7F9, 0xB51, 0xED9, 0x1098},
+};
 constexpr int kItemBallScript = 1240, kHiddenItemScript = 1241;
 constexpr int kStruggle = 165, kWonderGuard = 25, kMetronome = 118;
 constexpr int kOhkoMoves[] = {12, 32, 90, 329};  // Guillotina, Perforador, Fisura, Frío Polar: semilla del efecto

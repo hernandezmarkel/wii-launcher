@@ -156,3 +156,13 @@ Runtime `0.1.0+7b6e94e268`, launcher con `wl-rand-gen5-3`. ROM españolas IRDS `
 | T12 | PASS seis equipos fijos locales | `audit-battle-facilities.json` encuentra 80 entradas OHKO y 6 de Metrónomo por edición. `audit-facilities-v4.json` verifica las 86 sustituciones, sin cambios en otros campos y sin duplicar un movimiento al sustituir. Escaneo final 0/0/0/0 en las cuatro fuentes agrupadas (nivel, huevo, entrenadores y equipos fijos). |
 | T16, T34 | PASS datos v4 · IRDS/IRES rev. 0 | `audit-preserve-v3.json` y `audit-facilities-v4.json` enlazan la preservación de stats, tipos, evolución, MO y estructura de encuentros entre v3 y v4. El parche v4 difiere únicamente en los rangos de los seis equipos fijos. |
 | T32 | PASS CTest final v4 | Incremental de launcher y CLI con MinGW. Las cinco suites pasaron en 24,58 s. |
+
+### QA del relevo · guardado y diálogos v5
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| T05 | PASS nombre en diálogo real v5 | `runs/20261125-130048-{b2,w2}-hierba-v5/screens/frame-03760.png` muestra Ferroseed al volver a hablar con la madre. El mismo diálogo con v4 mostraba Tepig. `audit-dialogue-v5.json` limita las diferencias a doce argumentos del script 854. |
+| T07, T10 | PASS parcial · valores usados por el juego | `runs/20261125-112300-{b2,w2}-resumen-v4/screens/frame-10400.png`. Ferroseed Nv. 5, Recurrente y Conversión, Rompemoldes (W2), Justiciero (B2). El parche final v5 conserva estos datos byte por byte. Pendientes el efecto concreto de la habilidad y el aprendizaje por nivel en ejecución. |
+| T22 | PASS guardado y recarga por edición | Tras el rival, el menú muestra Ferroseed y la escritura cambia el SHA de cada copia (W2 `9F8FC55D… → C822420B…`, B2 `EEF37FA8… → 25783E14…`). `runs/20261125-112209-{b2,w2}-recarga-tras-rival-v4` vuelve al mapa de cada guardado. La prueba del launcher con una aventura y dos seeds distintas de la misma edición sigue parcial. |
+| T23 | PASS diagnóstico de guardado copiado | La prueba `w2-v4-sin-guardar` carga un estado sin escribir nuevos datos. El informe emite `save_written:true` por existir la copia y `save_changed:false` por conservar el SHA. |
+| T02–T03, T25, T32 | PASS versión final v5 | 12 combinaciones v5, dos generaciones por entrada, 127–252 ms, 1,39 MB de parche. CTest 5/5 tras enlazar la versión final. |

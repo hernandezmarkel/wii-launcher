@@ -63,3 +63,7 @@
 - [x] T05 · primer combate contra el rival observado en cada edición.
 - [x] T12 · seis archivos locales de equipos especiales. Quedan fuentes de scripts o eventos no identificadas.
 - [ ] T06 · observar encuentro y captura en Ruta 19. Las tablas de encuentros de v4 coinciden exactamente con las de v3 para el mismo preset y semilla.
+
+- [x] T22 · escritura y recarga aisladas después del primer combate en ambas ediciones.
+- [x] T07/T10 Parcial · resumen real con movimientos y habilidad aleatorios en las dos ediciones. Quedan las pruebas focalizadas de activación de habilidad y aprendizaje al subir de nivel.
+- [x] T05 · nombre del inicial recibido en la despedida de Ciudad Engobe, corregido y verificado en ambas ediciones.

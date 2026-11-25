@@ -22,6 +22,10 @@ $run = Join-Path $Out ("{0}-{1}" -f (Get-Date -Format 'yyyyMMdd-HHmmss'), $Name)
 $stateDir = Join-Path $run 'state'
 New-Item -ItemType Directory -Force -Path $stateDir, (Join-Path $run 'screens') | Out-Null
 if ($State) { Copy-Item -Path (Join-Path $State '*.bin') -Destination $stateDir }
+$savePath = Join-Path $stateDir 'save.bin'
+$beforeSave = if (Test-Path -LiteralPath $savePath -PathType Leaf) {
+    (Get-FileHash -LiteralPath $savePath -Algorithm SHA256).Hash
+}
 $names = 'GEN5_INPUT', 'GEN5_INPUT_FILE', 'GEN5_TOUCH', 'GEN5_STATE_DIR', 'GEN5_BOOT_SECONDS', 'GEN5_SCREEN_EVERY', 'GEN5_SETTINGS_FILE'
 $previous = @{}
 foreach ($n in $names) { $previous[$n] = [Environment]::GetEnvironmentVariable($n) }
@@ -49,11 +53,15 @@ try {
 $report = Join-Path $run 'report.txt'
 $reached = Select-String -LiteralPath $report -SimpleMatch "=== stopped: reached frame $Frames" -Quiet
 $result = if ($code -eq 0 -and $reached) { 'PASS' } else { 'FAIL' }
+$afterSave = if (Test-Path -LiteralPath $savePath -PathType Leaf) {
+    (Get-FileHash -LiteralPath $savePath -Algorithm SHA256).Hash
+}
 $summary = [ordered]@{
     scenario = $Name; result = $result; exit = $code; frames = $Frames; seconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
     gen5 = (& $Gen5 version --json | ConvertFrom-Json).version
     game = (Get-Content -LiteralPath (Join-Path $Cache 'manifest.json') -Raw | ConvertFrom-Json).game
-    save_written = Test-Path -LiteralPath (Join-Path $stateDir 'save.bin')
+    save_written = [bool]$afterSave
+    save_changed = [bool]($afterSave -and $afterSave -ne $beforeSave)
     last_lines = @(Get-Content -LiteralPath $report -Tail 4)
 }
 $summary | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'summary.json') -Encoding utf8

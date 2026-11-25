@@ -65,3 +65,7 @@ El nuevo motor pasa las cinco suites CTest. Las ediciones españolas IRDS e IRES
 ### R5 · primer combate superado y v4 compilada
 
 En Blanco 2 y Negro 2 se observó el primer combate entre Ferroseed y Paras y el paso posterior al Centro Pokémon. El replay necesitaba dejar de hablar con Bel y encararse al rival. Los seis archivos locales de equipos especiales quedan cubiertos por el veto de v4. Sigue en ejecución la comprobación de Ruta 19 con dicha versión, estados separados y la misma semilla de prueba.
+
+### R5 · guardados, habilidades y diálogos verificados
+
+Las dos ediciones guardaron tras el combate inicial y el tutorial del Centro Pokémon. Una ejecución nueva cargó cada archivo aislado. El resumen de Ferroseed muestra Recurrente y Conversión, con Rompemoldes en Blanco 2 y Justiciero en Negro 2 para los ejemplares observados. Se reprodujo la referencia errónea a Tepig fuera del selector y v5 muestra Ferroseed en los dos replays. El trabajo pendiente de RZ-REAL continúa desde copias de los guardados, sin repetir el acceso a Ciudad Engobe.
