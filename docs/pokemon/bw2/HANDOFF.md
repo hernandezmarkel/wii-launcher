@@ -183,3 +183,9 @@ Ver «Tercera ronda» en `LIMITES_EXPANSION.md`: cualquier cambio en `a/0/0/2` 9
 25/11/2026. El bloqueo al cambiar el archivo de nombres venía de la colocación: lo movido tras la región DSi de la ROM no se lee si el juego corre como DS. `gen5-recomp` `8f69258` (`romPatch: 2`) permite al parche mover la frontera NTR/TWL de la cabecera (solo la copia en memoria) y `RomPatch` lo hace solo cuando lo necesita. Archivo de nombres con 1026 entradas: arranca igual que vanilla. Especie 710 con nombre «Prototipo» en un combate real de Blanco 2; Negro 2 reproduce 46 500 fotogramas sin fallos. Detalle en `LIMITES_EXPANSION.md` (cuarta ronda). ctest 5/5; gen5 `rom_patch` 3/3.
 
 Siguiente tarea exacta (EX-E2-GRAFICOS): repetir el prototipo de índice 754 con la frontera movida (gráficos propios detrás de los de formas) y medir si desaparece la lentitud; si funciona, los sprites nuevos van por datos; si no, por `PokeGra_LoadClAct*` en `hle.rs`.
+
+### EXPANSION · E2: especie nueva visible en combate sin código
+
+25/11/2026. Las especies nuevas usan índices internos desde 756: el juego busca el sprite de la especie `s` > 651 en `(s − 2)·20`, y hasta el archivo 15 065 están las formas y sus paletas. Especie 756 con datos, movimientos, nombre y sprite propios: combate y captura normales en Blanco 2 (`LIMITES_EXPANSION.md`, quinta ronda).
+
+Siguiente tarea exacta (EX-E2-ICONOS): con el mismo prototipo, comprobar icono (`a/0/0/7`), grito, Pokédex y guardado de la especie 756 tras capturarla (equipo, caja, guardar y recargar).

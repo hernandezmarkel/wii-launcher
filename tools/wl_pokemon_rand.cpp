@@ -75,10 +75,11 @@ int main(int argc, char** argv) {
         grow(evo, static_cast<std::size_t>(index), {Bytes(42, 0)});
         evo.files.push_back(Bytes(evo.files.at(static_cast<std::size_t>(source)).size(), 0));  // sin evolución
         std::vector<Bytes> sprite(gfx.files.begin() + source * 20, gfx.files.begin() + source * 20 + 20);
-        // Los gráficos de las formas ocupan los huecos hasta gfx/20: con un índice libre se añaden detrás; si no, se
-        // sobrescribe el hueco (solo en QA).
-        while (gfx.files.size() < (static_cast<std::size_t>(index) + 1) * 20) gfx.files.push_back(gfx.files.at(0));
-        std::copy(sprite.begin(), sprite.end(), gfx.files.begin() + index * 20);
+        // El juego busca el sprite de la especie s > 651 en el archivo (s - 2) · 20 (no hay sprites de huevo).
+        // Hasta el 15065 están los de las formas y sus paletas: una especie nueva debe usar s >= 756.
+        const std::size_t slot = index > 651 ? static_cast<std::size_t>(index) - 2 : static_cast<std::size_t>(index);
+        while (gfx.files.size() < (slot + 1) * 20) gfx.files.push_back(gfx.files.at(0));
+        std::copy(sprite.begin(), sprite.end(), gfx.files.begin() + static_cast<std::ptrdiff_t>(slot * 20));
         {
             // ¿Las claves del original siguen la fórmula 0x7C89 + j·0x2983? (las entradas nuevas la usan)
             const auto& f = text.files.at(90);

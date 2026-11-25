@@ -87,3 +87,16 @@ Solución: `gen5-recomp` `8f69258` (`romPatch: 2`) admite en el parche G5RP un r
 | Negro 2, misma especie con nombre, replay de Sol de 46 500 fotogramas | Llega al final sin fallos (`runs/20261125-193209-b2-proto-nombre`); el combate no se capturó en esa ruta |
 
 Consecuencias: los nombres de especies nuevas sí pueden ir en el propio archivo de nombres ampliado (sin hook), y el espacio disponible para datos crece de 202 KiB a cientos de MiB. Los gráficos se reintentan con índices propios en este mismo esquema antes de recurrir a sustituciones del runtime.
+
+### Quinta ronda: sprites de especies nuevas por datos (25/11/2026)
+
+El índice del sprite lo calcula `GetPokemonDataIDBase` (`pokegra.c` en pokebw2): especie `s` ≤ 649 → archivo `s · 20`; `s` > 651 → `(s − 2) · 20` (huevo y huevo malo no tienen sprite); las formas usan su propia zona desde el archivo `0x3584` (13 700) y las paletas de formas desde `0x3AB9` (15 033) hasta el final (15 065). Por eso la especie 710 mostraba el sprite de una forma y la 754 (archivo 15 040, en plena zona de paletas) dejaba el combate en blanco.
+
+Regla: **las especies nuevas empiezan en el índice interno 756** (primer `(s − 2) · 20` ≥ 15 065 alineado). Entre 710 y 755 quedan entradas de relleno sin uso.
+
+| Prueba (Blanco 2, replay de captura de Sol desde la Ruta 19) | Resultado |
+|---|---|
+| Especie 754 con datos, nombre y gráficos | Pantalla en blanco al entrar en combate (sprite leído de la zona de paletas) |
+| Especie 756 con datos, nombre y sprite en `(756 − 2) · 20` | Combate normal contra «Prototipo» Nv. 2 con su propio sprite (copia del de Pikachu); captura completada (`runs/20261125-194418-w2-proto-756b`) |
+
+Con esto, una especie nueva visible en combate (datos, movimientos, nombre y sprite) no necesita código nuevo. Pendiente de comprobar con el mismo método: icono de caja/equipo (`a/0/0/7`), grito (`POKE_VOICE_SPECIES_MAX`: fuera de rango usa el de la especie 1), Pokédex y guardado.
