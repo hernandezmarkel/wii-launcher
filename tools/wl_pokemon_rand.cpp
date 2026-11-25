@@ -101,7 +101,8 @@ int main(int argc, char** argv) {
         Gen5Scan scan;
         if (!scan_gen5(rom, a.patch, catalog, scan, error)) { std::cerr << error << '\n'; return 1; }
         std::cout << "scan OHKO nivel " << scan.ohko_learnset << " huevo " << scan.ohko_egg << " entrenadores " << scan.ohko_trainer
-                  << " metronomo " << scan.metronome_learnset << '/' << scan.metronome_egg << '/' << scan.metronome_trainer
+                  << " torneo " << scan.ohko_tournament << " metronomo " << scan.metronome_learnset << '/'
+                  << scan.metronome_egg << '/' << scan.metronome_trainer << '/' << scan.metronome_tournament
                   << " superguarda " << scan.wonder_guard << " huecos salvajes " << scan.wild_slots << " pokemon entrenador " << scan.trainer_mons << '\n';
         if (a.starters[0]) {
             std::array<int, 3> starters{a.starters[0], a.starters[1], a.starters[2]};
@@ -114,8 +115,8 @@ int main(int argc, char** argv) {
             if (std::getenv("WL_RAND_DEBUG"))
                 std::cout << "iniciales (orden de caja): " << a.starters[0] << ' ' << a.starters[1] << ' ' << a.starters[2] << '\n';
         }
-        if (scan.ohko_learnset || scan.ohko_egg || scan.ohko_trainer ||
-            scan.metronome_learnset || scan.metronome_egg || scan.metronome_trainer ||
+        if (scan.ohko_learnset || scan.ohko_egg || scan.ohko_trainer || scan.ohko_tournament ||
+            scan.metronome_learnset || scan.metronome_egg || scan.metronome_trainer || scan.metronome_tournament ||
             (config[wl::pokemon::Option::Abilities] && config[wl::pokemon::Option::WonderGuard] && scan.wonder_guard)) {
             std::cerr << "El parche conserva movimientos o habilidades vetados.\n";
             return 1;

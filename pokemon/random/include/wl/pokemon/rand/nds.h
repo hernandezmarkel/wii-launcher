@@ -47,6 +47,7 @@ private:
 struct Narc {
     std::vector<Bytes> files;
     Bytes names;  // sección BTNF tal cual
+    std::vector<std::size_t> source_offsets;  // posición de cada miembro en el NARC leído
     bool parse(const Bytes& data);
     Bytes build() const;
 };
@@ -64,6 +65,7 @@ class RomPatch {
 public:
     explicit RomPatch(const NdsRom& rom);
     bool replace_file(std::uint16_t id, const Bytes& data, std::string& error);
+    bool replace_file_slice(std::uint16_t id, std::size_t offset, const Bytes& data, std::string& error);
     Bytes serialize() const;
     std::size_t ranges() const { return ranges_.size(); }
 

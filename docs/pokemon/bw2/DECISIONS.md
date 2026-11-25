@@ -70,3 +70,9 @@ Similar = BST ±10 %, ampliando de 5 en 5 %; Alta (entrenadores) = +10 % a +30 %
 Los nuevos parches excluyen Metrónomo como vía para invocar OHKO fuera de los movimientos conocidos. Se verifica que ni las 101 MT/MO ni los 60 movimientos de tutor contienen esos IDs en IRDS e IRES rev. 0. Regalos, Pokémon estáticos y tablas especiales aún requieren auditoría. El veto no modifica propiedades de movimientos ni la aventura normal.
 
 Los parches anteriores conservan el manifest y SHA originales. Las nuevas partidas creadas desde UI guardan el CRC de la instalación. El catálogo en memoria se liga a edición y CRC; se rechaza un arranque incoherente antes de escribir datos. El staging se reserva de forma exclusiva y solo se limpian los archivos de una preparación propia.
+
+## R-D05. Textos del selector y movimientos del Torneo Mundial
+
+El algoritmo `wl-rand-gen5-3` añade el nombre local y el tipo principal del inicial al selector. La caja leía el nombre y el tipo de la especie vanilla aunque el sprite y el Pokémon recibido ya correspondían a la tirada. El parche sustituye solo las tres entradas del banco de Ciudad Engobe, conserva sus controles de centrado y mantiene el tamaño y dirección del banco. En el runtime actual, relocalizar el NARC entero provocó una pantalla blanca desde el arranque, aun con el banco bien decodificado. El cambio no contiene textos, gráficos ni ROMs en Git. El grito sigue usando la tabla del overlay 316.
+
+Se auditó la tabla `a/2/5/0` del Torneo Mundial en IRDS e IRES rev. 0. Contiene 1000 registros de 16 bytes, incluidos huecos. En cada edición hay 16 ranuras OHKO y una de Metrónomo. El parche sustituye únicamente esas ranuras. Conserva Pokémon, objetos y demás campos del torneo. La CLI comprueba el veto también en la tabla parcheada. Fuente del formato `upr-zx-referencia` local en `7f00eb8` y las dos ROM españolas. Las tablas especiales ajenas a este NARC y los regalos siguen pendientes de identificación.

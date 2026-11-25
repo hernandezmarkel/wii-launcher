@@ -3,6 +3,7 @@
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/slots.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -43,8 +44,18 @@ static void formats() {
     Narc n;
     n.names = {'B', 'T', 'N', 'F', 0x10, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0};
     n.files = {{1, 2, 3}, {}, {9, 9, 9, 9, 9}};
+    const auto archive = n.build();
     Narc back;
-    CHECK(back.parse(n.build()) && back.files == n.files && back.names == n.names);
+    CHECK(back.parse(archive) && back.files == n.files && back.names == n.names);
+    CHECK(back.source_offsets.size() == n.files.size());
+    for (std::size_t i = 0; i < n.files.size(); ++i) {
+        const auto at = back.source_offsets[i];
+        CHECK(at + n.files[i].size() <= archive.size());
+        CHECK(std::equal(n.files[i].begin(), n.files[i].end(), archive.begin() + at));
+    }
+    auto wrong_count = archive;
+    put16(wrong_count, 24, 0xFFFF);
+    CHECK(!back.parse(wrong_count));
     CHECK(!back.parse({'N', 'O'}));
     std::vector<std::vector<std::uint16_t>> strings{to_gen5_chars("Hola"), to_gen5_chars("¡Ñandú!\nSegunda"), {0xF000, 0xBE01, 0, 'A', 0xFFFF}};
     const auto file = encode_gen5_raw(strings);

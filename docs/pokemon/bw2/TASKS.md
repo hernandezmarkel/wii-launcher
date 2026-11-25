@@ -52,3 +52,10 @@
 | C14–C15 | RNG y presets existentes, hashes y algoritmo actualizado. T02/T03 comprobados en ambas ediciones. |
 | C16–C17 | Partidas independientes, staging seguro y rechazo de arranque sin parche/por revisión. T22/T23 pendientes a nivel de save real. |
 | C18 | La sincronización Pokémon no tiene proveedor activo. Sin interacción con el backend de cuenta. |
+
+### Prioridades del relevo en R5
+
+- [x] T05 selector español y entrega del inicial aleatorio, Blanco 2 y Negro 2. Revisar el paso del rival en los replays siguientes.
+- [x] T12 tabla local del Torneo Mundial auditada y saneada. Revisar fuentes de movimientos fijados fuera de las tablas registradas en TESTS.
+- [ ] RZ-REAL. Completar el primer combate, comprobar su especie y movimiento, guardar el resultado en QA y llegar a la hierba de la Ruta 19 en cada edición.
+- [ ] RZ-GIFTS. Verificar la semántica por script y edición antes de habilitar regalos y encuentros estáticos.

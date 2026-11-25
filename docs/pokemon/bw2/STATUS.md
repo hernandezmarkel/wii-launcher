@@ -57,3 +57,7 @@ R5 continúa. Protección contra arranque vanilla de una Randomlocke dañada sup
 ### R5 · compilación y UI reales
 
 El nuevo motor pasa las cinco suites CTest. Las ediciones españolas IRDS e IRES, revisión 0, generan sus parches y arrancan desde la UI real. El SHA-256 de cada copia instalada coincide con el original. Se corrigió el repintado al terminar los trabajos de catálogo y generación en segundo plano. Los replays siguen hasta el mirador para separar la prueba en partida de la prueba de arranque.
+
+### R5 · datos observados en juego
+
+25/11/2026. El selector de las dos ediciones españolas muestra el sprite, el nombre y el tipo principal de Ferroseed para la semilla `prueba-1` del preset Clásico. Bel entrega Ferroseed en cada ejecución independiente de Gen5. Se corrigió la mezcla de sprite aleatorio y nombre/tipo vanilla observada en la primera prueba. El motor del launcher queda en `wl-rand-gen5-3`, con el veto del Torneo Mundial comprobado sobre sus datos. RZ-REAL continúa con el primer combate y un encuentro salvaje por edición.

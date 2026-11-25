@@ -47,7 +47,7 @@ Rollback: el launcher solo lee `gen5.exe`; borrar `<cache>\<edición>.install` h
 
 ## Randomizador
 
-`cargo build --release --locked` en la rama `claude-markel/parche-rom` de gen5-recomp (aplica `GEN5_ROM_PATCH`). En el launcher, `wl_pokemon_rand` (biblioteca), `wl_pokemon_rand_tool` (herramienta local, sale como `wl_pokemon_rand.exe`) y `wl_pokemon_rand_tests` (ctest). Los parches y manifests generados quedan en `%APPDATA%\WiiLauncher\pokemon\saves\<edición>\<partida>andom\` o en `qaandom\` y nunca se versionan.
+`cargo build --release --locked` en la rama `claude-markel/parche-rom` de gen5-recomp (aplica `GEN5_ROM_PATCH`). En el launcher, `wl_pokemon_rand` (biblioteca), `wl_pokemon_rand_tool` (herramienta local, sale como `wl_pokemon_rand.exe`) y `wl_pokemon_rand_tests` (ctest). Los parches y manifests generados quedan en `%APPDATA%\WiiLauncher\pokemon\saves\<edición>\<partida>\random\` o en `qa\random\` y nunca se versionan.
 
 ### Reproducción del relevo
 
@@ -60,3 +60,7 @@ ctest --test-dir build-pokemon --output-on-failure
 ```
 
 El ejecutable anterior sigue utilizable porque la salida nueva está en `$qa/bin`. El fork del runtime ya tiene binario verificado. Si faltan sus instalaciones, gen5 puede reconstruir las dos bases aisladas una vez con `install`, reutilizadas por todas las seeds. Los logs JSONL y replays, parches y estados de prueba están en `$qa`. Para detectar las instalaciones en la UI aislada, los dos índices `.install` bajo `WL_LOCALAPPDATA/WiiLauncher/pokemon/cache` contienen exactamente la ruta de la instalación, sin BOM ni salto al final. No se relocaliza una instalación existente del usuario.
+
+### Build incremental y datos del selector
+
+El cambio de texto del selector se prueba con las bases de instalación existentes y gen5 `0.1.0+7b6e94e268`. El parche Clásico final pesa 1 266 496 bytes en las dos ediciones. El selector añade el banco localizado sin mover el archivo completo. La compilación incremental solo afecta al launcher y a su CLI de diagnóstico. Para volver a ejecutar el recorrido use `tools/pokemon-smoke.ps1 -State <checkpoint> -Inputs <replay> -Touches <gestos>` con `GEN5_ROM_PATCH` apuntando al G5RP de esa edición. Las rutas y comandos exactos están en HANDOFF.

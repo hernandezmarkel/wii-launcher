@@ -133,3 +133,15 @@ Base `3bca09f`; protección `47ee239`; motor `3a37b1d` con runtime `0.1.0+7b6e94
 | T32 | PASS regresión | Cinco suites CTest, incluidos adaptador, cuentas, Wii y mods. |
 
 Las ROM y sus parches, saves y capturas permanecen fuera de Git. Los recorridos en curso se consignan por edición en el cierre.
+
+### QA del relevo · selector y Torneo Mundial
+
+Runtime `0.1.0+7b6e94e268`, launcher con `wl-rand-gen5-3`. ROM españolas IRDS `EA70C572` e IRES `06CE7DD3`, rev. 0. Preset Clásico, semilla `prueba-1`. Parches `w2-v3-inplace-classic-prueba-1.g5rp` (SHA-256 `36829c23…76502c`) y `b2-v3-inplace-classic-prueba-1.g5rp` (`6aa5a9a0…6844e`). Los archivos de evidencia siguen en `build-pokemon/qa-randomizer-relevo` fuera de Git.
+
+| ID | Estado actual | Evidencia |
+|---|---|---|
+| T05 | PASS selector y entrega · ambas ediciones | `runs/20261125-001152-{b2,w2}-combate-v3`, capturas `frame-10200.png` (Ferroseed, Planta), `frame-11400.png` (recibido). La primera prueba de Blanco 2 mostró Tepig/Fuego junto al sprite de Ferroseed; reproducido y corregido. El replay conserva sus entradas en `replay.inputs`. |
+| T12 | PASS datos del Torneo Mundial · ambas ediciones | `audit-pwt.json` detecta 17 movimientos en la tabla original. Los dos logs `*-v3-inplace-classic-prueba-1.log` registran 17 sustituciones y 0 OHKO/Metrónomo residuales en las cuatro fuentes del escáner. Los combates especiales fuera de las tablas auditadas siguen pendientes. |
+| T16 | PASS datos de preservación | `audit-preserve.json` confirma estadísticas base, tipos, evoluciones y MO, y 5274/5276 huecos salvajes sustituidos en el preset Caos anterior. Las dos tablas añadidas al parche final son de texto y movimientos del Torneo Mundial. |
+| T22 | PASS parcial · recarga real de Blanco 2 | Guardado creado dentro del juego en `runs/20261124-234841-w2-final-rival/state`. Cargado con el mismo G5RP en `20261124-235625-w2-recarga-final`, y con una copia del estado en las pruebas posteriores. Negro 2 tiene su propio checkpoint creado desde una partida de prueba. |
+| T32 | PASS regresión | El build incremental enlaza el launcher y la CLI de datos. CTest pasa las cinco suites, con una comprobación nueva de posición de miembros NARC y tabla truncada. |

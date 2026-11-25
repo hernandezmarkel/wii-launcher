@@ -1,6 +1,7 @@
 #include "wl/pokemon/rand/nds.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace wl::pokemon::rand {
 
@@ -130,21 +131,23 @@ std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::free_space() const 
 bool Narc::parse(const Bytes& d) {
     files.clear();
     names.clear();
+    source_offsets.clear();
     if (d.size() < 16 || d[0] != 'N' || d[1] != 'A' || d[2] != 'R' || d[3] != 'C') return false;
     std::size_t at = u16(d, 12);
     if (at + 12 > d.size() || d[at] != 'B' || d[at + 1] != 'T' || d[at + 2] != 'A' || d[at + 3] != 'F') return false;
     const std::uint32_t fat_size = u32(d, at + 4), count = u16(d, at + 8);
     const std::size_t entries = at + 12;
     const std::size_t fnt = at + fat_size;
-    if (fnt + 8 > d.size() || d[fnt] != 'B' || d[fnt + 1] != 'T' || d[fnt + 2] != 'N' || d[fnt + 3] != 'F') return false;
+    if (fat_size < 12 + static_cast<std::size_t>(count) * 8 || fnt + 8 > d.size() || d[fnt] != 'B' || d[fnt + 1] != 'T' || d[fnt + 2] != 'N' || d[fnt + 3] != 'F') return false;
     const auto fnt_size = u32(d, fnt + 4);
-    names.assign(d.begin() + static_cast<std::ptrdiff_t>(fnt), d.begin() + static_cast<std::ptrdiff_t>(fnt + fnt_size));
     const std::size_t img = fnt + fnt_size;
-    if (img + 8 > d.size() || d[img] != 'G' || d[img + 1] != 'M' || d[img + 2] != 'I' || d[img + 3] != 'F') return false;
+    if (fnt_size < 8 || img + 8 > d.size() || d[img] != 'G' || d[img + 1] != 'M' || d[img + 2] != 'I' || d[img + 3] != 'F') return false;
+    names.assign(d.begin() + static_cast<std::ptrdiff_t>(fnt), d.begin() + static_cast<std::ptrdiff_t>(img));
     const std::size_t base = img + 8;
     for (std::size_t i = 0; i < count; ++i) {
         const auto start = u32(d, entries + i * 8), end = u32(d, entries + i * 8 + 4);
         if (end < start || base + end > d.size()) return false;
+        source_offsets.push_back(base + start);
         files.emplace_back(d.begin() + static_cast<std::ptrdiff_t>(base + start), d.begin() + static_cast<std::ptrdiff_t>(base + end));
     }
     return true;
@@ -308,6 +311,24 @@ bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& er
     put32(entry, 0, static_cast<std::uint32_t>(at));
     put32(entry, 4, static_cast<std::uint32_t>(at + data.size()));
     ranges_[rom_.fat_offset() + std::uint64_t{id} * 8] = entry;
+    return true;
+}
+
+bool RomPatch::replace_file_slice(std::uint16_t id, std::size_t offset, const Bytes& data, std::string& error) {
+    if (id >= rom_.file_count()) { error = "Archivo fuera de rango."; return false; }
+    const auto [start, end] = rom_.file_range(id);
+    if (end < start || offset > end - start || data.size() > end - start - offset || data.empty()) {
+        error = "La sección parcheada queda fuera del archivo.";
+        return false;
+    }
+    const std::uint64_t at = start + offset;
+    const auto next = ranges_.lower_bound(at);
+    if ((next != ranges_.end() && at + data.size() > next->first) ||
+        (next != ranges_.begin() && std::prev(next)->first + std::prev(next)->second.size() > at)) {
+        error = "La sección parcheada se superpone con otro rango.";
+        return false;
+    }
+    ranges_.emplace(at, data);
     return true;
 }
 

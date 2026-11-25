@@ -99,3 +99,9 @@ El siguiente paso es reproducir la escena de Bel, elegir un inicial y observar e
 #### UI en runtime real
 
 Las dos ediciones crearon y abrieron una Randomlocke en el launcher de QA con `WL_LOCALAPPDATA` y `WL_APPDATA` exclusivos. Se reprodujo una interfaz detenida en «Generando…» hasta mover el ratón. El worker avisa ahora con un evento SDL y B2 confirmó el avance a Partidas sin otra entrada. Las acciones se limitan al proceso propio de QA. Consultar `ui-local/WiiLauncher/pokemon/logs` y `ui-roaming/WiiLauncher/pokemon/saves` dentro de `build-pokemon/qa-randomizer-relevo`.
+
+#### Selector y veto del Torneo Mundial
+
+25/11/2026. Se verificó la recepción real de Ferroseed en Blanco 2 y Negro 2. El selector muestra el nombre y el tipo correctos con el banco parcheado en sitio. Con una reubicación del NARC el juego quedaba blanco (`w2-diag-story`); el parche solo del torneo sí arrancaba (`w2-diag-pwt`). La solución final conserva el offset de texto y pasa por ambas cajas, sin cambiar gen5.
+
+Siguiente acción exacta. Usar `starter-con-rival.inputs` y `starter-confirm.touches` en la carpeta QA con los checkpoints separados `runs/20261124-235625-w2-recarga-final/state` y `runs/20261124-235900-b2-prestarter-save/state`. Aplicar `{w2,b2}-v3-inplace-classic-prueba-1.g5rp`. Tras recibir Pokédex, cerrar el último texto y dejar de pulsar A mientras se baja del mirador. Consultar `replay.inputs` en los runs `*-rival-verificado` para continuar desde sus pruebas. Un smoke con exit 0 solo demuestra llegada al fotograma pedido.

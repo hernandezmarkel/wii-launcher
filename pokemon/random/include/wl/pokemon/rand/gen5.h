@@ -11,7 +11,7 @@
 
 namespace wl::pokemon::rand {
 
-inline constexpr const char* gen5_algorithm = "wl-rand-gen5-2";
+inline constexpr const char* gen5_algorithm = "wl-rand-gen5-3";
 
 struct SpeciesEntry {
     int id = 0, generation = 0, bst = 0, stage = 0, family = 0;
@@ -52,8 +52,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
 
 // Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
 struct Gen5Scan {
-    int ohko_learnset = 0, ohko_egg = 0, ohko_trainer = 0;
-    int metronome_learnset = 0, metronome_egg = 0, metronome_trainer = 0;
+    int ohko_learnset = 0, ohko_egg = 0, ohko_trainer = 0, ohko_tournament = 0;
+    int metronome_learnset = 0, metronome_egg = 0, metronome_trainer = 0, metronome_tournament = 0;
     int wonder_guard = 0, wild_slots = 0, trainer_mons = 0;
     std::array<int, 3> first_rival{};
 };
