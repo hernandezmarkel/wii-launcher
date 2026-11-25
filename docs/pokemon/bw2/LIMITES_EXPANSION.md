@@ -69,4 +69,21 @@ Conclusión de E2: los datos de una especie nueva sí funcionan en combate (índ
 - **Cambiar un solo nombre** de `a/0/0/2` 90 (sin añadir entradas, ida y vuelta byte a byte idéntica) ya impide el arranque, mientras que cambiar un texto de `a/0/0/2` 54 funciona. Los nombres se cargan al arrancar con `GFL_MsgSysLoadData(preload = FALSE)` (`PML_SpeciesNamesResidentInit`), es decir, lectura bajo demanda desde el archivo.
 - Las marcas «error flag» del informe en la etiqueta FS son mensajes de guardado al ARM7, no errores de lectura: descartado.
 
-Hipótesis pendiente (EX-E2-NOMBRES): la lectura bajo demanda del archivo de nombres no pasa por el mismo camino que el resto, o guarda posiciones de la imagen original. Siguiente paso: registrar en gen5 las lecturas de cartucho del rango de `a/0/0/2` durante el arranque (con y sin parche) y compararlas. Hasta entonces, los nombres de especies nuevas se servirán desde un hook del runtime en lugar de editar ese archivo.
+Hipótesis (resuelta en la cuarta ronda): la lectura bajo demanda del archivo de nombres no pasa por el mismo camino que el resto, o guarda posiciones de la imagen original. Siguiente paso: registrar en gen5 las lecturas de cartucho del rango de `a/0/0/2` durante el arranque (con y sin parche) y compararlas. Hasta entonces, los nombres de especies nuevas se servirán desde un hook del runtime en lugar de editar ese archivo.
+
+### Cuarta ronda: causa encontrada y resuelta (25/11/2026)
+
+La causa no era el archivo de nombres sino **dónde** se colocaba. Cuando un archivo crece, el parche lo mueve al relleno final de la ROM, que en Blanco 2 / Negro 2 (juegos mejorados para DSi) está **después de la región TWL** (cabecera: fin NTR `0x90` y inicio TWL `0x92` = `0x11880000`; datos TWL hasta `0x118EC400`). Corriendo como DS, el SDK no lee del cartucho a partir del inicio de la región TWL: con un registro de lecturas en gen5 se vio que el juego nunca pedía el archivo movido y se quedaba parado. Las pruebas anteriores que funcionaban cabían en su sitio o en el hueco de 202 KiB anterior a la región TWL. El segundo prototipo (índice 754, gráficos de 8 MiB movidos al final) iba lento por la misma razón.
+
+Solución: `gen5-recomp` `8f69258` (`romPatch: 2`) admite en el parche G5RP un rango en los bytes `0x90–0x93` de la cabecera, que se aplica a la copia que el juego ve en `0x027FFE00`. `RomPatch` del launcher mueve esa frontera detrás del último archivo colocado tras la región TWL (múltiplo de 512 KiB). Solo cambia la copia en memoria: la ROM y la instalación no se tocan. Mover solo `0x90`, o además `0x80`, no basta; el campo que cuenta es el inicio TWL (`0x92`).
+
+| Prueba (Blanco 2, headless 2300 fotogramas, `baseline.inputs`) | Resultado |
+|---|---|
+| Nombre de igual longitud, en su sitio | 611 intercambios (igual que vanilla) |
+| Nombre más largo, movido al final, sin frontera | 0 (no arranca) |
+| Lo mismo con la frontera movida | 611 |
+| Archivo de nombres con 1026 entradas (687 + 339), frontera movida | 612 |
+| Especie 710 con datos y nombre, replay de captura de Sol desde la Ruta 19 | Combate salvaje contra «Prototipo» Nv. 2 con su nombre (`runs/20261125-193044-w2-proto-nombre`) |
+| Negro 2, misma especie con nombre, replay de Sol de 46 500 fotogramas | Llega al final sin fallos (`runs/20261125-193209-b2-proto-nombre`); el combate no se capturó en esa ruta |
+
+Consecuencias: los nombres de especies nuevas sí pueden ir en el propio archivo de nombres ampliado (sin hook), y el espacio disponible para datos crece de 202 KiB a cientos de MiB. Los gráficos se reintentan con índices propios en este mismo esquema antes de recurrir a sustituciones del runtime.

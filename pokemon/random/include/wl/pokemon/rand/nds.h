@@ -33,6 +33,9 @@ public:
     // Huecos libres (rellenos de 0xFF o 0x00) entre el final de los datos NTR y la región DSi.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_space() const;
     bool read(std::uint64_t at, std::size_t n, Bytes& out) const;
+    // Inicio de la región TWL (juegos mejorados para DSi) o 0: el SDK no lee del cartucho a partir de ahí
+    // cuando el juego corre como DS, salvo que el parche mueva esa frontera en la cabecera.
+    std::uint64_t twl_start() const;
 
 private:
     mutable std::ifstream file_;
@@ -68,11 +71,14 @@ public:
     bool replace_file_slice(std::uint16_t id, std::size_t offset, const Bytes& data, std::string& error);
     Bytes serialize() const;
     std::size_t ranges() const { return ranges_.size(); }
+    // El parche usa el espacio tras la región TWL: necesita gen5 con «romPatch» 2 (frontera en la cabecera).
+    bool moves_twl_boundary() const { return boundary_ != 0; }
 
 private:
     const NdsRom& rom_;
     std::map<std::uint64_t, Bytes> ranges_;
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_;
+    std::uint64_t boundary_ = 0;  // nueva frontera NTR/TWL (múltiplo de 512 KiB) o 0
 };
 
 }  // namespace wl::pokemon::rand

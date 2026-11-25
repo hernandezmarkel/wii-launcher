@@ -186,7 +186,8 @@ int main(int argc, char** argv) {
         for (auto c : strings.at(index)) std::printf(" %04X", c);
         std::cout << '\n';
         strings.at(index) = to_gen5_chars(argv[6]);
-        strings.at(index).insert(strings.at(index).end() - 1, {0xF000, 0xBE01, 0x0000});  // esperar a un botón
+        if (!std::getenv("WL_POC_NOWAIT")) strings.at(index).insert(strings.at(index).end() - 1, {0xF000, 0xBE01, 0x0000});  // esperar a un botón
+        if (const char* extra = std::getenv("WL_POC_APPEND")) for (int k = std::atoi(extra); k > 0; --k) strings.push_back(to_gen5_chars("-"));  // entradas añadidas
         narc.files[file] = encode_gen5_raw(strings, narc.files[file]);
         RomPatch patch(rom);
         if (!patch.replace_file(*id, narc.build(), error)) { std::cerr << error << '\n'; return 1; }

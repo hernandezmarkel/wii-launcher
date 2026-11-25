@@ -89,4 +89,5 @@
 | EX-E2-LIMITES | Límites de especie/tipo/movimiento en el código y microprototipo >649 | DOING: mapa hecho (`LIMITES_EXPANSION.md`); falta el microprototipo |
 | EX-E2+ | Catálogo común, límites, Hada, especies, habilidades, movimientos, objetos | TODO |
 | EX-SPRITES | Descarga local fijada de PokeAPI/sprites (BW), conversión a NCGR/NCLR 4bpp + iconos, y créditos visibles de los spriters de Smogon (en la UI de la instalación expandida y en un CREDITOS junto a ella; requisito del usuario) | TODO (tras el prototipo >649) |
-| EX-E2-HLE | Nombres y gráficos de especies expandidas mediante sustituciones del runtime (hle.rs), por patrón y por región | TODO |
+| EX-E2-NOMBRES | Nombres de especies nuevas | DONE: archivo de nombres ampliado + frontera NTR/TWL (gen5 `8f69258`) |
+| EX-E2-GRAFICOS | Sprites de especies nuevas con índices propios (frontera movida) o hook `PokeGra_LoadClAct*` | TODO (siguiente) |

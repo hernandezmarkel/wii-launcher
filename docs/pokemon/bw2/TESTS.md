@@ -194,3 +194,7 @@ Ver `AUDITORIA_SOL.md`. ctest 5/5; determinismo PASS (8 combinaciones); escaneo 
 ## QA del catálogo (Claude, 25/11/2026)
 
 `wl_pokemon_rand_tests` añade el importador (ids canónicos, formas bloqueadas, OHKO, precisión infalible, huecos, preevolución huérfana, tipo inválido). `import-catalog` sobre las fuentes fijadas: PASS sin errores. `compare-catalog` con Blanco 2: 22 retipos a Hada, 55 BST distintos, 93/14/3 cambios de potencia/precisión/tipo en movimientos. ctest 5/5.
+
+## EX-T · Frontera NTR/TWL (25/11/2026)
+
+Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612; archivo de nombres movido sin frontera 0; con frontera 611; 1026 nombres 612. Combate real con la especie 710 y su nombre (W2). B2: replay de 46 500 fotogramas PASS. gen5: `cargo test rom_patch` 3/3 (incluye la frontera y el rechazo de otros bytes de cabecera).

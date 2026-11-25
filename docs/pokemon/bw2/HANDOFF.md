@@ -1,5 +1,5 @@
 # Handoff EXPANSION — 25/11/2026 18:30
-Agente: Claude (Claude Code). Rama `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`; runtime `gen5-recomp` `claude-markel/parche-rom` `434bdb8` (recompilado: `0.1.0+434bdb8097`, `romPatch: 1`).
+Agente: Claude (Claude Code). Rama `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`; runtime `gen5-recomp` `claude-markel/parche-rom` `8f69258` (recompilado: `0.1.0+8f69258e90`, `romPatch: 2`).
 Etapa EXPANSION / fase E1 / ticket EX-E1 / BLOCKED (decisión del usuario).
 
 ## Hecho
@@ -177,3 +177,9 @@ Pistas para EX-E2-HLE (pokebw2): los nombres de especie se leen de un MsgData re
 ### EXPANSION · archivo de nombres
 
 Ver «Tercera ronda» en `LIMITES_EXPANSION.md`: cualquier cambio en `a/0/0/2` 90 bloquea el arranque. Siguiente tarea exacta: traza de lecturas de cartucho del rango de `a/0/0/2` en el arranque con y sin parche (gen5) para encontrar la causa.
+
+### EXPANSION · E2: nombres de especies nuevas resueltos
+
+25/11/2026. El bloqueo al cambiar el archivo de nombres venía de la colocación: lo movido tras la región DSi de la ROM no se lee si el juego corre como DS. `gen5-recomp` `8f69258` (`romPatch: 2`) permite al parche mover la frontera NTR/TWL de la cabecera (solo la copia en memoria) y `RomPatch` lo hace solo cuando lo necesita. Archivo de nombres con 1026 entradas: arranca igual que vanilla. Especie 710 con nombre «Prototipo» en un combate real de Blanco 2; Negro 2 reproduce 46 500 fotogramas sin fallos. Detalle en `LIMITES_EXPANSION.md` (cuarta ronda). ctest 5/5; gen5 `rom_patch` 3/3.
+
+Siguiente tarea exacta (EX-E2-GRAFICOS): repetir el prototipo de índice 754 con la frontera movida (gráficos propios detrás de los de formas) y medir si desaparece la lentitud; si funciona, los sprites nuevos van por datos; si no, por `PokeGra_LoadClAct*` en `hle.rs`.

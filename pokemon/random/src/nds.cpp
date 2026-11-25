@@ -71,6 +71,11 @@ bool NdsRom::read_file(std::uint16_t id, Bytes& out) const {
     return read(fat_[id].first, fat_[id].second - fat_[id].first, out);
 }
 
+std::uint64_t NdsRom::twl_start() const {
+    if (header_.size() < 0x94 || !(header_[0x12] & 0x02)) return 0;
+    return static_cast<std::uint64_t>(u16(header_, 0x92)) * 0x80000;
+}
+
 std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::free_space() const {
     // Todo lo que la cabecera o la FAT referencian está ocupado.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> used{{0, 0x8000}};
@@ -308,6 +313,11 @@ bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& er
         at = it->first;
         it->first = (at + data.size() + 0x1FF) & ~std::uint64_t{0x1FF};
         if (it->first >= it->second) free_.erase(it);
+        // Tras la región TWL el SDK no lee si el juego corre como DS: la frontera se mueve detrás del
+        // archivo (verificado en Blanco 2: sin moverla el juego no llega a leerlo y no arranca).
+        const std::uint64_t twl = rom_.twl_start();
+        if (twl && at + data.size() > twl)
+            boundary_ = std::max(boundary_, (at + data.size() + 0x7FFFF) & ~std::uint64_t{0x7FFFF});
     }
     ranges_[at] = data;
     Bytes entry(8);
@@ -337,8 +347,16 @@ bool RomPatch::replace_file_slice(std::uint16_t id, std::size_t offset, const By
 
 Bytes RomPatch::serialize() const {
     Bytes out{'G', '5', 'R', 'P', 1, 0, 0, 0, 0, 0, 0, 0};
-    put32(out, 8, static_cast<std::uint32_t>(ranges_.size()));
-    for (const auto& [at, data] : ranges_) {
+    auto ranges = ranges_;
+    if (boundary_) {
+        // Cabecera 0x90 (fin de la región NTR) y 0x92 (inicio de la TWL), en unidades de 512 KiB.
+        Bytes edge(4);
+        put16(edge, 0, static_cast<std::uint32_t>(boundary_ / 0x80000));
+        put16(edge, 2, static_cast<std::uint32_t>(boundary_ / 0x80000));
+        ranges[0x90] = edge;
+    }
+    put32(out, 8, static_cast<std::uint32_t>(ranges.size()));
+    for (const auto& [at, data] : ranges) {
         Bytes head(12);
         put32(head, 0, static_cast<std::uint32_t>(at));
         put32(head, 4, static_cast<std::uint32_t>(at >> 32));

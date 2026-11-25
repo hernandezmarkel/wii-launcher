@@ -71,4 +71,4 @@ La versión del motor verificada más reciente es `wl-rand-gen5-5`. Para comprob
 
 ## Runtime con capacidad romPatch
 
-`gen5-recomp` rama `claude-markel/parche-rom` en `434bdb8`: `cargo build --release --locked`; `gen5 version --json` debe mostrar `"romPatch":1`. Tras recompilar gen5, cada instalación necesita `gen5 update` (unos 20 s cada una) o «Actualizar port» en el launcher.
+`gen5-recomp` rama `claude-markel/parche-rom` en `8f69258`: `cargo build --release --locked`; `gen5 version --json` debe mostrar `"romPatch":2` (1 = parche de datos; 2 = además la frontera NTR/TWL de la cabecera, necesaria si un archivo se mueve tras la región DSi). El launcher acepta `romPatch >= 1`. Tras recompilar gen5, cada instalación necesita `gen5 update` (unos 20 s cada una) o «Actualizar port» en el launcher.

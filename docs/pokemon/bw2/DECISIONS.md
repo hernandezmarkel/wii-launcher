@@ -102,3 +102,7 @@ Showdown (datos MIT del servidor, fijados por SHA-256) es la referencia versiona
 ## EX-D04. Sprites de especies nuevas
 
 Fuente propuesta por el usuario (25/11/2026): PokeAPI/sprites `sprites/pokemon/versions/generation-v/black-white` (frente, espalda y variocolor, #001–#1025). Del #650 en adelante son sprites de la comunidad de Smogon (proyecto de sprites en estilo Gen V; créditos en el hilo y la hoja enlazados en el README de PokeAPI/sprites). El repositorio no tiene licencia explícita. Uso: solo local y personal, con créditos; nunca en Git, CI, ZIP ni releases. El launcher los descargaría al crear la instalación expandida, fijados por commit y hash. Antes de cualquier distribución pública hay que confirmar permiso con los autores.
+
+## EX-D05 · Frontera NTR/TWL en el parche (25/11/2026)
+
+Los archivos que crecen se mueven al relleno tras la región DSi, el único espacio grande libre (cientos de MiB frente a 202 KiB). Para que el SDK los lea, el parche G5RP puede cambiar los bytes 0x90–0x93 de la cabecera y gen5 los aplica solo a la copia en memoria (`romPatch: 2`). Alternativas descartadas: limitarse a 202 KiB (no caben nombres ni gráficos) o sustituir funciones del SDK en el runtime (más frágil por región). Riesgo: en modo DSi real la región TWL sí se usaría; gen5 ejecuta el juego como DS, así que no aplica.

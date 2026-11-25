@@ -121,3 +121,9 @@ Ver «Microprototipo E2» en `LIMITES_EXPANSION.md`: los archivos de datos admit
 ### EXPANSION · archivo de nombres
 
 Ver «Tercera ronda» en `LIMITES_EXPANSION.md`: cualquier cambio en `a/0/0/2` 90 bloquea el arranque. Siguiente tarea exacta: traza de lecturas de cartucho del rango de `a/0/0/2` en el arranque con y sin parche (gen5) para encontrar la causa.
+
+### EXPANSION · E2: nombres de especies nuevas resueltos
+
+25/11/2026. El bloqueo al cambiar el archivo de nombres venía de la colocación: lo movido tras la región DSi de la ROM no se lee si el juego corre como DS. `gen5-recomp` `8f69258` (`romPatch: 2`) permite al parche mover la frontera NTR/TWL de la cabecera (solo la copia en memoria) y `RomPatch` lo hace solo cuando lo necesita. Archivo de nombres con 1026 entradas: arranca igual que vanilla. Especie 710 con nombre «Prototipo» en un combate real de Blanco 2; Negro 2 reproduce 46 500 fotogramas sin fallos. Detalle en `LIMITES_EXPANSION.md` (cuarta ronda). ctest 5/5; gen5 `rom_patch` 3/3.
+
+Siguiente tarea exacta (EX-E2-GRAFICOS): repetir el prototipo de índice 754 con la frontera movida (gráficos propios detrás de los de formas) y medir si desaparece la lentitud; si funciona, los sprites nuevos van por datos; si no, por `PokeGra_LoadClAct*` en `hle.rs`.
