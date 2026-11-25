@@ -1,4 +1,5 @@
 // Pruebas sintéticas del núcleo del randomizador y de las partidas reales (sin ROM).
+#include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/slots.h"
@@ -94,7 +95,45 @@ static void slots() {
     fs::remove_all(root, ec);
 }
 
+static void reference_catalog() {
+    const std::string dex = R"({
+      "bulbasaur": {"num":1,"name":"Bulbasaur","types":["Grass","Poison"],"baseStats":{"hp":45,"atk":49,"def":49,"spa":65,"spd":65,"spe":45},"abilities":{"0":"Overgrow","H":"Chlorophyll"}},
+      "ivysaur": {"num":2,"name":"Ivysaur","types":["Grass","Poison"],"baseStats":{"hp":60,"atk":62,"def":63,"spa":80,"spd":80,"spe":60},"abilities":{"0":"Overgrow"},"prevo":"Bulbasaur","evoLevel":16},
+      "venusaurmega": {"num":3,"name":"Venusaur-Mega","baseSpecies":"Venusaur","forme":"Mega","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":100,"def":123,"spa":122,"spd":120,"spe":80},"abilities":{"0":"Thick Fat"}},
+      "venusaur": {"num":3,"name":"Venusaur","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":82,"def":83,"spa":100,"spd":100,"spe":80},"abilities":{"0":"Overgrow"},"prevo":"Ivysaur"},
+      "flabebe": {"num":669,"name":"Flabébé","types":["Fairy"],"baseStats":{"hp":44,"atk":38,"def":39,"spa":61,"spd":79,"spe":42},"abilities":{"0":"Flower Veil"}},
+      "fakemon": {"num":-5,"name":"Fakemon","types":["Normal"],"baseStats":{"hp":1,"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"abilities":{"0":"X"},"isNonstandard":"CAP"}
+    })";
+    const std::string moves = R"({
+      "sheercold": {"num":329,"name":"Sheer Cold","type":"Ice","category":"Special","basePower":0,"accuracy":30,"pp":5,"priority":0,"ohko":"Ice","flags":{"metronome":1}},
+      "swift": {"num":129,"name":"Swift","type":"Normal","category":"Special","basePower":60,"accuracy":true,"pp":20,"priority":0,"flags":{}},
+      "hiddenpowerfire": {"num":237,"name":"Hidden Power Fire","type":"Fire","category":"Special","basePower":60,"accuracy":100,"pp":15,"priority":0,"placeholderFor":"hiddenpower","flags":{}},
+      "hiddenpower": {"num":237,"name":"Hidden Power","type":"Normal","category":"Special","basePower":60,"accuracy":100,"pp":15,"priority":0,"flags":{}}
+    })";
+    ReferenceCatalog c;
+    std::vector<std::string> errors;
+    // Falta la especie #4..#668: el validador lo detecta (no se rellena nada a escondidas).
+    CHECK(!import_showdown(dex, moves, c, errors) && !errors.empty() && errors[0].find("#4") != std::string::npos);
+    const std::string small = R"({
+      "bulbasaur": {"num":1,"name":"Bulbasaur","types":["Grass","Poison"],"baseStats":{"hp":45,"atk":49,"def":49,"spa":65,"spd":65,"spe":45},"abilities":{"0":"Overgrow","H":"Chlorophyll"}},
+      "ivysaur": {"num":2,"name":"Ivysaur","types":["Grass","Poison"],"baseStats":{"hp":60,"atk":62,"def":63,"spa":80,"spd":80,"spe":60},"abilities":{"0":"Overgrow"},"prevo":"Bulbasaur","evoLevel":16},
+      "venusaurmega": {"num":3,"name":"Venusaur-Mega","baseSpecies":"Venusaur","forme":"Mega","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":100,"def":123,"spa":122,"spd":120,"spe":80},"abilities":{"0":"Thick Fat"}},
+      "venusaur": {"num":3,"name":"Venusaur","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":82,"def":83,"spa":100,"spd":100,"spe":80},"abilities":{"0":"Overgrow"},"prevo":"Ivysaur"}
+    })";
+    CHECK(import_showdown(small, moves, c, errors));
+    CHECK(c.base_species() == 3 && c.species.size() == 4 && c.species[3].status == EntryStatus::Blocked && c.species[3].blocked_by == "Mega");
+    CHECK(c.species[2].prevo == "ivysaur" && c.species[1].evo_level == 16 && c.species[0].bst() == 318);
+    CHECK(c.moves.size() == 3 && c.moves[2].ohko && c.moves[2].metronome_callable && c.moves[0].accuracy == 101);
+    CHECK(dump_catalog(c) == dump_catalog(c));
+    const std::string orphan = R"({"ivysaur": {"num":1,"name":"Ivysaur","types":["Grass"],"baseStats":{"hp":1,"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"abilities":{"0":"Overgrow"},"prevo":"Bulbasaur"}})";
+    CHECK(!import_showdown(orphan, moves, c, errors));
+    const std::string badtype = R"({"x": {"num":1,"name":"X","types":["Light"],"baseStats":{"hp":1,"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"abilities":{"0":"A"}}})";
+    CHECK(!import_showdown(badtype, moves, c, errors));
+    CHECK(type_index("Fairy") == 17 && type_index("Dark") == 16 && type_index("Light") == -1);
+}
+
 int main() {
+    reference_catalog();
     rng();
     formats();
     slots();

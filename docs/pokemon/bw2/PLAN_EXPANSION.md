@@ -1,6 +1,6 @@
 # Plan de la expansión Gen IX — E1 (evidencia y decisión pendiente)
 
-25/11/2026, Claude. Estado: **bloqueado a la espera de una decisión del usuario**.
+25/11/2026, Claude. Estado: vía C elegida por el usuario el 25/11/2026.
 
 ## Cómo funciona hoy el port (lo que limita la expansión)
 

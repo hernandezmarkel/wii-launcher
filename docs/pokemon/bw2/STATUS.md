@@ -93,3 +93,11 @@ El randomizador integrado queda validado para este recorrido y la matriz documen
 | E2–E8 | No iniciadas. |
 
 Siguiente tarea exacta: con la decisión del usuario, microprototipo de límites (especie > 649 leída por el runtime en una instalación expandida separada, vanilla intacta) y catálogo común con estados.
+
+### EXPANSION · vía C y catálogo común (E2 parcial)
+
+25/11/2026. El usuario eligió la vía C (por fases, adaptadores por región verificados). Hecho: catálogo común de referencia `pokemon/random/{include/wl/pokemon/rand/catalog.h,src/catalog.cpp}` con importador determinista de Showdown (fuentes fijadas en `pokemon/random/FUENTES_CATALOGO.md`) y validador (especie base por número sin huecos, preevoluciones existentes, 18 tipos, stats 1–255, movimientos únicos). Estados DATA_ONLY/IMPLEMENTED/VERIFIED/BLOCKED/UNSUPPORTED; formas de Mega, Gigamax, Primigenia, Eternamax y Tera marcadas BLOCKED.
+
+Resultado: 1025 especies base (Gen VI 72, VII 88, VIII 96, IX 120), 352 formas (136 bloqueadas), 835 movimientos, 317 habilidades; todo DATA_ONLY. Comparación con Blanco 2 (`compare-catalog`): 22 especies pasan a tipo Hada en Gen IX, 55 cambian de BST; 93 movimientos cambian de potencia, 14 de precisión y 3 de tipo. Vanilla no se toca.
+
+Siguiente tarea exacta (EX-E2-LIMITES): localizar en el código ARM9/overlays de B2/W2 los límites de especie (649), tipos (17) y movimientos (559) con ayuda de pokebw2 y del recompilador; diseñar la instalación expandida (ROM modificada en local, `gen5 install` una vez) y el microprototipo de una especie > 649 leída por el runtime.

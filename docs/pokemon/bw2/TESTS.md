@@ -190,3 +190,7 @@ T06 PASS en las dos ediciones. Se verificó la captura en ejecución. Los checkp
 ## QA de la auditoría E0 (Claude, 25/11/2026)
 
 Ver `AUDITORIA_SOL.md`. ctest 5/5; determinismo PASS (8 combinaciones); escaneo sin OHKO/Metrónomo/Superguarda PASS; continuar Randomlocke desde guardado de Ruta 19 PASS en W2 y B2; vanilla PASS en W2 y B2. Runs `build-pokemon/qa-randomizer-relevo/runs/20261125-1805*-auditoria-*`.
+
+## QA del catálogo (Claude, 25/11/2026)
+
+`wl_pokemon_rand_tests` añade el importador (ids canónicos, formas bloqueadas, OHKO, precisión infalible, huecos, preevolución huérfana, tipo inválido). `import-catalog` sobre las fuentes fijadas: PASS sin errores. `compare-catalog` con Blanco 2: 22 retipos a Hada, 55 BST distintos, 93/14/3 cambios de potencia/precisión/tipo en movimientos. ctest 5/5.

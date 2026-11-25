@@ -94,3 +94,7 @@ Las tablas y offsets se confirmaron directamente en IRDS e IRES rev. 0 usando co
 ## EX-D02. Expansión: instalación propia, no parche por partida
 
 Las especies >649, el tipo Hada y las mecánicas nuevas viven en código (tablas fijas, combate, guardado). Requieren una instalación expandida separada y recompilada una vez; vanilla y sus partidas no se tocan. Vía concreta pendiente del usuario (`PLAN_EXPANSION.md`). White2Upgrade no tiene licencia y parte de Blanco 2 inglés: solo referencia.
+
+## EX-D03. Catálogo de referencia
+
+Showdown (datos MIT del servidor, fijados por SHA-256) es la referencia versionada Gen IX del perfil expandido. El catálogo generado no se versiona; se regenera de forma determinista. Ninguna entrada pasa de DATA_ONLY sin un adaptador que la implemente y pruebas en juego. Las formas que dependen de Mega, Gigamax, Primigenia, Eternamax o Tera quedan BLOCKED.

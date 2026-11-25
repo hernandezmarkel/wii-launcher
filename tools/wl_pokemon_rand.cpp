@@ -3,6 +3,7 @@
 //   wl_pokemon_rand info <rom>                       código, tamaño, espacio libre
 //   wl_pokemon_rand find-text <rom> <narc> <texto>  busca una cadena en un NARC de textos
 //   wl_pokemon_rand text-poc <rom> <narc> <archivo> <índice> <texto> <salida.g5rp>
+#include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
 
@@ -12,6 +13,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <string>
 
 using namespace wl::pokemon::rand;
@@ -19,9 +21,72 @@ using namespace wl::pokemon::rand;
 int main(int argc, char** argv) {
     if (argc < 3) { std::cerr << "uso: wl_pokemon_rand info|find-text|text-poc <rom> ...\n"; return 2; }
     const std::string cmd = argv[1];
-    NdsRom rom;
     std::string error;
+    const auto read_text = [](const std::filesystem::path& p) {
+        std::ifstream in(p, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), {});
+    };
+    // import-catalog <carpeta con pokedex.json y moves.json> <salida.json>
+    if (cmd == "import-catalog" && argc == 4) {
+        const auto dir = std::filesystem::u8path(argv[2]);
+        ReferenceCatalog catalog;
+        std::vector<std::string> errors;
+        const bool ok = import_showdown(read_text(dir / "pokedex.json"), read_text(dir / "moves.json"), catalog, errors);
+        for (const auto& e : errors) std::cerr << "error: " << e << '\n';
+        if (!ok) return 1;
+        std::map<int, std::pair<int, int>> by_gen;  // generación → (especies base, formas)
+        int blocked = 0;
+        for (const auto& s : catalog.species) {
+            (s.form.empty() ? by_gen[s.generation].first : by_gen[s.generation].second)++;
+            blocked += s.status == EntryStatus::Blocked;
+        }
+        for (const auto& [g, n] : by_gen) std::cout << "gen " << g << ": " << n.first << " especies, " << n.second << " formas\n";
+        std::cout << "especies base " << catalog.base_species() << ", entradas " << catalog.species.size() << " (bloqueadas " << blocked
+                  << "), movimientos " << catalog.moves.size() << ", habilidades " << catalog.abilities.size() << '\n';
+        std::ofstream(std::filesystem::u8path(argv[3]), std::ios::binary) << dump_catalog(catalog);
+        std::cout << "fuente sha256 " << catalog.source_sha256 << '\n';
+        return 0;
+    }
+    NdsRom rom;
     if (!rom.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
+    // compare-catalog <rom> <carpeta de fuentes>: diferencias entre la ROM y la referencia Gen IX.
+    if (cmd == "compare-catalog" && argc == 4) {
+        const auto dir = std::filesystem::u8path(argv[3]);
+        ReferenceCatalog ref;
+        std::vector<std::string> errors;
+        Gen5Catalog rom_catalog;
+        if (!import_showdown(read_text(dir / "pokedex.json"), read_text(dir / "moves.json"), ref, errors) ||
+            !load_gen5_catalog(rom, rom_catalog, error)) { std::cerr << "no se pudo cargar\n"; return 1; }
+        std::map<int, const CatalogSpecies*> base;
+        for (const auto& s : ref.species) if (s.form.empty()) base[s.num] = &s;
+        int fairy = 0, retype = 0, bst = 0;
+        std::string fairy_list;
+        for (const auto& s : rom_catalog.species) {
+            const auto* r = base.count(s.id) ? base[s.id] : nullptr;
+            if (!r) continue;
+            const bool same_types = r->types[0] == s.types[0] && (r->types[1] == s.types[1] || (r->types[1] < 0 && s.types[1] == s.types[0]));
+            if (!same_types) {
+                ++retype;
+                if (r->types[0] == 17 || r->types[1] == 17) { ++fairy; if (fairy <= 12) fairy_list += r->name + " "; }
+            }
+            bst += r->bst() != s.bst;
+        }
+        std::map<int, const CatalogMove*> moves;
+        for (const auto& m : ref.moves) moves[m.num] = &m;
+        int move_power = 0, move_acc = 0, move_type = 0;
+        for (const auto& m : rom_catalog.moves) {
+            const auto* r = moves.count(m.id) ? moves[m.id] : nullptr;
+            if (!r) continue;
+            move_power += r->power != m.power;
+            move_acc += r->accuracy != m.accuracy && !(r->accuracy == 101 && m.accuracy == 101);
+            move_type += r->type != m.type;
+        }
+        std::cout << "especies de la ROM " << rom_catalog.base_species << ": " << retype << " con otros tipos en Gen IX (" << fairy
+                  << " ahora Hada: " << fairy_list << "...), " << bst << " con BST distinto\n";
+        std::cout << "movimientos de la ROM " << rom_catalog.moves.size() << ": potencia distinta " << move_power << ", precisión " << move_acc
+                  << ", tipo " << move_type << '\n';
+        return 0;
+    }
     if (cmd == "info") {
         std::cout << "codigo " << rom.game_code() << " tamano " << rom.size() << " archivos " << rom.file_count() << '\n';
         for (const auto& [a, b] : rom.free_space()) std::printf("libre 0x%08llX-0x%08llX (%llu KiB)\n", (unsigned long long)a, (unsigned long long)b, (unsigned long long)((b - a) / 1024));
