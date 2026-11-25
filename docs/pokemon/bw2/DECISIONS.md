@@ -98,3 +98,7 @@ Las especies >649, el tipo Hada y las mecánicas nuevas viven en código (tablas
 ## EX-D03. Catálogo de referencia
 
 Showdown (datos MIT del servidor, fijados por SHA-256) es la referencia versionada Gen IX del perfil expandido. El catálogo generado no se versiona; se regenera de forma determinista. Ninguna entrada pasa de DATA_ONLY sin un adaptador que la implemente y pruebas en juego. Las formas que dependen de Mega, Gigamax, Primigenia, Eternamax o Tera quedan BLOCKED.
+
+## EX-D04. Sprites de especies nuevas
+
+Fuente propuesta por el usuario (25/11/2026): PokeAPI/sprites `sprites/pokemon/versions/generation-v/black-white` (frente, espalda y variocolor, #001–#1025). Del #650 en adelante son sprites de la comunidad de Smogon (proyecto de sprites en estilo Gen V; créditos en el hilo y la hoja enlazados en el README de PokeAPI/sprites). El repositorio no tiene licencia explícita. Uso: solo local y personal, con créditos; nunca en Git, CI, ZIP ni releases. El launcher los descargaría al crear la instalación expandida, fijados por commit y hash. Antes de cualquier distribución pública hay que confirmar permiso con los autores.

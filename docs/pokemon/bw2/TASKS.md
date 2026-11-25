@@ -88,3 +88,4 @@
 | EX-E2-CAT | Catálogo común Gen I–IX importado y validado | DONE: 1025 especies, 352 formas, 835 movimientos, 317 habilidades, todo DATA_ONLY |
 | EX-E2-LIMITES | Límites de especie/tipo/movimiento en el código y microprototipo >649 | TODO |
 | EX-E2+ | Catálogo común, límites, Hada, especies, habilidades, movimientos, objetos | TODO |
+| EX-SPRITES | Descarga local fijada de PokeAPI/sprites (BW), créditos y conversión a NCGR/NCLR 4bpp + iconos | TODO (tras el prototipo >649) |
