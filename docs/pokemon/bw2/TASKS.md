@@ -86,6 +86,6 @@
 | EX-E0-FIX | Detección del runtime con parches por capacidad, no por versión | DONE (gen5 `434bdb8`) |
 | EX-E1 | Plan con evidencia y vía elegida | DONE: vía C elegida por el usuario (25/11) |
 | EX-E2-CAT | Catálogo común Gen I–IX importado y validado | DONE: 1025 especies, 352 formas, 835 movimientos, 317 habilidades, todo DATA_ONLY |
-| EX-E2-LIMITES | Límites de especie/tipo/movimiento en el código y microprototipo >649 | TODO |
+| EX-E2-LIMITES | Límites de especie/tipo/movimiento en el código y microprototipo >649 | DOING: mapa hecho (`LIMITES_EXPANSION.md`); falta el microprototipo |
 | EX-E2+ | Catálogo común, límites, Hada, especies, habilidades, movimientos, objetos | TODO |
 | EX-SPRITES | Descarga local fijada de PokeAPI/sprites (BW), conversión a NCGR/NCLR 4bpp + iconos, y créditos visibles de los spriters de Smogon (en la UI de la instalación expandida y en un CREDITOS junto a ella; requisito del usuario) | TODO (tras el prototipo >649) |
