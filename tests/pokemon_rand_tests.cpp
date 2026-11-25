@@ -132,7 +132,19 @@ static void reference_catalog() {
     CHECK(type_index("Fairy") == 17 && type_index("Dark") == 16 && type_index("Light") == -1);
 }
 
+static void lz() {
+    // Ida y vuelta LZ10: repeticiones, datos sin patrón y tamaño vacío.
+    Bytes data;
+    for (int i = 0; i < 5000; ++i) data.push_back(static_cast<std::uint8_t>(i % 7 == 0 ? i : 0x11));
+    for (int i = 0; i < 300; ++i) data.push_back(static_cast<std::uint8_t>(i * 37));
+    const Bytes packed = lz_compress(data);
+    CHECK(packed.size() < data.size() && packed[0] == 0x10 && packed.size() % 4 == 0);
+    CHECK(lz_decompress(packed) == data);
+    CHECK(lz_decompress(lz_compress(Bytes{})).empty());
+}
+
 int main() {
+    lz();
     reference_catalog();
     rng();
     formats();

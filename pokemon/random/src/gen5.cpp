@@ -82,46 +82,6 @@ bool allowed_item(int id) {
 
 
 
-Bytes lz_decompress(const Bytes& in) {
-    Bytes out;
-    if (in.size() < 4 || (in[0] != 0x10 && in[0] != 0x11)) return out;
-    const bool lz11 = in[0] == 0x11;
-    const std::size_t size = in[1] | in[2] << 8 | in[3] << 16;
-    std::size_t at = 4;
-    while (out.size() < size && at < in.size()) {
-        const std::uint8_t flags = in[at++];
-        for (int bit = 7; bit >= 0 && out.size() < size && at < in.size(); --bit) {
-            if (!(flags >> bit & 1)) { out.push_back(in[at++]); continue; }
-            if (at + 1 >= in.size()) return {};
-            std::size_t len, disp;
-            if (!lz11) {
-                len = (in[at] >> 4) + 3;
-                disp = ((in[at] & 0xF) << 8 | in[at + 1]) + 1;
-                at += 2;
-            } else {
-                const int ind = in[at] >> 4;
-                if (ind == 0) {
-                    if (at + 2 >= in.size()) return {};
-                    len = ((in[at] & 0xF) << 4 | in[at + 1] >> 4) + 0x11;
-                    disp = ((in[at + 1] & 0xF) << 8 | in[at + 2]) + 1;
-                    at += 3;
-                } else if (ind == 1) {
-                    if (at + 3 >= in.size()) return {};
-                    len = ((in[at] & 0xF) << 12 | in[at + 1] << 4 | in[at + 2] >> 4) + 0x111;
-                    disp = ((in[at + 2] & 0xF) << 8 | in[at + 3]) + 1;
-                    at += 4;
-                } else {
-                    len = ind + 1;
-                    disp = ((in[at] & 0xF) << 8 | in[at + 1]) + 1;
-                    at += 2;
-                }
-            }
-            if (disp > out.size()) return {};
-            for (std::size_t i = 0; i < len && out.size() < size; ++i) out.push_back(out[out.size() - disp]);
-        }
-    }
-    return out.size() == size ? out : Bytes{};
-}
 
 struct Data {
     Narc personal, learnsets, evolutions, moves, text, story, wild, trainers, mons, scripts, eggs, shops, starter_gfx, poke_gfx;

@@ -141,3 +141,9 @@ En el menú X del replay, la primera pulsación de una flecha solo muestra el cu
 ### Décima ronda: número de Pokédex (26/11/2026)
 
 La pantalla de datos toma el número regional de una tabla de datos, no de código: el archivo **709 del NARC personal** (`a/0/1/6`, u16 por especie, 999 = no está en la Pokédex regional; 685 entradas en W2 ES). El prototipo la amplía con 999 hasta el índice nuevo y la pantalla muestra «???» en lugar de un número falso (`runs/20261126-001747-w2-numero-756`). Con la Pokédex nacional el juego mostraría el índice interno (756): para mostrar el número nacional real (650–1025) hará falta un gancho que traduzca índice interno → número nacional.
+
+### Undécima ronda: sprites de PokeAPI (26/11/2026)
+
+Formato del sprite de una especie (`a/0/0/4`, 20 archivos): 0/1 dibujo de una celda 96x96 en mosaicos (frente, hembra), 2/3 hoja de 256x128 lineal a 4 bits para el sprite animado, 4 celdas (RECN), 5 animaciones de celdas, 6 multiceldas, 7 animaciones de multiceldas, 8 datos del motor 3D por celda (MCSS), 9–17 lo mismo de espalda y 18/19 paletas normal y variocolor.
+
+Conversión (prototipo): `tools/pokemon-sprite-indices.ps1` pasa los PNG (frente, espalda y sus variocolor) a un intermedio G5SP con índices de 4 bits y dos paletas; `proto-species` con `WL_PROTO_SPRITE` escribe los dibujos de una celda y, para el animado, usa la estructura de Metapod (una sola parte) con la celda 0 reescrita a 4 OAM que cubren los 96x96 (la espalda usa también la estructura del frente y el dibujo se sube hasta 40 píxeles si arriba hay filas vacías). Verificado con Sprigatito (906): pantalla de datos y sprite de espalda en el combate contra el rival (`runs/20261126-003101-w2-sprite-combate4`). El sprite no tiene animación propia (se mueve entero como Metapod). Créditos en `CREDITOS_SPRITES.md`.

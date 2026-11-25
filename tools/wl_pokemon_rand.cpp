@@ -52,6 +52,54 @@ int main(int argc, char** argv) {
     // proto-species <rom> <especie origen> <salida.g5rp>: microprototipo E2. Añade una copia de la especie al
     // final de los archivos indexados por especie (personal, movimientos, evolución, gráficos, nombres) y pone
     // esa entrada nueva en todos los huecos salvajes, para ver qué partes del juego aceptan un índice > 685.
+    // gfx-info <rom> <especie>: formato de los 20 archivos de sprite de una especie (a/0/0/4).
+    // gfx-cells <rom>: especies cuyo sprite animado tiene pocas celdas (candidatas a donante de estructura).
+    if (cmd == "gfx-cells" && argc == 3) {
+        Narc gfx;
+        Bytes b;
+        if (!rom.read_file(*rom.file_id("a/0/0/4"), b) || !gfx.parse(b)) return 1;
+        for (std::size_t s = 1; s <= 649; ++s) {
+            const Bytes recn = gfx.files.at(s * 20 + 4);
+            if (recn.size() < 0x30 || std::string(recn.begin(), recn.begin() + 4) != "RECN") continue;
+            const std::size_t cells = u16(recn, 0x18);
+            if (cells > 2) continue;
+            const std::size_t table = 0x18 + u32(recn, 0x1C), attr = u16(recn, 0x1A), entry = attr & 1 ? 16 : 8;
+            const std::size_t oam_base = table + cells * entry;
+            std::cout << s << ": " << cells << " celdas";
+            for (std::size_t c = 0; c < cells; ++c) {
+                const std::size_t e = table + c * entry, n = u16(recn, e), off = u32(recn, e + 4);
+                std::cout << " [" << n << " OAM:";
+                for (std::size_t o = 0; o < n; ++o) {
+                    const std::size_t a = oam_base + off + o * 6;
+                    const int y = static_cast<std::int8_t>(recn.at(a)), shape = recn.at(a + 1) >> 6;
+                    const int x = (u16(recn, a + 2) & 0x1FF) >= 0x100 ? (u16(recn, a + 2) & 0x1FF) - 0x200 : (u16(recn, a + 2) & 0x1FF);
+                    const int size = recn.at(a + 3) >> 6;
+                    std::cout << " (" << x << "," << y << " s" << shape << size << " t" << (u16(recn, a + 4) & 0x3FF) << ")";
+                }
+                std::cout << "]";
+            }
+            std::cout << " anims " << u16(lz_decompress(gfx.files.at(s * 20 + 5)), 0x18) << '\n';
+        }
+        return 0;
+    }
+    if (cmd == "gfx-info" && argc == 4) {
+        const int species = std::stoi(argv[3]);
+        Narc gfx;
+        Bytes b;
+        if (!rom.read_file(*rom.file_id("a/0/0/4"), b) || !gfx.parse(b)) { std::cerr << "sin a/0/0/4\n"; return 1; }
+        const std::size_t base = static_cast<std::size_t>(species > 651 ? species - 2 : species) * 20;
+        for (std::size_t k = 0; k < 20; ++k) {
+            const auto& f = gfx.files.at(base + k);
+            const bool lz = !f.empty() && (f[0] == 0x10 || f[0] == 0x11);
+            const Bytes d = lz ? lz_decompress(f) : f;
+            std::string magic = d.size() >= 4 ? std::string(d.begin(), d.begin() + 4) : "-";
+            if (const char* dump = std::getenv("WL_GFX_DUMP")) std::ofstream(std::filesystem::u8path(std::string(dump) + "/" + std::to_string(k) + ".bin"), std::ios::binary).write(reinterpret_cast<const char*>(d.data()), static_cast<std::streamsize>(d.size()));
+            std::cout << k << ": " << f.size() << " bytes" << (lz ? " lz" : "") << " -> " << d.size() << " '" << magic << "'";
+            if (magic == "RGCN" && d.size() >= 0x30) std::cout << " alto " << u16(d, 0x18) << " ancho " << u16(d, 0x1A) << " prof " << u32(d, 0x1C) << " datos " << u32(d, 0x28);
+            std::cout << '\n';
+        }
+        return 0;
+    }
     if (cmd == "proto-species" && argc == 5) {
         const int source = std::stoi(argv[3]);
         RomPatch patch(rom);
@@ -87,6 +135,86 @@ int main(int argc, char** argv) {
         const std::size_t slot = index > 651 ? static_cast<std::size_t>(index) - 2 : static_cast<std::size_t>(index);
         while (gfx.files.size() < (slot + 1) * 20) gfx.files.push_back(gfx.files.at(0));
         std::copy(sprite.begin(), sprite.end(), gfx.files.begin() + static_cast<std::ptrdiff_t>(slot * 20));
+        if (const char* sprite_path = std::getenv("WL_PROTO_SPRITE")) {
+            // Sprite propio (G5SP de tools/pokemon-sprite-indices.ps1): dibujos de una sola celda (frente 0/1,
+            // espalda 9/10) y paletas normal y variocolor (18/19). Los de combate animado (2-8, 11-17) siguen
+            // siendo los del donante.
+            std::ifstream in(std::filesystem::u8path(sprite_path), std::ios::binary);
+            const Bytes g5sp((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (g5sp.size() != 8 + 64 + 2 * 9216 || std::string(g5sp.begin(), g5sp.begin() + 4) != "G5SP") { std::cerr << "G5SP no válido\n"; return 1; }
+            const auto single_cell = [&](std::size_t file, std::size_t image) {
+                Bytes chars = lz_decompress(gfx.files.at(slot * 20 + file));
+                if (chars.size() != 0x30 + 4608) { std::cerr << "dibujo de una celda inesperado\n"; return false; }
+                for (std::size_t ty = 0; ty < 12; ++ty)
+                    for (std::size_t tx = 0; tx < 12; ++tx)
+                        for (std::size_t y = 0; y < 8; ++y)
+                            for (std::size_t x = 0; x < 8; x += 2) {
+                                const std::size_t p = 8 + 64 + image * 9216 + (ty * 8 + y) * 96 + tx * 8 + x;
+                                chars[0x30 + (ty * 12 + tx) * 32 + y * 4 + x / 2] = static_cast<std::uint8_t>((g5sp[p] & 15) | (g5sp[p + 1] & 15) << 4);
+                            }
+                gfx.files.at(slot * 20 + file) = lz_compress(chars);
+                return true;
+            };
+            if (!single_cell(0, 0) || !single_cell(1, 0) || !single_cell(9, 1) || !single_cell(10, 1)) return 1;
+            // Sprite animado (combate y pantalla de datos): estructura de Metapod (especie 11, una sola parte) con
+            // la celda 0 reescrita para dibujar los 96x96 completos y las demás celdas vacías. La hoja de dibujos
+            // es un mapa de bits lineal de 256x128 a 4 bits; la imagen va en su esquina superior izquierda.
+            constexpr std::size_t donor = 11;
+            for (std::size_t k = 2; k <= 8; ++k) {
+                gfx.files.at(slot * 20 + k) = gfx.files.at(donor * 20 + k);
+                // La espalda usa la misma estructura de una celda que el frente (la de Metapod tiene tres celdas).
+                gfx.files.at(slot * 20 + 9 + k) = gfx.files.at(donor * 20 + k);
+            }
+            const auto animated = [&](std::size_t chars_file, std::size_t cells_file, std::size_t image, int dy) {
+                Bytes chars = lz_decompress(gfx.files.at(slot * 20 + chars_file));
+                if (chars.size() < 0x30 + 16384 || u32(chars, 0x24) != 1) { std::cerr << "hoja de dibujos inesperada\n"; return false; }
+                std::fill(chars.begin() + 0x30, chars.begin() + 0x30 + 16384, 0);
+                // dy > 0 sube el dibujo dentro de su lienzo (las filas de arriba transparentes se descartan).
+                std::size_t empty = 0;
+                while (empty < 96 && std::all_of(g5sp.begin() + static_cast<std::ptrdiff_t>(8 + 64 + image * 9216 + empty * 96),
+                                                 g5sp.begin() + static_cast<std::ptrdiff_t>(8 + 64 + image * 9216 + empty * 96 + 96),
+                                                 [](std::uint8_t v) { return v == 0; })) ++empty;
+                const std::size_t shift = std::min<std::size_t>(empty, static_cast<std::size_t>(std::max(dy, 0)));
+                for (std::size_t y = 0; y + shift < 96; ++y)
+                    for (std::size_t x = 0; x < 96; x += 2) {
+                        const std::size_t p = 8 + 64 + image * 9216 + (y + shift) * 96 + x;
+                        chars[0x30 + y * 128 + x / 2] = static_cast<std::uint8_t>((g5sp[p] & 15) | (g5sp[p + 1] & 15) << 4);
+                    }
+                gfx.files.at(slot * 20 + chars_file) = lz_compress(chars);
+                Bytes cells = gfx.files.at(slot * 20 + cells_file);
+                if (cells.size() < 0x30 || std::string(cells.begin(), cells.begin() + 4) != "RECN" || (u16(cells, 0x1A) & 1)) { std::cerr << "celdas inesperadas\n"; return false; }
+                const std::size_t count = u16(cells, 0x18), table = 0x18 + u32(cells, 0x1C), section_end = 0x10 + u32(cells, 0x14);
+                // Nueva sección: misma cabecera, celda 0 con 4 OAM (64x64, 32x64, 64x32, 32x32) y el resto vacías.
+                Bytes section(cells.begin() + 0x10, cells.begin() + static_cast<std::ptrdiff_t>(table));
+                const auto y = [](int base, std::uint16_t high) { return static_cast<std::uint16_t>(high | (base & 0xFF)); };
+                const std::uint16_t oams[4][3] = {{y(-48, 0x0300), 0xC1D0, 0}, {y(-48, 0x8300), 0xC010, 8}, {y(16, 0x4300), 0xC1D0, 256}, {y(16, 0x0300), 0x8010, 264}};
+                for (std::size_t c = 0; c < count; ++c) {
+                    Bytes entry(8, 0);
+                    put16(entry, 0, c == 0 ? 4 : 0);
+                    put16(entry, 2, u16(cells, table + c * 8 + 2));
+                    section.insert(section.end(), entry.begin(), entry.end());
+                }
+                for (const auto& oam : oams)
+                    for (std::uint16_t v : oam) { section.push_back(static_cast<std::uint8_t>(v)); section.push_back(static_cast<std::uint8_t>(v >> 8)); }
+                while (section.size() % 4) section.push_back(0);
+                put32(section, 4, static_cast<std::uint32_t>(section.size()));
+                Bytes rebuilt(cells.begin(), cells.begin() + 0x10);
+                rebuilt.insert(rebuilt.end(), section.begin(), section.end());
+                rebuilt.insert(rebuilt.end(), cells.begin() + static_cast<std::ptrdiff_t>(section_end), cells.end());
+                put32(rebuilt, 8, static_cast<std::uint32_t>(rebuilt.size()));
+                gfx.files.at(slot * 20 + cells_file) = rebuilt;
+                return true;
+            };
+            const int back_dy = std::getenv("WL_PROTO_BACK_DY") ? std::atoi(std::getenv("WL_PROTO_BACK_DY")) : 40;
+            if (!animated(2, 4, 0, 0) || !animated(11, 13, 1, back_dy)) return 1;
+            gfx.files.at(slot * 20 + 3).clear();
+            gfx.files.at(slot * 20 + 12).clear();
+            for (std::size_t p = 0; p < 2; ++p) {
+                auto& palette = gfx.files.at(slot * 20 + 18 + p);
+                std::copy(g5sp.begin() + 8 + static_cast<std::ptrdiff_t>(p * 32), g5sp.begin() + 8 + static_cast<std::ptrdiff_t>(p * 32 + 32), palette.end() - 32);
+            }
+            std::cout << "sprite propio " << u16(g5sp, 4) << " (" << u16(g5sp, 6) << " colores)\n";
+        }
         {
             // ¿Las claves del original siguen la fórmula 0x7C89 + j·0x2983? (las entradas nuevas la usan)
             const auto& f = text.files.at(90);

@@ -300,6 +300,76 @@ std::vector<std::uint16_t> to_gen5_chars(std::string_view text) {
     return chars;
 }
 
+Bytes lz_decompress(const Bytes& in) {
+    Bytes out;
+    if (in.size() < 4 || (in[0] != 0x10 && in[0] != 0x11)) return out;
+    const bool lz11 = in[0] == 0x11;
+    const std::size_t size = in[1] | in[2] << 8 | in[3] << 16;
+    std::size_t at = 4;
+    while (out.size() < size && at < in.size()) {
+        const std::uint8_t flags = in[at++];
+        for (int bit = 7; bit >= 0 && out.size() < size && at < in.size(); --bit) {
+            if (!(flags >> bit & 1)) { out.push_back(in[at++]); continue; }
+            if (at + 1 >= in.size()) return {};
+            std::size_t len, disp;
+            if (!lz11) {
+                len = (in[at] >> 4) + 3;
+                disp = ((in[at] & 0xF) << 8 | in[at + 1]) + 1;
+                at += 2;
+            } else {
+                const int ind = in[at] >> 4;
+                if (ind == 0) {
+                    if (at + 2 >= in.size()) return {};
+                    len = ((in[at] & 0xF) << 4 | in[at + 1] >> 4) + 0x11;
+                    disp = ((in[at + 1] & 0xF) << 8 | in[at + 2]) + 1;
+                    at += 3;
+                } else if (ind == 1) {
+                    if (at + 3 >= in.size()) return {};
+                    len = ((in[at] & 0xF) << 12 | in[at + 1] << 4 | in[at + 2] >> 4) + 0x111;
+                    disp = ((in[at + 2] & 0xF) << 8 | in[at + 3]) + 1;
+                    at += 4;
+                } else {
+                    len = ind + 1;
+                    disp = ((in[at] & 0xF) << 8 | in[at + 1]) + 1;
+                    at += 2;
+                }
+            }
+            if (disp > out.size()) return {};
+            for (std::size_t i = 0; i < len && out.size() < size; ++i) out.push_back(out[out.size() - disp]);
+        }
+    }
+    return out.size() == size ? out : Bytes{};
+}
+Bytes lz_compress(const Bytes& in) {
+    // LZ10 voraz: busca la coincidencia más larga (3-18 bytes) en los 4096 anteriores.
+    Bytes out{0x10, static_cast<std::uint8_t>(in.size()), static_cast<std::uint8_t>(in.size() >> 8), static_cast<std::uint8_t>(in.size() >> 16)};
+    std::size_t at = 0;
+    while (at < in.size()) {
+        const std::size_t flags_at = out.size();
+        out.push_back(0);
+        for (int bit = 7; bit >= 0 && at < in.size(); --bit) {
+            std::size_t best = 0, best_disp = 0;
+            const std::size_t from = at > 4096 ? at - 4096 : 0;
+            for (std::size_t s = from; s < at; ++s) {
+                std::size_t len = 0;
+                while (len < 18 && at + len < in.size() && in[s + len] == in[at + len]) ++len;
+                if (len > best) { best = len; best_disp = at - s; if (len == 18) break; }
+            }
+            if (best >= 3) {
+                out[flags_at] |= static_cast<std::uint8_t>(1 << bit);
+                const std::size_t disp = best_disp - 1;
+                out.push_back(static_cast<std::uint8_t>((best - 3) << 4 | disp >> 8));
+                out.push_back(static_cast<std::uint8_t>(disp));
+                at += best;
+            } else {
+                out.push_back(in[at++]);
+            }
+        }
+    }
+    while (out.size() % 4) out.push_back(0);
+    return out;
+}
+
 RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), free_(rom.free_space()) {}
 
 bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& error) {

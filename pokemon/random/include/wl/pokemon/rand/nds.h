@@ -63,6 +63,10 @@ std::vector<std::vector<std::uint16_t>> decode_gen5_raw(const Bytes& data);
 Bytes encode_gen5_raw(const std::vector<std::vector<std::uint16_t>>& strings, const Bytes& original = {});
 std::vector<std::uint16_t> to_gen5_chars(std::string_view text);  // UTF-8 → caracteres con terminador
 
+// Compresión LZ de Nintendo (0x10 y 0x11): devuelve vacío si los datos no son válidos.
+Bytes lz_decompress(const Bytes& in);
+Bytes lz_compress(const Bytes& in);  // LZ10
+
 // Parche de lecturas del cartucho: reemplazos de archivos en su sitio o en el espacio libre de la ROM.
 class RomPatch {
 public:
