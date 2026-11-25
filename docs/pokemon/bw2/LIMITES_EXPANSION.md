@@ -164,3 +164,5 @@ Verificado en W2 (`runs/20261126-003738-w2-expansion-chespin`): Chespin (650 →
 - El catálogo del randomizador añade las especies de la expansión (índices ≥ 756, número nacional para generación, legendarios, míticos y ultraentes) y la opción `expansion` de la configuración (generaciones I–IX) deja de estar bloqueada cuando la expansión está superpuesta.
 - Prueba (W2, semilla `exp-2`, preset equilibrado): 1518 de 9744 huecos salvajes con 64 especies nuevas. Con la semilla `exp-4`, el primer encuentro de la Ruta 19 es Varoom (965) a Nv. 4 (con el sprite provisional porque su G5SP aún no estaba convertido).
 - Herramienta: `WL_BASE_PATCH=<expansión.g5rp> WL_RAND_EXPANSION=1 wl_pokemon_rand generate …` y `wild-count` para contar huecos por rango.
+
+**Negro 2 (26/11/2026):** instalación de QA regenerada con los ganchos (`gen5 codegen` + `build`: los dos ganchos se encuentran una vez cada uno por patrón). La expansión generada desde la ROM de Negro 2 con Chespin de inicial se comporta igual que en Blanco 2: combate contra el rival con su sprite de espalda, equipo con su icono y pantalla de datos completa (`runs/*-b2-expansion-chespin`).
