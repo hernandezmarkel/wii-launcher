@@ -175,3 +175,14 @@ Runtime `0.1.0+7b6e94e268`, launcher con `wl-rand-gen5-3`. ROM españolas IRDS `
 | T06 | FAIL captura en primera prueba | Se lanzaron Poké Balls reales. En B2 el segundo lanzamiento está en `frame-63500.png`, y el jugador queda fuera de combate en `frame-65750.png`. En W2 el primer lanzamiento falla y Riolu sigue activo al final. El resultado del script informa solo de que se alcanzó el último fotograma. |
 | T15 y T16 | PASS datos de categorías independientes · v5 | Ocho parches alternativos, uno por categoría y edición, en `*-v5-item-*.g5rp`. `audit-items-v5.json` observa 571 huecos de suelo modificados, 39 posiciones de MT redistribuidas sin perder ninguna, 259 entradas de objetos equipados y 21 tiendas por edición. Solo difieren las tablas previstas en cada variante. Las once tiendas protegidas y los scripts de regalos se conservan. Regalos y pruebas en juego de objetos por categoría siguen pendientes. |
 | T01 | PASS integridad de originales tras los recorridos | SHA-256 de las dos ROM originales y sus copias instaladas idéntico a A02. El runtime del repositorio separado permanece en `7b6e94e`. |
+
+### Cierre de T06 · captura y punto de partida repetible
+
+Las dos ejecuciones de `runs/20261125-130924-{b2,w2}-guardar-en-ruta19` terminan con `save_changed:true`. Cada nuevo replay carga su propia copia de ese estado con el G5RP `wl-rand-gen5-5`, preset Clásico, seed `prueba-1`.
+
+| Edición | SHA-256 del G5RP | Captura observada |
+|---|---|---|
+| Blanco 2 IRDS rev. 0 | `2c78bd79…2e9311c` | `runs/20261125-131133-w2-captura-corta-v5`: Kirlia Nv. 4 en hierba, PS reducidos, Poké Ball en `frame-47000.png` y comienzo del mensaje de captura con la bola cerrada en `frame-47500.png`. |
+| Negro 2 IRES rev. 0 | `c0c64098…1b354a3` | `runs/20261125-131135-b2-captura-corta-v5`: Kirlia Nv. 2 en hierba, efecto observado de Pantalla de Luz, estrella de captura en `frame-47000.png` y registro de Kirlia en Pokédex en `frame-47500.png`. |
+
+T06 PASS en las dos ediciones. Se verificó la captura en ejecución. Los checkpoints reutilizables corresponden al estado inmediatamente anterior a entrar en hierba. T11, T15 de regalos y los escenarios avanzados permanecen pendientes con las condiciones de TASKS.

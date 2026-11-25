@@ -75,3 +75,9 @@ Las dos ediciones guardaron tras el combate inicial y el tutorial del Centro Pok
 Los recorridos v5 llegan a la Ruta 19, terminan el tutorial y encuentran a Riolu en hierba en ambas ediciones españolas. Coinciden la especie y el intervalo de nivel de la tabla modificada. Los primeros lanzamientos de Poké Ball se ejecutaron dentro del juego. Falta observar la captura completada. Se prepara un guardado propio antes de pisar la hierba para que la repetición empiece en la ruta.
 
 A nivel de datos se confirmaron las cuatro categorías de objetos activas por separado. La versión de trabajo sigue marcada como entrega parcial hasta cerrar las pruebas pendientes descritas en TESTS.
+
+### R6 · cierre de la validación inicial
+
+El motor `wl-rand-gen5-5` está compilado. Blanco 2 y Negro 2 españoles completaron arranque, recepción del inicial, primer combate, guardado y recarga, encuentro en hierba y captura. Los recorridos se hicieron con instalaciones y guardados de QA independientes. Las ROM mantienen los SHA-256 de origen.
+
+El randomizador integrado queda validado para este recorrido y la matriz documentada. La entrega es parcial respecto de C10 y las pruebas avanzadas. Regalos y estáticos siguen deshabilitados. Faltan pruebas en juego de MT, efectos concretos de habilidad, jefes y equipos especiales. Los guardados locales más cercanos se quedan en Ruta 19. Para avanzar a los escenarios tardíos sin recorrer la aventura completa hacen falta checkpoints españoles preparados en estos puntos.

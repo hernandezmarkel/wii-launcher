@@ -121,3 +121,11 @@ Los dos guardados válidos de QA son `runs/20261125-111410-w2-ruta19-v4/state` y
 Los dos replays `runs/20261125-130445-{b2,w2}-captura-v5/replay.inputs` prueban el encuentro real. Los primeros intentos de captura fallaron. La acción inmediata es usar el estado de `runs/*-guardar-en-ruta19/state` si `summary.json` indica `save_changed:true` y la pantalla de guardado dice Ruta 19. Cargar una copia con el G5RP v5 Clásico de su edición y entrar en la hierba a la derecha. Esto evita repetir el tutorial.
 
 Para RZ-GIFTS, el desensamblado de scripts permite identificar argumentos del evento de entrega, pero también hay réplicas del mismo regalo ligadas al progreso y textos que describen el objeto concreto. Por ejemplo, el Huevo Suerte del script 676 se entrega en dos ramas y su diálogo explica el efecto. Dejar fuera esos casos hasta validar evento y texto conjuntamente. Usar checkpoints españoles próximos a regalos opcionales, una MT utilizable y combates avanzados para las pruebas de ejecución de la matriz.
+
+#### Fin del recorrido inicial en las dos ediciones
+
+25/11/2026. La rama local `claude-markel/pokemon-bw2-randomizer` conserva el trabajo de Claude y las correcciones del relevo. Motor `wl-rand-gen5-5`, runtime `0.1.0+7b6e94e268`, instalaciones españolas IRDS/IRES rev. 0. T06 PASS en ambas, con encuentro y captura de Kirlia.
+
+Estados reutilizables en `build-pokemon/qa-randomizer-relevo/runs/20261125-130924-{b2,w2}-guardar-en-ruta19/state`. Parches `{b2,w2}-v5-classic-prueba-1.g5rp` en la raíz de QA. Los últimos inputs completos que culminan en captura están en `runs/20261125-131133-w2-captura-corta-v5/replay.inputs` y `runs/20261125-131135-b2-captura-corta-v5/replay.inputs`. Para repetir se copia el estado mediante `tools/pokemon-smoke.ps1 -State`. Partir de esa copia conserva el checkpoint anterior y permite probar variantes sin repetir el tutorial.
+
+Siguiente acción de desarrollo. Priorizar regalos opcionales y sus textos según la auditoría de scripts, luego verificar una entrega en cada edición con los guardados españoles próximos. El siguiente lote de QA requiere una MT utilizable y un combate de jefe o instalación accesible. Mantener los resultados de objetos y veto como comprobaciones de datos hasta observar esas escenas. No hace falta reinstalar ni recompilar el port por cada semilla.

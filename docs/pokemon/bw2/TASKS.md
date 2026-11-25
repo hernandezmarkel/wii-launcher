@@ -35,7 +35,7 @@
 | RZ-CORE | Núcleo determinista, catálogo dinámico, manifest | DONE (`8bfbbf1`, ctest `wl_pokemon_rand_tests`) |
 | RZ-DATA | Categorías de R3 sobre datos, sin OHKO ni Superguarda | DONE (escaneo en ambas ediciones) |
 | RZ-UI | Crear y continuar Randomlocke desde la UI, aislada | DONE (`66df21d` y siguientes) |
-| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | DONE para ejecución básica: inicial, primer combate y encuentro salvaje en ambas ediciones. Captura pendiente en T06. |
+| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | DONE para ejecución básica: inicial, primer combate y encuentro salvaje en ambas ediciones. T06 completa con captura en ambas ediciones. |
 | RZ-GIFTS | Regalos y Pokémon estáticos (scripts) | TODO, opción deshabilitada |
 | RZ-CAPS | Level Caps con bloqueo/estricto; Nuzlocke asistido/estricto | TODO, deshabilitados (solo informativo/manual) |
 | RZ-CRY | Grito de los iniciales (overlay 316, código) | TODO, limitación documentada |
@@ -69,5 +69,11 @@
 - [x] T05 · nombre del inicial recibido en la despedida de Ciudad Engobe, corregido y verificado en ambas ediciones.
 
 - [x] T06 · encuentro independiente en hierba de la Ruta 19 en Blanco 2 y Negro 2 con v5.
-- [ ] T06 · captura completada. Usar los checkpoints de la ruta para repetir solo el combate salvaje.
+- [x] T06 · captura de Kirlia completa en Blanco 2 y Negro 2. Checkpoints previos disponibles en HANDOFF.
 - [x] T15/T16 datos · activar por separado los objetos del suelo, equipados, tienda y MT. La parte de regalos y el uso en juego siguen pendientes.
+
+### Siguiente tramo del relevo
+
+- [ ] C10/RZ-GIFTS. Clasificar entregas opcionales y estáticos por script y revisión, verificar protección de progreso y comprobar cada primera entrega en juego. Mantener el ajuste deshabilitado hasta pasar ese criterio.
+- [ ] T07, T09, T10, T11 y T14. Con checkpoints de progreso, activar habilidad y observar su efecto, evolución, aprendizaje por nivel y por MT, y un combate de jefe. T05 y T06 ya están cerrados para las dos revisiones españolas.
+- [ ] T22–T24 y T26–T28. Permanecen pendientes el ensayo real de una aventura y dos runs de la misma edición tras reinicio, los fallos reales de disco/permisos y los conflictos de proveedor cuando esté disponible.
