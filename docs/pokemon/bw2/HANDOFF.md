@@ -171,3 +171,5 @@ Ver «Microprototipo E2» en `LIMITES_EXPANSION.md`: los archivos de datos admit
 ### EXPANSION · nombres e índices altos
 
 25/11/2026. Ver «Segunda ronda» en `LIMITES_EXPANSION.md`. Siguiente tarea exacta (EX-E2-HLE): en `gen5-recomp` localizar con pokebw2 la función que devuelve el nombre de especie y la que calcula el índice de gráficos; añadir en `hle.rs` una sustitución identificada por patrón (como `observes_options`) que sirva nombres y sprites de especies expandidas desde un archivo propio; probar con la especie 710 en el mismo replay de combate.
+
+Pistas para EX-E2-HLE (pokebw2): los nombres de especie se leen de un MsgData residente (`g_PMLSpeciesNamesResident`) mediante `GFL_MsgDataLoadStrbuf`, `GFL_MsgDataLoadStrbufNew` y `GFL_MsgDataLoadRawStr`; los gráficos, mediante `PokeGra_LoadClAct*` de `include/pml/poke_graphic.h` (especie, forma, sexo, variocolor, dirección). Un hook sobre esas funciones para especies expandidas evita ampliar el archivo de nombres original.
