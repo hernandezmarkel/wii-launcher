@@ -4,6 +4,7 @@
 //   wl_pokemon_rand find-text <rom> <narc> <texto>  busca una cadena en un NARC de textos
 //   wl_pokemon_rand text-poc <rom> <narc> <archivo> <índice> <texto> <salida.g5rp>
 #include "wl/pokemon/rand/catalog.h"
+#include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
 
@@ -52,6 +53,37 @@ int main(int argc, char** argv) {
     // proto-species <rom> <especie origen> <salida.g5rp>: microprototipo E2. Añade una copia de la especie al
     // final de los archivos indexados por especie (personal, movimientos, evolución, gráficos, nombres) y pone
     // esa entrada nueva en todos los huecos salvajes, para ver qué partes del juego aceptan un índice > 685.
+    // expand <rom> <fuentes> <csv-pokeapi> <sprites> <salida.g5rp> [primera última]: especies nuevas desde el
+    // catálogo. Escribe además <salida>.paletas (GEN5_ICON_PALETTES) y <salida>.txt (índices y avisos).
+    if (cmd == "expand" && (argc == 7 || argc == 9)) {
+        const auto dir = std::filesystem::u8path(argv[3]);
+        ExpansionSources sources;
+        std::vector<std::string> errors;
+        if (!import_showdown(read_text(dir / "pokedex.json"), read_text(dir / "moves.json"), sources.catalog, errors)) {
+            for (const auto& e : errors) std::cerr << "error: " << e << '\n';
+            return 1;
+        }
+        sources.learnsets_json = read_text(dir / "learnsets.json");
+        sources.pokeapi_csv = std::filesystem::u8path(argv[4]);
+        sources.sprites = std::filesystem::u8path(argv[5]);
+        if (const char* starter = std::getenv("WL_EXPAND_STARTER")) sources.qa_starter = std::atoi(starter);
+        const int first = argc == 9 ? std::atoi(argv[7]) : kExpansionFirstNational, last = argc == 9 ? std::atoi(argv[8]) : 1025;
+        ExpansionResult result;
+        if (!build_expansion(rom, sources, first, last, result, error)) { std::cerr << error << '\n'; return 1; }
+        const std::string out = argv[6];
+        std::ofstream(std::filesystem::u8path(out), std::ios::binary).write(reinterpret_cast<const char*>(result.patch.data()), static_cast<std::streamsize>(result.patch.size()));
+        std::ofstream(std::filesystem::u8path(out + ".paletas"), std::ios::binary).write(reinterpret_cast<const char*>(result.icon_palettes.data()), static_cast<std::streamsize>(result.icon_palettes.size()));
+        std::ofstream report(std::filesystem::u8path(out + ".txt"), std::ios::binary);
+        int sprites = 0;
+        for (const auto& s : result.species) {
+            report << s.national << '\t' << s.index << '\t' << s.name << '\t' << s.moves << " mov" << (s.sprite ? "" : "\tsin sprite") << '\n';
+            sprites += s.sprite;
+        }
+        for (const auto& w : result.warnings) report << "aviso: " << w << '\n';
+        std::cout << "especies " << result.species.size() << " (con sprite " << sprites << "), avisos " << result.warnings.size()
+                  << ", último índice " << result.last_index << ", parche " << result.patch.size() << " bytes\n";
+        return 0;
+    }
     // gfx-info <rom> <especie>: formato de los 20 archivos de sprite de una especie (a/0/0/4).
     // gfx-cells <rom>: especies cuyo sprite animado tiene pocas celdas (candidatas a donante de estructura).
     if (cmd == "gfx-cells" && argc == 3) {

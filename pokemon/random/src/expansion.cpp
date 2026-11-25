@@ -1,0 +1,446 @@
+#include "wl/pokemon/rand/expansion.h"
+
+#include "wl/mods/json.h"
+
+#include <algorithm>
+#include <fstream>
+#include <set>
+#include <sstream>
+
+namespace wl::pokemon::rand {
+
+namespace {
+
+constexpr int kPersonalSize = 76;
+constexpr std::size_t kRegionalDexFile = 709;  // tabla de número regional dentro del NARC personal
+constexpr std::size_t kSpeciesNames = 90;      // a/0/0/2
+constexpr int kGen5Moves = 559, kGen5Abilities = 164;
+constexpr std::size_t kNameLimit = 10;         // caracteres de un nombre de especie en Gen V
+constexpr std::size_t kPlaceholderSprite = 25; // sprite e icono provisionales (Pikachu) si falta el G5SP
+constexpr std::size_t kStructureDonor = 11;    // Metapod: sprite animado de una sola parte
+
+std::string read_file_text(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    std::ostringstream s;
+    s << in.rdbuf();
+    return s.str();
+}
+
+int to_int(const std::string& s, int fallback = 0) {
+    if (s.empty()) return fallback;
+    try { return std::stoi(s); } catch (...) { return fallback; }
+}
+
+// Mapas de PokeAPI a los índices de Gen V.
+int growth_rate(int pokeapi) {
+    switch (pokeapi) {
+    case 1: return 5;  // lento
+    case 2: return 0;  // medio
+    case 3: return 4;  // rápido
+    case 4: return 3;  // parabólico
+    case 5: return 1;  // errático
+    case 6: return 2;  // fluctuante
+    default: return 0;
+    }
+}
+int gender_ratio(int eighths) {
+    switch (eighths) {
+    case -1: return 255;
+    case 0: return 0;
+    case 8: return 254;
+    default: return std::clamp(eighths * 32 - 1, 1, 253);  // 1/8 → 31, 4/8 → 127, 7/8 → 223
+    }
+}
+int color(int pokeapi) {
+    static const int map[] = {-1, 4, 1, 5, 7, 3, 9, 6, 0, 8, 2};
+    return pokeapi >= 1 && pokeapi <= 10 ? map[pokeapi] : 0;
+}
+
+struct ApiSpecies {
+    int gender = 4, capture = 45, happiness = 50, hatch = 20, growth = 2, color = 5;
+    int height = 10, weight = 100, base_exp = 64;
+    std::array<int, 6> stats{}, effort{};   // orden de PokeAPI: PS, Atq, Def, AtE, DfE, Vel
+    std::array<int, 2> types{-1, -1};
+    std::array<int, 3> abilities{};         // slot 1, slot 2, oculta (ids de PokeAPI = índices de Gen V hasta 164)
+    std::array<int, 2> egg_groups{15, 0};
+    std::string name_es, name_en;
+};
+
+bool load_pokeapi(const std::filesystem::path& dir, int first, int last, std::map<int, ApiSpecies>& out, std::string& error) {
+    const auto csv = [&](const char* name) { return read_csv(read_file_text(dir / name)); };
+    const auto species = csv("pokemon_species.csv");
+    if (species.empty()) { error = "Faltan los CSV de PokeAPI en " + dir.u8string(); return false; }
+    const auto in_range = [&](int n) { return n >= first && n <= last; };
+    for (const auto& r : species) {
+        if (r.size() < 15 || !in_range(to_int(r[0]))) continue;
+        auto& s = out[to_int(r[0])];
+        s.color = to_int(r[5], 5);
+        s.gender = to_int(r[8], 4);
+        s.capture = to_int(r[9], 45);
+        s.happiness = to_int(r[10], 50);
+        s.hatch = to_int(r[12], 20);
+        s.growth = to_int(r[14], 2);
+    }
+    // La forma por defecto de cada especie tiene el mismo id de Pokémon que la especie.
+    for (const auto& r : csv("pokemon.csv"))
+        if (r.size() >= 6 && in_range(to_int(r[0])) && r[0] == r[2]) {
+            auto& s = out[to_int(r[0])];
+            s.height = to_int(r[3], 10);
+            s.weight = to_int(r[4], 100);
+            s.base_exp = to_int(r[5], 64);
+        }
+    for (const auto& r : csv("pokemon_stats.csv"))
+        if (r.size() >= 4 && in_range(to_int(r[0]))) {
+            const int stat = to_int(r[1]) - 1;
+            if (stat < 0 || stat > 5) continue;
+            out[to_int(r[0])].stats[static_cast<std::size_t>(stat)] = to_int(r[2]);
+            out[to_int(r[0])].effort[static_cast<std::size_t>(stat)] = to_int(r[3]);
+        }
+    for (const auto& r : csv("pokemon_types.csv"))
+        if (r.size() >= 3 && in_range(to_int(r[0]))) {
+            const int slot = to_int(r[2]) - 1;
+            if (slot == 0 || slot == 1) out[to_int(r[0])].types[static_cast<std::size_t>(slot)] = to_int(r[1]) - 1;
+        }
+    for (const auto& r : csv("pokemon_abilities.csv"))
+        if (r.size() >= 4 && in_range(to_int(r[0]))) {
+            const int slot = r[2] == "1" ? 2 : to_int(r[3]) - 1;
+            if (slot >= 0 && slot <= 2) out[to_int(r[0])].abilities[static_cast<std::size_t>(slot)] = to_int(r[1]);
+        }
+    std::map<int, int> egg_count;
+    for (const auto& r : csv("pokemon_egg_groups.csv"))
+        if (r.size() >= 2 && in_range(to_int(r[0]))) {
+            const int n = to_int(r[0]);
+            const int k = egg_count[n]++;
+            if (k < 2) out[n].egg_groups[static_cast<std::size_t>(k)] = to_int(r[1]);
+        }
+    for (const auto& r : csv("pokemon_species_names.csv"))
+        if (r.size() >= 3 && in_range(to_int(r[0]))) {
+            if (r[1] == "7") out[to_int(r[0])].name_es = r[2];
+            if (r[1] == "9") out[to_int(r[0])].name_en = r[2];
+        }
+    return true;
+}
+
+std::size_t utf8_length(const std::string& s) {
+    std::size_t n = 0;
+    for (unsigned char c : s) n += (c & 0xC0) != 0x80;
+    return n;
+}
+std::string utf8_prefix(const std::string& s, std::size_t chars) {
+    std::size_t n = 0, at = 0;
+    for (; at < s.size(); ++at) {
+        if ((static_cast<unsigned char>(s[at]) & 0xC0) != 0x80) {
+            if (n == chars) break;
+            ++n;
+        }
+    }
+    return s.substr(0, at);
+}
+
+}  // namespace
+
+std::vector<std::vector<std::string>> read_csv(const std::string& text) {
+    std::vector<std::vector<std::string>> rows;
+    std::vector<std::string> row;
+    std::string field;
+    bool quoted = false, header = true;
+    const auto end_row = [&] {
+        row.push_back(field);
+        field.clear();
+        if (!header && !(row.size() == 1 && row[0].empty())) rows.push_back(row);
+        header = false;
+        row.clear();
+    };
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (quoted) {
+            if (c == '"' && i + 1 < text.size() && text[i + 1] == '"') { field += '"'; ++i; }
+            else if (c == '"') quoted = false;
+            else field += c;
+        } else if (c == '"') quoted = true;
+        else if (c == ',') { row.push_back(field); field.clear(); }
+        else if (c == '\n') end_row();
+        else if (c != '\r') field += c;
+    }
+    if (!field.empty() || !row.empty()) end_row();
+    return rows;
+}
+
+bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error);
+
+bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
+                     ExpansionResult& out, std::string& error) {
+    out = {};
+    if (first < kExpansionFirstNational || last < first || last > 1025) { error = "Rango de especies no válido."; return false; }
+    std::map<int, ApiSpecies> api;
+    if (!load_pokeapi(sources.pokeapi_csv, first, last, api, error)) return false;
+    mods::Json learnsets;
+    std::string parse_error;
+    const mods::JsonLimits limits{16u << 20, 10, 64 * 1024, 4000000, true};
+    if (!mods::parse_json(sources.learnsets_json, learnsets, parse_error, limits) || !learnsets.is_object()) {
+        error = "learnsets.json no válido: " + parse_error;
+        return false;
+    }
+    std::map<std::string, int> move_num;
+    for (const auto& m : sources.catalog.moves) move_num[m.id] = m.num;
+    std::map<int, const CatalogSpecies*> by_national;
+    std::map<std::string, int> national_of;
+    for (const auto& s : sources.catalog.species)
+        if (s.form.empty()) { by_national[s.num] = &s; national_of[s.id] = s.num; }
+
+    Narc personal, learn, evo, gfx, text, icons;
+    Bytes b;
+    const auto load = [&](const char* path, Narc& n) {
+        const auto id = rom.file_id(path);
+        return id && rom.read_file(*id, b) && n.parse(b);
+    };
+    if (!load("a/0/1/6", personal) || !load("a/0/1/8", learn) || !load("a/0/1/9", evo) || !load("a/0/0/4", gfx) ||
+        !load("a/0/0/2", text) || !load("a/0/0/7", icons)) { error = "La ROM no tiene los archivos de datos esperados."; return false; }
+    if (personal.files.size() != 710 || personal.files.at(kRegionalDexFile).size() < 1300 || gfx.files.size() != 15065) {
+        error = "La ROM no es Blanco 2 / Negro 2 sin modificar (tamaños de datos inesperados).";
+        return false;
+    }
+    const int last_index = expansion_index(last);
+    const auto count = static_cast<std::size_t>(last_index) + 1;
+    out.last_index = last_index;
+
+    // Tabla regional: 999 (no está) para todas las especies nuevas.
+    auto& regional = personal.files.at(kRegionalDexFile);
+    while (regional.size() < count * 2) { regional.push_back(999 & 0xFF); regional.push_back(999 >> 8); }
+    const Bytes empty_personal = personal.files.at(0);
+    const Bytes donor_personal = personal.files.at(1);
+    while (personal.files.size() < count) personal.files.push_back(empty_personal);
+    while (learn.files.size() < count) learn.files.push_back(Bytes{0xFF, 0xFF, 0xFF, 0xFF});
+    while (evo.files.size() < count) evo.files.push_back(Bytes(42, 0));
+    auto names = decode_gen5_raw(text.files.at(kSpeciesNames));
+    while (names.size() < count) names.push_back(to_gen5_chars("-"));
+    while (gfx.files.size() < (count - 2) * 20) gfx.files.push_back(gfx.files.at(0));
+    while (icons.files.size() < 8 + count * 2) icons.files.push_back(icons.files.at(8));
+
+    for (int national = first; national <= last; ++national) {
+        const int index = expansion_index(national);
+        const auto i = static_cast<std::size_t>(index);
+        const auto cat = by_national.count(national) ? by_national[national] : nullptr;
+        const auto& a = api[national];
+        ExpansionSpecies e;
+        e.national = national;
+        e.index = index;
+        if (!cat) { out.warnings.push_back(std::to_string(national) + ": no está en el catálogo"); continue; }
+
+        // Datos personales.
+        Bytes p = donor_personal;
+        p.resize(kPersonalSize, 0);
+        const std::size_t stat_at[6] = {0, 1, 2, 4, 5, 3};  // PS, Atq, Def, AtE, DfE, Vel → orden de Gen V
+        std::uint16_t effort = 0;
+        const int effort_shift[6] = {0, 2, 4, 8, 10, 6};
+        for (std::size_t k = 0; k < 6; ++k) {
+            p[stat_at[k]] = static_cast<std::uint8_t>(std::clamp(a.stats[k] ? a.stats[k] : cat->stats[k], 1, 255));
+            effort |= static_cast<std::uint16_t>(std::clamp(a.effort[k], 0, 3) << effort_shift[k]);
+        }
+        for (std::size_t t = 0; t < 2; ++t) {
+            int type = a.types[t] >= 0 ? a.types[t] : cat->types[t];
+            if (type == 17) {  // Hada aún no existe en el motor
+                out.warnings.push_back(std::to_string(national) + ": tipo Hada → Normal (provisional)");
+                type = 0;
+            }
+            if (t == 1 && type < 0) type = p[6];
+            p[6 + t] = static_cast<std::uint8_t>(std::max(type, 0));
+        }
+        p[8] = static_cast<std::uint8_t>(a.capture);
+        p[9] = static_cast<std::uint8_t>(cat->prevo.empty() ? 1 : 2);
+        put16(p, 10, effort);
+        put16(p, 12, 0); put16(p, 14, 0); put16(p, 16, 0);
+        p[18] = static_cast<std::uint8_t>(gender_ratio(a.gender));
+        p[19] = static_cast<std::uint8_t>(a.hatch);
+        p[20] = static_cast<std::uint8_t>(a.happiness);
+        p[21] = static_cast<std::uint8_t>(growth_rate(a.growth));
+        p[22] = static_cast<std::uint8_t>(a.egg_groups[0]);
+        p[23] = static_cast<std::uint8_t>(a.egg_groups[1] ? a.egg_groups[1] : a.egg_groups[0]);
+        int abilities[3];
+        for (std::size_t k = 0; k < 3; ++k) abilities[k] = a.abilities[k] <= kGen5Abilities ? a.abilities[k] : 0;
+        if (!abilities[0]) abilities[0] = abilities[1] ? abilities[1] : abilities[2];
+        if (!abilities[0]) { abilities[0] = 1; out.warnings.push_back(std::to_string(national) + ": sin habilidad de Gen V, se usa la 1 (provisional)"); }
+        if (!abilities[1]) abilities[1] = abilities[0];
+        if (!abilities[2]) abilities[2] = abilities[0];
+        for (std::size_t k = 0; k < 3; ++k) p[24 + k] = static_cast<std::uint8_t>(abilities[k]);
+        for (std::size_t k = 28; k <= 32; ++k) p[k] = 0;  // sin formas
+        p[33] = static_cast<std::uint8_t>((donor_personal.at(33) & 0xC0) | color(a.color));
+        put16(p, 34, static_cast<std::uint32_t>(a.base_exp));
+        put16(p, 36, static_cast<std::uint32_t>(a.height));
+        put16(p, 38, static_cast<std::uint32_t>(a.weight));
+        std::fill(p.begin() + 40, p.end(), 0);  // sin MT ni tutores por ahora
+        personal.files.at(i) = p;
+
+        // Movimientos por nivel (la generación más reciente que tenga), solo los que existen en Gen V.
+        std::vector<std::pair<int, int>> level_moves;
+        const auto& set = learnsets[cat->id]["learnset"];
+        for (const char* gen : {"9", "8", "7"}) {
+            for (const auto& [move, how] : set.items())
+                for (std::size_t k = 0; k < how.size(); ++k) {
+                    const std::string h = how[k].str();
+                    if (h.rfind(std::string(gen) + "L", 0) != 0) continue;
+                    const auto num = move_num.count(move) ? move_num[move] : 0;
+                    if (num < 1 || num > kGen5Moves) continue;
+                    level_moves.push_back({std::max(1, to_int(h.substr(2))), num});
+                }
+            if (!level_moves.empty()) break;
+        }
+        std::sort(level_moves.begin(), level_moves.end());
+        level_moves.erase(std::unique(level_moves.begin(), level_moves.end()), level_moves.end());
+        if (level_moves.empty()) { level_moves.push_back({1, 33}); out.warnings.push_back(std::to_string(national) + ": sin movimientos de Gen V, se usa Placaje"); }
+        Bytes l;
+        for (const auto& [level, move] : level_moves) {
+            l.push_back(static_cast<std::uint8_t>(move)); l.push_back(static_cast<std::uint8_t>(move >> 8));
+            l.push_back(static_cast<std::uint8_t>(level)); l.push_back(static_cast<std::uint8_t>(level >> 8));
+        }
+        l.insert(l.end(), {0xFF, 0xFF, 0xFF, 0xFF});
+        learn.files.at(i) = l;
+        e.moves = static_cast<int>(level_moves.size());
+
+        // Evolución desde su preevolución, si también es nueva y el método tiene equivalente.
+        if (!cat->prevo.empty() && national_of.count(cat->prevo)) {
+            const int from = national_of[cat->prevo];
+            if (from >= first && from <= last) {
+                int method = 0, param = 0;
+                if (cat->evo_level > 0 && (cat->evo_type.empty() || cat->evo_type == "level")) { method = 4; param = cat->evo_level; }
+                else if (cat->evo_type == "levelFriendship") method = 1;
+                else if (cat->evo_type == "trade") method = 5;
+                if (method) {
+                    auto& file = evo.files.at(static_cast<std::size_t>(expansion_index(from)));
+                    for (std::size_t slot = 0; slot + 6 <= file.size(); slot += 6)
+                        if (!u16(file, slot)) {
+                            put16(file, slot, static_cast<std::uint32_t>(method));
+                            put16(file, slot + 2, static_cast<std::uint32_t>(param));
+                            put16(file, slot + 4, static_cast<std::uint32_t>(index));
+                            break;
+                        }
+                } else {
+                    out.warnings.push_back(std::to_string(from) + " → " + std::to_string(national) + ": evolución por «" + cat->evo_type + "» sin equivalente todavía");
+                }
+            } else {
+                out.warnings.push_back(std::to_string(from) + " → " + std::to_string(national) + ": evolución desde una especie original, pendiente");
+            }
+        }
+
+        // Nombre.
+        std::string name = !a.name_es.empty() ? a.name_es : !a.name_en.empty() ? a.name_en : cat->name;
+        if (utf8_length(name) > kNameLimit) {
+            out.warnings.push_back(std::to_string(national) + ": nombre «" + name + "» recortado a 10 caracteres");
+            name = utf8_prefix(name, kNameLimit);
+        }
+        names.at(i) = to_gen5_chars(name);
+        e.name = name;
+
+        // Sprite e icono.
+        const std::size_t slot = i - 2;
+        const auto sprite_path = sources.sprites / (std::to_string(national) + ".g5sp");
+        const std::string g5sp_text = std::filesystem::exists(sprite_path) ? read_file_text(sprite_path) : std::string();
+        std::copy(gfx.files.begin() + static_cast<std::ptrdiff_t>(kPlaceholderSprite * 20),
+                  gfx.files.begin() + static_cast<std::ptrdiff_t>(kPlaceholderSprite * 20 + 20),
+                  gfx.files.begin() + static_cast<std::ptrdiff_t>(slot * 20));
+        if (!g5sp_text.empty()) {
+            const Bytes g5sp(g5sp_text.begin(), g5sp_text.end());
+            std::string sprite_error;
+            if (pack_g5sp_sprite(gfx, slot, g5sp, sprite_error)) e.sprite = true;
+            else out.warnings.push_back(std::to_string(national) + ": sprite no válido (" + sprite_error + ")");
+        } else {
+            out.warnings.push_back(std::to_string(national) + ": sin sprite convertido, se usa el provisional");
+        }
+        icons.files.at(8 + i * 2) = icons.files.at(8 + kPlaceholderSprite * 2);
+        icons.files.at(9 + i * 2) = icons.files.at(9 + kPlaceholderSprite * 2);
+        e.icon_palette = 2;  // paleta del icono provisional
+        out.species.push_back(e);
+    }
+
+    out.icon_palettes.assign(static_cast<std::size_t>(last_index - kExpansionFirstIndex + 1), 0);
+    for (const auto& s : out.species) out.icon_palettes.at(static_cast<std::size_t>(s.index - kExpansionFirstIndex)) = static_cast<std::uint8_t>(s.icon_palette);
+
+    text.files.at(kSpeciesNames) = encode_gen5_raw(names, text.files.at(kSpeciesNames));
+    RomPatch patch(rom);
+    if (sources.qa_starter >= first && sources.qa_starter <= last) {
+        // Solo QA: los tres iniciales del script 854 pasan a ser la especie indicada.
+        constexpr int offsets[] = {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F, 0x5C0, 0x5C5, 0x5CA, 0x7EE,
+                                   0xB33, 0xECE, 0x108D, 0x5E2, 0x5E7, 0x5EC, 0x7F9, 0xB51, 0xED9, 0x1098};
+        Narc scripts;
+        if (!load("a/0/5/6", scripts) || scripts.files.size() <= 854) { error = "Sin scripts."; return false; }
+        for (int at : offsets) put16(scripts.files.at(854), static_cast<std::size_t>(at), static_cast<std::uint32_t>(expansion_index(sources.qa_starter)));
+        if (!patch.replace_file(*rom.file_id("a/0/5/6"), scripts.build(), error)) return false;
+    }
+    for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo},
+                                  {"a/0/0/4", &gfx}, {"a/0/0/2", &text}, {"a/0/0/7", &icons}})
+        if (!patch.replace_file(*rom.file_id(path), n->build(), error)) return false;
+    out.patch = patch.serialize();
+    return true;
+}
+
+// Escribe un sprite G5SP en los 20 archivos de la especie del hueco `slot` (que ya tienen una copia de un
+// sprite completo): dibujos de una celda, sprite animado con la estructura de una parte y paletas.
+bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error) {
+    if (g5sp.size() != 8 + 64 + 2 * 9216 || std::string(g5sp.begin(), g5sp.begin() + 4) != "G5SP") { error = "G5SP no válido"; return false; }
+    const auto at = [&](std::size_t k) -> Bytes& { return gfx.files.at(slot * 20 + k); };
+    const auto pixel = [&](std::size_t image, std::size_t y, std::size_t x) { return g5sp[8 + 64 + image * 9216 + y * 96 + x] & 15; };
+    const auto single_cell = [&](std::size_t file, std::size_t image) {
+        Bytes chars = lz_decompress(at(file));
+        if (chars.size() != 0x30 + 4608) return false;
+        for (std::size_t ty = 0; ty < 12; ++ty)
+            for (std::size_t tx = 0; tx < 12; ++tx)
+                for (std::size_t y = 0; y < 8; ++y)
+                    for (std::size_t x = 0; x < 8; x += 2)
+                        chars[0x30 + (ty * 12 + tx) * 32 + y * 4 + x / 2] =
+                            static_cast<std::uint8_t>(pixel(image, ty * 8 + y, tx * 8 + x) | pixel(image, ty * 8 + y, tx * 8 + x + 1) << 4);
+        at(file) = lz_compress(chars);
+        return true;
+    };
+    if (!single_cell(0, 0) || !single_cell(9, 1)) { error = "dibujo de una celda inesperado"; return false; }
+    at(1).clear();
+    at(10).clear();
+    for (std::size_t k = 2; k <= 8; ++k) {
+        at(k) = gfx.files.at(kStructureDonor * 20 + k);
+        at(9 + k) = gfx.files.at(kStructureDonor * 20 + k);  // la espalda usa también la estructura del frente
+    }
+    const auto animated = [&](std::size_t chars_file, std::size_t cells_file, std::size_t image, std::size_t lift) {
+        Bytes chars = lz_decompress(at(chars_file));
+        if (chars.size() < 0x30 + 16384 || u32(chars, 0x24) != 1) return false;
+        std::fill(chars.begin() + 0x30, chars.begin() + 0x30 + 16384, 0);
+        std::size_t empty = 0;
+        while (empty < 96 && [&] { for (std::size_t x = 0; x < 96; ++x) if (pixel(image, empty, x)) return false; return true; }()) ++empty;
+        const std::size_t shift = std::min(empty, lift);
+        for (std::size_t y = 0; y + shift < 96; ++y)
+            for (std::size_t x = 0; x < 96; x += 2)
+                chars[0x30 + y * 128 + x / 2] = static_cast<std::uint8_t>(pixel(image, y + shift, x) | pixel(image, y + shift, x + 1) << 4);
+        at(chars_file) = lz_compress(chars);
+        const Bytes cells = at(cells_file);
+        if (cells.size() < 0x30 || std::string(cells.begin(), cells.begin() + 4) != "RECN" || (u16(cells, 0x1A) & 1)) return false;
+        const std::size_t count = u16(cells, 0x18), table = 0x18 + u32(cells, 0x1C), section_end = 0x10 + u32(cells, 0x14);
+        Bytes section(cells.begin() + 0x10, cells.begin() + static_cast<std::ptrdiff_t>(table));
+        // Celda 0: 64x64, 32x64, 64x32 y 32x32 que cubren los 96x96 desde la esquina de la hoja.
+        const std::uint16_t oams[4][3] = {{0x03D0, 0xC1D0, 0}, {0x83D0, 0xC010, 8}, {0x4310, 0xC1D0, 256}, {0x0310, 0x8010, 264}};
+        for (std::size_t c = 0; c < count; ++c) {
+            Bytes entry(8, 0);
+            put16(entry, 0, c == 0 ? 4 : 0);
+            put16(entry, 2, u16(cells, table + c * 8 + 2));
+            section.insert(section.end(), entry.begin(), entry.end());
+        }
+        for (const auto& oam : oams)
+            for (std::uint16_t v : oam) { section.push_back(static_cast<std::uint8_t>(v)); section.push_back(static_cast<std::uint8_t>(v >> 8)); }
+        while (section.size() % 4) section.push_back(0);
+        put32(section, 4, static_cast<std::uint32_t>(section.size()));
+        Bytes rebuilt(cells.begin(), cells.begin() + 0x10);
+        rebuilt.insert(rebuilt.end(), section.begin(), section.end());
+        rebuilt.insert(rebuilt.end(), cells.begin() + static_cast<std::ptrdiff_t>(section_end), cells.end());
+        put32(rebuilt, 8, static_cast<std::uint32_t>(rebuilt.size()));
+        at(cells_file) = rebuilt;
+        return true;
+    };
+    if (!animated(2, 4, 0, 0) || !animated(11, 13, 1, 40)) { error = "sprite animado inesperado"; return false; }
+    at(3).clear();
+    at(12).clear();
+    for (std::size_t p = 0; p < 2; ++p) {
+        auto& palette = at(18 + p);
+        if (palette.size() < 32) { error = "paleta inesperada"; return false; }
+        std::copy(g5sp.begin() + static_cast<std::ptrdiff_t>(8 + p * 32), g5sp.begin() + static_cast<std::ptrdiff_t>(8 + p * 32 + 32), palette.end() - 32);
+    }
+    return true;
+}
+
+}  // namespace wl::pokemon::rand

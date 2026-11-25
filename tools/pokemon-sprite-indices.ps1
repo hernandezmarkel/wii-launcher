@@ -15,7 +15,10 @@ function Read-Pixels([string]$path) {
     try {
         if ($image.Width -ne 96 -or $image.Height -ne 96) { throw "$path no mide 96x96" }
         $pixels = New-Object 'int[]' (96 * 96)
-        for ($y = 0; $y -lt 96; $y++) { for ($x = 0; $x -lt 96; $x++) { $pixels[$y * 96 + $x] = $image.GetPixel($x, $y).ToArgb() } }
+        $rect = New-Object Drawing.Rectangle 0, 0, 96, 96
+        $data = $image.LockBits($rect, [Drawing.Imaging.ImageLockMode]::ReadOnly, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        try { for ($y = 0; $y -lt 96; $y++) { [Runtime.InteropServices.Marshal]::Copy([IntPtr]($data.Scan0.ToInt64() + $y * $data.Stride), $pixels, $y * 96, 96) } }
+        finally { $image.UnlockBits($data) }
         return , $pixels
     } finally { $image.Dispose() }
 }
@@ -26,10 +29,12 @@ function To-555([int]$argb) {
     return $r -bor ($g -shl 5) -bor ($b -shl 10)
 }
 
+# Si falta la espalda se usa el frente; si falta un variocolor, el normal.
+function Read-Or([string]$name, $fallback) { $path = Join-Path $Folder $name; if (Test-Path -LiteralPath $path) { return , (Read-Pixels $path) }; Write-Host "falta $name"; return , $fallback }
 $front = Read-Pixels (Join-Path $Folder "$Number.png")
-$back = Read-Pixels (Join-Path $Folder "back-$Number.png")
-$frontShiny = Read-Pixels (Join-Path $Folder "shiny-$Number.png")
-$backShiny = Read-Pixels (Join-Path $Folder "back-shiny-$Number.png")
+$back = Read-Or "back-$Number.png" $front
+$frontShiny = Read-Or "shiny-$Number.png" $front
+$backShiny = Read-Or "back-shiny-$Number.png" $back
 
 # Colores de frente y espalda por frecuencia; el índice 0 es el transparente.
 $counts = @{}
