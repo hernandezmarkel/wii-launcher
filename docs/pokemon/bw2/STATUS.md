@@ -117,3 +117,7 @@ Ver «Microprototipo E2» en `LIMITES_EXPANSION.md`: los archivos de datos admit
 ### EXPANSION · nombres e índices altos
 
 25/11/2026. Ver «Segunda ronda» en `LIMITES_EXPANSION.md`. Siguiente tarea exacta (EX-E2-HLE): en `gen5-recomp` localizar con pokebw2 la función que devuelve el nombre de especie y la que calcula el índice de gráficos; añadir en `hle.rs` una sustitución identificada por patrón (como `observes_options`) que sirva nombres y sprites de especies expandidas desde un archivo propio; probar con la especie 710 en el mismo replay de combate.
+
+### EXPANSION · archivo de nombres
+
+Ver «Tercera ronda» en `LIMITES_EXPANSION.md`: cualquier cambio en `a/0/0/2` 90 bloquea el arranque. Siguiente tarea exacta: traza de lecturas de cartucho del rango de `a/0/0/2` en el arranque con y sin parche (gen5) para encontrar la causa.

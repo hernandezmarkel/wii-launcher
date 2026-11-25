@@ -79,6 +79,19 @@ int main(int argc, char** argv) {
         // sobrescribe el hueco (solo en QA).
         while (gfx.files.size() < (static_cast<std::size_t>(index) + 1) * 20) gfx.files.push_back(gfx.files.at(0));
         std::copy(sprite.begin(), sprite.end(), gfx.files.begin() + index * 20);
+        {
+            // ¿Las claves del original siguen la fórmula 0x7C89 + j·0x2983? (las entradas nuevas la usan)
+            const auto& f = text.files.at(90);
+            const std::size_t section = u32(f, 12), count = u16(f, 2);
+            std::size_t same = 0;
+            for (std::size_t j = 0; j < count; ++j) {
+                const std::size_t e = section + 4 + j * 8, at = section + u32(f, e), n = u16(f, e + 4);
+                std::uint16_t key = static_cast<std::uint16_t>(u16(f, at + (n - 1) * 2) ^ 0xFFFF);
+                for (std::size_t k = n; k-- > 1;) key = static_cast<std::uint16_t>(key >> 3 | key << 13);
+                same += key == static_cast<std::uint16_t>(0x7C89 + j * 0x2983);
+            }
+            std::cout << "claves con la fórmula " << same << "/" << count << " (desconocido de cabecera " << u32(f, 8) << ")\n";
+        }
         auto names = decode_gen5_raw(text.files.at(90));
         const auto pad = to_gen5_chars("-");
         while (names.size() < static_cast<std::size_t>(index)) names.push_back(pad);
@@ -160,6 +173,9 @@ int main(int argc, char** argv) {
             // Comprobación: decodificar y recodificar sin cambios debe dar las mismas cadenas y, salvo el
             // relleno final, los mismos bytes cifrados.
             const auto& original = narc.files.at(file);
+            std::cout << "cabecera:";
+            for (std::size_t k = 0; k < 20 && k < original.size(); ++k) std::printf(" %02X", original[k]);
+            std::cout << " (tamaño " << original.size() << ")\n";
             const auto again = encode_gen5_raw(decode_gen5_raw(original), original);
             std::size_t same = 0;
             while (same < again.size() && same < original.size() && again[same] == original[same]) ++same;

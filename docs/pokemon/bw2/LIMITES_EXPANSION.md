@@ -62,3 +62,11 @@
 | Lo mismo con el nombre añadido (archivo de nombres de 686 a 755 entradas) | No arranca, igual que con 711 entradas. Confirmado: el archivo de nombres no admite más entradas sin cambiar código. |
 
 Conclusión de E2: los datos de una especie nueva sí funcionan en combate (índice 710), pero el nombre, el sprite y los índices altos necesitan código. La vía prevista es la que gen5 ya usa para el menú de opciones (`src/recomp/hle.rs`): funciones del juego sustituidas por implementaciones del runtime, instaladas una vez en el runtime de la expansión y no por semilla. Los candidatos son la carga del nombre de especie (mensajes residentes de `g_PMLSpeciesNamesResident`), el índice de gráficos por especie y forma, y la Pokédex. Se localizan con `pokebw2` y se identifican por patrón de instrucciones, como el observador de opciones, para que funcionen en todas las regiones verificadas.
+
+### Tercera ronda: el archivo de nombres (25/11/2026)
+
+- Las claves de cifrado de los 687 nombres siguen la fórmula estándar (`0x7C89 + j·0x2983`) y el codificador ahora conserva clave y campo desconocido de cada entrada existente aunque se añadan más (`encode_gen5_raw`). Descartado como causa.
+- **Cambiar un solo nombre** de `a/0/0/2` 90 (sin añadir entradas, ida y vuelta byte a byte idéntica) ya impide el arranque, mientras que cambiar un texto de `a/0/0/2` 54 funciona. Los nombres se cargan al arrancar con `GFL_MsgSysLoadData(preload = FALSE)` (`PML_SpeciesNamesResidentInit`), es decir, lectura bajo demanda desde el archivo.
+- Las marcas «error flag» del informe en la etiqueta FS son mensajes de guardado al ARM7, no errores de lectura: descartado.
+
+Hipótesis pendiente (EX-E2-NOMBRES): la lectura bajo demanda del archivo de nombres no pasa por el mismo camino que el resto, o guarda posiciones de la imagen original. Siguiente paso: registrar en gen5 las lecturas de cartucho del rango de `a/0/0/2` durante el arranque (con y sin parche) y compararlas. Hasta entonces, los nombres de especies nuevas se servirán desde un hook del runtime en lugar de editar ese archivo.

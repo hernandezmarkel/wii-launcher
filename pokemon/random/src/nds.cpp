@@ -245,8 +245,10 @@ std::vector<std::string> decode_gen5_text(const Bytes& d) {
 }
 
 Bytes encode_gen5_raw(const std::vector<std::vector<std::uint16_t>>& strings, const Bytes& original) {
-    const bool keep = original.size() >= 16 && u16(original, 2) == strings.size();
-    const std::size_t original_section = keep ? u32(original, 12) : 0;
+    // Las entradas que ya existían conservan su clave y su campo desconocido aunque se añadan más.
+    const bool has_original = original.size() >= 16 && u16(original, 0) >= 1;
+    const std::size_t original_count = has_original ? u16(original, 2) : 0;
+    const std::size_t original_section = has_original ? u32(original, 12) : 0;
     Bytes table(4 + strings.size() * 8), data;
     for (std::size_t j = 0; j < strings.size(); ++j) {
         auto chars = strings[j];
@@ -254,6 +256,7 @@ Bytes encode_gen5_raw(const std::vector<std::vector<std::uint16_t>>& strings, co
         // El juego descifra hacia delante desde una clave inicial por entrada: se reutiliza la del original
         // (se obtiene descifrando hacia atrás desde el terminador) o la fórmula de Gen V.
         std::uint16_t key = static_cast<std::uint16_t>(0x7C89 + j * 0x2983);
+        const bool keep = j < original_count;
         if (keep) {
             const std::size_t entry = original_section + 4 + j * 8;
             const std::size_t at = original_section + u32(original, entry), n = u16(original, entry + 4);
@@ -278,7 +281,7 @@ Bytes encode_gen5_raw(const std::vector<std::vector<std::uint16_t>>& strings, co
     put16(out, 0, 1);
     put16(out, 2, static_cast<std::uint32_t>(strings.size()));
     put32(out, 4, static_cast<std::uint32_t>(table.size() + data.size()));
-    put32(out, 8, keep ? u32(original, 8) : 0);
+    put32(out, 8, has_original ? u32(original, 8) : 0);
     put32(out, 12, 16);
     out.insert(out.end(), table.begin(), table.end());
     out.insert(out.end(), data.begin(), data.end());
