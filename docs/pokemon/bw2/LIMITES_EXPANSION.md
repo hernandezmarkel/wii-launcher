@@ -125,3 +125,15 @@ Hay al menos 32 comparaciones más con 649 en el código (main y overlays 12, 36
 `gen5-recomp` `dead762` añade el gancho `IconPalette`: `PokeIcon_GetPalette` (`0x02021060` en W2 ES) lee la paleta de una tabla de 756 entradas; para índices ≥ 756 el runtime apunta a una entrada con la paleta pedida (0, 1 o 2) según `GEN5_ICON_PALETTES` (un byte por especie desde la 756). Verificado: el icono de la especie 756 sale amarillo como el de Pikachu (`runs/20261125-234942-w2-paleta-756`).
 
 Pantalla de datos: no se ha podido abrir con el replay (ni con A ni tocando «Datos»), y tampoco con Pikachu en el mismo replay, así que es un problema de la secuencia de entrada y no de la especie. Queda pendiente con otra ruta de entrada.
+
+### Novena ronda: datos, guardar y cargar (26/11/2026)
+
+Blanco 2 ES, especie 756 como inicial, `GEN5_SPECIES_LIMIT=1200` y `GEN5_ICON_PALETTES`:
+
+| Prueba | Resultado |
+|---|---|
+| Pantalla de datos (`runs/20261126-000443-w2-resumen4-756`) | Nombre, tipo Eléctrico, estadísticas, habilidad Elec. Estát., movimientos, sprite e icono correctos. El submenú del equipo necesita varias pulsaciones de A seguidas en el replay. |
+| Número de Pokédex en la pantalla de datos | Sale 200: viene de una tabla de número regional/nacional del código. Pendiente de gancho. |
+| Guardar en el Centro Pokémon (`runs/20261126-001327-w2-guardar3-756`, el guardado cambia) y cargar con Continuar (`runs/20261126-001622-w2-cargar-756`) | La especie 756 sigue en el equipo con sus datos tras recargar. El formato de Pokémon de 16 bits guarda la especie sin cambios; la Pokédex no la registra porque rechaza especies > 649. |
+
+En el menú X del replay, la primera pulsación de una flecha solo muestra el cursor; para llegar a «Guardar» hacen falta tres «abajo».

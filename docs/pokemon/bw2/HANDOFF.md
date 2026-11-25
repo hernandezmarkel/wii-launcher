@@ -195,3 +195,9 @@ Siguiente tarea exacta (EX-E2-ICONOS): con el mismo prototipo, comprobar icono (
 25/11/2026. Causa del «Huevo malo»: protección del overlay 36 que corrompe a propósito todo Pokémon con especie > 649 al volver del combate. `gen5-recomp` `cbf4a0f` añade el gancho `SpeciesLimit` (activo solo con `GEN5_SPECIES_LIMIT`). Con él y el icono añadido, la especie 756 aparece en el equipo con su nombre, nivel y PS (`LIMITES_EXPANSION.md`, séptima ronda).
 
 Siguiente tarea exacta (EX-E2-ICONOS): gancho para la paleta del icono de especies ≥ 756 (tabla `sPokeIconPalettes`), luego resumen, caja y guardar/cargar. Inventario pendiente: 32 comparaciones más con 649 en el código.
+
+### EXPANSION · E2: especie nueva jugable de principio a fin (prototipo)
+
+26/11/2026. Con los ganchos `SpeciesLimit` y `IconPalette` de gen5 (`cbf4a0f`, `dead762`) la especie 756 como inicial combate, aparece en el equipo con icono de su color, muestra su pantalla de datos y sobrevive a guardar y cargar (`LIMITES_EXPANSION.md`, rondas 7–9).
+
+Siguiente tarea exacta (EX-E2-POKEDEX): número de Pokédex de la pantalla de datos y registro en una Pokédex ampliada (guardado expandido aparte); después caja (PC) y revisar las 32 comparaciones con 649 restantes.
