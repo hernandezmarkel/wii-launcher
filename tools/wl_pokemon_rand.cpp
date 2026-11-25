@@ -68,6 +68,13 @@ int main(int argc, char** argv) {
         const auto grow = [&](Narc& n, std::size_t count, const std::vector<Bytes>& copy) {
             while (n.files.size() < count) n.files.push_back(copy.at(n.files.size() % copy.size()));
         };
+        {
+            // El archivo 709 del NARC personal es la tabla de número regional por especie (u16, 999 = no está):
+            // se amplía hasta el índice nuevo para que la pantalla de datos no lea fuera de ella.
+            auto& regional = personal.files.at(709);
+            std::cout << "tabla regional " << regional.size() / 2 << " entradas\n";
+            while (regional.size() < (static_cast<std::size_t>(index) + 1) * 2) { regional.push_back(999 & 0xFF); regional.push_back(999 >> 8); }
+        }
         grow(personal, static_cast<std::size_t>(index), {personal.files.at(0)});  // huecos: entrada vacía
         personal.files.push_back(personal.files.at(static_cast<std::size_t>(source)));
         grow(learn, static_cast<std::size_t>(index), {Bytes{0xFF, 0xFF, 0xFF, 0xFF}});

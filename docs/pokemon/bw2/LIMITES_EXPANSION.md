@@ -137,3 +137,7 @@ Blanco 2 ES, especie 756 como inicial, `GEN5_SPECIES_LIMIT=1200` y `GEN5_ICON_PA
 | Guardar en el Centro Pokémon (`runs/20261126-001327-w2-guardar3-756`, el guardado cambia) y cargar con Continuar (`runs/20261126-001622-w2-cargar-756`) | La especie 756 sigue en el equipo con sus datos tras recargar. El formato de Pokémon de 16 bits guarda la especie sin cambios; la Pokédex no la registra porque rechaza especies > 649. |
 
 En el menú X del replay, la primera pulsación de una flecha solo muestra el cursor; para llegar a «Guardar» hacen falta tres «abajo».
+
+### Décima ronda: número de Pokédex (26/11/2026)
+
+La pantalla de datos toma el número regional de una tabla de datos, no de código: el archivo **709 del NARC personal** (`a/0/1/6`, u16 por especie, 999 = no está en la Pokédex regional; 685 entradas en W2 ES). El prototipo la amplía con 999 hasta el índice nuevo y la pantalla muestra «???» en lugar de un número falso (`runs/20261126-001747-w2-numero-756`). Con la Pokédex nacional el juego mostraría el índice interno (756): para mostrar el número nacional real (650–1025) hará falta un gancho que traduzca índice interno → número nacional.
