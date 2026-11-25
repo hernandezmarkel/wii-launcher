@@ -108,6 +108,16 @@ int main(int argc, char** argv) {
         for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo}, {"a/0/0/4", &gfx}, {"a/0/0/2", &text}, {"a/1/2/7", &wild}})
             if (skip.find(path) == std::string::npos)
             if (!patch.replace_file(*rom.file_id(path), n->build(), error)) { std::cerr << error << '\n'; return 1; }
+        if (std::getenv("WL_PROTO_STARTER")) {
+            // QA: los tres iniciales del script 854 pasan a ser la especie nueva (equipo, resumen y primer combate).
+            constexpr int offsets[] = {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F, 0x5C0, 0x5C5, 0x5CA, 0x7EE,
+                                       0xB33, 0xECE, 0x108D, 0x5E2, 0x5E7, 0x5EC, 0x7F9, 0xB51, 0xED9, 0x1098};
+            Narc scripts;
+            if (!load("a/0/5/6", scripts)) { std::cerr << "sin scripts\n"; return 1; }
+            const int starter = std::atoi(std::getenv("WL_PROTO_STARTER")) > 1 ? std::atoi(std::getenv("WL_PROTO_STARTER")) : index;
+            for (int at : offsets) put16(scripts.files.at(854), static_cast<std::size_t>(at), static_cast<std::uint32_t>(starter));
+            if (!patch.replace_file(*rom.file_id("a/0/5/6"), scripts.build(), error)) { std::cerr << error << '\n'; return 1; }
+        }
         const auto out = patch.serialize();
         std::ofstream(std::filesystem::u8path(argv[4]), std::ios::binary).write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
         std::cout << "índice nuevo " << index << " (copia de " << source << "), huecos salvajes " << slots << ", parche " << out.size() << " bytes\n";

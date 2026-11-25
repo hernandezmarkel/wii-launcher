@@ -97,6 +97,13 @@ Regla: **las especies nuevas empiezan en el índice interno 756** (primer `(s �
 | Prueba (Blanco 2, replay de captura de Sol desde la Ruta 19) | Resultado |
 |---|---|
 | Especie 754 con datos, nombre y gráficos | Pantalla en blanco al entrar en combate (sprite leído de la zona de paletas) |
-| Especie 756 con datos, nombre y sprite en `(756 − 2) · 20` | Combate normal contra «Prototipo» Nv. 2 con su propio sprite (copia del de Pikachu); captura completada (`runs/20261125-194418-w2-proto-756b`) |
+| Especie 756 con datos, nombre y sprite en `(756 − 2) · 20` | Combate normal contra «Prototipo» Nv. 2 con su propio sprite (copia del de Pikachu); la Poké Ball se lanza pero en ese replay no atrapa (`runs/20261125-194418-w2-proto-756b`) |
 
 Con esto, una especie nueva visible en combate (datos, movimientos, nombre y sprite) no necesita código nuevo. Pendiente de comprobar con el mismo método: icono de caja/equipo (`a/0/0/7`), grito (`POKE_VOICE_SPECIES_MAX`: fuera de rango usa el de la especie 1), Pokédex y guardado.
+
+### Sexta ronda: equipo y «Huevo malo» (25/11/2026, sin resolver)
+
+- La especie nueva como inicial (script 854, `WL_PROTO_STARTER`) se elige y combate contra el rival con sprite de espalda y movimientos propios, con índices 756, 1023, 1024 y 1132.
+- Tras el combate, en el equipo aparece como **«Huevo malo»** con cualquier índice ≥ 756; Pikachu con el mismo parche, no. La Pokédex no es la causa (rechaza especies > 649).
+- La marca la pone `PML_PkmDecryptCheck` (`0x0201DDF4` en Blanco 2 ES) al curar el equipo tras el combate (`0x02020F38`, llamada desde el overlay 12). Con una compilación de diagnóstico solo de QA (`build-pokemon/qa-randomizer-relevo/cache-diag`, vigilancia de escrituras en el Pokémon) no hay escrituras entre el último cifrado y la comprobación: la suma se calcula sobre datos distintos de los que se cifran, o el cifrado y el descifrado usan estados distintos. Siguiente paso: registrar las lecturas/escrituras del bloque completo (0x88 + 0x54) durante la vuelta del combate y comparar con Pikachu.
+- Corrección: en la quinta ronda la Poké Ball se lanzó pero la captura no se completó.

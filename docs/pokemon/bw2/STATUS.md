@@ -130,6 +130,6 @@ Siguiente tarea exacta (EX-E2-GRAFICOS): repetir el prototipo de índice 754 con
 
 ### EXPANSION · E2: especie nueva visible en combate sin código
 
-25/11/2026. Las especies nuevas usan índices internos desde 756: el juego busca el sprite de la especie `s` > 651 en `(s − 2)·20`, y hasta el archivo 15 065 están las formas y sus paletas. Especie 756 con datos, movimientos, nombre y sprite propios: combate y captura normales en Blanco 2 (`LIMITES_EXPANSION.md`, quinta ronda).
+25/11/2026. Las especies nuevas usan índices internos desde 756: el juego busca el sprite de la especie `s` > 651 en `(s − 2)·20`, y hasta el archivo 15 065 están las formas y sus paletas. Especie 756 con datos, movimientos, nombre y sprite propios: combate normal en Blanco 2; la captura no se llegó a completar en el replay (`LIMITES_EXPANSION.md`, quinta ronda).
 
 Siguiente tarea exacta (EX-E2-ICONOS): con el mismo prototipo, comprobar icono (`a/0/0/7`), grito, Pokédex y guardado de la especie 756 tras capturarla (equipo, caja, guardar y recargar).
