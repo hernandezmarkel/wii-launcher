@@ -3,6 +3,7 @@
 #include "wl/mods/json.h"
 
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -135,6 +136,13 @@ std::string utf8_prefix(const std::string& s, std::size_t chars) {
         }
     }
     return s.substr(0, at);
+}
+
+// Identificador de Showdown: minúsculas y solo letras y números ("Rage Fist" → "ragefist").
+std::string showdown_id(const std::string& name) {
+    std::string id;
+    for (unsigned char c : name) if (std::isalnum(c)) id += static_cast<char>(std::tolower(c));
+    return id;
 }
 
 int color_distance(std::uint16_t a, std::uint16_t b) {
@@ -367,28 +375,43 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         learn.files.at(i) = l;
         e.moves = static_cast<int>(level_moves.size());
 
-        // Evolución desde su preevolución, si también es nueva y el método tiene equivalente.
+        // Evolución desde su preevolución (nueva u original). Los métodos sin equivalente en Gen V se
+        // sustituyen por subir de nivel (30) y se anotan.
         if (!cat->prevo.empty() && national_of.count(cat->prevo)) {
             const int from = national_of[cat->prevo];
-            if (from >= first && from <= last) {
+            const bool from_new = from >= first && from <= last;
+            if (from_new || from <= 649) {
+                // Piedras que existen en Gen V (índice de objeto).
+                static const std::map<std::string, int> stones{{"Sun Stone", 80}, {"Moon Stone", 81}, {"Fire Stone", 82},
+                    {"Thunder Stone", 83}, {"Water Stone", 84}, {"Leaf Stone", 85}, {"Shiny Stone", 107},
+                    {"Dusk Stone", 108}, {"Dawn Stone", 109}, {"Oval Stone", 110}};
                 int method = 0, param = 0;
+                std::string substitute;
                 if (cat->evo_level > 0 && (cat->evo_type.empty() || cat->evo_type == "level")) { method = 4; param = cat->evo_level; }
                 else if (cat->evo_type == "levelFriendship") method = 1;
                 else if (cat->evo_type == "trade") method = 5;
-                if (method) {
-                    auto& file = evo.files.at(static_cast<std::size_t>(expansion_index(from)));
-                    for (std::size_t slot = 0; slot + 6 <= file.size(); slot += 6)
-                        if (!u16(file, slot)) {
-                            put16(file, slot, static_cast<std::uint32_t>(method));
-                            put16(file, slot + 2, static_cast<std::uint32_t>(param));
-                            put16(file, slot + 4, static_cast<std::uint32_t>(index));
-                            break;
-                        }
+                else if (cat->evo_type == "useItem" && stones.count(cat->evo_detail)) { method = 8; param = stones.at(cat->evo_detail); }
+                else if (cat->evo_type == "levelMove" && move_num.count(showdown_id(cat->evo_detail)) && move_num[showdown_id(cat->evo_detail)] <= kGen5Moves) {
+                    method = 21;
+                    param = move_num[showdown_id(cat->evo_detail)];
                 } else {
-                    out.warnings.push_back(std::to_string(from) + " → " + std::to_string(national) + ": evolución por «" + cat->evo_type + "» sin equivalente todavía");
+                    method = 4;
+                    // Nivel sustituto: el indicado, o 10 más que la evolución anterior de la familia (mínimo 30).
+                    const int previous = by_national.count(from) ? by_national[from]->evo_level : 0;
+                    param = cat->evo_level > 0 ? cat->evo_level : std::min(100, std::max(30, previous + 10));
+                    substitute = "«" + cat->evo_type + (cat->evo_detail.empty() ? "" : " " + cat->evo_detail) + "» → nivel " + std::to_string(param);
                 }
-            } else {
-                out.warnings.push_back(std::to_string(from) + " → " + std::to_string(national) + ": evolución desde una especie original, pendiente");
+                auto& file = evo.files.at(static_cast<std::size_t>(from_new ? expansion_index(from) : from));
+                bool placed = false;
+                for (std::size_t slot = 0; slot + 6 <= file.size() && !placed; slot += 6)
+                    if (!u16(file, slot)) {
+                        put16(file, slot, static_cast<std::uint32_t>(method));
+                        put16(file, slot + 2, static_cast<std::uint32_t>(param));
+                        put16(file, slot + 4, static_cast<std::uint32_t>(index));
+                        placed = true;
+                    }
+                if (!placed) out.warnings.push_back(std::to_string(from) + " → " + std::to_string(national) + ": sin hueco libre de evolución");
+                else if (!substitute.empty()) out.warnings.push_back(std::to_string(from) + " → " + std::to_string(national) + ": evolución " + substitute + " (sustituta)");
             }
         }
 
