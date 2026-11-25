@@ -164,5 +164,14 @@ Runtime `0.1.0+7b6e94e268`, launcher con `wl-rand-gen5-3`. ROM españolas IRDS `
 | T05 | PASS nombre en diálogo real v5 | `runs/20261125-130048-{b2,w2}-hierba-v5/screens/frame-03760.png` muestra Ferroseed al volver a hablar con la madre. El mismo diálogo con v4 mostraba Tepig. `audit-dialogue-v5.json` limita las diferencias a doce argumentos del script 854. |
 | T07, T10 | PASS parcial · valores usados por el juego | `runs/20261125-112300-{b2,w2}-resumen-v4/screens/frame-10400.png`. Ferroseed Nv. 5, Recurrente y Conversión, Rompemoldes (W2), Justiciero (B2). El parche final v5 conserva estos datos byte por byte. Pendientes el efecto concreto de la habilidad y el aprendizaje por nivel en ejecución. |
 | T22 | PASS guardado y recarga por edición | Tras el rival, el menú muestra Ferroseed y la escritura cambia el SHA de cada copia (W2 `9F8FC55D… → C822420B…`, B2 `EEF37FA8… → 25783E14…`). `runs/20261125-112209-{b2,w2}-recarga-tras-rival-v4` vuelve al mapa de cada guardado. La prueba del launcher con una aventura y dos seeds distintas de la misma edición sigue parcial. |
-| T23 | PASS diagnóstico de guardado copiado | La prueba `w2-v4-sin-guardar` carga un estado sin escribir nuevos datos. El informe emite `save_written:true` por existir la copia y `save_changed:false` por conservar el SHA. |
+| Diagnóstico | PASS guardado copiado | La prueba `w2-v4-sin-guardar` carga un estado sin escribir nuevos datos. El informe emite `save_written:true` por existir la copia y `save_changed:false` por conservar el SHA. |
 | T02–T03, T25, T32 | PASS versión final v5 | 12 combinaciones v5, dos generaciones por entrada, 127–252 ms, 1,39 MB de parche. CTest 5/5 tras enlazar la versión final. |
+
+### QA de Ruta 19 y categorías de objetos
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| T06 | PASS encuentro real · W2 y B2 | `runs/20261125-130445-w2-captura-v5/screens/frame-39250.png` muestra Riolu Nv. 3 con Ferroseed en hierba. En `20261125-130445-b2-captura-v5/screens/frame-44250.png` aparece Riolu Nv. 4. Los replays incluyen salida del edificio, tutorial de Bel y pasos sobre hierba tras el tutorial. |
+| T06 | FAIL captura en primera prueba | Se lanzaron Poké Balls reales. En B2 el segundo lanzamiento está en `frame-63500.png`, y el jugador queda fuera de combate en `frame-65750.png`. En W2 el primer lanzamiento falla y Riolu sigue activo al final. El resultado del script informa solo de que se alcanzó el último fotograma. |
+| T15 y T16 | PASS datos de categorías independientes · v5 | Ocho parches alternativos, uno por categoría y edición, en `*-v5-item-*.g5rp`. `audit-items-v5.json` observa 571 huecos de suelo modificados, 39 posiciones de MT redistribuidas sin perder ninguna, 259 entradas de objetos equipados y 21 tiendas por edición. Solo difieren las tablas previstas en cada variante. Las once tiendas protegidas y los scripts de regalos se conservan. Regalos y pruebas en juego de objetos por categoría siguen pendientes. |
+| T01 | PASS integridad de originales tras los recorridos | SHA-256 de las dos ROM originales y sus copias instaladas idéntico a A02. El runtime del repositorio separado permanece en `7b6e94e`. |

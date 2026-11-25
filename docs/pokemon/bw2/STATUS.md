@@ -69,3 +69,9 @@ En Blanco 2 y Negro 2 se observó el primer combate entre Ferroseed y Paras y el
 ### R5 · guardados, habilidades y diálogos verificados
 
 Las dos ediciones guardaron tras el combate inicial y el tutorial del Centro Pokémon. Una ejecución nueva cargó cada archivo aislado. El resumen de Ferroseed muestra Recurrente y Conversión, con Rompemoldes en Blanco 2 y Justiciero en Negro 2 para los ejemplares observados. Se reprodujo la referencia errónea a Tepig fuera del selector y v5 muestra Ferroseed en los dos replays. El trabajo pendiente de RZ-REAL continúa desde copias de los guardados, sin repetir el acceso a Ciudad Engobe.
+
+### R5 · encuentros salvajes ejecutados
+
+Los recorridos v5 llegan a la Ruta 19, terminan el tutorial y encuentran a Riolu en hierba en ambas ediciones españolas. Coinciden la especie y el intervalo de nivel de la tabla modificada. Los primeros lanzamientos de Poké Ball se ejecutaron dentro del juego. Falta observar la captura completada. Se prepara un guardado propio antes de pisar la hierba para que la repetición empiece en la ruta.
+
+A nivel de datos se confirmaron las cuatro categorías de objetos activas por separado. La versión de trabajo sigue marcada como entrega parcial hasta cerrar las pruebas pendientes descritas en TESTS.

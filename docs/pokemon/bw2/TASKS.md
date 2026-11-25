@@ -35,7 +35,7 @@
 | RZ-CORE | Núcleo determinista, catálogo dinámico, manifest | DONE (`8bfbbf1`, ctest `wl_pokemon_rand_tests`) |
 | RZ-DATA | Categorías de R3 sobre datos, sin OHKO ni Superguarda | DONE (escaneo en ambas ediciones) |
 | RZ-UI | Crear y continuar Randomlocke desde la UI, aislada | DONE (`66df21d` y siguientes) |
-| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | PARCIAL: primer combate de ambas ediciones verificado. Ruta 19 en curso. |
+| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | DONE para ejecución básica: inicial, primer combate y encuentro salvaje en ambas ediciones. Captura pendiente en T06. |
 | RZ-GIFTS | Regalos y Pokémon estáticos (scripts) | TODO, opción deshabilitada |
 | RZ-CAPS | Level Caps con bloqueo/estricto; Nuzlocke asistido/estricto | TODO, deshabilitados (solo informativo/manual) |
 | RZ-CRY | Grito de los iniciales (overlay 316, código) | TODO, limitación documentada |
@@ -67,3 +67,7 @@
 - [x] T22 · escritura y recarga aisladas después del primer combate en ambas ediciones.
 - [x] T07/T10 Parcial · resumen real con movimientos y habilidad aleatorios en las dos ediciones. Quedan las pruebas focalizadas de activación de habilidad y aprendizaje al subir de nivel.
 - [x] T05 · nombre del inicial recibido en la despedida de Ciudad Engobe, corregido y verificado en ambas ediciones.
+
+- [x] T06 · encuentro independiente en hierba de la Ruta 19 en Blanco 2 y Negro 2 con v5.
+- [ ] T06 · captura completada. Usar los checkpoints de la ruta para repetir solo el combate salvaje.
+- [x] T15/T16 datos · activar por separado los objetos del suelo, equipados, tienda y MT. La parte de regalos y el uso en juego siguen pendientes.

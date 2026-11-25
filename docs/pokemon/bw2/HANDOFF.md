@@ -115,3 +115,9 @@ El siguiente replay es `runs/20261125-111410-{b2,w2}-ruta19-v4/replay.inputs`, c
 #### Checkpoint utilizable tras el primer combate
 
 Los dos guardados válidos de QA son `runs/20261125-111410-w2-ruta19-v4/state` y `runs/20261125-111410-b2-ruta19-v4/state`. Cargar sus copias con `-State`. Las pruebas confirmaron ambos SHA y el resumen real del inicial. Los replays largos pueden terminar por el watchdog. Para seguir en la Ruta 19 usar las copias del checkpoint y `runs/20261125-130048-{b2,w2}-hierba-v5/replay.inputs` con el parche `*-v5-classic-prueba-1.g5rp`, sin rehacer el primer combate. Al ordenar capturas usar el número de fotograma, porque el nombre se amplía a seis dígitos a partir de 100000.
+
+#### Encuentros de Ruta 19 reproducidos
+
+Los dos replays `runs/20261125-130445-{b2,w2}-captura-v5/replay.inputs` prueban el encuentro real. Los primeros intentos de captura fallaron. La acción inmediata es usar el estado de `runs/*-guardar-en-ruta19/state` si `summary.json` indica `save_changed:true` y la pantalla de guardado dice Ruta 19. Cargar una copia con el G5RP v5 Clásico de su edición y entrar en la hierba a la derecha. Esto evita repetir el tutorial.
+
+Para RZ-GIFTS, el desensamblado de scripts permite identificar argumentos del evento de entrega, pero también hay réplicas del mismo regalo ligadas al progreso y textos que describen el objeto concreto. Por ejemplo, el Huevo Suerte del script 676 se entrega en dos ramas y su diálogo explica el efecto. Dejar fuera esos casos hasta validar evento y texto conjuntamente. Usar checkpoints españoles próximos a regalos opcionales, una MT utilizable y combates avanzados para las pruebas de ejecución de la matriz.
