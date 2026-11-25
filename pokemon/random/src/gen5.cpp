@@ -1,4 +1,5 @@
 #include "wl/pokemon/rand/gen5.h"
+#include "wl/pokemon/rand/expansion.h"
 
 #include "wl/mods/json.h"
 #include "wl/pokemon/rand/core.h"
@@ -229,24 +230,37 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     const auto species_names = names(d, kSpeciesNames);
     std::map<int, int> parent;
     std::map<int, bool> evolves;
-    for (int i = 1; i <= c.base_species && i < static_cast<int>(d.evolutions.files.size()); ++i) {
-        const auto& e = d.evolutions.files[i];
+    // Especies de la expansión (índices internos desde kExpansionFirstIndex, número nacional desde 650): solo
+    // existen si el parche de la expansión está superpuesto a la ROM.
+    std::vector<int> ids;
+    for (int i = 1; i <= c.base_species; ++i) ids.push_back(i);
+    for (int i = kExpansionFirstIndex; i < static_cast<int>(d.personal.files.size()) && i < static_cast<int>(d.evolutions.files.size()); ++i) {
+        const auto& p = d.personal.files[static_cast<std::size_t>(i)];
+        int sum = 0;
+        for (int k = 0; k < 6 && k < static_cast<int>(p.size()); ++k) sum += p[static_cast<std::size_t>(k)];
+        if (p.size() >= kPersonalSize && sum > 0 && p[kAbilityAt]) ids.push_back(i);
+    }
+    const auto national_of = [](int id) { return id >= kExpansionFirstIndex ? id - kExpansionFirstIndex + kExpansionFirstNational : id; };
+    const std::set<int> known(ids.begin(), ids.end());
+    for (int i : ids) {
+        const auto& e = d.evolutions.files[static_cast<std::size_t>(i)];
         for (int k = 0; k < 7 && k * 6 + 6 <= static_cast<int>(e.size()); ++k) {
             const int method = u16(e, k * 6), target = u16(e, k * 6 + 4);
-            if (method && target >= 1 && target <= c.base_species) { parent.emplace(target, i); evolves[i] = true; }
+            if (method && known.count(target)) { parent.emplace(target, i); evolves[i] = true; }
         }
     }
-    for (int i = 1; i <= c.base_species; ++i) {
-        const auto& p = d.personal.files[i];
+    for (int i : ids) {
+        const auto& p = d.personal.files[static_cast<std::size_t>(i)];
+        const int national = national_of(i);
         SpeciesEntry s;
         s.id = i;
-        s.generation = generation_of(i);
+        s.generation = generation_of(national);
         for (int k = 0; k < 6; ++k) s.bst += p[k];
         s.types[0] = p[6];
         s.types[1] = p[7];
-        s.legendary = is_legendary(i);
-        s.mythical = is_mythical(i);
-        s.ultra = is_ultra_beast(i);
+        s.legendary = is_legendary(national);
+        s.mythical = is_mythical(national);
+        s.ultra = is_ultra_beast(national);
         s.evolves = evolves[i];
         int root = i, stage = 0;
         while (parent.count(root) && stage < 4) { root = parent[root]; ++stage; }
@@ -412,7 +426,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     if (cfg[O::Gifts]) { error = "La randomización de regalos todavía no está disponible."; return false; }
     if (cfg[O::LevelCap] != 0) { error = "Level Caps: solo está disponible el modo informativo."; return false; }
     if (cfg[O::Nuzlocke] != 0) { error = "Nuzlocke: solo está disponible el modo manual."; return false; }
-    if (cfg.expansion) { error = "La expansión no está disponible en esta versión."; return false; }
+    if (cfg.expansion && std::none_of(c.species.begin(), c.species.end(), [](const SpeciesEntry& s) { return s.id >= kExpansionFirstIndex; })) {
+        error = "La expansión no está instalada en esta partida (faltan las especies nuevas).";
+        return false;
+    }
     if (cfg.seed.empty()) { error = "Falta la semilla."; return false; }
     Data d;
     if (!load_all(rom, d, error)) return false;

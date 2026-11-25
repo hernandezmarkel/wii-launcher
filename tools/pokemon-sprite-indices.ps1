@@ -12,8 +12,19 @@ Add-Type -AssemblyName System.Drawing
 
 function Read-Pixels([string]$path) {
     $image = [Drawing.Bitmap]::FromFile($path)
+    if ($image.Width -ne 96 -or $image.Height -ne 96) {
+        # Algunos sprites son mayores: se reducen (vecino más cercano) para caber en 96x96, centrados y apoyados abajo.
+        $scale = [math]::Min(1.0, [math]::Min(96.0 / $image.Width, 96.0 / $image.Height))
+        $w = [int][math]::Floor($image.Width * $scale); $h = [int][math]::Floor($image.Height * $scale)
+        $canvas = New-Object Drawing.Bitmap 96, 96, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        $g = [Drawing.Graphics]::FromImage($canvas)
+        $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+        $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+        $g.DrawImage($image, [int]((96 - $w) / 2), 96 - $h, $w, $h)
+        $g.Dispose(); $image.Dispose(); $image = $canvas
+        Write-Host "${path}: $($w)x$($h) tras reducir"
+    }
     try {
-        if ($image.Width -ne 96 -or $image.Height -ne 96) { throw "$path no mide 96x96" }
         $pixels = New-Object 'int[]' (96 * 96)
         $rect = New-Object Drawing.Rectangle 0, 0, 96, 96
         $data = $image.LockBits($rect, [Drawing.Imaging.ImageLockMode]::ReadOnly, [Drawing.Imaging.PixelFormat]::Format32bppArgb)

@@ -157,3 +157,10 @@ Primera ejecución: 376 especies, 562 avisos (374 sin sprite convertido todavía
 Verificado en W2 (`runs/20261126-003738-w2-expansion-chespin`): Chespin (650 → índice 756) como inicial con `WL_EXPAND_STARTER=650` combate contra el rival, sube a Nv. 6 y su pantalla de datos muestra nombre, Espesura, Látigo Cepa y Gruñido y su sprite.
 
 **Iconos (26/11/2026):** el icono (`a/0/0/7`, RGCN de 32x64 en mosaicos, dos fotogramas de 32x32) se genera del frente del G5SP: se recorta, se reduce a 30 píxeles como mucho con el color más frecuente de cada bloque y se pasa a la paleta común de iconos (3 paletas del archivo 0) más parecida; el segundo fotograma va un píxel más arriba. La paleta elegida se escribe en `<salida>.paletas` para `GEN5_ICON_PALETTES`. Verificado con Chespin en el equipo (`runs/*-w2-icono-chespin`).
+
+### Decimotercera ronda: randomizador sobre la expansión (26/11/2026)
+
+- `NdsRom::apply_patch` superpone un G5RP ya generado (la expansión): las lecturas y la FAT lo ven, el espacio libre del final empieza tras sus datos y un `RomPatch` creado después lo incluye entero al serializar (escribe dentro de sus rangos si hace falta). Resultado: **un solo parche combinado** expansión + partida aleatoria, sin recompilar nada.
+- El catálogo del randomizador añade las especies de la expansión (índices ≥ 756, número nacional para generación, legendarios, míticos y ultraentes) y la opción `expansion` de la configuración (generaciones I–IX) deja de estar bloqueada cuando la expansión está superpuesta.
+- Prueba (W2, semilla `exp-2`, preset equilibrado): 1518 de 9744 huecos salvajes con 64 especies nuevas. Con la semilla `exp-4`, el primer encuentro de la Ruta 19 es Varoom (965) a Nv. 4 (con el sprite provisional porque su G5SP aún no estaba convertido).
+- Herramienta: `WL_BASE_PATCH=<expansión.g5rp> WL_RAND_EXPANSION=1 wl_pokemon_rand generate …` y `wild-count` para contar huecos por rango.

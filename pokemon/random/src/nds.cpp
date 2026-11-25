@@ -11,7 +11,39 @@ bool NdsRom::read(std::uint64_t at, std::size_t n, Bytes& out) const {
     file_.clear();
     file_.seekg(static_cast<std::streamoff>(at));
     file_.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(n));
-    return static_cast<std::size_t>(file_.gcount()) == n;
+    if (static_cast<std::size_t>(file_.gcount()) != n) return false;
+    // Parche superpuesto: mismos rangos que gen5 aplica a las lecturas del cartucho.
+    for (auto it = overlay_.upper_bound(at + n); it != overlay_.begin();) {
+        --it;
+        const std::uint64_t start = it->first, end = start + it->second.size();
+        if (end <= at) break;  // rangos ordenados y sin solapes: los anteriores acaban antes
+        const std::uint64_t from = std::max(start, at), to = std::min(end, at + n);
+        if (from < to)
+            std::copy(it->second.begin() + static_cast<std::ptrdiff_t>(from - start), it->second.begin() + static_cast<std::ptrdiff_t>(to - start),
+                      out.begin() + static_cast<std::ptrdiff_t>(from - at));
+    }
+    return true;
+}
+
+bool NdsRom::apply_patch(const Bytes& g5rp, std::string& error) {
+    if (g5rp.size() < 12 || std::string(g5rp.begin(), g5rp.begin() + 4) != "G5RP" || u32(g5rp, 4) != 1) { error = "Parche G5RP no válido."; return false; }
+    std::map<std::uint64_t, Bytes> ranges;
+    std::size_t at = 12;
+    for (std::uint32_t k = 0; k < u32(g5rp, 8); ++k) {
+        if (at + 12 > g5rp.size()) { error = "Parche G5RP truncado."; return false; }
+        const std::uint64_t offset = u32(g5rp, at) | static_cast<std::uint64_t>(u32(g5rp, at + 4)) << 32;
+        const std::size_t length = u32(g5rp, at + 8);
+        at += 12;
+        if (at + length > g5rp.size()) { error = "Parche G5RP truncado."; return false; }
+        ranges[offset] = Bytes(g5rp.begin() + static_cast<std::ptrdiff_t>(at), g5rp.begin() + static_cast<std::ptrdiff_t>(at + length));
+        at += length;
+    }
+    overlay_ = std::move(ranges);
+    // La FAT puede haber cambiado (archivos reubicados).
+    Bytes table;
+    if (!read(fat_offset_, fat_.size() * 8, table)) { error = "FAT ilegible tras el parche."; return false; }
+    for (std::size_t i = 0; i < fat_.size(); ++i) fat_[i] = {u32(table, i * 8), u32(table, i * 8 + 4)};
+    return true;
 }
 
 bool NdsRom::open(const std::filesystem::path& path, std::string& error) {
@@ -115,7 +147,8 @@ std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::free_space() const 
     }
     if (end > cursor) out.push_back({cursor, end & ~std::uint64_t{0x1FF}});
     // Tras el final de la región TWL (o del NTR en juegos solo DS) queda el relleno hasta la capacidad.
-    const std::uint64_t tail = twl && u32(header_, 0x210) ? u32(header_, 0x210) : u32(header_, 0x80);
+    std::uint64_t tail = twl && u32(header_, 0x210) ? u32(header_, 0x210) : u32(header_, 0x80);
+    for (const auto& [start, data] : overlay_) if (start >= tail) tail = std::max<std::uint64_t>(tail, start + data.size());  // tras el parche superpuesto
     if (tail > cursor && tail < size_) {
         std::uint64_t from = (tail + 0x1FF) & ~std::uint64_t{0x1FF}, to = from;
         if (read(from, 1, probe) && (probe[0] == 0xFF || probe[0] == 0x00)) {
@@ -370,7 +403,7 @@ Bytes lz_compress(const Bytes& in) {
     return out;
 }
 
-RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), free_(rom.free_space()) {}
+RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), ranges_(rom.overlay()), free_(rom.free_space()) {}
 
 bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& error) {
     if (id >= rom_.file_count()) { error = "Archivo fuera de rango."; return false; }
@@ -405,6 +438,14 @@ bool RomPatch::replace_file_slice(std::uint16_t id, std::size_t offset, const By
         return false;
     }
     const std::uint64_t at = start + offset;
+    // Dentro de un rango ya existente (p. ej. un archivo que la expansión reubicó): se escribe en él.
+    if (auto host = ranges_.upper_bound(at); host != ranges_.begin()) {
+        --host;
+        if (host->first <= at && at + data.size() <= host->first + host->second.size()) {
+            std::copy(data.begin(), data.end(), host->second.begin() + static_cast<std::ptrdiff_t>(at - host->first));
+            return true;
+        }
+    }
     const auto next = ranges_.lower_bound(at);
     if ((next != ranges_.end() && at + data.size() > next->first) ||
         (next != ranges_.begin() && std::prev(next)->first + std::prev(next)->second.size() > at)) {

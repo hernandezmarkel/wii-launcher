@@ -22,7 +22,7 @@ for ($n = $First; $n -le $Last; $n++) {
     }
     $g5sp = Join-Path $dir "$n.g5sp"
     if ((Test-Path -LiteralPath (Join-Path $dir "$n.png")) -and -not (Test-Path -LiteralPath $g5sp)) {
-        & (Join-Path $PSScriptRoot 'pokemon-sprite-indices.ps1') -Folder $dir -Number $n -Out $g5sp | Out-Null
+        try { & (Join-Path $PSScriptRoot 'pokemon-sprite-indices.ps1') -Folder $dir -Number $n -Out $g5sp | Out-Null } catch { Write-Host "error en ${n}: $_" }
     }
 }
 $count = (Get-ChildItem -LiteralPath $dir -Filter '*.g5sp').Count

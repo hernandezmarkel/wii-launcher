@@ -50,6 +50,11 @@ int main(int argc, char** argv) {
     }
     NdsRom rom;
     if (!rom.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
+    if (const char* base = std::getenv("WL_BASE_PATCH")) {
+        // Parche base (p. ej. la expansión): lo que se genere después se superpone a él y lo incluye.
+        const std::string text = read_text(std::filesystem::u8path(base));
+        if (!rom.apply_patch(Bytes(text.begin(), text.end()), error)) { std::cerr << error << '\n'; return 1; }
+    }
     // proto-species <rom> <especie origen> <salida.g5rp>: microprototipo E2. Añade una copia de la especie al
     // final de los archivos indexados por especie (personal, movimientos, evolución, gráficos, nombres) y pone
     // esa entrada nueva en todos los huecos salvajes, para ver qué partes del juego aceptan un índice > 685.
@@ -112,6 +117,24 @@ int main(int argc, char** argv) {
             }
             std::cout << " anims " << u16(lz_decompress(gfx.files.at(s * 20 + 5)), 0x18) << '\n';
         }
+        return 0;
+    }
+    // wild-count <rom>: huecos salvajes por rango de especie (útil con WL_BASE_PATCH).
+    if (cmd == "wild-count" && argc == 3) {
+        Narc wild;
+        Bytes b;
+        if (!rom.read_file(*rom.file_id("a/1/2/7"), b) || !wild.parse(b)) return 1;
+        int original = 0, expanded = 0;
+        std::set<int> distinct;
+        for (const auto& f : wild.files)
+            for (std::size_t s = 0; s + 232 <= f.size(); s += 232)
+                for (std::size_t k = 0; k < 56; ++k) {
+                    const int id = u16(f, s + 8 + k * 4) & 0x7FF;
+                    if (!id) continue;
+                    (id >= kExpansionFirstIndex ? expanded : original)++;
+                    if (id >= kExpansionFirstIndex) distinct.insert(id);
+                }
+        std::cout << "huecos originales " << original << ", de la expansión " << expanded << " (" << distinct.size() << " especies)\n";
         return 0;
     }
     // icon-info <rom> <especie>: formato del icono (a/0/0/7, 8 + 2·especie) y de los archivos comunes.
@@ -413,6 +436,7 @@ int main(int argc, char** argv) {
         }
         config.edition = argv[3];
         config.seed = argv[4];
+        if (std::getenv("WL_RAND_EXPANSION")) { config.expansion = true; config.generations = 0x1FF; }  // QA: generaciones I–IX
         if (argc < 8)
             for (const auto& f : wl::pokemon::fields)
                 if (!catalog.supported.count(f.option)) config[f.option] = 0;

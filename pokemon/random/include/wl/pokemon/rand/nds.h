@@ -33,6 +33,10 @@ public:
     // Huecos libres (rellenos de 0xFF o 0x00) entre el final de los datos NTR y la región DSi.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_space() const;
     bool read(std::uint64_t at, std::size_t n, Bytes& out) const;
+    // Superpone un parche G5RP ya generado (p. ej. la expansión): las lecturas y la FAT lo ven, el espacio
+    // libre empieza tras sus datos y un RomPatch creado después lo incluye al serializar.
+    bool apply_patch(const Bytes& g5rp, std::string& error);
+    const std::map<std::uint64_t, Bytes>& overlay() const { return overlay_; }
     // Inicio de la región TWL (juegos mejorados para DSi) o 0: el SDK no lee del cartucho a partir de ahí
     // cuando el juego corre como DS, salvo que el parche mueva esa frontera en la cabecera.
     std::uint64_t twl_start() const;
@@ -45,6 +49,7 @@ private:
     std::uint32_t fat_offset_ = 0;
     std::vector<std::pair<std::uint32_t, std::uint32_t>> fat_;
     std::map<std::string, std::uint16_t> paths_;
+    std::map<std::uint64_t, Bytes> overlay_;
 };
 
 struct Narc {
