@@ -68,3 +68,7 @@ El cambio de texto del selector se prueba con las bases de instalación existent
 La versión `wl-rand-gen5-4` añade cinco archivos de equipos fijos a la cobertura anterior. Reutiliza las instalaciones españolas y el mismo ejecutable gen5. El build incremental y el lote de doce tiradas están registrados en TESTS. Para reproducir la tirada de QA use la orden `generate` de la CLI con preset `classic` y seed `prueba-1` para la edición correcta.
 
 La versión del motor verificada más reciente es `wl-rand-gen5-5`. Para comprobar el guardado, el smoke añade `save_changed` al informe comparando el SHA al iniciar y terminar. `save_written` se conserva como indicador de existencia de archivo. Una prueba de escritura debe corroborar la captura del diálogo, el cambio de SHA y una recarga real. Los dos checkpoints posteriores al combate están identificados en HANDOFF.
+
+## Runtime con capacidad romPatch
+
+`gen5-recomp` rama `claude-markel/parche-rom` en `434bdb8`: `cargo build --release --locked`; `gen5 version --json` debe mostrar `"romPatch":1`. Tras recompilar gen5, cada instalación necesita `gen5 update` (unos 20 s cada una) o «Actualizar port» en el launcher.

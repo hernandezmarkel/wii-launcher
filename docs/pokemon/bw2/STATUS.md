@@ -81,3 +81,15 @@ A nivel de datos se confirmaron las cuatro categorías de objetos activas por se
 El motor `wl-rand-gen5-5` está compilado. Blanco 2 y Negro 2 españoles completaron arranque, recepción del inicial, primer combate, guardado y recarga, encuentro en hierba y captura. Los recorridos se hicieron con instalaciones y guardados de QA independientes. Las ROM mantienen los SHA-256 de origen.
 
 El randomizador integrado queda validado para este recorrido y la matriz documentada. La entrega es parcial respecto de C10 y las pruebas avanzadas. Regalos y estáticos siguen deshabilitados. Faltan pruebas en juego de MT, efectos concretos de habilidad, jefes y equipos especiales. Los guardados locales más cercanos se quedan en Ruta 19. Para avanzar a los escenarios tardíos sin recorrer la aventura completa hacen falta checkpoints españoles preparados en estos puntos.
+
+# Etapa EXPANSION (Claude)
+
+25/11/2026. Rama `claude-markel/pokemon-bw2-randomizer` (sobre `1925a1f` de Sol). Runtime `gen5-recomp` `claude-markel/parche-rom` `434bdb8` (añade `romPatch` a `version --json`). Instrucciones: carpeta del usuario `claude_bw2_expansion` (PROMPT_MAESTRO_CLAUDE_EXPANSION, WORKFLOW_EXPANSION_GEN9).
+
+| Fase | Estado |
+|---|---|
+| E0 | Hecha: [AUDITORIA_SOL](AUDITORIA_SOL.md). Gate superado; un defecto corregido. |
+| E1 | Investigación hecha: [PLAN_EXPANSION](PLAN_EXPANSION.md). **BLOCKED**: decisión del usuario sobre la vía (A/B/C) y sobre una fuente de sprites con permiso. |
+| E2–E8 | No iniciadas. |
+
+Siguiente tarea exacta: con la decisión del usuario, microprototipo de límites (especie > 649 leída por el runtime en una instalación expandida separada, vanilla intacta) y catálogo común con estados.

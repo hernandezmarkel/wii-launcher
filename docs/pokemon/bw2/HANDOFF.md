@@ -1,3 +1,21 @@
+# Handoff EXPANSION — 25/11/2026 18:30
+Agente: Claude (Claude Code). Rama `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`; runtime `gen5-recomp` `claude-markel/parche-rom` `434bdb8` (recompilado: `0.1.0+434bdb8097`, `romPatch: 1`).
+Etapa EXPANSION / fase E1 / ticket EX-E1 / BLOCKED (decisión del usuario).
+
+## Hecho
+- E0: auditoría de Sol en `AUDITORIA_SOL.md`; ctest 5/5; determinismo y escaneo en ambas ediciones; smoke de Randomlocke continuada y vanilla en `build-pokemon/qa-randomizer-relevo/runs/20261125-1805*-auditoria-*`.
+- Corrección: el adapter dependía de la cadena de versión exacta; gen5 ahora anuncia `romPatch`. Instalaciones de QA actualizadas.
+- E1: `PLAN_EXPANSION.md`. Clones de referencia (no versionados, fuera del repo): `..\ref-white2upgrade` (`882df3f`, sin licencia, base `IRDO`), `..\upr-zx-referencia`.
+
+## Siguiente acción exacta
+1. Leer la decisión del usuario (A, B o C) en el hilo o en STATUS.
+2. Con C: microprototipo de límites y `pokemon/catalog` común con estados DATA_ONLY/IMPLEMENTED/VERIFIED/BLOCKED.
+
+## No hacer
+- No copiar código ni sprites de White2Upgrade sin permiso de sus autores. No push, merge ni release.
+
+---
+
 # Handoff RANDOMIZER — 24/11/2026 (noche)
 Agente: Claude (Claude Code)
 Rama/worktree: `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`

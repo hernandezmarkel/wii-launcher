@@ -86,3 +86,11 @@ Las tablas y offsets se confirmaron directamente en IRDS e IRES rev. 0 usando co
 ## R-D07. Coherencia de los diálogos de Ciudad Engobe
 
 `wl-rand-gen5-5` incluye los doce argumentos de nombre del inicial que aún conservaban especies vanilla en el script 854. Cada grupo pertenece a la misma elección original y contiene únicamente argumentos de `WordSetPokeSpecies`. Se verificaron en las dos ROM y se contrastaron con el [script de Ciudad Engobe documentado por pokebw2](https://github.com/fuddlesworth/pokebw2/blob/cdfda02c671e9484bb762d6c4af3edc844ad9469/res/field/scripts/aspertia_city.s). `audit-dialogue-v5.json` verifica que todos los demás rangos de v4 permanecen idénticos para la misma seed. La recarga con v5 de una copia del checkpoint antiguo se hizo solo en QA para reproducir la despedida. En la aplicación, la partida guarda y conserva su G5RP inicial.
+
+## EX-D01. Capacidad de parches anunciada por el runtime
+
+`gen5 version --json` devuelve `romPatch: 1` en el fork; el launcher activa Randomlocke por ese campo. La comparación con `0.1.0+7b6e94e268` se mantiene solo para runtimes anteriores.
+
+## EX-D02. Expansión: instalación propia, no parche por partida
+
+Las especies >649, el tipo Hada y las mecánicas nuevas viven en código (tablas fijas, combate, guardado). Requieren una instalación expandida separada y recompilada una vez; vanilla y sus partidas no se tocan. Vía concreta pendiente del usuario (`PLAN_EXPANSION.md`). White2Upgrade no tiene licencia y parte de Blanco 2 inglés: solo referencia.

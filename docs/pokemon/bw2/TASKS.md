@@ -77,3 +77,12 @@
 - [ ] C10/RZ-GIFTS. Clasificar entregas opcionales y estáticos por script y revisión, verificar protección de progreso y comprobar cada primera entrega en juego. Mantener el ajuste deshabilitado hasta pasar ese criterio.
 - [ ] T07, T09, T10, T11 y T14. Con checkpoints de progreso, activar habilidad y observar su efecto, evolución, aprendizaje por nivel y por MT, y un combate de jefe. T05 y T06 ya están cerrados para las dos revisiones españolas.
 - [ ] T22–T24 y T26–T28. Permanecen pendientes el ensayo real de una aventura y dos runs de la misma edición tras reinicio, los fallos reales de disco/permisos y los conflictos de proveedor cuando esté disponible.
+
+## Expansión (Claude)
+
+| ID | Criterio | Estado |
+|---|---|---|
+| EX-E0 | Auditoría de Sol y gate | DONE (`AUDITORIA_SOL.md`) |
+| EX-E0-FIX | Detección del runtime con parches por capacidad, no por versión | DONE (gen5 `434bdb8`) |
+| EX-E1 | Plan con evidencia y vía elegida | BLOCKED: decisión del usuario (`PLAN_EXPANSION.md`) |
+| EX-E2+ | Catálogo común, límites, Hada, especies, habilidades, movimientos, objetos | TODO |

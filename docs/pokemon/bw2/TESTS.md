@@ -186,3 +186,7 @@ Las dos ejecuciones de `runs/20261125-130924-{b2,w2}-guardar-en-ruta19` terminan
 | Negro 2 IRES rev. 0 | `c0c64098…1b354a3` | `runs/20261125-131135-b2-captura-corta-v5`: Kirlia Nv. 2 en hierba, efecto observado de Pantalla de Luz, estrella de captura en `frame-47000.png` y registro de Kirlia en Pokédex en `frame-47500.png`. |
 
 T06 PASS en las dos ediciones. Se verificó la captura en ejecución. Los checkpoints reutilizables corresponden al estado inmediatamente anterior a entrar en hierba. T11, T15 de regalos y los escenarios avanzados permanecen pendientes con las condiciones de TASKS.
+
+## QA de la auditoría E0 (Claude, 25/11/2026)
+
+Ver `AUDITORIA_SOL.md`. ctest 5/5; determinismo PASS (8 combinaciones); escaneo sin OHKO/Metrónomo/Superguarda PASS; continuar Randomlocke desde guardado de Ruta 19 PASS en W2 y B2; vanilla PASS en W2 y B2. Runs `build-pokemon/qa-randomizer-relevo/runs/20261125-1805*-auditoria-*`.
