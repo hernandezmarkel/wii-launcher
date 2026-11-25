@@ -26,7 +26,8 @@ constexpr const char* kStory = "a/0/0/3";
 constexpr const char* kWild = "a/1/2/7";
 constexpr const char* kTrainers = "a/0/9/1";
 constexpr const char* kTrainerMons = "a/0/9/2";
-constexpr const char* kTournament = "a/2/5/0";
+// Equipos fijos: Torneo Mundial (cuatro tablas), Metro Batalla y Rascacielos/Cavernogal.
+constexpr std::array kFacilityTeams{"a/2/5/0", "a/2/5/3", "a/2/5/6", "a/2/5/7", "a/2/1/1", "a/2/6/1"};
 constexpr const char* kScripts = "a/0/5/6";
 constexpr const char* kEggs = "a/1/2/4";
 constexpr const char* kShops = "a/2/8/2";
@@ -36,8 +37,8 @@ constexpr const char* kPokeGfx = "a/0/0/4";
 constexpr int kSpeciesNames = 90, kMoveNames = 403, kAbilityNames = 374, kItemNames = 64;
 constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
 constexpr int kStarterScript = 854, kStarterMessages = 169, kFirstStarterLabel = 37, kTypeNames = 398;
-constexpr std::size_t kTournamentRecordSize = 16;
-constexpr std::array<std::size_t, 4> kTournamentMoves{2, 4, 6, 8};
+constexpr std::size_t kFacilityRecordSize = 16;
+constexpr std::array<std::size_t, 4> kFacilityMoves{2, 4, 6, 8};
 constexpr int kStarterOffsets[3][3] = {{0x58B, 0x590, 0x595}, {0x5C0, 0x5C5, 0x5CA}, {0x5E2, 0x5E7, 0x5EC}};
 constexpr int kItemBallScript = 1240, kHiddenItemScript = 1241;
 constexpr int kStruggle = 165, kWonderGuard = 25, kMetronome = 118;
@@ -118,15 +119,30 @@ Bytes lz_decompress(const Bytes& in) {
 }
 
 struct Data {
-    Narc personal, learnsets, evolutions, moves, text, story, wild, trainers, mons, tournament, scripts, eggs, shops, starter_gfx, poke_gfx;
+    Narc personal, learnsets, evolutions, moves, text, story, wild, trainers, mons, scripts, eggs, shops, starter_gfx, poke_gfx;
+    std::array<Narc, kFacilityTeams.size()> facility_teams;
 };
+
+bool load_facilities(const NdsRom& rom, std::array<Narc, kFacilityTeams.size()>& facilities, std::string& error) {
+    for (std::size_t i = 0; i < kFacilityTeams.size(); ++i) {
+        const auto* path = kFacilityTeams[i];
+        auto& facility = facilities[i];
+        if (!load_narc(rom, path, facility, error)) return false;
+        if (facility.files.empty() || std::any_of(facility.files.begin(), facility.files.end(),
+                [](const auto& entry) { return entry.size() != kFacilityRecordSize; })) {
+            error = std::string("Formato de equipos fijos no reconocido en ") + path + ".";
+            return false;
+        }
+    }
+    return true;
+}
 
 bool load_all(const NdsRom& rom, Data& d, std::string& error) {
     return load_narc(rom, kPersonal, d.personal, error) && load_narc(rom, kLearnsets, d.learnsets, error) &&
         load_narc(rom, kEvolutions, d.evolutions, error) && load_narc(rom, kMoves, d.moves, error) &&
         load_narc(rom, kText, d.text, error) && load_narc(rom, kStory, d.story, error) &&
         load_narc(rom, kWild, d.wild, error) && load_narc(rom, kTrainers, d.trainers, error) &&
-        load_narc(rom, kTrainerMons, d.mons, error) && load_narc(rom, kTournament, d.tournament, error) &&
+        load_narc(rom, kTrainerMons, d.mons, error) && load_facilities(rom, d.facility_teams, error) &&
         load_narc(rom, kScripts, d.scripts, error) && load_narc(rom, kEggs, d.eggs, error) &&
         load_narc(rom, kShops, d.shops, error) && load_narc(rom, kStarterGfx, d.starter_gfx, error) &&
         load_narc(rom, kPokeGfx, d.poke_gfx, error);
@@ -197,12 +213,6 @@ bool starter_labels(const Data& data, const int (&selected)[3], Bytes* result = 
         *result = std::move(encoded);
     }
     return true;
-}
-
-bool tournament_layout_verified(const Narc& tournament) {
-    // Los índices (incluidos huecos de reserva) se conservan. No se interpretan tablas de descargas.
-    return !tournament.files.empty() && std::all_of(tournament.files.begin(), tournament.files.end(),
-        [](const auto& entry) { return entry.size() == kTournamentRecordSize; });
 }
 
 struct ItemRef { int file, at; };
@@ -305,7 +315,7 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     // Huella del contenido: los NARC que lee o escribe el randomizador.
     std::string all;
     for (const Narc* n : {&d.personal, &d.learnsets, &d.evolutions, &d.moves, &d.wild, &d.trainers, &d.mons,
-                          &d.tournament, &d.eggs, &d.shops}) {
+                          &d.eggs, &d.shops}) {
         const auto b = n->build();
         all += sha256_hex(b.data(), b.size());
     }
@@ -317,9 +327,9 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         const auto& labels = d.story.files[kStarterMessages];
         all += sha256_hex(labels.data(), labels.size());
     }
-    if (!tournament_layout_verified(d.tournament)) {
-        error = "No se puede verificar la tabla de movimientos del Torneo Mundial en esta ROM.";
-        return false;
+    for (const auto& teams : d.facility_teams) {
+        const auto b = teams.build();
+        all += sha256_hex(b.data(), b.size());
     }
     c.hash = sha256_hex(all).substr(0, 16);
     for (const auto& f : fields) c.supported.insert(f.option);
@@ -387,9 +397,10 @@ int pick_move(Rng& rng, const Pools& p, const MoveEntry* original, const Species
     return candidates.empty() ? 0 : rng.pick(candidates);
 }
 
-int replace_banned_move(Rng& rng, const Pools& pool) {
+int replace_banned_move(Rng& rng, const Pools& pool, const std::array<int, 4>& occupied = {}) {
     std::vector<int> safe;
-    for (const auto* move : pool.moves) if (move->power) safe.push_back(move->id);
+    for (const auto* move : pool.moves)
+        if (move->power && std::find(occupied.begin(), occupied.end(), move->id) == occupied.end()) safe.push_back(move->id);
     return safe.empty() ? 0 : rng.pick(safe);
 }
 
@@ -797,31 +808,35 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (blocked) summary.push_back("OHKO y Metrónomo retirados de equipos fijos: " + std::to_string(blocked) + ".");
     }
 
-    // Los equipos fijos del Torneo Mundial se leen desde un archivo distinto al resto de NPC.
-    // Se aplica el veto obligatorio sin sortear especies, niveles, objetos ni otros datos del torneo.
-    if (!tournament_layout_verified(d.tournament)) {
-        error = "No se puede aplicar el veto de movimientos al Torneo Mundial en esta ROM.";
-        return false;
-    }
-    int tournament_blocked = 0;
-    Rng tournament_guard(seed, "tournament-move-guard");
-    for (auto& entry : d.tournament.files) {
-        if (!u16(entry, 0)) continue;
-        for (auto offset : kTournamentMoves) {
-            if (!blocked_in_run(c, u16(entry, offset))) continue;
-            const int replacement = replace_banned_move(tournament_guard, pools);
-            if (!replacement) {
-                error = "No hay un movimiento ofensivo elegible para el Torneo Mundial.";
-                return false;
+    // Los equipos fijos tienen sus propias tablas, incluidos los que se prestan al jugador.
+    // Se aplica el veto preservando especies, objetos, orden e índices de cada archivo.
+    int facility_blocked = 0;
+    for (std::size_t i = 0; i < kFacilityTeams.size(); ++i) {
+        int table_blocked = 0;
+        const auto* path = kFacilityTeams[i];
+        Rng guard(seed, path);
+        for (auto& entry : d.facility_teams[i].files) {
+            if (!u16(entry, 0)) continue;
+            std::array<int, kFacilityMoves.size()> moves{};
+            for (std::size_t slot = 0; slot < moves.size(); ++slot)
+                moves[slot] = u16(entry, kFacilityMoves[slot]);
+            for (std::size_t slot = 0; slot < moves.size(); ++slot) {
+                if (!blocked_in_run(c, moves[slot])) continue;
+                const int replacement = replace_banned_move(guard, pools, moves);
+                if (!replacement) {
+                    error = "No hay un movimiento ofensivo elegible para un equipo fijo.";
+                    return false;
+                }
+                moves[slot] = replacement;
+                put16(entry, kFacilityMoves[slot], static_cast<std::uint32_t>(replacement));
+                ++table_blocked;
             }
-            put16(entry, offset, static_cast<std::uint32_t>(replacement));
-            ++tournament_blocked;
         }
+        if (table_blocked) changed.insert(path);
+        facility_blocked += table_blocked;
     }
-    if (tournament_blocked) {
-        changed.insert(kTournament);
-        summary.push_back("OHKO y Metrónomo retirados del Torneo Mundial: " + std::to_string(tournament_blocked) + ".");
-    }
+    if (facility_blocked)
+        summary.push_back("OHKO y Metrónomo retirados de equipos fijos especiales: " + std::to_string(facility_blocked) + ".");
 
     // --- Objetos ---
     {
@@ -881,9 +896,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
 
     // --- Parche ---
     RomPatch patch(rom);
-    const std::map<std::string, const Narc*> narcs{{kPersonal, &d.personal}, {kLearnsets, &d.learnsets}, {kWild, &d.wild},
+    std::map<std::string, const Narc*> narcs{{kPersonal, &d.personal}, {kLearnsets, &d.learnsets}, {kWild, &d.wild},
         {kTrainers, &d.trainers}, {kTrainerMons, &d.mons}, {kScripts, &d.scripts}, {kEggs, &d.eggs}, {kShops, &d.shops},
-        {kStarterGfx, &d.starter_gfx}, {kTournament, &d.tournament}};
+        {kStarterGfx, &d.starter_gfx}};
+    for (std::size_t i = 0; i < kFacilityTeams.size(); ++i)
+        narcs.emplace(kFacilityTeams[i], &d.facility_teams[i]);
     for (const auto& [path, narc] : narcs) {
         if (!changed.count(path)) continue;
         if (!patch.replace_file(*rom.file_id(path), narc->build(), error)) return false;
@@ -938,9 +955,9 @@ bool read_patched(const NdsRom& rom, const Bytes& patch, std::uint16_t id, Bytes
 
 bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& c, Gen5Scan& s, std::string& error) {
     s = {};
-    Narc learn, eggs, trainers, mons, personal, wild, tournament;
+    Narc learn, eggs, trainers, mons, personal, wild;
     for (const auto& [path, narc] : {std::pair{kLearnsets, &learn}, {kEggs, &eggs}, {kTrainers, &trainers},
-            {kTrainerMons, &mons}, {kPersonal, &personal}, {kWild, &wild}, {kTournament, &tournament}}) {
+            {kTrainerMons, &mons}, {kPersonal, &personal}, {kWild, &wild}}) {
         Bytes b;
         if (!read_patched(rom, patch, *rom.file_id(path), b) || !narc->parse(b)) { error = std::string("No se pudo leer ") + path + " parcheado."; return false; }
     }
@@ -969,13 +986,22 @@ bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& c, Gen5
                 }
         }
     }
-    if (!tournament_layout_verified(tournament)) {
-        error = "La tabla parcheada del Torneo Mundial no tiene el formato esperado.";
-        return false;
-    }
-    for (const auto& entry : tournament.files) {
-        if (!u16(entry, 0)) continue;
-        for (auto offset : kTournamentMoves) add_move(u16(entry, offset), s.ohko_tournament, s.metronome_tournament);
+    for (const auto* path : kFacilityTeams) {
+        Bytes bytes;
+        Narc teams;
+        const auto id = rom.file_id(path);
+        if (!id || !read_patched(rom, patch, *id, bytes) || !teams.parse(bytes) || teams.files.empty()) {
+            error = std::string("No se pudo comprobar la tabla parcheada de equipos fijos ") + path + ".";
+            return false;
+        }
+        for (const auto& entry : teams.files) {
+            if (entry.size() != kFacilityRecordSize) {
+                error = std::string("Registro de equipo fijo inválido en ") + path + ".";
+                return false;
+            }
+            if (!u16(entry, 0)) continue;
+            for (auto offset : kFacilityMoves) add_move(u16(entry, offset), s.ohko_facilities, s.metronome_facilities);
+        }
     }
     for (std::size_t i = 0; i < s.first_rival.size(); ++i) {
         const auto trainer = static_cast<std::size_t>(kRivalBattles[0]) + i;

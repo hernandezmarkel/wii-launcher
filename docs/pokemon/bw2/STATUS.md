@@ -61,3 +61,7 @@ El nuevo motor pasa las cinco suites CTest. Las ediciones españolas IRDS e IRES
 ### R5 · datos observados en juego
 
 25/11/2026. El selector de las dos ediciones españolas muestra el sprite, el nombre y el tipo principal de Ferroseed para la semilla `prueba-1` del preset Clásico. Bel entrega Ferroseed en cada ejecución independiente de Gen5. Se corrigió la mezcla de sprite aleatorio y nombre/tipo vanilla observada en la primera prueba. El motor del launcher queda en `wl-rand-gen5-3`, con el veto del Torneo Mundial comprobado sobre sus datos. RZ-REAL continúa con el primer combate y un encuentro salvaje por edición.
+
+### R5 · primer combate superado y v4 compilada
+
+En Blanco 2 y Negro 2 se observó el primer combate entre Ferroseed y Paras y el paso posterior al Centro Pokémon. El replay necesitaba dejar de hablar con Bel y encararse al rival. Los seis archivos locales de equipos especiales quedan cubiertos por el veto de v4. Sigue en ejecución la comprobación de Ruta 19 con dicha versión, estados separados y la misma semilla de prueba.

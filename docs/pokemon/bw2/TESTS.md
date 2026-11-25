@@ -145,3 +145,14 @@ Runtime `0.1.0+7b6e94e268`, launcher con `wl-rand-gen5-3`. ROM españolas IRDS `
 | T16 | PASS datos de preservación | `audit-preserve.json` confirma estadísticas base, tipos, evoluciones y MO, y 5274/5276 huecos salvajes sustituidos en el preset Caos anterior. Las dos tablas añadidas al parche final son de texto y movimientos del Torneo Mundial. |
 | T22 | PASS parcial · recarga real de Blanco 2 | Guardado creado dentro del juego en `runs/20261124-234841-w2-final-rival/state`. Cargado con el mismo G5RP en `20261124-235625-w2-recarga-final`, y con una copia del estado en las pruebas posteriores. Negro 2 tiene su propio checkpoint creado desde una partida de prueba. |
 | T32 | PASS regresión | El build incremental enlaza el launcher y la CLI de datos. CTest pasa las cinco suites, con una comprobación nueva de posición de miembros NARC y tabla truncada. |
+
+### QA del relevo · combate y versión v4
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| T01 | PASS inicio sin parche y comparativa de selector en B2 | `runs/20261125-110420-b2-selector-vanilla/screens/frame-10250.png` muestra Tepig y Fuego con la misma ruta de prueba. Blanco 2 también carga su checkpoint sin parche en `w2-bel-vanilla`. |
+| T05, T13, T14 | PASS primer combate · W2 y B2 | `runs/20261125-110310-{b2,w2}-rival-combate` muestra a Paras Nv. 5 y al Ferroseed recibido (por ejemplo, `frame-41370.png` en B2 y `frame-42840.png` en W2). Las capturas hasta `frame-52000.png` registran la resolución del combate y el retorno al mapa. No cubre jefes ni combates de instalaciones. |
+| T02–T03, T25 | PASS matriz v4 | Doce combinaciones. SHA semántico idéntico al repetir y distinto al cambiar seed. 186–303 ms, 1,39 MB por parche. Logs `*-v4-*-matrix.log` con las mismas instalaciones, sin ejecutar `gen5 install`. |
+| T12 | PASS seis equipos fijos locales | `audit-battle-facilities.json` encuentra 80 entradas OHKO y 6 de Metrónomo por edición. `audit-facilities-v4.json` verifica las 86 sustituciones, sin cambios en otros campos y sin duplicar un movimiento al sustituir. Escaneo final 0/0/0/0 en las cuatro fuentes agrupadas (nivel, huevo, entrenadores y equipos fijos). |
+| T16, T34 | PASS datos v4 · IRDS/IRES rev. 0 | `audit-preserve-v3.json` y `audit-facilities-v4.json` enlazan la preservación de stats, tipos, evolución, MO y estructura de encuentros entre v3 y v4. El parche v4 difiere únicamente en los rangos de los seis equipos fijos. |
+| T32 | PASS CTest final v4 | Incremental de launcher y CLI con MinGW. Las cinco suites pasaron en 24,58 s. |

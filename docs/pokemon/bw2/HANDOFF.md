@@ -105,3 +105,9 @@ Las dos ediciones crearon y abrieron una Randomlocke en el launcher de QA con `W
 25/11/2026. Se verificó la recepción real de Ferroseed en Blanco 2 y Negro 2. El selector muestra el nombre y el tipo correctos con el banco parcheado en sitio. Con una reubicación del NARC el juego quedaba blanco (`w2-diag-story`); el parche solo del torneo sí arrancaba (`w2-diag-pwt`). La solución final conserva el offset de texto y pasa por ambas cajas, sin cambiar gen5.
 
 Siguiente acción exacta. Usar `starter-con-rival.inputs` y `starter-confirm.touches` en la carpeta QA con los checkpoints separados `runs/20261124-235625-w2-recarga-final/state` y `runs/20261124-235900-b2-prestarter-save/state`. Aplicar `{w2,b2}-v3-inplace-classic-prueba-1.g5rp`. Tras recibir Pokédex, cerrar el último texto y dejar de pulsar A mientras se baja del mirador. Consultar `replay.inputs` en los runs `*-rival-verificado` para continuar desde sus pruebas. Un smoke con exit 0 solo demuestra llegada al fotograma pedido.
+
+#### Primer combate y prueba de Ruta 19
+
+25/11/2026. La prueba del rival pasó en ambas ediciones. El bucle de «¡Oye, oye!» era la interacción repetida con Bel. En `runs/20261125-110310-{b2,w2}-rival-combate/replay.inputs`, los pulsos B cierran su diálogo y caminar un paso abajo y girar a la derecha permite iniciar el combate con el rival. Continuar con A hasta el Centro Pokémon. Las dos salidas de Centro llegan a la entrega de las Deportivas.
+
+El siguiente replay es `runs/20261125-111410-{b2,w2}-ruta19-v4/replay.inputs`, con los parches `{w2,b2}-v4-classic-prueba-1.g5rp` y los checkpoints previos al selector de cada edición. Tras las Deportivas y los mapas, cerrar los textos, guardar desde X y salir por el paso norte. La hierba de Ruta 19 debe producir una de las especies verificadas de `audit-preserve-v3.json`. La auditoría de v4 comprueba que las tablas de encuentros son las mismas.

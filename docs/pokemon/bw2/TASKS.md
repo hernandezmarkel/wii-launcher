@@ -35,7 +35,7 @@
 | RZ-CORE | Núcleo determinista, catálogo dinámico, manifest | DONE (`8bfbbf1`, ctest `wl_pokemon_rand_tests`) |
 | RZ-DATA | Categorías de R3 sobre datos, sin OHKO ni Superguarda | DONE (escaneo en ambas ediciones) |
 | RZ-UI | Crear y continuar Randomlocke desde la UI, aislada | DONE (`66df21d` y siguientes) |
-| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | BLOCKED: prueba humana pedida |
+| RZ-REAL | Ver iniciales, salvajes y entrenadores aleatorios en partida real de cada edición | PARCIAL: primer combate de ambas ediciones verificado. Ruta 19 en curso. |
 | RZ-GIFTS | Regalos y Pokémon estáticos (scripts) | TODO, opción deshabilitada |
 | RZ-CAPS | Level Caps con bloqueo/estricto; Nuzlocke asistido/estricto | TODO, deshabilitados (solo informativo/manual) |
 | RZ-CRY | Grito de los iniciales (overlay 316, código) | TODO, limitación documentada |
@@ -59,3 +59,7 @@
 - [x] T12 tabla local del Torneo Mundial auditada y saneada. Revisar fuentes de movimientos fijados fuera de las tablas registradas en TESTS.
 - [ ] RZ-REAL. Completar el primer combate, comprobar su especie y movimiento, guardar el resultado en QA y llegar a la hierba de la Ruta 19 en cada edición.
 - [ ] RZ-GIFTS. Verificar la semántica por script y edición antes de habilitar regalos y encuentros estáticos.
+
+- [x] T05 · primer combate contra el rival observado en cada edición.
+- [x] T12 · seis archivos locales de equipos especiales. Quedan fuentes de scripts o eventos no identificadas.
+- [ ] T06 · observar encuentro y captura en Ruta 19. Las tablas de encuentros de v4 coinciden exactamente con las de v3 para el mismo preset y semilla.
