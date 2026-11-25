@@ -155,3 +155,5 @@ Conversión (prototipo): `tools/pokemon-sprite-indices.ps1` pasa los PNG (frente
 Primera ejecución: 376 especies, 562 avisos (374 sin sprite convertido todavía, 87 sin ninguna habilidad de Gen V → provisional, 42 con tipo Hada → Normal provisional, 34 evoluciones sin equivalente todavía, 1 nombre recortado: «Melenaleteo»). Parche de 19,5 MB, generado en 1 s.
 
 Verificado en W2 (`runs/20261126-003738-w2-expansion-chespin`): Chespin (650 → índice 756) como inicial con `WL_EXPAND_STARTER=650` combate contra el rival, sube a Nv. 6 y su pantalla de datos muestra nombre, Espesura, Látigo Cepa y Gruñido y su sprite.
+
+**Iconos (26/11/2026):** el icono (`a/0/0/7`, RGCN de 32x64 en mosaicos, dos fotogramas de 32x32) se genera del frente del G5SP: se recorta, se reduce a 30 píxeles como mucho con el color más frecuente de cada bloque y se pasa a la paleta común de iconos (3 paletas del archivo 0) más parecida; el segundo fotograma va un píxel más arriba. La paleta elegida se escribe en `<salida>.paletas` para `GEN5_ICON_PALETTES`. Verificado con Chespin en el equipo (`runs/*-w2-icono-chespin`).

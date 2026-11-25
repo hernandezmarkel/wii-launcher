@@ -137,6 +137,76 @@ std::string utf8_prefix(const std::string& s, std::size_t chars) {
     return s.substr(0, at);
 }
 
+int color_distance(std::uint16_t a, std::uint16_t b) {
+    const int dr = (a & 31) - (b & 31), dg = (a >> 5 & 31) - (b >> 5 & 31), db = (a >> 10 & 31) - (b >> 10 & 31);
+    return dr * dr + dg * dg + db * db;
+}
+
+// Icono de 32x32 (dos fotogramas, el segundo un píxel más arriba) a partir del frente del G5SP: recorta lo
+// dibujado, lo reduce a 30 píxeles como mucho con el color más frecuente de cada bloque y lo pasa a la
+// paleta de iconos del juego (3 paletas comunes) que mejor se le parece. `palettes`: archivo 0 de a/0/0/7.
+bool make_icon(const Bytes& g5sp, const Bytes& palettes, const Bytes& template_icon, Bytes& icon, int& palette) {
+    if (palettes.size() < 0x28 + 96 || template_icon.size() < 0x30 + 1024) return false;
+    const auto pixel = [&](std::size_t y, std::size_t x) { return g5sp[8 + 64 + y * 96 + x] & 15; };
+    std::size_t top = 96, bottom = 0, left = 96, right = 0;
+    for (std::size_t y = 0; y < 96; ++y)
+        for (std::size_t x = 0; x < 96; ++x)
+            if (pixel(y, x)) { top = std::min(top, y); bottom = std::max(bottom, y); left = std::min(left, x); right = std::max(right, x); }
+    if (top > bottom) return false;
+    const std::size_t w = right - left + 1, h = bottom - top + 1, size = std::max(w, h);
+    const std::size_t step = std::max<std::size_t>(1, (size + 29) / 30);
+    const std::size_t ow = (w + step - 1) / step, oh = (h + step - 1) / step;
+    std::array<std::array<int, 32>, 32> small{};
+    for (std::size_t y = 0; y < oh && y < 32; ++y)
+        for (std::size_t x = 0; x < ow && x < 32; ++x) {
+            std::array<int, 16> votes{};
+            int solid = 0;
+            for (std::size_t dy = 0; dy < step; ++dy)
+                for (std::size_t dx = 0; dx < step; ++dx) {
+                    const std::size_t sy = top + y * step + dy, sx = left + x * step + dx;
+                    if (sy > bottom || sx > right) continue;
+                    const int v = pixel(sy, sx);
+                    if (v) { ++votes[static_cast<std::size_t>(v)]; ++solid; }
+                }
+            if (solid * 3 < static_cast<int>(step * step)) continue;
+            small[y][x] = static_cast<int>(std::max_element(votes.begin() + 1, votes.end()) - votes.begin());
+        }
+    // Paleta del icono más parecida y correspondencia color a color.
+    int best = 0, best_cost = -1;
+    std::array<std::array<int, 16>, 3> maps{};
+    for (int p = 0; p < 3; ++p) {
+        int cost = 0;
+        for (int c = 1; c < 16; ++c) {
+            const std::uint16_t source = static_cast<std::uint16_t>(u16(g5sp, 8 + static_cast<std::size_t>(c) * 2));
+            int nearest = 1, distance = 1 << 30;
+            for (int k = 1; k < 16; ++k) {
+                const int d = color_distance(source, static_cast<std::uint16_t>(u16(palettes, 0x28 + static_cast<std::size_t>(p * 32 + k * 2))));
+                if (d < distance) { distance = d; nearest = k; }
+            }
+            maps[static_cast<std::size_t>(p)][static_cast<std::size_t>(c)] = nearest;
+            cost += distance;
+        }
+        if (best_cost < 0 || cost < best_cost) { best_cost = cost; best = p; }
+    }
+    palette = best;
+    icon.assign(template_icon.begin(), template_icon.begin() + 0x30 + 1024);
+    std::fill(icon.begin() + 0x30, icon.end(), 0);
+    const std::size_t ox = (32 - std::min<std::size_t>(ow, 32)) / 2, oy = 32 - std::min<std::size_t>(oh, 31) - 1;
+    for (std::size_t frame = 0; frame < 2; ++frame)
+        for (std::size_t y = 0; y < 32; ++y)
+            for (std::size_t x = 0; x < 32; ++x) {
+                const long sy = static_cast<long>(y) - static_cast<long>(oy) + static_cast<long>(frame);  // fotograma 2: un píxel más arriba
+                const long sx = static_cast<long>(x) - static_cast<long>(ox);
+                if (sy < 0 || sx < 0 || sy >= 32 || sx >= 32) continue;
+                const int v = small[static_cast<std::size_t>(sy)][static_cast<std::size_t>(sx)];
+                if (!v) continue;
+                const int c = maps[static_cast<std::size_t>(best)][static_cast<std::size_t>(v)];
+                const std::size_t tile = frame * 16 + (y / 8) * 4 + x / 8, at = 0x30 + tile * 32 + (y % 8) * 4 + (x % 8) / 2;
+                icon[at] = static_cast<std::uint8_t>(x % 2 ? (icon[at] & 0x0F) | c << 4 : (icon[at] & 0xF0) | c);
+            }
+    return true;
+}
+
 }  // namespace
 
 std::vector<std::vector<std::string>> read_csv(const std::string& text) {
@@ -338,17 +408,27 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         std::copy(gfx.files.begin() + static_cast<std::ptrdiff_t>(kPlaceholderSprite * 20),
                   gfx.files.begin() + static_cast<std::ptrdiff_t>(kPlaceholderSprite * 20 + 20),
                   gfx.files.begin() + static_cast<std::ptrdiff_t>(slot * 20));
-        if (!g5sp_text.empty()) {
-            const Bytes g5sp(g5sp_text.begin(), g5sp_text.end());
-            std::string sprite_error;
-            if (pack_g5sp_sprite(gfx, slot, g5sp, sprite_error)) e.sprite = true;
-            else out.warnings.push_back(std::to_string(national) + ": sprite no válido (" + sprite_error + ")");
-        } else {
-            out.warnings.push_back(std::to_string(national) + ": sin sprite convertido, se usa el provisional");
-        }
         icons.files.at(8 + i * 2) = icons.files.at(8 + kPlaceholderSprite * 2);
         icons.files.at(9 + i * 2) = icons.files.at(9 + kPlaceholderSprite * 2);
         e.icon_palette = 2;  // paleta del icono provisional
+        if (!g5sp_text.empty()) {
+            const Bytes g5sp(g5sp_text.begin(), g5sp_text.end());
+            std::string sprite_error;
+            if (pack_g5sp_sprite(gfx, slot, g5sp, sprite_error)) {
+                e.sprite = true;
+                Bytes icon;
+                int palette = 0;
+                if (make_icon(g5sp, icons.files.at(0), icons.files.at(8 + kPlaceholderSprite * 2), icon, palette)) {
+                    icons.files.at(8 + i * 2) = icon;
+                    icons.files.at(9 + i * 2).clear();
+                    e.icon_palette = palette;
+                }
+            } else {
+                out.warnings.push_back(std::to_string(national) + ": sprite no válido (" + sprite_error + ")");
+            }
+        } else {
+            out.warnings.push_back(std::to_string(national) + ": sin sprite convertido, se usa el provisional");
+        }
         out.species.push_back(e);
     }
 

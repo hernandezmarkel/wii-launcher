@@ -114,6 +114,23 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    // icon-info <rom> <especie>: formato del icono (a/0/0/7, 8 + 2·especie) y de los archivos comunes.
+    if (cmd == "icon-info" && argc == 4) {
+        Narc icons;
+        Bytes b;
+        if (!rom.read_file(*rom.file_id("a/0/0/7"), b) || !icons.parse(b)) return 1;
+        const std::size_t s = static_cast<std::size_t>(std::stoi(argv[3]));
+        for (std::size_t k : {std::size_t{0}, std::size_t{1}, std::size_t{2}, std::size_t{3}, 8 + s * 2, 9 + s * 2}) {
+            const auto& f = icons.files.at(k);
+            const bool lz = !f.empty() && (f[0] == 0x10 || f[0] == 0x11);
+            const Bytes d = lz ? lz_decompress(f) : f;
+            std::cout << k << ": " << f.size() << (lz ? " lz" : "") << " -> " << d.size() << " '" << (d.size() >= 4 ? std::string(d.begin(), d.begin() + 4) : "-") << "'";
+            if (d.size() >= 0x30 && std::string(d.begin(), d.begin() + 4) == "RGCN") std::cout << " alto " << u16(d, 0x18) << " ancho " << u16(d, 0x1A) << " lineal " << u32(d, 0x24);
+            if (const char* dump = std::getenv("WL_GFX_DUMP")) std::ofstream(std::filesystem::u8path(std::string(dump) + "/icon" + std::to_string(k) + ".bin"), std::ios::binary).write(reinterpret_cast<const char*>(d.data()), static_cast<std::streamsize>(d.size()));
+            std::cout << '\n';
+        }
+        return 0;
+    }
     if (cmd == "gfx-info" && argc == 4) {
         const int species = std::stoi(argv[3]);
         Narc gfx;
