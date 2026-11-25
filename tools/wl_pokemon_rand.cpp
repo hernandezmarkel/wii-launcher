@@ -60,24 +60,30 @@ int main(int argc, char** argv) {
         const auto load = [&](const char* path, Narc& n) { return rom.read_file(*rom.file_id(path), b) && n.parse(b); };
         if (!load("a/0/1/6", personal) || !load("a/0/1/8", learn) || !load("a/0/1/9", evo) || !load("a/0/0/4", gfx) ||
             !load("a/0/0/2", text) || !load("a/1/2/7", wild)) { std::cerr << "no se pudieron leer los NARC\n"; return 1; }
-        const int index = static_cast<int>(personal.files.size());
+        // WL_PROTO_INDEX: índice interno de la especie nueva (por defecto, el primero libre del archivo personal).
+        const int index = std::getenv("WL_PROTO_INDEX") ? std::stoi(std::getenv("WL_PROTO_INDEX")) : static_cast<int>(personal.files.size());
+        if (index < static_cast<int>(personal.files.size())) { std::cerr << "el índice ya existe\n"; return 1; }
         std::cout << "personal " << personal.files.size() << " learnsets " << learn.files.size() << " evoluciones " << evo.files.size()
                   << " gráficos " << gfx.files.size() << " (" << gfx.files.size() / 20 << " especies)\n";
         const auto grow = [&](Narc& n, std::size_t count, const std::vector<Bytes>& copy) {
             while (n.files.size() < count) n.files.push_back(copy.at(n.files.size() % copy.size()));
         };
+        grow(personal, static_cast<std::size_t>(index), {personal.files.at(0)});  // huecos: entrada vacía
         personal.files.push_back(personal.files.at(static_cast<std::size_t>(source)));
         grow(learn, static_cast<std::size_t>(index), {Bytes{0xFF, 0xFF, 0xFF, 0xFF}});
         learn.files.push_back(learn.files.at(static_cast<std::size_t>(source)));
         grow(evo, static_cast<std::size_t>(index), {Bytes(42, 0)});
         evo.files.push_back(Bytes(evo.files.at(static_cast<std::size_t>(source)).size(), 0));  // sin evolución
         std::vector<Bytes> sprite(gfx.files.begin() + source * 20, gfx.files.begin() + source * 20 + 20);
-        // Los gráficos de las formas ya ocupan índices altos: el prototipo sobrescribe el hueco 710 (solo en QA).
-        while (gfx.files.size() < (static_cast<std::size_t>(index) + 1) * 20) gfx.files.push_back(Bytes{});
+        // Los gráficos de las formas ocupan los huecos hasta gfx/20: con un índice libre se añaden detrás; si no, se
+        // sobrescribe el hueco (solo en QA).
+        while (gfx.files.size() < (static_cast<std::size_t>(index) + 1) * 20) gfx.files.push_back(gfx.files.at(0));
         std::copy(sprite.begin(), sprite.end(), gfx.files.begin() + index * 20);
         auto names = decode_gen5_raw(text.files.at(90));
-        const auto label = to_gen5_chars("Prototipo");
-        while (names.size() <= static_cast<std::size_t>(index)) names.push_back(label);
+        const auto pad = to_gen5_chars("-");
+        while (names.size() < static_cast<std::size_t>(index)) names.push_back(pad);
+        names.push_back(to_gen5_chars("Prototipo"));
+        std::cout << "nombres " << names.size() << '\n';
         text.files.at(90) = encode_gen5_raw(names, text.files.at(90));
         int slots = 0;
         for (auto& f : wild.files)

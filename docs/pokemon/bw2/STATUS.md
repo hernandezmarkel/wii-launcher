@@ -113,3 +113,7 @@ Ver «Microprototipo E2» en `LIMITES_EXPANSION.md`: los archivos de datos admit
 ### EXPANSION · prototipo en combate
 
 25/11/2026. Blanco 2 español: un combate salvaje real con la especie 710 (datos de Pikachu) funciona; nombre «?????» y sprite del hueco ocupado, como se esperaba. Siguiente tarea exacta: diseñar el archivo de nombres de la expansión y el índice de gráficos propio (sin cambiar el número de entradas de `a/0/0/2` 90), probando que el nombre y el sprite correcto aparecen en ese mismo combate; después repetir en Negro 2.
+
+### EXPANSION · nombres e índices altos
+
+25/11/2026. Ver «Segunda ronda» en `LIMITES_EXPANSION.md`. Siguiente tarea exacta (EX-E2-HLE): en `gen5-recomp` localizar con pokebw2 la función que devuelve el nombre de especie y la que calcula el índice de gráficos; añadir en `hle.rs` una sustitución identificada por patrón (como `observes_options`) que sirva nombres y sprites de especies expandidas desde un archivo propio; probar con la especie 710 en el mismo replay de combate.

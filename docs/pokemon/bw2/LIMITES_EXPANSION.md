@@ -53,3 +53,12 @@
 | Solo 25 nombres añadidos al archivo de nombres (`a/0/0/2` 90) | **No arranca** (0 intercambios). Reubicar `a/0/0/2` sí funciona (PoC del randomizador); lo que rompe es cambiar el número de entradas del archivo de nombres. Los nombres nuevos irán en un archivo de texto propio leído por el código de la expansión. |
 
 **Encuentro real con la especie 710 (PASS parcial).** Con la variante de datos (sin nombres ni gráficos) y el replay de captura de Sol desde su guardado de Ruta 19 (`runs/20261125-184732-w2-proto-encuentro`), el combate salvaje empieza con la especie 710 al nivel 2: el motor de combate, los datos personales y los movimientos de un índice > 685 funcionan. El nombre sale como «?????» (no hay entrada de nombre) y el sprite es el que ya ocupa el hueco 710 de gráficos (un Unown), como se esperaba. Conclusión: los datos de especie nueva funcionan sin tocar código; nombres y gráficos necesitan su propio archivo y su propio índice, y la Pokédex, el formato de guardado expandido.
+
+### Segunda ronda (índice 754, fuera de los huecos de gráficos de formas)
+
+| Variante | Resultado |
+|---|---|
+| Especie en 754 con datos y sprite propios, sin nombre (personal rellenado de 710 a 753 con entradas vacías) | El juego carga, pero va muy lento (36 ms de juego por fotograma frente a ~5 ms) y no llega al combate en 300 s. Algo recorre las entradas añadidas o el archivo de gráficos ampliado; hay que localizarlo antes de usar índices tan altos. |
+| Lo mismo con el nombre añadido (archivo de nombres de 686 a 755 entradas) | No arranca, igual que con 711 entradas. Confirmado: el archivo de nombres no admite más entradas sin cambiar código. |
+
+Conclusión de E2: los datos de una especie nueva sí funcionan en combate (índice 710), pero el nombre, el sprite y los índices altos necesitan código. La vía prevista es la que gen5 ya usa para el menú de opciones (`src/recomp/hle.rs`): funciones del juego sustituidas por implementaciones del runtime, instaladas una vez en el runtime de la expansión y no por semilla. Los candidatos son la carga del nombre de especie (mensajes residentes de `g_PMLSpeciesNamesResident`), el índice de gráficos por especie y forma, y la Pokédex. Se localizan con `pokebw2` y se identifican por patrón de instrucciones, como el observador de opciones, para que funcionen en todas las regiones verificadas.
