@@ -119,3 +119,9 @@ Resultado con el límite subido: la especie 756 sigue siendo ella misma tras el 
 Hay al menos 32 comparaciones más con 649 en el código (main y overlays 12, 36, 165, 197, 199, 299, 302, 332): validaciones de especie, Pokédex y bucles. No se pueden subir todas a la vez (la Pokédex escribiría fuera de su bloque de guardado); cada una necesita decidirse por separado.
 
 **Confirmado (W2, `runs/20261125-234301-w2-iconos2-756`):** con el límite subido y el icono añadido, tras el combate contra el rival la especie 756 aparece en el equipo como «Prototipo», Nv. 5, PS 18/18, con su icono. Pendiente: el color del icono sale de la tabla `sPokeIconPalettes` del código (756 entradas, `0x0208C548` en arm9 W2 ES); para la 756 se lee el byte siguiente a la tabla y la paleta no es la correcta (sale rosa). Necesita otro gancho que dé la paleta de las especies nuevas.
+
+### Octava ronda: color del icono (26/11/2026)
+
+`gen5-recomp` `dead762` añade el gancho `IconPalette`: `PokeIcon_GetPalette` (`0x02021060` en W2 ES) lee la paleta de una tabla de 756 entradas; para índices ≥ 756 el runtime apunta a una entrada con la paleta pedida (0, 1 o 2) según `GEN5_ICON_PALETTES` (un byte por especie desde la 756). Verificado: el icono de la especie 756 sale amarillo como el de Pikachu (`runs/20261125-234942-w2-paleta-756`).
+
+Pantalla de datos: no se ha podido abrir con el replay (ni con A ni tocando «Datos»), y tampoco con Pikachu en el mismo replay, así que es un problema de la secuencia de entrada y no de la especie. Queda pendiente con otra ruta de entrada.
