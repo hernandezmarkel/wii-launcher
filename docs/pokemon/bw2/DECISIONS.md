@@ -118,3 +118,9 @@ Las mentas de G5IT v2 cambian los modificadores de estadísticas y conservan la 
 ## Identidad de formas y semillas · 26/11/2026
 
 `wl-rand-gen5-7` separa los flujos de habilidad, learnset y MT por el par de especie interna y forma almacenada. La fila personal se resuelve a partir de los datos de la ROM. Las variantes con fila propia participan en la asignación, mientras que el sorteo de especies para encuentros mantiene una entrada por especie base. Un traslado de la fila conserva la asignación. Se mantiene `wl-rand-gen5-5` para el perfil ordinario y los manifiestos existentes siguen cargando sus propios parches. La regla de movimientos de electrodomésticos de Rotom queda abierta.
+
+## Identificadores de habilidad de 16 bits · 26/11/2026
+
+El runtime con capacidad 9 acepta un mapa optativo `G5AB` v2. Cabecera de ocho bytes `47 35 41 42 02 00 00 00`, seguida de 257–65536 bytes, uno por ID. Cada byte identifica un manejador de Gen V o vale cero si no hay un manejador compartido. El mapa anterior conserva su formato y sus lecturas de un byte.
+
+El Pokémon conserva el byte bajo original. El byte intermedio de `PKM_PARAM_SPARE_WORD` guarda el alto si la palabra lleva la marca de la expansión. Se conserva el modificador de menta. Los datos personales distribuyen los tres bytes altos en las posiciones 53–55, dentro del espacio que Gen V deja sin usar en la máscara de MT. Se comprobaron esas posiciones en las dos ROM originales. Las MT/MO originales siguen usando los bits 0–100, y el getter nativo omite los bytes de habilidad al devolver la última palabra de la máscara.
