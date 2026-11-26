@@ -192,3 +192,7 @@ Verificado en W2 (`runs/20261126-003738-w2-expansion-chespin`): Chespin (650 →
 - Beso Dulce, Encanto y Luz Lunar vuelven a ser Hada en las partidas expandidas.
 - Verificado (W2, Togepi de inicial con `WL_EXPAND_STARTER=175`): la lista de movimientos muestra Encanto con el icono «FAIRY» de smogon/sprites y botón rosa (`runs/20261126-124252-w2-togepi-movs3`), y el combate llega a 70 000 fotogramas sin error.
 - Sigue pendiente el icono de Hada en las pantallas que precargan 17 iconos (datos, caja, bolsa).
+
+### Decimoséptima ronda: icono de Hada en datos, caja y bolsa (26/11/2026)
+
+Las tres pantallas precargan 17 iconos de tipo con `ClActSys_LoadChars` (bucles en ov207, ov255 y ov142 de W2 ES) y leen el del tipo 18 fuera de su array. `gen5-recomp` (`"expansion": 4`) añade dos ganchos de entrada de función identificados por patrón: `TypeIconLoad` (al cargar el archivo 0x32, Siniestro, carga también el 52, Hada, con los mismos argumentos) y `TypeIconProxy` (si `ClActSys_GetCharProxy` recibe un puntero en lugar de un recurso, usa el de Hada). Solo activos con `GEN5_FAIRY`. Verificado en la pantalla de datos de Togepi (tipo y movimiento Encanto con el icono «FAIRY» rosa, `runs/20261126-161831-w2-hada-datos`). El color del icono quedó corregido (desbordamiento al pasar a BGR555).

@@ -744,7 +744,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->version = j["version"].str();
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
-        s->expansion = j["expansion"].num() >= 3 && j["romPatch"].num() >= 2;  // 3: tabla de tipos y movimientos Hada
+        s->expansion = j["expansion"].num() >= 4 && j["romPatch"].num() >= 2;  // 4: Hada completo (tabla, movimientos e iconos)
     }
     for (const auto& e : editions) {
         if (!e.pilot) continue;
