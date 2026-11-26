@@ -82,6 +82,8 @@ public:
     virtual std::vector<PortEvent> drain() = 0;
     // Copia local de la ROM de una instalación lista (para el randomizador). Nunca sale del equipo.
     virtual std::optional<std::filesystem::path> rom_image(std::string_view) const { return std::nullopt; }
+    // Parche de la expansión preparado para la edición (con <parche>.paletas al lado), si el runtime la admite.
+    virtual std::optional<std::filesystem::path> expansion_patch(std::string_view) const { return std::nullopt; }
 };
 
 struct Installation {

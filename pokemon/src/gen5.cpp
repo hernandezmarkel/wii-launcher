@@ -459,6 +459,7 @@ struct Shared {
     std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
     bool rom_patch = false;
+    bool expansion = false;  // el runtime tiene los ganchos de la expansión ("expansion": 1)
     std::string version;
 
     void emit(PortEvent e) {
@@ -654,7 +655,7 @@ void do_play(Shared& s, PortRequest r) {
     const bool has_patch = fs::exists(patch_file, ec);
     const bool has_manifest = fs::exists(manifest_file, ec);
     const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
-    std::wstring patch;
+    std::wstring patch, species_limit, icon_palettes;
     if (requires_random || has_patch || has_manifest) {
         if (!runtime_has_patch) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation, "Este runtime de Gen5 no admite el parche de Randomlocke."});
@@ -682,6 +683,9 @@ void do_play(Shared& s, PortRequest r) {
             return;
         }
         patch = patch_file.wstring();
+        // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
+        if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
+        if (fs::is_regular_file(random_dir / "iconos.bin", ec)) icon_palettes = (random_dir / "iconos.bin").wstring();
     }
     ec.clear();
     fs::create_directories(state_dir, ec);
@@ -713,7 +717,9 @@ void do_play(Shared& s, PortRequest r) {
     const std::vector<std::pair<std::wstring, std::wstring>> env{
         {L"GEN5_STATE_DIR", state_dir.wstring()},
         {L"GEN5_SETTINGS_FILE", settings_file.wstring()},
-        {L"GEN5_ROM_PATCH", patch}};
+        {L"GEN5_ROM_PATCH", patch},
+        {L"GEN5_SPECIES_LIMIT", species_limit},
+        {L"GEN5_ICON_PALETTES", icon_palettes}};
     auto res = play(s.config.gen5, {L"run", cache.wstring()}, env, s.log(r.edition, "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
@@ -735,6 +741,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->version = j["version"].str();
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
+        s->expansion = j["expansion"].num() >= 1 && j["romPatch"].num() >= 2;
     }
     for (const auto& e : editions) {
         if (!e.pilot) continue;
@@ -776,6 +783,7 @@ public:
         if (s_->verified && edition.pilot) {
             c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = true;
             c.random = s_->rom_patch;
+            c.expansion = c.random && expansion_file(edition.id).has_value();
         }
         return c;
     }
@@ -821,6 +829,16 @@ public:
         std::error_code ec;
         if (it == s_->installs.end() || !fs::is_regular_file(it->second / "rom.nds", ec)) return std::nullopt;
         return it->second / "rom.nds";
+    }
+    std::optional<fs::path> expansion_file(std::string_view edition) const {
+        if (!s_->expansion) return std::nullopt;
+        const auto file = s_->config.data_dir / "expansion" / std::string(edition) / "expansion.g5rp";
+        std::error_code ec;
+        return fs::is_regular_file(file, ec) ? std::optional<fs::path>(file) : std::nullopt;
+    }
+    std::optional<fs::path> expansion_patch(std::string_view edition) const override {
+        std::lock_guard lock(s_->m);
+        return expansion_file(edition);
     }
     std::vector<PortEvent> drain() override {
         std::lock_guard lock(s_->m);
