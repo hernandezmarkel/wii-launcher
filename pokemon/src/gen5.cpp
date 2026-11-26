@@ -686,7 +686,8 @@ void do_play(Shared& s, PortRequest r) {
         // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
         if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
         if (fs::is_regular_file(random_dir / "iconos.bin", ec)) icon_palettes = (random_dir / "iconos.bin").wstring();
-        if (manifest["fairy"].boolean()) fairy = L"1";
+        // "fairy": 1 = tabla de tipos con Hada; mayor que 1 = además el archivo de la paleta de los botones Hada.
+        if (const auto f = manifest["fairy"]; f.is_bool() ? f.boolean() : f.num() >= 1) fairy = std::to_wstring(f.is_bool() ? 1 : static_cast<int>(f.num()));
     }
     ec.clear();
     fs::create_directories(state_dir, ec);

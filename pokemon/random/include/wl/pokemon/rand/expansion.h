@@ -43,6 +43,7 @@ struct ExpansionResult {
     Bytes patch;                 // G5RP
     Bytes icon_palettes;         // un byte por índice desde kExpansionFirstIndex
     int last_index = 0;          // para GEN5_SPECIES_LIMIT
+    int fairy_tile_palette = 0;  // archivo de a/0/1/1 con la paleta de los botones Hada (GEN5_FAIRY_TILE_PALETTE)
 };
 
 // Genera las especies con número nacional en [first, last]. Devuelve false con un mensaje si la ROM o las

@@ -531,6 +531,20 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         } else {
             out.warnings.push_back("tipo Hada: sin icono (falta hada.idx; ejecuta tools/pokemon-icono-hada.ps1)");
         }
+        // Color de los botones de movimiento de tipo Hada en combate: una paleta nueva al final de a/0/1/1
+        // (las de los tipos son las 464–480), copia de la de Psíquico con el degradado rosa claro de Hada de los
+        // juegos posteriores. El gancho MoveTilePalette de gen5 la usa (GEN5_FAIRY_TILE_PALETTE).
+        Narc btlv;
+        if (load("a/0/1/1", btlv) && btlv.files.size() > 469 && btlv.files.at(469).size() >= 0x28 + 32) {
+            Bytes fairy_palette = btlv.files.at(469);
+            const int gradient[6][3] = {{248, 160, 224}, {232, 144, 208}, {208, 120, 184}, {184, 100, 160}, {152, 80, 132}, {124, 64, 108}};
+            for (std::size_t k = 0; k < 6; ++k)
+                put16(fairy_palette, 0x28 + (8 + k) * 2,
+                      static_cast<std::uint32_t>(gradient[k][0] >> 3 | (gradient[k][1] >> 3) << 5 | (gradient[k][2] >> 3) << 10));
+            out.fairy_tile_palette = static_cast<int>(btlv.files.size());
+            btlv.files.push_back(fairy_palette);
+            if (!patch.replace_file(*rom.file_id("a/0/1/1"), btlv.build(), error)) return false;
+        }
         // Movimientos que pasaron a Hada: Beso Dulce (186), Encanto (204) y Luz Lunar (236). Byte 0 = tipo.
         Narc moves;
         // Requiere el gancho MoveTilePalette de gen5 (la paleta de los botones de movimiento tiene 17 entradas).
