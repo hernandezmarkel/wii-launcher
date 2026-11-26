@@ -166,3 +166,10 @@ Verificado en W2 (`runs/20261126-003738-w2-expansion-chespin`): Chespin (650 →
 - Herramienta: `WL_BASE_PATCH=<expansión.g5rp> WL_RAND_EXPANSION=1 wl_pokemon_rand generate …` y `wild-count` para contar huecos por rango.
 
 **Negro 2 (26/11/2026):** instalación de QA regenerada con los ganchos (`gen5 codegen` + `build`: los dos ganchos se encuentran una vez cada uno por patrón). La expansión generada desde la ROM de Negro 2 con Chespin de inicial se comporta igual que en Blanco 2: combate contra el rival con su sprite de espalda, equipo con su icono y pantalla de datos completa (`runs/*-b2-expansion-chespin`).
+
+### Decimocuarta ronda: expansión completa preparada y activable (26/11/2026)
+
+- Sprites: los 376 G5SP convertidos (los que medían más de 96x96 se reducen y se apoyan abajo).
+- `tools/pokemon-preparar-expansion.ps1 -Rom <ROM> -Edition pokemon-white-2|pokemon-black-2` descarga y comprueba las fuentes fijadas, convierte los sprites y deja `expansion.g5rp` (+ `.paletas`, `.txt`) en `%LOCALAPPDATA%\WiiLauncher\pokemon\cache\expansion\<edición>`. Generadas para las dos ediciones: 376 especies, todas con sprite e icono; 220 avisos (42 Hada → Normal, 25 nombres recortados a 10 caracteres, 24 evoluciones sustitutas por nivel, habilidades nuevas con equivalente provisional).
+- Launcher: el adaptador ofrece la expansión cuando gen5 anuncia `"expansion": 1` y existe ese parche; la casilla «Preparar expansión Gen IX» de Randomlocke (de Sol) genera catálogo y partida sobre él, guarda `speciesLimit` en el manifiesto y copia las paletas de iconos a la partida; al jugar se pasan `GEN5_SPECIES_LIMIT` y `GEN5_ICON_PALETTES`. Las instalaciones hechas con un gen5 anterior aparecen como «actualizar» y la actualización regenera el código con los ganchos.
+- Prueba W2 con la expansión preparada (semilla `exp-4`): Charcadet salvaje (935) en la Ruta 19 con su sprite (`runs/20261126-010655-w2-final-exp-4`).

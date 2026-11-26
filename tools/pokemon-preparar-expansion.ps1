@@ -6,7 +6,9 @@
 param(
     [Parameter(Mandatory)][string]$Rom,
     [Parameter(Mandatory)][ValidateSet('pokemon-white-2', 'pokemon-black-2')][string]$Edition,
-    [string]$Tool = (Join-Path $PSScriptRoot '..\build-pokemon\wl_pokemon_rand.exe')
+    # La compilación más reciente de la herramienta (la carpeta de salida depende de la configuración de CMake).
+    [string]$Tool = (Get-ChildItem (Join-Path $PSScriptRoot '..\build-pokemon') -Recurse -Filter 'wl_pokemon_rand.exe' |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName)
 )
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:LOCALAPPDATA 'Gen5Toolchain\expansion'
