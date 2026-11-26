@@ -910,6 +910,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         int last = 0;
         for (const auto& s : c.species) last = std::max(last, s.id);
         m.set("speciesLimit", last);
+        m.set("fairy", true);  // tipo Hada (18): el runtime usa la tabla de tipos con Hada (GEN5_FAIRY)
     }
     auto cap = Json::array();
     for (int leader : kLeaders) if (caps.count(leader)) cap.push(caps[leader]);  // en orden de gimnasio

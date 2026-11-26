@@ -320,9 +320,10 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         }
         for (std::size_t t = 0; t < 2; ++t) {
             int type = a.types[t] >= 0 ? a.types[t] : cat->types[t];
-            if (type == 17) {  // Hada aún no existe en el motor
-                out.warnings.push_back(std::to_string(national) + ": tipo Hada → Normal (provisional)");
-                type = 0;
+            if (type == 17) {
+                // Hada: tipo 18 del motor (el 17 es «sin tipo»); necesita el gancho TypeEffectiveness de gen5.
+                if (sources.fairy) type = kGen5FairyType;
+                else { out.warnings.push_back(std::to_string(national) + ": tipo Hada → Normal (sin soporte de Hada)"); type = 0; }
             }
             if (t == 1 && type < 0) type = p[6];
             p[6 + t] = static_cast<std::uint8_t>(std::max(type, 0));

@@ -16,6 +16,7 @@ namespace wl::pokemon::rand {
 // Primer índice interno libre de verdad: hasta (s - 2) · 20 = 15065 los gráficos son de formas y paletas.
 inline constexpr int kExpansionFirstIndex = 756;
 inline constexpr int kExpansionFirstNational = 650;
+inline constexpr int kGen5FairyType = 18;   // el 17 es «sin tipo» en Gen V
 inline int expansion_index(int national) { return kExpansionFirstIndex + national - kExpansionFirstNational; }
 
 struct ExpansionSources {
@@ -23,6 +24,7 @@ struct ExpansionSources {
     std::string learnsets_json;               // learnsets.json de Showdown
     std::filesystem::path pokeapi_csv;        // carpeta con los CSV de PokeAPI
     std::filesystem::path sprites;            // carpeta con <número>.g5sp (puede faltar alguno)
+    bool fairy = true;                        // tipo Hada real (18); false: Hada → Normal
     int qa_starter = 0;                       // solo QA: número nacional que sustituye a los tres iniciales
 };
 
