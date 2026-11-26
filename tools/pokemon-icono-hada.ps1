@@ -32,7 +32,8 @@ try {
     # Color de relleno (BGR555) para el hueco 13 de la paleta 1.
     $fill = $null
     for ($y = 0; $y -lt $image.Height -and -not $fill; $y++) { for ($x = 0; $x -lt 32; $x++) { if ($out[($y + $top) * 32 + $x] -eq 13) { $fill = $image.GetPixel($x, $y); break } } }
-    $bgr = ($fill.R -shr 3) -bor (($fill.G -shr 3) -shl 5) -bor (($fill.B -shr 3) -shl 10)
+    # [int]: con bytes, -shl desborda y el color salía rojo.
+    $bgr = ([int]$fill.R -shr 3) -bor (([int]$fill.G -shr 3) -shl 5) -bor (([int]$fill.B -shr 3) -shl 10)
     [IO.File]::WriteAllBytes((Join-Path $dir 'hada.pal'), [BitConverter]::GetBytes([uint16]$bgr))
     Write-Host "Icono de Hada listo en $dir"
 } finally { $image.Dispose() }
