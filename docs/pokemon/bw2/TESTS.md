@@ -206,3 +206,9 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - `generate` con `WL_BASE_PATCH`, `WL_RAND_EXPANSION=1`, Caos y semillas `relevo-objetos-1` y `relevo-objetos-2`: resultados deterministas en ambas ediciones. Inspección del G5RP aplicado sobre cada ROM en memoria: 40/43 objetos modernos en suelo, 18/25 en datos personales de salvajes y 11/15 en tiendas, respectivamente. Escaneo de OHKO, Metrónomo y Superguarda a cero para esa configuración.
 - Semilla `relevo-tipos`, filtro «mismo tipo» y potencia libre: el catálogo disperso de 834 movimientos genera sin error en ambos juegos. Clásico `prueba-1` sin expansión coincide byte a byte con el G5RP v5 histórico en las dos ediciones.
 - Los replays usan copias de estado. Los datos y capturas están en `build-pokemon/qa-randomizer-relevo`, fuera de Git. Las bases regeneradas de datos contienen sprites donantes salvo Flabébé. Falta validar todos los objetos en partida, incluido el comportamiento oficial de las mentas.
+
+### Número nacional en la ficha · gen5 expansión 7
+
+- Cargo release: 183 pruebas correctas, 6 omitidas. Se probaron el reconocimiento de los dos ganchos, el rango interno 756–1131 y el cruce a cuatro cifras.
+- Actualización incremental de las dos DLL de QA. Un gancho de cada clase en el overlay 207. La ficha muestra **1025** y Pecharunt en `runs/20261126-191531-{w2,b2}-resumen-nacional-v7/screens/frame-101000.png`. Los replays recorren 102 000 fotogramas y parten de las copias de cada estado anterior al inicial.
+- Control sin expansión: Ferroseed mantiene el **175** regional en `runs/20261126-191551-{w2,b2}-resumen-regional-control-v7/screens/frame-06200.png`. Se usaron `resumen-equipo-v4.inputs` y los dos estados de recarga tras el rival. Se verificó la ficha. Persistencia de la Pokédex ampliada y guardado/recarga específico de Pecharunt quedan pendientes.
