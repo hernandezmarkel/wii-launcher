@@ -201,3 +201,9 @@ Siguiente tarea exacta (EX-E2-ICONOS): gancho para la paleta del icono de especi
 26/11/2026. Con los ganchos `SpeciesLimit` y `IconPalette` de gen5 (`cbf4a0f`, `dead762`) la especie 756 como inicial combate, aparece en el equipo con icono de su color, muestra su pantalla de datos y sobrevive a guardar y cargar (`LIMITES_EXPANSION.md`, rondas 7–9).
 
 Siguiente tarea exacta (EX-E2-POKEDEX): número de Pokédex de la pantalla de datos y registro en una Pokédex ampliada (guardado expandido aparte); después caja (PC) y revisar las 32 comparaciones con 649 restantes.
+
+### EXPANSION · estado 26/11/2026 13:10 y encargo
+
+Encargo del usuario: con autonomía total, terminar el mod para Blanco 2 y Negro 2 con todas las especies, movimientos, habilidades y objetos, y pruebas de que funciona con Randomlocke. Hecho: 376 especies jugables (datos, nombres, sprites, iconos, evoluciones), tipo Hada completo en combate (tabla, 64 especies, 3 movimientos, botón rosa propio, icono FAIRY de smogon en las pantallas que cargan iconos al momento), randomizador sobre la expansión y casilla del launcher. gen5 `34a68e0` (`"expansion": 3`), launcher `d32704f`.
+
+Siguiente tarea exacta, en orden: (1) icono Hada en pantalla de datos, caja y bolsa (arrays de 17 iconos precargados: bucles en ov142 `0x0219DA92` y ov255 `0x021D07C6` de W2 ES y el de p_status; gen5 puede llamar a funciones del juego con `call_any`); (2) movimientos posteriores a Gen V (>559: datos en a/0/2/1, nombres, animación provisional y efectos); (3) habilidades nuevas reales (>164; byte de habilidad de 8 bits); (4) objetos (mentas, Cápsula y Parche Habilidad); (5) formas regionales; (6) Pokédex y número nacional; (7) QA de Randomlocke completa en las dos ediciones.
