@@ -259,6 +259,9 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         error = "learnsets.json no válido: " + parse_error;
         return false;
     }
+    std::map<int, std::string> ability_names;  // id de PokeAPI → identificador ("beast-boost")
+    for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "abilities.csv")))
+        if (r.size() >= 2) ability_names[to_int(r[0])] = r[1];
     std::map<std::string, int> move_num;
     for (const auto& m : sources.catalog.moves) move_num[m.id] = m.num;
     std::map<int, const CatalogSpecies*> by_national;
@@ -334,10 +337,32 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         p[21] = static_cast<std::uint8_t>(growth_rate(a.growth));
         p[22] = static_cast<std::uint8_t>(a.egg_groups[0]);
         p[23] = static_cast<std::uint8_t>(a.egg_groups[1] ? a.egg_groups[1] : a.egg_groups[0]);
+        // Habilidades: las de Gen V tal cual; las posteriores, por su equivalente más cercano de Gen V
+        // (tabla provisional hasta implementar las habilidades nuevas en el motor).
+        static const std::map<std::string, int> similar{
+            {"aroma-veil", 12}, {"aura-break", 46}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
+            {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
+            {"dark-aura", 46}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
+            {"fairy-aura", 46}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
+            {"grim-neigh", 153}, {"guard-dog", 22}, {"gulp-missile", 33}, {"hadron-engine", 164}, {"hunger-switch", 95},
+            {"ice-face", 115}, {"intrepid-sword", 153}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
+            {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 132}, {"prism-armor", 111},
+            {"protosynthesis", 94}, {"quark-drive", 88}, {"rks-system", 91}, {"schooling", 33}, {"shadow-shield", 136},
+            {"shields-down", 75}, {"soul-heart", 153}, {"stance-change", 4}, {"steelworker", 101}, {"strong-jaw", 89},
+            {"sweet-veil", 15}, {"sword-of-ruin", 46}, {"symbiosis", 131}, {"tablets-of-ruin", 46}, {"tera-shift", 46},
+            {"toxic-chain", 143}, {"toxic-debris", 38}, {"transistor", 31}, {"unseen-fist", 89}, {"vessel-of-ruin", 46},
+            {"wandering-spirit", 130}, {"well-baked-body", 18}, {"wimp-out", 50}, {"zero-to-hero", 153}};
         int abilities[3];
-        for (std::size_t k = 0; k < 3; ++k) abilities[k] = a.abilities[k] <= kGen5Abilities ? a.abilities[k] : 0;
+        for (std::size_t k = 0; k < 3; ++k) {
+            const int id = a.abilities[k];
+            abilities[k] = id <= kGen5Abilities ? id : 0;
+            if (id > kGen5Abilities && ability_names.count(id) && similar.count(ability_names[id])) {
+                abilities[k] = similar.at(ability_names[id]);
+                out.warnings.push_back(std::to_string(national) + ": habilidad " + ability_names[id] + " → " + std::to_string(abilities[k]) + " (equivalente provisional)");
+            }
+        }
         if (!abilities[0]) abilities[0] = abilities[1] ? abilities[1] : abilities[2];
-        if (!abilities[0]) { abilities[0] = 1; out.warnings.push_back(std::to_string(national) + ": sin habilidad de Gen V, se usa la 1 (provisional)"); }
+        if (!abilities[0]) { abilities[0] = 46; out.warnings.push_back(std::to_string(national) + ": sin habilidad equivalente, se usa Presión (provisional)"); }
         if (!abilities[1]) abilities[1] = abilities[0];
         if (!abilities[2]) abilities[2] = abilities[0];
         for (std::size_t k = 0; k < 3; ++k) p[24 + k] = static_cast<std::uint8_t>(abilities[k]);
