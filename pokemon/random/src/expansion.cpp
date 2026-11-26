@@ -346,7 +346,8 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     else if (m["multihit"].is_int()) d[7] = static_cast<std::uint8_t>(static_cast<int>(m["multihit"].num()) * 0x11);
     else d[7] = 0;
     if (condition) { d[8] = static_cast<std::uint8_t>(condition); d[9] = 0; d[10] = static_cast<std::uint8_t>(status ? 0 : chance); }
-    d[14] = static_cast<std::uint8_t>(m["critRatio"].num(1) > 1 ? 1 : 0);
+    // Gen V reserva el valor 6 para un golpe crítico garantizado.
+    d[14] = m["willCrit"].boolean() ? 6 : static_cast<std::uint8_t>(m["critRatio"].num(1) > 1 ? 1 : 0);
     d[15] = static_cast<std::uint8_t>(flinch);
     if (drain) d[18] = static_cast<std::uint8_t>(100 * static_cast<int>(m["drain"][0].num()) / std::max(1, static_cast<int>(m["drain"][1].num())));
     else if (recoil) d[18] = static_cast<std::uint8_t>(-100 * static_cast<int>(m["recoil"][0].num()) / std::max(1, static_cast<int>(m["recoil"][1].num())));

@@ -256,3 +256,9 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - B2 `runs/20261126-205118-b2-movimientos-guardar`. W2 `runs/20261126-205408-w2-movimientos-guardar-salida`. El juego guarda en Ciudad Engobe después de ganar y subir a nivel 6. Cambia el SHA de cada copia y los dos bancos conservan la especie 933, la habilidad 238 y los movimientos 748, 185 y 887. Los checksums de Pokémon y equipo son válidos en ambas ediciones.
 - Recargas B2 `20261126-205408-b2-movimientos-recarga` y W2 `20261126-205621-w2-movimientos-recarga`. En `frame-06900.png` se ven a Nickit, Pataleta, Finta y Vendaval Gélido tras cargar. El recorrido W2 anterior `20261126-205118-w2-movimientos-guardar` dejaba abierto el diálogo de Bel cuando pulsaba X, por lo que fue necesario retrasar la apertura del menú.
 - El lector de guardados admite `--especie 933 --movimiento 748`. Se comprobó que rechaza un ID de especie incorrecto y un movimiento ausente. Se volvió a ejecutar el control `--habilidad 256 --menta 3` con el fixture previo.
+
+### Críticos garantizados en movimientos modernos
+
+- CTest 5/5. En el NARC de movimientos de las dos ROM, los IDs 858, 859 y 911 tienen `critStage=6`. Se conservaron los 559 valores originales y la fase de crítico de Pataleta sigue en 0. Azote Torrencial tiene tres impactos y Truco Floral tiene precisión infalible.
+- Fixtures `sprites-qa/{w2,b2}-qa-criticos.g5rp`. Nickit se enfrenta a Snorlax con Salpicadura. Truco Floral produce el mensaje de golpe crítico en los dos ports (`runs/20261126-205439-{w2,b2}-movimientos-critico`, fotogramas 47700 y 46200 respectivamente).
+- Golpe Oscuro en Negro 2 (`runs/20261126-210010-b2-golpe-oscuro-mensaje-critico`, `frame-46360.png`). Azote Torrencial en Blanco 2 (`runs/20261126-205945-w2-movimientos-azote-primero`, mensajes de crítico y «N.º de golpes: 3» en `frame-48330.png`). Para colocar Azote Torrencial primero se regeneró el fixture con `WL_EXPAND_QA_MOVES=818,870,817,33`.

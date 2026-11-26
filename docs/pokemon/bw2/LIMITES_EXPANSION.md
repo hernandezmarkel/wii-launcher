@@ -209,6 +209,8 @@ Las tres pantallas precargan 17 iconos de tipo con `ClActSys_LoadChars` (bucles 
 
 Gen5 capacidad 10 aplica el ID nativo del script únicamente al reproducir o encolar un ataque en `BtlvEffect_StartMove`. Las llamadas de capturas, entradas, estados y otros efectos de escena toman sus rutas normales. Datos, textos y PP siguen accediendo al movimiento ampliado. La expansión anterior asignaba 13 scripts con varias fases. Las bases nuevas seleccionan un script de una sola fase, lo que evita reutilizar la preparación de Excavar para Pataleta. Las animaciones propias y la comprobación de efectos específicos siguen pendientes.
 
+**Críticos garantizados.** `MoveData.critStage` (byte 14) reserva el valor 6. `PML_MoveIsAlwaysCrit` lo consulta y `ServerEvent_CheckCritical` mantiene los bloqueos de crítico antes de aplicarlo. El importador traduce el indicador `willCrit` para Truco Floral, Golpe Oscuro y Azote Torrencial. Se usa el cálculo de daño de Gen V. El catálogo fijado conserva los tres golpes de Azote Torrencial y la precisión infalible de Truco Floral.
+
 ### Decimonovena ronda: habilidades nuevas (26/11/2026)
 
 - Las habilidades 165–255 se guardan con su número real (el byte de habilidad es de 8 bits; las 256–310 de Gen IX siguen usando una equivalente). Nombre, descripción corta e información larga en español (PokeAPI) en los archivos 374, 375 y 396 de `a/0/0/2`.
