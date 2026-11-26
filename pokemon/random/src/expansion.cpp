@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <cstdlib>
 #include <fstream>
 #include <set>
@@ -247,6 +248,141 @@ std::vector<std::vector<std::string>> read_csv(const std::string& text) {
 
 bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error);
 
+namespace {
+
+// Movimientos de Gen V que sirven de plantilla de datos (36 bytes de a/0/2/1) según el tipo de efecto.
+constexpr int kTackle = 33, kSurf = 57, kGrowl = 45, kSwordsDance = 14, kRecover = 105, kThunderbolt = 85,
+              kPsychic = 94, kGigaDrain = 202, kToxic = 92, kChargeBeam = 451;
+constexpr std::size_t kMoveNames = 403, kMoveNamesUpper = 488, kMoveDescriptions = 402, kMoveUsed = 16;
+
+using TextChars = std::vector<std::uint16_t>;
+
+// Caracteres de un texto sin el terminador.
+TextChars plain_name(TextChars s) {
+    while (!s.empty() && s.back() == 0xFFFF) s.pop_back();
+    return s;
+}
+
+// Mayúsculas en español (ASCII y vocales acentuadas, ñ, ü).
+std::string upper_es(const std::string& s) {
+    static const std::pair<const char*, const char*> accents[] = {{"á", "Á"}, {"é", "É"}, {"í", "Í"}, {"ó", "Ó"}, {"ú", "Ú"}, {"ñ", "Ñ"}, {"ü", "Ü"}};
+    std::string out;
+    for (std::size_t i = 0; i < s.size();) {
+        bool done = false;
+        for (const auto& [lo, up] : accents)
+            if (s.compare(i, std::strlen(lo), lo) == 0) { out += up; i += std::strlen(lo); done = true; break; }
+        if (!done) { out += static_cast<char>(std::toupper(static_cast<unsigned char>(s[i]))); ++i; }
+    }
+    return out;
+}
+
+// Parte un texto en líneas de como mucho `width` caracteres (por palabras) con '\n'.
+std::string wrap_text(const std::string& text, std::size_t width) {
+    std::string out, line, word;
+    std::istringstream in(text);
+    while (in >> word) {
+        if (!line.empty() && utf8_length(line) + 1 + utf8_length(word) > width) { out += line + '\n'; line.clear(); }
+        line += (line.empty() ? "" : " ") + word;
+    }
+    out += line;
+    return out.empty() ? "-" : out;
+}
+
+int stat_id(const std::string& s) {
+    static const std::map<std::string, int> ids{{"atk", 1}, {"def", 2}, {"spa", 3}, {"spd", 4}, {"spe", 5}, {"accuracy", 6}, {"evasion", 7}};
+    return ids.count(s) ? ids.at(s) : 0;
+}
+int condition_id(const std::string& s) {
+    static const std::map<std::string, int> ids{{"par", 1}, {"slp", 2}, {"frz", 3}, {"brn", 4}, {"psn", 5}, {"tox", 5}, {"confusion", 6}};
+    return ids.count(s) ? ids.at(s) : 0;
+}
+int move_target(const std::string& t) {
+    if (t == "self" || t == "allySide" || t == "allyTeam" || t == "adjacentAllyOrSelf") return 7;
+    if (t == "allAdjacentFoes" || t == "foeSide") return 5;
+    if (t == "allAdjacent" || t == "all") return 4;
+    return 0;
+}
+
+// Datos de Gen V para un movimiento de Showdown: una plantilla del mismo tipo de efecto con tipo, categoría,
+// potencia, precisión, PP, prioridad, efecto secundario, cambios de características y banderas propios.
+Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
+    const std::string category = m["category"].str();
+    const bool status = category == "Status";
+    const auto& secondary = m["secondary"];
+    const auto& self = m["self"];
+    std::map<std::string, int> boosts;
+    bool boosts_self = false;
+    int chance = 0, condition = 0, flinch = 0;
+    for (const auto& [k, v] : m["boosts"].items()) boosts[k] = static_cast<int>(v.num());
+    if (!boosts.empty()) boosts_self = m["target"].str() == "self";
+    for (const auto& [k, v] : self["boosts"].items()) { boosts[k] = static_cast<int>(v.num()); boosts_self = true; chance = 100; }
+    if (secondary.is_object()) {
+        chance = static_cast<int>(secondary["chance"].num(100));
+        for (const auto& [k, v] : secondary["boosts"].items()) boosts[k] = static_cast<int>(v.num());
+        for (const auto& [k, v] : secondary["self"]["boosts"].items()) { boosts[k] = static_cast<int>(v.num()); boosts_self = true; }
+        condition = condition_id(secondary["status"].str(secondary["volatileStatus"].str()));
+        if (secondary["volatileStatus"].str() == "flinch") flinch = chance;
+    }
+    if (status) condition = condition_id(m["status"].str(m["volatileStatus"].str()));
+    const bool drain = m["drain"].is_array(), recoil = m["recoil"].is_array();
+    const bool heal = m["heal"].is_array();
+    int templ = status ? kGrowl : (category == "Physical" ? kTackle : kSurf);
+    if (status && heal) templ = kRecover;
+    else if (status && condition) templ = kToxic;
+    else if (status && boosts_self) templ = kSwordsDance;
+    else if (!status && drain) templ = kGigaDrain;
+    else if (!status && condition && !flinch) templ = kThunderbolt;
+    else if (!status && !boosts.empty()) templ = boosts_self ? kChargeBeam : kPsychic;
+    Bytes d = moves.files.at(static_cast<std::size_t>(templ));
+    d.resize(36, 0);
+    d[0] = static_cast<std::uint8_t>(engine_type);
+    d[2] = static_cast<std::uint8_t>(status ? 0 : category == "Physical" ? 1 : 2);
+    d[3] = static_cast<std::uint8_t>(std::clamp(static_cast<int>(m["basePower"].num()), 0, 255));
+    d[4] = static_cast<std::uint8_t>(m["accuracy"].is_bool() ? 101 : std::clamp(static_cast<int>(m["accuracy"].num(100)), 1, 100));
+    d[5] = static_cast<std::uint8_t>(std::clamp(static_cast<int>(m["pp"].num(10)), 1, 64));
+    d[6] = static_cast<std::uint8_t>(static_cast<std::int8_t>(m["priority"].num()));
+    if (m["multihit"].is_array() && m["multihit"].size() == 2)
+        d[7] = static_cast<std::uint8_t>(static_cast<int>(m["multihit"][0].num()) | static_cast<int>(m["multihit"][1].num()) << 4);
+    else if (m["multihit"].is_int()) d[7] = static_cast<std::uint8_t>(static_cast<int>(m["multihit"].num()) * 0x11);
+    else d[7] = 0;
+    if (condition) { d[8] = static_cast<std::uint8_t>(condition); d[9] = 0; d[10] = static_cast<std::uint8_t>(status ? 0 : chance); }
+    d[14] = static_cast<std::uint8_t>(m["critRatio"].num(1) > 1 ? 1 : 0);
+    d[15] = static_cast<std::uint8_t>(flinch);
+    if (drain) d[18] = static_cast<std::uint8_t>(100 * static_cast<int>(m["drain"][0].num()) / std::max(1, static_cast<int>(m["drain"][1].num())));
+    else if (recoil) d[18] = static_cast<std::uint8_t>(-100 * static_cast<int>(m["recoil"][0].num()) / std::max(1, static_cast<int>(m["recoil"][1].num())));
+    if (heal) d[19] = static_cast<std::uint8_t>(100 * static_cast<int>(m["heal"][0].num()) / std::max(1, static_cast<int>(m["heal"][1].num())));
+    d[20] = static_cast<std::uint8_t>(move_target(m["target"].str()));
+    std::size_t slot = 0;
+    for (std::size_t k = 21; k < 30; ++k) d[k] = 0;
+    for (const auto& [stat, amount] : boosts) {
+        if (slot >= 3 || !stat_id(stat)) continue;
+        d[21 + slot] = static_cast<std::uint8_t>(stat_id(stat));
+        d[24 + slot] = static_cast<std::uint8_t>(static_cast<std::int8_t>(amount));
+        d[27 + slot] = static_cast<std::uint8_t>(status ? 0 : chance);
+        ++slot;
+    }
+    // Banderas: contacto (bit 0) y sonido (0x100) según Showdown; el resto, de la plantilla.
+    std::uint32_t flags = u32(d, 32) & ~0x101u;
+    if (m["flags"]["contact"].num() > 0) flags |= 1;
+    if (m["flags"]["sound"].num() > 0) flags |= 0x100;
+    put32(d, 32, flags);
+    return d;
+}
+
+// Movimiento de Gen V con la animación más parecida: mismo tipo y categoría y potencia más cercana.
+int animation_donor(const Narc& moves, int engine_type, int category, int power) {
+    int best = category == 0 ? kGrowl : category == 1 ? kTackle : kSurf, best_score = 1 << 30;
+    for (std::size_t i = 1; i < moves.files.size() && i <= 559; ++i) {
+        const auto& d = moves.files[i];
+        if (d.size() < 6 || d[2] != category) continue;
+        const int score = (d[0] == engine_type ? 0 : 1000) + std::abs(d[3] - power);
+        if (score < best_score) { best_score = score; best = static_cast<int>(i); }
+    }
+    return best;
+}
+
+}  // namespace
+
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error) {
     out = {};
@@ -385,14 +521,16 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                     const std::string h = how[k].str();
                     if (h.rfind(std::string(gen) + "L", 0) != 0) continue;
                     const auto num = move_num.count(move) ? move_num[move] : 0;
-                    if (num < 1 || num > kGen5Moves) continue;
-                    level_moves.push_back({std::max(1, to_int(h.substr(2))), num});
+                    if (num < 1 || num > (sources.new_moves ? 919 : kGen5Moves)) continue;
+                    level_moves.push_back({std::max(1, to_int(h.substr(2))), expansion_move_index(num)});
                 }
             if (!level_moves.empty()) break;
         }
         std::sort(level_moves.begin(), level_moves.end());
         level_moves.erase(std::unique(level_moves.begin(), level_moves.end()), level_moves.end());
         if (level_moves.empty()) { level_moves.push_back({1, 33}); out.warnings.push_back(std::to_string(national) + ": sin movimientos de Gen V, se usa Placaje"); }
+        if (national == sources.qa_starter)  // solo QA: los movimientos pedidos se aprenden al nivel 5 y quedan los últimos
+            for (int n : sources.qa_moves) level_moves.insert(level_moves.begin() + static_cast<std::ptrdiff_t>(std::count_if(level_moves.begin(), level_moves.end(), [](const auto& lm) { return lm.first <= 5; })), {5, expansion_move_index(n)});
         Bytes l;
         for (const auto& [level, move] : level_moves) {
             l.push_back(static_cast<std::uint8_t>(move)); l.push_back(static_cast<std::uint8_t>(move >> 8));
@@ -486,7 +624,82 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     for (const auto& s : out.species) out.icon_palettes.at(static_cast<std::size_t>(s.index - kExpansionFirstIndex)) = static_cast<std::uint8_t>(s.icon_palette);
 
     text.files.at(kSpeciesNames) = encode_gen5_raw(names, text.files.at(kSpeciesNames));
+
+    // --- Movimientos posteriores a Gen V (índices internos desde 601) ---
+    Narc moves, anims;
+    const bool add_moves = sources.new_moves && !sources.moves_json.empty() && load("a/0/2/1", moves) && load("a/0/6/5", anims) &&
+                           moves.files.size() == 560 && anims.files.size() == 601;
+    if (sources.new_moves && !add_moves) out.warnings.push_back("movimientos nuevos: datos de la ROM o de Showdown inesperados, no se añaden");
+    if (add_moves) {
+        mods::Json all;
+        if (!mods::parse_json(sources.moves_json, all, parse_error, limits) || !all.is_object()) { error = "moves.json no válido: " + parse_error; return false; }
+        std::map<int, std::string> names_es;
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "move_names.csv")))
+            if (r.size() >= 3 && r[1] == "7") names_es[to_int(r[0])] = r[2];
+        std::map<int, std::pair<int, std::string>> descriptions;  // número → (versión, texto) más reciente en español
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "move_flavor_text.csv")))
+            if (r.size() >= 4 && r[2] == "7" && to_int(r[1]) >= descriptions[to_int(r[0])].first)
+                descriptions[to_int(r[0])] = {to_int(r[1]), r[3]};
+        auto move_names = decode_gen5_raw(text.files.at(kMoveNames));
+        auto move_upper = decode_gen5_raw(text.files.at(kMoveNamesUpper));
+        auto move_desc = decode_gen5_raw(text.files.at(kMoveDescriptions));
+        auto move_used = decode_gen5_raw(text.files.at(kMoveUsed));
+        const auto body_slam = plain_name(move_names.at(34));
+        const Bytes filler = moves.files.at(0);
+        std::vector<std::pair<int, const mods::Json*>> wanted;
+        for (const auto& [id, m] : all.items()) {
+            const int num = static_cast<int>(m["num"].num());
+            const std::string ns = m["isNonstandard"].str();
+            if (num < kExpansionFirstMoveNumber || num > 919 || m["isZ"].is_object() || m["isZ"].is_string() || m["isMax"].is_bool() ||
+                m["isMax"].is_string() || ns == "CAP" || ns == "LGPE" || ns == "Custom" || m["realMove"].is_string()) continue;
+            wanted.push_back({num, &m});
+        }
+        std::sort(wanted.begin(), wanted.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        wanted.erase(std::unique(wanted.begin(), wanted.end(), [](const auto& a, const auto& b) { return a.first == b.first; }), wanted.end());
+        for (const auto& [num, m] : wanted) {
+            const auto index = static_cast<std::size_t>(expansion_move_index(num));
+            while (moves.files.size() <= index) moves.files.push_back(filler);
+            while (anims.files.size() <= index) anims.files.push_back(anims.files.at(kTackle));
+            int type = type_index((*m)["type"].str());
+            if (type == 17) type = sources.fairy ? kGen5FairyType : 0;
+            if (type < 0) type = 0;
+            moves.files.at(index) = gen5_move_data(*m, moves, type);
+            anims.files.at(index) = anims.files.at(static_cast<std::size_t>(animation_donor(moves, type, moves.files.at(index)[2], moves.files.at(index)[3])));
+            // Textos: nombre (hasta 16 caracteres), en mayúsculas, descripción y los tres «¡X ha usado …!».
+            std::string name = names_es.count(num) ? names_es[num] : (*m)["name"].str();
+            if (utf8_length(name) > 16) name = utf8_prefix(name, 16);
+            const auto chars = to_gen5_chars(name);
+            while (move_names.size() <= index) move_names.push_back(to_gen5_chars("-"));
+            while (move_upper.size() <= index) move_upper.push_back(to_gen5_chars("-"));
+            while (move_desc.size() <= index) move_desc.push_back(to_gen5_chars("-"));
+            while (move_used.size() < (index + 1) * 3) move_used.push_back(to_gen5_chars("-"));
+            move_names.at(index) = chars;
+            move_upper.at(index) = to_gen5_chars(upper_es(name));
+            move_desc.at(index) = to_gen5_chars(wrap_text(descriptions.count(num) ? descriptions[num].second : std::string(), 22));
+            for (std::size_t v = 0; v < 3; ++v) {
+                auto line = move_used.at(34 * 3 + v);
+                const TextChars plain(chars.begin(), chars.end() - 1);
+                const auto at = std::search(line.begin(), line.end(), body_slam.begin(), body_slam.end());
+                if (at != line.end()) {
+                    const auto offset = at - line.begin();
+                    line.erase(line.begin() + offset, line.begin() + offset + static_cast<std::ptrdiff_t>(body_slam.size()));
+                    line.insert(line.begin() + offset, plain.begin(), plain.end());
+                }
+                move_used.at(index * 3 + v) = line;
+            }
+            ++out.moves_added;
+            out.last_move = static_cast<int>(index);
+        }
+        text.files.at(kMoveNames) = encode_gen5_raw(move_names, text.files.at(kMoveNames));
+        text.files.at(kMoveNamesUpper) = encode_gen5_raw(move_upper, text.files.at(kMoveNamesUpper));
+        text.files.at(kMoveDescriptions) = encode_gen5_raw(move_desc, text.files.at(kMoveDescriptions));
+        text.files.at(kMoveUsed) = encode_gen5_raw(move_used, text.files.at(kMoveUsed));
+    }
     RomPatch patch(rom);
+    bool moves_changed = add_moves;
+    if (add_moves) {
+        if (!patch.replace_file(*rom.file_id("a/0/6/5"), anims.build(), error)) return false;
+    }
     if (sources.fairy) {
         // Especies originales que pasaron a Hada en Gen VI: sus tipos actuales (PokeAPI). Los demás cambios de
         // tipo posteriores no se tocan.
@@ -546,15 +759,15 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (!patch.replace_file(*rom.file_id("a/0/1/1"), btlv.build(), error)) return false;
         }
         // Movimientos que pasaron a Hada: Beso Dulce (186), Encanto (204) y Luz Lunar (236). Byte 0 = tipo.
-        Narc moves;
         // Requiere el gancho MoveTilePalette de gen5 (la paleta de los botones de movimiento tiene 17 entradas).
-        if (load("a/0/2/1", moves)) {
+        if (add_moves || load("a/0/2/1", moves)) {
             for (int move : {186, 204, 236})
                 if (static_cast<std::size_t>(move) < moves.files.size() && !moves.files.at(static_cast<std::size_t>(move)).empty())
                     moves.files.at(static_cast<std::size_t>(move))[0] = static_cast<std::uint8_t>(kGen5FairyType);
-            if (!patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
+            moves_changed = true;
         }
     }
+    if (moves_changed && !patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
     if ((sources.qa_starter >= first && sources.qa_starter <= last) || (sources.qa_starter >= 1 && sources.qa_starter <= 649)) {
         // Solo QA: los tres iniciales del script 854 pasan a ser la especie indicada.
         constexpr int offsets[] = {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F, 0x5C0, 0x5C5, 0x5CA, 0x7EE,

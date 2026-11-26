@@ -278,6 +278,8 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     for (std::size_t i = 1; i < d.moves.files.size(); ++i) {
         const auto& m = d.moves.files[i];
         if (m.size() < 18) continue;
+        // Huecos 560–600 (animaciones de estados) y rellenos de la expansión: no son movimientos.
+        if (i >= 560 && (i < static_cast<std::size_t>(kExpansionFirstMoveIndex) || i >= move_names.size() || move_names[i].empty() || move_names[i] == "-")) continue;
         MoveEntry e;
         e.id = static_cast<int>(i);
         e.type = m[0];

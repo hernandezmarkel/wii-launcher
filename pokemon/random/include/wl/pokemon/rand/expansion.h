@@ -17,16 +17,24 @@ namespace wl::pokemon::rand {
 inline constexpr int kExpansionFirstIndex = 756;
 inline constexpr int kExpansionFirstNational = 650;
 inline constexpr int kGen5FairyType = 18;   // el 17 es «sin tipo» en Gen V
+// Movimientos nuevos: número nacional 560–919 → índice interno 601 + (n − 560); 560–600 son animaciones
+// de estados en a/0/6/5 y no pueden ser movimientos.
+inline constexpr int kExpansionFirstMoveIndex = 601;
+inline constexpr int kExpansionFirstMoveNumber = 560;
+inline int expansion_move_index(int number) { return number < kExpansionFirstMoveNumber ? number : kExpansionFirstMoveIndex + number - kExpansionFirstMoveNumber; }
 inline int expansion_index(int national) { return kExpansionFirstIndex + national - kExpansionFirstNational; }
 
 struct ExpansionSources {
     ReferenceCatalog catalog;                 // import_showdown ya validado
     std::string learnsets_json;               // learnsets.json de Showdown
+    std::string moves_json;                   // moves.json de Showdown (efectos de los movimientos nuevos)
+    bool new_moves = true;                    // añadir los movimientos posteriores a Gen V
     std::filesystem::path pokeapi_csv;        // carpeta con los CSV de PokeAPI
     std::filesystem::path sprites;            // carpeta con <número>.g5sp (puede faltar alguno)
     bool fairy = true;                        // tipo Hada real (18); false: Hada → Normal
     std::filesystem::path ui;                 // carpeta con hada.idx y hada.pal (icono de tipo Hada); puede faltar
     int qa_starter = 0;                       // solo QA: número nacional que sustituye a los tres iniciales
+    std::vector<int> qa_moves;                // solo QA: movimientos (número nacional) que aprende al nivel 1 el inicial de QA
 };
 
 struct ExpansionSpecies {
@@ -44,6 +52,7 @@ struct ExpansionResult {
     Bytes icon_palettes;         // un byte por índice desde kExpansionFirstIndex
     int last_index = 0;          // para GEN5_SPECIES_LIMIT
     int fairy_tile_palette = 0;  // archivo de a/0/1/1 con la paleta de los botones Hada (GEN5_FAIRY_TILE_PALETTE)
+    int moves_added = 0, last_move = 0;  // movimientos nuevos y último índice interno de movimiento
 };
 
 // Genera las especies con número nacional en [first, last]. Devuelve false con un mensaje si la ROM o las

@@ -15,6 +15,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <sstream>
 #include <string>
 
 using namespace wl::pokemon::rand;
@@ -69,9 +70,12 @@ int main(int argc, char** argv) {
             return 1;
         }
         sources.learnsets_json = read_text(dir / "learnsets.json");
+        sources.moves_json = read_text(dir / "moves.json");
+        if (std::getenv("WL_EXPAND_NO_MOVES")) sources.new_moves = false;
         sources.pokeapi_csv = std::filesystem::u8path(argv[4]);
         sources.sprites = std::filesystem::u8path(argv[5]);
         if (const char* starter = std::getenv("WL_EXPAND_STARTER")) sources.qa_starter = std::atoi(starter);
+        if (const char* list = std::getenv("WL_EXPAND_QA_MOVES")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_moves.push_back(std::atoi(t.c_str())); }
         sources.ui = sources.sprites.parent_path().parent_path() / "ui";  // carpeta ui junto a sprites/ (Gen5Toolchain/expansion/ui)
         const int first = argc == 9 ? std::atoi(argv[7]) : kExpansionFirstNational, last = argc == 9 ? std::atoi(argv[8]) : 1025;
         ExpansionResult result;
@@ -86,6 +90,7 @@ int main(int argc, char** argv) {
             sprites += s.sprite;
         }
         for (const auto& w : result.warnings) report << "aviso: " << w << '\n';
+        std::cout << "movimientos nuevos " << result.moves_added << " (último índice " << result.last_move << ")\n";
         std::cout << "especies " << result.species.size() << " (con sprite " << sprites << "), avisos " << result.warnings.size()
                   << ", último índice " << result.last_index << ", parche " << result.patch.size() << " bytes\n";
         return 0;
