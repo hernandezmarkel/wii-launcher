@@ -159,9 +159,11 @@ bool starter_labels(const Data& data, const int (&selected)[3], Bytes* result = 
         const auto id = static_cast<std::size_t>(selected[i]);
         if (id >= data.personal.files.size() || id >= names.size() || data.personal.files[id].size() < kPersonalSize) return false;
         const auto type_id = data.personal.files[id][6];
-        if (type_id >= types.size()) return false;
+        // Hada (18) no tiene nombre en el banco de tipos del juego.
+        const bool fairy = type_id == kGen5FairyType && type_id >= types.size();
+        if (type_id >= types.size() && !fairy) return false;
         const auto name = plain_label(names[id]);
-        const auto type = plain_label(types[type_id]);
+        const auto type = plain_label(fairy ? to_gen5_chars("HADA") : types[type_id]);
         auto& label = labels[kFirstStarterLabel - i];
         if (name.empty() || type.empty() ||
             std::search(label.begin(), label.end(), species_variable.begin(), species_variable.end()) == label.end()) return false;
@@ -525,16 +527,30 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             candidates = std::move(low);
         }
         if (candidates.size() < 3) { error = "No hay tres iniciales distintos que cumplan los filtros."; return false; }
+        // Se repite la elección (de forma determinista) si los nombres y tipos no caben en el selector.
+        bool fits = false;
+        for (int attempt = 0; attempt < 20 && !fits; ++attempt) {
+            auto pool = candidates;
+            for (int i = 0; i < 3; ++i) {
+                const auto* original = find_species(c, starters[i]);
+                const int chosen = cfg[O::Starter] == 2 && cfg[O::StarterPower] == 1 && original ?
+                    pick_similar(rng, pool, original->bst) : rng.pick(pool)->id;
+                pool.erase(std::find_if(pool.begin(), pool.end(),
+                    [chosen](const SpeciesEntry* species) { return species->id == chosen; }));
+                out.starters[i] = chosen;
+            }
+            fits = starter_labels(d, out.starters);
+        }
+        if (!fits || !starter_labels(d, out.starters, &d.story.files[kStarterMessages])) {
+            error = "No se pudieron adaptar los nombres y tipos del selector de iniciales.";
+            return false;
+        }
         for (int i = 0; i < 3; ++i) {
-            const auto* original = find_species(c, starters[i]);
-            const int chosen = cfg[O::Starter] == 2 && cfg[O::StarterPower] == 1 && original ?
-                pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
-            candidates.erase(std::find_if(candidates.begin(), candidates.end(),
-                [chosen](const SpeciesEntry* species) { return species->id == chosen; }));
-            out.starters[i] = chosen;
+            const int chosen = out.starters[i];
             for (int at : kStarterOffsets[i]) put16(d.scripts.files[kStarterScript], static_cast<std::size_t>(at), static_cast<std::uint32_t>(chosen));
-            // Gráficos de la caja de iniciales: paleta y dibujo de la especie elegida.
-            const std::size_t base = static_cast<std::size_t>(chosen) * 20;
+            // Gráficos de la caja de iniciales: paleta y dibujo de la especie elegida (las especies por encima de la
+            // 651 tienen su sprite en (especie − 2)·20, porque huevo y huevo malo no tienen).
+            const std::size_t base = static_cast<std::size_t>(chosen > 651 ? chosen - 2 : chosen) * 20;
             if (base + 18 < d.poke_gfx.files.size() && static_cast<std::size_t>(12 + i) < d.starter_gfx.files.size()) {
                 auto picture = lz_decompress(d.poke_gfx.files[base]);
                 if (!picture.empty()) {
@@ -542,10 +558,6 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                     d.starter_gfx.files[static_cast<std::size_t>(12 + i)] = std::move(picture);
                 }
             }
-        }
-        if (!starter_labels(d, out.starters, &d.story.files[kStarterMessages])) {
-            error = "No se pudieron adaptar los nombres y tipos del selector de iniciales.";
-            return false;
         }
         changed.insert(kScripts);
         changed.insert(kStarterGfx);
