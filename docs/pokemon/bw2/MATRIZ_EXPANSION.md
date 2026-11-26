@@ -22,6 +22,7 @@ Relevo del 26/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | 09 | Métodos de evolución y MT modernas | PARCIALMENTE IMPLEMENTADO | Hay evoluciones sustitutas por nivel y MT de Gen V. Contrastar con Añil antes de dar por definitivos los métodos. |
 | 10 | Parche expandido y semillas | PARCIALMENTE IMPLEMENTADO | Generación determinista en ambas ediciones. Pendientes formas, ponderación, habilidades ampliadas y cobertura en partida. |
 | 11 | Infraestructura QA | PARCIALMENTE IMPLEMENTADO | CTest, Cargo, escaneo de parches y replays con guardados aislados. Faltan validadores de combate y persistencia para todos los efectos. |
+| 12 | Persistencia tras el primer combate expandido | COMPLETADO Y VERIFICADO | Las dos ediciones guardan la partida tras ganar y recargan a Nickit con Pataleta y Vendaval Gélido. Checksums de Pokémon y equipo válidos en los dos bancos. |
 | 12 | Validación completa de ambos ports | PENDIENTE | Las dos instalaciones de QA compilan. La expansión final sigue pendiente de las verificaciones de esta matriz. |
 
 ## Fuentes y herramientas

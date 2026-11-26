@@ -250,3 +250,9 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - W2 `runs/20261126-204620-w2-movimientos-qa-final`. Pataleta conserva su nombre y PP, inflige daño y el siguiente turno muestra a Nickit visible con 9/10 PP (`frame-48400.png`). Victoria y regreso al Centro Pokémon (`frame-54800.png`).
 - B2 `runs/20261126-204620-b2-movimientos-qa-final`. Animación de ataque y aparición de Nickit al alcanzar el nivel 6 (`frame-50700.png`). El replay prolongado `20261126-204916-b2-movimientos-qa-salida` llega al Centro Pokémon (`frame-53600.png`). En ambas pruebas se usaron copias y el guardado de partida permaneció idéntico.
 - Controles vanilla en `runs/20261126-204828-{w2,b2}-movimientos-control-vanilla`, sin G5RP. El resumen de Ferroseed funciona en las dos ediciones. Las dos compilaciones incrementales terminan en `ready`.
+
+### Guardado y recarga después del primer combate expandido
+
+- B2 `runs/20261126-205118-b2-movimientos-guardar`. W2 `runs/20261126-205408-w2-movimientos-guardar-salida`. El juego guarda en Ciudad Engobe después de ganar y subir a nivel 6. Cambia el SHA de cada copia y los dos bancos conservan la especie 933, la habilidad 238 y los movimientos 748, 185 y 887. Los checksums de Pokémon y equipo son válidos en ambas ediciones.
+- Recargas B2 `20261126-205408-b2-movimientos-recarga` y W2 `20261126-205621-w2-movimientos-recarga`. En `frame-06900.png` se ven a Nickit, Pataleta, Finta y Vendaval Gélido tras cargar. El recorrido W2 anterior `20261126-205118-w2-movimientos-guardar` dejaba abierto el diálogo de Bel cuando pulsaba X, por lo que fue necesario retrasar la apertura del menú.
+- El lector de guardados admite `--especie 933 --movimiento 748`. Se comprobó que rechaza un ID de especie incorrecto y un movimiento ausente. Se volvió a ejecutar el control `--habilidad 256 --menta 3` con el fixture previo.

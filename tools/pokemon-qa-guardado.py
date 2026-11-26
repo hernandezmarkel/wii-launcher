@@ -48,7 +48,8 @@ def read_mon(image, bank, slot):
         kind = extra & 0xFF
         mint = kind - 1 if 1 <= kind <= 25 else None
     stats = decipher(image[start + 136:start + PARTY_MON_SIZE], pid)
-    return species, ability, nature, mint, stats[5:10]
+    moves = unpack_from("<4H", blocks, block_b)
+    return species, ability, nature, mint, stats[5:10], moves
 
 
 def main():
@@ -57,19 +58,25 @@ def main():
     parser.add_argument("--plaza", choices=range(1, 7), type=int, default=1)
     parser.add_argument("--habilidad", type=int, help="ID esperado en ambos bancos")
     parser.add_argument("--menta", type=int, help="Naturaleza efectiva esperada (0–24)")
+    parser.add_argument("--especie", type=int, help="ID interno esperado en ambos bancos")
+    parser.add_argument("--movimiento", type=int, help="ID de un movimiento presente en ambos bancos")
     args = parser.parse_args()
     try:
         image = args.guardado.read_bytes()
         if len(image) != SAVE_SIZE:
             raise ValueError("Tamaño inesperado del guardado de Blanco 2 / Negro 2.")
         for bank in SAVE_BANKS:
-            species, ability, nature, mint, stats = read_mon(image, bank, args.plaza)
+            species, ability, nature, mint, stats, moves = read_mon(image, bank, args.plaza)
+            if args.especie is not None and species != args.especie:
+                raise ValueError(f"Especie {species} en el banco {bank:#x}, se esperaba {args.especie}.")
+            if args.movimiento is not None and args.movimiento not in moves:
+                raise ValueError(f"No aparece el movimiento {args.movimiento} en el banco {bank:#x}.")
             if args.habilidad is not None and ability != args.habilidad:
                 raise ValueError(f"Habilidad {ability} en el banco {bank:#x}, se esperaba {args.habilidad}.")
             if args.menta is not None and mint != args.menta:
                 raise ValueError(f"Menta {mint} en el banco {bank:#x}, se esperaba {args.menta}.")
             print(f"Banco {bank:#07x} | especie {species} | habilidad {ability} | naturaleza {nature} | "
-                  f"menta {mint} | Atq/Def/Vel/AtqEsp/DefEsp {tuple(stats)} | checksums válidos")
+                  f"menta {mint} | movimientos {moves} | Atq/Def/Vel/AtqEsp/DefEsp {tuple(stats)} | checksums válidos")
     except (OSError, ValueError) as error:
         parser.exit(1, str(error) + "\n")
 
