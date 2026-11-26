@@ -135,12 +135,17 @@ void PokemonUi::View::start_random_slot() {
         rand::Gen5Result result;
         bool ok = open_rom(image, path, expansion, error) && rand::randomize_gen5(image, job->catalog, config, result, error, crc);
         // Paletas de iconos de la expansión (GEN5_ICON_PALETTES): se copian a la partida junto al parche.
-        std::string palettes;
+        // Y el mapa de habilidades nuevas a sus efectos de Gen V (GEN5_ABILITY_MAP).
+        std::string palettes, abilities;
         if (ok && expansion) {
-            auto file = *expansion;
-            file += ".paletas";
-            std::ifstream in(file, std::ios::binary);
-            palettes.assign(std::istreambuf_iterator<char>(in), {});
+            const auto read_side = [&](const char* suffix) {
+                auto file = *expansion;
+                file += suffix;
+                std::ifstream in(file, std::ios::binary);
+                return std::string(std::istreambuf_iterator<char>(in), {});
+            };
+            palettes = read_side(".paletas");
+            abilities = read_side(".habilidades");
         }
         if (ok) {
             // Staging y publicación atómica: la carpeta solo aparece completa y verificada.
@@ -153,7 +158,8 @@ void PokemonUi::View::start_random_slot() {
             ok = owns_staging && !ec && fs::create_directory(payload, ec) &&
                  write_file(payload / "run.g5rp", result.patch.data(), result.patch.size()) &&
                  write_file(payload / "run.json", result.manifest.data(), result.manifest.size()) &&
-                 (palettes.empty() || write_file(payload / "iconos.bin", reinterpret_cast<const std::uint8_t*>(palettes.data()), palettes.size()));
+                 (palettes.empty() || write_file(payload / "iconos.bin", reinterpret_cast<const std::uint8_t*>(palettes.data()), palettes.size())) &&
+                 (abilities.empty() || write_file(payload / "habilidades.bin", reinterpret_cast<const std::uint8_t*>(abilities.data()), abilities.size()));
             if (ok && (fs::exists(folder, ec) || ec)) {
                 ok = false;
                 error = "No se pudo reservar el identificador de esta partida.";
@@ -164,6 +170,7 @@ void PokemonUi::View::start_random_slot() {
                     fs::remove(payload / "run.g5rp", ec);
                     fs::remove(payload / "run.json", ec);
                     fs::remove(payload / "iconos.bin", ec);
+                    fs::remove(payload / "habilidades.bin", ec);
                     fs::remove(payload, ec);
                     fs::remove(staging, ec);
                 }

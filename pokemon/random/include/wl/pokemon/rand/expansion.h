@@ -29,6 +29,7 @@ struct ExpansionSources {
     std::string learnsets_json;               // learnsets.json de Showdown
     std::string moves_json;                   // moves.json de Showdown (efectos de los movimientos nuevos)
     bool new_moves = true;                    // añadir los movimientos posteriores a Gen V
+    bool real_abilities = true;               // habilidades nuevas con su número real (hasta la 255)
     std::filesystem::path pokeapi_csv;        // carpeta con los CSV de PokeAPI
     std::filesystem::path sprites;            // carpeta con <número>.g5sp (puede faltar alguno)
     bool fairy = true;                        // tipo Hada real (18); false: Hada → Normal
@@ -53,6 +54,7 @@ struct ExpansionResult {
     int last_index = 0;          // para GEN5_SPECIES_LIMIT
     int fairy_tile_palette = 0;  // archivo de a/0/1/1 con la paleta de los botones Hada (GEN5_FAIRY_TILE_PALETTE)
     int moves_added = 0, last_move = 0;  // movimientos nuevos y último índice interno de movimiento
+    Bytes ability_map = Bytes(256, 0);  // por habilidad: la de Gen V cuyos efectos usa en combate (GEN5_ABILITY_MAP)
 };
 
 // Genera las especies con número nacional en [first, last]. Devuelve false con un mensaje si la ROM o las

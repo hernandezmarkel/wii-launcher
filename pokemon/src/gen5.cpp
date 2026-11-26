@@ -655,7 +655,7 @@ void do_play(Shared& s, PortRequest r) {
     const bool has_patch = fs::exists(patch_file, ec);
     const bool has_manifest = fs::exists(manifest_file, ec);
     const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
-    std::wstring patch, species_limit, icon_palettes, fairy;
+    std::wstring patch, species_limit, icon_palettes, fairy, ability_map;
     if (requires_random || has_patch || has_manifest) {
         if (!runtime_has_patch) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation, "Este runtime de Gen5 no admite el parche de Randomlocke."});
@@ -686,6 +686,7 @@ void do_play(Shared& s, PortRequest r) {
         // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
         if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
         if (fs::is_regular_file(random_dir / "iconos.bin", ec)) icon_palettes = (random_dir / "iconos.bin").wstring();
+        if (fs::is_regular_file(random_dir / "habilidades.bin", ec)) ability_map = (random_dir / "habilidades.bin").wstring();
         // "fairy": 1 = tabla de tipos con Hada; mayor que 1 = además el archivo de la paleta de los botones Hada.
         if (const auto f = manifest["fairy"]; f.is_bool() ? f.boolean() : f.num() >= 1) fairy = std::to_wstring(f.is_bool() ? 1 : static_cast<int>(f.num()));
     }
@@ -722,7 +723,8 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_ROM_PATCH", patch},
         {L"GEN5_SPECIES_LIMIT", species_limit},
         {L"GEN5_ICON_PALETTES", icon_palettes},
-        {L"GEN5_FAIRY", fairy}};
+        {L"GEN5_FAIRY", fairy},
+        {L"GEN5_ABILITY_MAP", ability_map}};
     auto res = play(s.config.gen5, {L"run", cache.wstring()}, env, s.log(r.edition, "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
@@ -744,7 +746,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->version = j["version"].str();
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
-        s->expansion = j["expansion"].num() >= 4 && j["romPatch"].num() >= 2;  // 4: Hada completo (tabla, movimientos e iconos)
+        s->expansion = j["expansion"].num() >= 5 && j["romPatch"].num() >= 2;  // 5: Hada completo y efectos de habilidades nuevas
     }
     for (const auto& e : editions) {
         if (!e.pilot) continue;

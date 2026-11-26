@@ -204,3 +204,9 @@ Las tres pantallas precargan 17 iconos de tipo con `ClActSys_LoadChars` (bucles 
 - Las especies nuevas los aprenden por nivel (generación más reciente). El randomizador los incluye en su catálogo (834 movimientos) y salta los huecos 560–600.
 - Verificado (W2, Flabébé de inicial con `WL_EXPAND_QA_MOVES=585,583,577,605`): la lista muestra Fuerza Lunar, Carantoña, Beso Drenaje y Brillo Mágico como Hada; usa Fuerza Lunar, gana el combate y al subir a Nv. 6 ofrece aprender Viento Feérico (`runs/20261126-163004-w2-movs-nuevos3`). Randomizador con expansión: los tres presets generan en las dos ediciones.
 - Limitación: los efectos únicos que en Gen V dependen de código por movimiento (p. ej. Velo Aurora, Puño Drenaje dinámico…) usan la plantilla más cercana; se documentan en el informe de avisos cuando se amplíe.
+
+### Decimonovena ronda: habilidades nuevas (26/11/2026)
+
+- Las habilidades 165–255 se guardan con su número real (el byte de habilidad es de 8 bits; las 256–310 de Gen IX siguen usando una equivalente). Nombre, descripción corta e información larga en español (PokeAPI) en los archivos 374, 375 y 396 de `a/0/0/2`.
+- En combate, `AbilityEvent_AddItem` busca los manejadores por número. `gen5-recomp` (`"expansion": 5`) añade el gancho `AbilityHandlers` (patrón Thumb, una vez en W2/B2): si la habilidad es > 164, usa los manejadores de su equivalente de Gen V según `GEN5_ABILITY_MAP` (archivo `<expansión>.habilidades`, que el launcher copia a la partida como `habilidades.bin`). Las que no tienen equivalente en la tabla solo muestran su nombre.
+- Verificado (W2): Flabébé muestra «Velo Flor» con su descripción en la pantalla de datos y aprende Viento Feérico al subir de nivel (`runs/20261126-163727-w2-habilidad`).

@@ -494,9 +494,15 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         for (std::size_t k = 0; k < 3; ++k) {
             const int id = a.abilities[k];
             abilities[k] = id <= kGen5Abilities ? id : 0;
-            if (id > kGen5Abilities && ability_names.count(id) && similar.count(ability_names[id])) {
+            // Habilidades nuevas hasta la 255: su número real (nombre y descripción propios) y, en combate, los
+            // efectos de la equivalente de Gen V (gancho AbilityHandlers de gen5, mapa GEN5_ABILITY_MAP).
+            if (id > kGen5Abilities && id <= 255 && sources.real_abilities) {
+                abilities[k] = id;
+                if (ability_names.count(id) && similar.count(ability_names[id])) out.ability_map.at(static_cast<std::size_t>(id)) = static_cast<std::uint8_t>(similar.at(ability_names[id]));
+            }
+            else if (id > kGen5Abilities && ability_names.count(id) && similar.count(ability_names[id])) {
                 abilities[k] = similar.at(ability_names[id]);
-                out.warnings.push_back(std::to_string(national) + ": habilidad " + ability_names[id] + " → " + std::to_string(abilities[k]) + " (equivalente provisional)");
+                out.warnings.push_back(std::to_string(national) + ": habilidad " + ability_names[id] + " → " + std::to_string(abilities[k]) + " (no cabe en 8 bits; equivalente)");
             }
         }
         if (!abilities[0]) abilities[0] = abilities[1] ? abilities[1] : abilities[2];
@@ -694,6 +700,37 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         text.files.at(kMoveNamesUpper) = encode_gen5_raw(move_upper, text.files.at(kMoveNamesUpper));
         text.files.at(kMoveDescriptions) = encode_gen5_raw(move_desc, text.files.at(kMoveDescriptions));
         text.files.at(kMoveUsed) = encode_gen5_raw(move_used, text.files.at(kMoveUsed));
+    }
+    // --- Nombres y descripciones de las habilidades 165–255 (archivos 374, 375 y 396 de a/0/0/2) ---
+    if (sources.real_abilities) {
+        std::map<int, std::string> ability_es;
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "ability_names.csv")))
+            if (r.size() >= 3 && r[1] == "7") ability_es[to_int(r[0])] = r[2];
+        std::map<int, std::pair<int, std::string>> ability_text;
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "ability_flavor_text.csv")))
+            if (r.size() >= 4 && r[2] == "7" && to_int(r[1]) >= ability_text[to_int(r[0])].first) ability_text[to_int(r[0])] = {to_int(r[1]), r[3]};
+        auto names_bank = decode_gen5_raw(text.files.at(374));
+        auto short_bank = decode_gen5_raw(text.files.at(375));
+        auto info_bank = decode_gen5_raw(text.files.at(396));
+        for (int id = kGen5Abilities + 1; id <= 255; ++id) {
+            if (!ability_es.count(id)) continue;
+            const auto i = static_cast<std::size_t>(id);
+            while (names_bank.size() <= i) names_bank.push_back(to_gen5_chars("-"));
+            while (short_bank.size() <= i) short_bank.push_back(to_gen5_chars("-"));
+            while (info_bank.size() <= i) info_bank.push_back(to_gen5_chars("-"));
+            std::string name = ability_es[id];
+            if (utf8_length(name) > 14) name = utf8_prefix(name, 14);
+            names_bank.at(i) = to_gen5_chars(name);
+            const std::string desc = ability_text.count(id) ? ability_text[id].second : std::string();
+            // Descripción corta: dos líneas de 22 caracteres como mucho.
+            std::string wrapped = wrap_text(desc, 22);
+            if (std::count(wrapped.begin(), wrapped.end(), '\n') > 1) wrapped = wrapped.substr(0, wrapped.find('\n', wrapped.find('\n') + 1));
+            short_bank.at(i) = to_gen5_chars(wrapped);
+            info_bank.at(i) = to_gen5_chars(wrap_text(name + ": " + desc, 32));
+        }
+        text.files.at(374) = encode_gen5_raw(names_bank, text.files.at(374));
+        text.files.at(375) = encode_gen5_raw(short_bank, text.files.at(375));
+        text.files.at(396) = encode_gen5_raw(info_bank, text.files.at(396));
     }
     RomPatch patch(rom);
     bool moves_changed = add_moves;

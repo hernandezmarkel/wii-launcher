@@ -83,6 +83,7 @@ int main(int argc, char** argv) {
         const std::string out = argv[6];
         std::ofstream(std::filesystem::u8path(out), std::ios::binary).write(reinterpret_cast<const char*>(result.patch.data()), static_cast<std::streamsize>(result.patch.size()));
         std::ofstream(std::filesystem::u8path(out + ".paletas"), std::ios::binary).write(reinterpret_cast<const char*>(result.icon_palettes.data()), static_cast<std::streamsize>(result.icon_palettes.size()));
+        std::ofstream(std::filesystem::u8path(out + ".habilidades"), std::ios::binary).write(reinterpret_cast<const char*>(result.ability_map.data()), static_cast<std::streamsize>(result.ability_map.size()));
         std::ofstream report(std::filesystem::u8path(out + ".txt"), std::ios::binary);
         int sprites = 0;
         for (const auto& s : result.species) {
