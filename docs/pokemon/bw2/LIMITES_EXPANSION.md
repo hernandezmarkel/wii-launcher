@@ -205,6 +205,10 @@ Las tres pantallas precargan 17 iconos de tipo con `ClActSys_LoadChars` (bucles 
 - Verificado (W2, Flabébé de inicial con `WL_EXPAND_QA_MOVES=585,583,577,605`): la lista muestra Fuerza Lunar, Carantoña, Beso Drenaje y Brillo Mágico como Hada; usa Fuerza Lunar, gana el combate y al subir a Nv. 6 ofrece aprender Viento Feérico (`runs/20261126-163004-w2-movs-nuevos3`). Randomizador con expansión: los tres presets generan en las dos ediciones.
 - Limitación: los efectos únicos que en Gen V dependen de código por movimiento (p. ej. Velo Aurora, Puño Drenaje dinámico…) usan la plantilla más cercana; se documentan en el informe de avisos cuando se amplíe.
 
+**Selección del archivo visual.** En la ROM española, `BtlvEffvm_Start` (overlay 168) interpreta los IDs desde 569 como efectos de escena y lee `a/0/6/6` restando 569. Ese archivo tiene 115 entradas. Pataleta tiene ID interno 748, por lo que la VM solicitaba la entrada 179 y entraba en el assert de `ArchiveMoveImageTop`. El script de Pataleta sí existía en `a/0/6/5`. Referencia consultada en `ref-pokebw2` (`cdfda02c6`), `src/moveeffect/btlv_effvm.c` y `src/gfl/arc_tool.c`, contrastada con el stack y el desensamblado de las ROM españolas.
+
+Gen5 capacidad 10 aplica el ID nativo del script únicamente al reproducir o encolar un ataque en `BtlvEffect_StartMove`. Las llamadas de capturas, entradas, estados y otros efectos de escena toman sus rutas normales. Datos, textos y PP siguen accediendo al movimiento ampliado. La expansión anterior asignaba 13 scripts con varias fases. Las bases nuevas seleccionan un script de una sola fase, lo que evita reutilizar la preparación de Excavar para Pataleta. Las animaciones propias y la comprobación de efectos específicos siguen pendientes.
+
 ### Decimonovena ronda: habilidades nuevas (26/11/2026)
 
 - Las habilidades 165–255 se guardan con su número real (el byte de habilidad es de 8 bits; las 256–310 de Gen IX siguen usando una equivalente). Nombre, descripción corta e información larga en español (PokeAPI) en los archivos 374, 375 y 396 de `a/0/0/2`.

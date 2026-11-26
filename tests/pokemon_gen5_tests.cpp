@@ -208,13 +208,14 @@ static void adapter_flow(const fs::path& exe) {
         fs::create_directories(run_dir);
         std::ofstream(run_dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
         const auto manifest = [&](const std::string& code, const std::string& sha, const std::string& crc = {},
-                                  const std::string& items_sha = {}, int items_format = 0) {
+                                  const std::string& items_sha = {}, int items_format = 0, bool expanded_moves = false) {
             std::ofstream out(run_dir / "run.json");
             out << "{\"kind\":\"wii-launcher.pokemon.randomrun\",\"edition\":\"pokemon-white-2\",\"gameCode\":\"" << code
                 << "\",\"patchSha256\":\"" << sha << "\"";
             if (!crc.empty()) out << ",\"romCrc32\":\"" << crc << "\"";
             if (!items_sha.empty()) out << ",\"itemsSha256\":\"" << items_sha << "\"";
             if (items_format) out << ",\"itemsFormat\":" << items_format;
+            if (expanded_moves) out << ",\"expandedMoveAnimations\":true";
             out << "}";
         };
         const std::string sha = "1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4";  // de "G5RP-prueba"
@@ -227,6 +228,11 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready && h.white.message.find("no coincide") != std::string::npos);
+        CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
+        manifest("IRDO", sha, {}, {}, 0, true);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("movimientos modernos") != std::string::npos);
         CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
         manifest("IRDO", sha);  // conserva la ejecución de los manifests de Claude
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));

@@ -981,6 +981,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
+    if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))
+        m.set("expandedMoveAnimations", true);
     if (!expansion_items.empty()) {
         m.set("itemsSha256", sha256_hex(expansion_items.data(), expansion_items.size()));
         m.set("itemsFormat", static_cast<int>(expansion_items[4]));

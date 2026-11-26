@@ -124,3 +124,9 @@ Las mentas de G5IT v2 cambian los modificadores de estadísticas y conservan la 
 El runtime con capacidad 9 acepta un mapa optativo `G5AB` v2. Cabecera de ocho bytes `47 35 41 42 02 00 00 00`, seguida de 257–65536 bytes, uno por ID. Cada byte identifica un manejador de Gen V o vale cero si no hay un manejador compartido. El mapa anterior conserva su formato y sus lecturas de un byte.
 
 El Pokémon conserva el byte bajo original. El byte intermedio de `PKM_PARAM_SPARE_WORD` guarda el alto si la palabra lleva la marca de la expansión. Se conserva el modificador de menta. Los datos personales distribuyen los tres bytes altos en las posiciones 53–55, dentro del espacio que Gen V deja sin usar en la máscara de MT. Se comprobaron esas posiciones en las dos ROM originales. Las MT/MO originales siguen usando los bits 0–100, y el getter nativo omite los bytes de habilidad al devolver la última palabra de la máscara.
+
+## Identidad del ataque y script visual · 26/11/2026
+
+El runtime con capacidad 10 relaciona el script de cada movimiento ampliado con el original de Gen V por igualdad de bytes en el NARC que ya contiene el parche. Los movimientos conservan su ID en el motor de combate. La resolución se hace al cargar G5RP, y el ajuste visual se aplica tanto al camino inmediato como a la cola. Los perfiles existentes pueden usar el runtime actualizado con su parche original. Los perfiles nuevos declaran `expandedMoveAnimations` en el manifiesto cuando su catálogo contiene ataques ampliados. El adaptador comprueba esa capacidad antes de abrir el guardado.
+
+El generador usa los scripts nativos de una fase y traslada por separado las interacciones soportadas de Showdown a los bits de Gen V. El uso de una animación nativa se registra como cobertura visual parcial de la expansión. Las fases de carga y recarga y los efectos exclusivos requieren su propia implementación y pruebas.

@@ -361,22 +361,34 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
         d[27 + slot] = static_cast<std::uint8_t>(status ? 0 : chance);
         ++slot;
     }
-    // Banderas: contacto (bit 0) y sonido (0x100) según Showdown; el resto, de la plantilla.
-    std::uint32_t flags = u32(d, 32) & ~0x101u;
-    if (m["flags"]["contact"].num() > 0) flags |= 1;
-    if (m["flags"]["sound"].num() > 0) flags |= 0x100;
+    // Bits nativos de MoveData. La carga y la recarga requieren validar sus fases de combate aparte.
+    constexpr std::array<const char*, 14> gen5_flags = {
+        "contact", nullptr, nullptr, "protect", "reflectable", "snatch", "mirror", "punch",
+        "sound", "gravity", "defrost", "distance", "heal", "bypasssub",
+    };
+    const auto& source_flags = m["flags"];
+    std::uint32_t flags = u32(d, 32);
+    for (std::size_t bit = 0; bit < gen5_flags.size(); ++bit) {
+        if (!gen5_flags[bit]) continue;
+        const auto mask = std::uint32_t{1} << bit;
+        if (source_flags[gen5_flags[bit]].num() > 0) flags |= mask;
+        else flags &= ~mask;
+    }
     put32(d, 32, flags);
     return d;
 }
 
-// Movimiento de Gen V con la animación más parecida: mismo tipo y categoría y potencia más cercana.
-int animation_donor(const Narc& moves, int engine_type, int category, int power) {
-    int best = category == 0 ? kGrowl : category == 1 ? kTackle : kSurf, best_score = 1 << 30;
+// Una sola variante evita secuencias de carga que esperan una segunda invocación.
+// Entre los donantes utilizables se priorizan el tipo, la categoría y la potencia.
+std::size_t animation_donor(const Narc& moves, const Narc& anims, int engine_type, int category, int power) {
+    std::size_t best = 0;
+    int best_score = 1 << 30;
     for (std::size_t i = 1; i < moves.files.size() && i <= 559; ++i) {
         const auto& d = moves.files[i];
-        if (d.size() < 6 || d[2] != category) continue;
+        const auto& script = anims.files[i];
+        if (d.size() < 6 || d[2] != category || script.size() < 60 || script[0] != 1) continue;
         const int score = (d[0] == engine_type ? 0 : 1000) + std::abs(d[3] - power);
-        if (score < best_score) { best_score = score; best = static_cast<int>(i); }
+        if (score < best_score) { best_score = score; best = i; }
     }
     return best;
 }
@@ -846,7 +858,12 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (type == 17) type = sources.fairy ? kGen5FairyType : 0;
             if (type < 0) type = 0;
             moves.files.at(index) = gen5_move_data(*m, moves, type);
-            anims.files.at(index) = anims.files.at(static_cast<std::size_t>(animation_donor(moves, type, moves.files.at(index)[2], moves.files.at(index)[3])));
+            const auto donor = animation_donor(moves, anims, type, moves.files.at(index)[2], moves.files.at(index)[3]);
+            if (!donor) {
+                error = "No se encontró una animación de una fase para el movimiento " + std::to_string(num) + ".";
+                return false;
+            }
+            anims.files.at(index) = anims.files.at(donor);
             // Textos: nombre (hasta 16 caracteres), en mayúsculas, descripción y los tres «¡X ha usado …!».
             std::string name = names_es.count(num) ? names_es[num] : (*m)["name"].str();
             if (utf8_length(name) > 16) name = utf8_prefix(name, 16);

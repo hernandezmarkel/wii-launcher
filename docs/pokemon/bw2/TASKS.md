@@ -40,6 +40,13 @@
 | RZ-CAPS | Level Caps con bloqueo/estricto; Nuzlocke asistido/estricto | TODO, deshabilitados (solo informativo/manual) |
 | RZ-CRY | Grito de los iniciales (overlay 316, código) | TODO, limitación documentada |
 
+## Expansión · movimientos de combate
+
+- [x] Separar los scripts de ataques ampliados de los efectos de escena y repetir el primer combate con la semilla afectada en ambas ediciones.
+- [x] Comprobar los 275 scripts de una fase y las banderas de las bases nuevas contra el catálogo fijado.
+- [ ] Probar en combate las interacciones importadas. Empezar por Paso Dimensional y Protección, un movimiento de sonido frente a Sustituto y uno de puño con Puño Férreo.
+- [ ] Resolver el resultado del turno anterior para Pataleta y probar sus excepciones antes de declarar completo el movimiento.
+
 ### Inventario S1 del relevo
 
 | Requisito | Datos, UI y estado de verificación |

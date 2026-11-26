@@ -460,6 +460,7 @@ struct Shared {
     bool verified = false;
     bool rom_patch = false;
     int items_format = 0;  // 0: sin expansión, 1: objetos previos, 2: modificadores de menta
+    bool expanded_move_animations = false;
     std::string version;
 
     void emit(PortEvent e) {
@@ -634,11 +635,13 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch;
+    bool runtime_has_expanded_move_animations;
     int runtime_items_format;
     {
         std::lock_guard lock(s.m);
         cache = s.installs[r.edition];
         runtime_has_patch = s.rom_patch;
+        runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_items_format = s.items_format;
     }
     auto st = status_of(s, r.edition, cache);
@@ -681,6 +684,12 @@ void do_play(Shared& s, PortRequest r) {
             expected.size() != 64 || expected != sha256_file(patch_file)) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation,
                 "El parche de esta Randomlocke falta, no coincide con la instalación o está dañado. La partida se conserva."});
+            finish(s, r.edition);
+            return;
+        }
+        if (manifest["expandedMoveAnimations"].boolean() && !runtime_has_expanded_move_animations) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                "Actualiza Gen5 para usar los movimientos modernos de esta Randomlocke. La partida se conserva."});
             finish(s, r.edition);
             return;
         }
@@ -766,6 +775,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         if (j["romPatch"].num() >= 2) {
             const auto expansion = j["expansion"].num();
             s->items_format = expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
+            s->expanded_move_animations = expansion >= 10;
         }
     }
     for (const auto& e : editions) {
