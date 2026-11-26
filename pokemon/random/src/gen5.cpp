@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <set>
 #include <tuple>
 
@@ -37,6 +38,7 @@ constexpr const char* kPokeGfx = "a/0/0/4";
 
 constexpr int kSpeciesNames = 90, kMoveNames = 403, kAbilityNames = 374, kItemNames = 64;
 constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
+constexpr int kFormFileAt = 28, kFormCountAt = 32, kMaxStoredForms = 32;  // forma de 5 bits
 constexpr int kStarterScript = 854, kStarterMessages = 169, kFirstStarterLabel = 37, kTypeNames = 398;
 constexpr std::size_t kFacilityRecordSize = 16;
 constexpr std::array<std::size_t, 4> kFacilityMoves{2, 4, 6, 8};
@@ -215,7 +217,7 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
         const auto& p = d.personal.files[i];
         if (p.size() < kPersonalSize) continue;
-        if (p[32] > 1 && u16(p, 28) > 0) first_form = std::min<int>(first_form, u16(p, 28));
+        if (p[kFormCountAt] > 1 && u16(p, kFormFileAt) > 0) first_form = std::min<int>(first_form, u16(p, kFormFileAt));
     }
     // Tras la última especie real puede haber entradas vacías antes de las formas: se cuentan solo las
     // consecutivas con estadísticas.
@@ -234,16 +236,39 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     std::map<int, bool> evolves;
     // Especies de la expansión (índices internos desde kExpansionFirstIndex, número nacional desde 650): solo
     // existen si el parche de la expansión está superpuesto a la ROM.
+    const auto national_of = [](int id) { return id >= kExpansionFirstIndex ? id - kExpansionFirstIndex + kExpansionFirstNational : id; };
     std::vector<int> ids;
     for (int i = 1; i <= c.base_species; ++i) ids.push_back(i);
     for (int i = kExpansionFirstIndex; i < static_cast<int>(d.personal.files.size()) && i < static_cast<int>(d.evolutions.files.size()); ++i) {
+        // Las filas de formas añadidas después del catálogo nacional no son especies elegibles.
+        if (!generation_of(national_of(i))) break;
         const auto& p = d.personal.files[static_cast<std::size_t>(i)];
         int sum = 0;
         for (int k = 0; k < 6 && k < static_cast<int>(p.size()); ++k) sum += p[static_cast<std::size_t>(k)];
         if (p.size() >= kPersonalSize && sum > 0 && p[kAbilityAt]) ids.push_back(i);
     }
-    const auto national_of = [](int id) { return id >= kExpansionFirstIndex ? id - kExpansionFirstIndex + kExpansionFirstNational : id; };
     const std::set<int> known(ids.begin(), ids.end());
+    std::set<int> form_rows;
+    for (int species : ids) {
+        const auto& base = d.personal.files[static_cast<std::size_t>(species)];
+        const int first = u16(base, kFormFileAt), count = base[kFormCountAt];
+        // Los originales con formFile 0 comparten la fila de la especie.
+        if (!first || count <= 1) continue;
+        if (count > kMaxStoredForms || first + count - 2 >= static_cast<int>(d.personal.files.size())) {
+            error = "Tabla de formas fuera de rango para la especie " + std::to_string(species) + ".";
+            return false;
+        }
+        for (int form = 1; form < count; ++form) {
+            const int row = first + form - 1;
+            if (known.count(row) || !form_rows.insert(row).second || d.personal.files[row].size() < kPersonalSize) {
+                error = "Datos personales de forma incoherentes para la especie " + std::to_string(species) + ".";
+                return false;
+            }
+            c.forms.push_back({species, form, row});
+        }
+    }
+    std::sort(c.forms.begin(), c.forms.end(),
+        [](const Gen5FormEntry& a, const Gen5FormEntry& b) { return a.personal < b.personal; });
     for (int i : ids) {
         const auto& e = d.evolutions.files[static_cast<std::size_t>(i)];
         for (int k = 0; k < 7 && k * 6 + 6 <= static_cast<int>(e.size()); ++k) {
@@ -339,7 +364,20 @@ struct Pools {
 };
 
 const SpeciesEntry* find_species(const Gen5Catalog& c, int id) {
-    return id >= 1 && id <= static_cast<int>(c.species.size()) ? &c.species[static_cast<std::size_t>(id - 1)] : nullptr;
+    const auto found = std::lower_bound(c.species.begin(), c.species.end(), id,
+        [](const SpeciesEntry& entry, int number) { return entry.id < number; });
+    return found != c.species.end() && found->id == id ? &*found : nullptr;
+}
+
+// La forma se identifica por la especie y el número almacenados, no por
+// la fila que hoy ocupa en el NARC. Cada categoría conserva su propio flujo.
+std::optional<Rng> form_rng(const Gen5Catalog& c, int row, const RandomConfig& cfg, std::string_view stream) {
+    if (!cfg.expansion) return std::nullopt;
+    const auto found = std::lower_bound(c.forms.begin(), c.forms.end(), row,
+        [](const Gen5FormEntry& entry, int index) { return entry.personal < index; });
+    if (found == c.forms.end() || found->personal != row) return std::nullopt;
+    const std::string key = std::string(stream) + "/form/" + std::to_string(found->species) + "/" + std::to_string(found->form);
+    return Rng(cfg.seed, key);
 }
 
 // Especie con BST parecido (±10 %, ampliando de 5 en 5 %) entre las candidatas.
@@ -592,7 +630,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             auto& p = d.personal.files[i];
             if (p.size() < kPersonalSize || !(p[kAbilityAt] || p[kAbilityAt + 1])) continue;
             const auto* s = find_species(c, static_cast<int>(i));
-            std::array<int, 3> chosen{rng.pick(pools.abilities), rng.pick(pools.abilities), rng.pick(pools.abilities)};
+            auto form = form_rng(c, static_cast<int>(i), cfg, "abilities");
+            Rng& rolls = form ? *form : rng;
+            std::array<int, 3> chosen{rolls.pick(pools.abilities), rolls.pick(pools.abilities), rolls.pick(pools.abilities)};
             if (!cfg[O::EvolveAbility] && s) {
                 auto [it, fresh] = by_family.emplace(s->family, chosen);
                 chosen = it->second;
@@ -621,6 +661,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 form.types[1] = d.personal.files[i][7];
                 species = &form;
             }
+            auto form_rolls = form_rng(c, static_cast<int>(i), cfg, "learnsets");
+            Rng& rolls = form_rolls ? *form_rolls : rng;
             std::set<int> taken;
             bool first = true;
             for (std::size_t at = 0; at + 4 <= l.size(); at += 4) {
@@ -629,10 +671,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 const auto* original = find_move(c, move);
                 int chosen = move;
                 if (cfg[O::Moves]) {
-                    chosen = pick_move(rng, pools, original, species, cfg, first && cfg[O::Offensive], taken);
+                    chosen = pick_move(rolls, pools, original, species, cfg, first && cfg[O::Offensive], taken);
                     ++replaced;
                 } else if (blocked_in_run(c, move)) {
-                    chosen = replace_banned_move(rng, pools);
+                    chosen = replace_banned_move(rolls, pools);
                 }
                 if (!chosen && (cfg[O::Moves] || blocked_in_run(c, move))) {
                     error = "No hay un movimiento válido para un hueco de aprendizaje. Revisa potencia, precisión, tipo o exclusiones.";
@@ -673,13 +715,15 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
             auto& p = d.personal.files[i];
             if (p.size() < kPersonalSize) continue;
+            auto form = form_rng(c, static_cast<int>(i), cfg, "tm");
+            Rng& rolls = form ? *form : rng;
             int had = 0;
             for (int bit = 0; bit < 101; ++bit) if (bit < 92 || bit > 97) had += p[kTmAt + bit / 8] >> (bit % 8) & 1;
             const std::uint32_t chance = static_cast<std::uint32_t>(std::max(10, had * 100 / 95));
             for (int bit = 0; bit < 101; ++bit) {
                 if (bit >= 92 && bit <= 97) continue;  // MO01–MO06
                 auto& byte = p[kTmAt + static_cast<std::size_t>(bit / 8)];
-                if (rng.chance(chance, 100)) byte = static_cast<std::uint8_t>(byte | 1 << (bit % 8));
+                if (rolls.chance(chance, 100)) byte = static_cast<std::uint8_t>(byte | 1 << (bit % 8));
                 else byte = static_cast<std::uint8_t>(byte & ~(1 << (bit % 8)));
             }
         }

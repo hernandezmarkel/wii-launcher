@@ -451,7 +451,8 @@ int main(int argc, char** argv) {
         Gen5Catalog catalog;
         if (!load_gen5_catalog(rom, catalog, error)) { std::cerr << error << '\n'; return 1; }
         std::cout << "catalogo " << catalog.hash << " especies " << catalog.base_species << " movimientos " << catalog.moves.size()
-                  << " habilidades " << catalog.abilities.size() << " OHKO " << catalog.ohko_moves.size() << '\n';
+                  << " habilidades " << catalog.abilities.size() << " formas con datos propios " << catalog.forms.size()
+                  << " OHKO " << catalog.ohko_moves.size() << '\n';
         for (const auto& note : catalog.notes) std::cout << "nota: " << note << '\n';
         wl::pokemon::RandomConfig config;
         wl::pokemon::apply_preset(config, argv[5]);

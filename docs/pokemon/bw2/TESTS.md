@@ -220,3 +220,9 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - Lectura independiente de bloques de equipo en ambos bancos: checksum válido, mismo PID, naturaleza original y `0x47350004` guardado. W2 conserva Fuerte (Ataque 10 → 11 y Ataque Especial 7 → 6); B2 conserva Plácida (Ataque 11 → 12 y Ataque Especial 7 → 6).
 - Recarga real `20261126-194840-w2-menta-recarga` y `20261126-194916-b2-menta-recarga`. En `frame-06200.png` se ve la naturaleza original. En `frame-06900.png` se ven las estadísticas corregidas y los colores de Firme. Segundo intento W2 en `20261126-194916-w2-menta-repetida`, captura `frame-03900.png` con «No tendría ningún efecto».
 - Los fixtures, el lector de verificación y las capturas están bajo `build-pokemon/qa-randomizer-relevo`. El siguiente alcance de QA de mentas es depósito y extracción en PC y crianza.
+
+### Formas con datos propios · wl-rand-gen5-7
+
+- Ambas ROM españolas tienen 24 formas con fila de datos propia. El adaptador valida límites y colisiones al cargar el catálogo. La búsqueda de especies internas se hace por ID exacto, incluidos los huecos de la expansión.
+- Dos semillas Caos, `formas-relevo-1` y `formas-relevo-2`, en ambas ROM. Generación doble determinista. Cero OHKO, Metrónomo y Superguarda con esas opciones. Clásico `prueba-1` sin expansión sigue idéntico byte a byte a su G5RP de referencia en ambas ediciones.
+- Análisis independiente de los NARC con `build-pokemon/qa-randomizer-relevo/formas-qa/verify-rotom.py`: Rotom original y los cinco electrodomésticos tienen conjuntos distintos de habilidades, movimientos y MT. Las cinco formas mantienen los tres conjuntos cuando sus filas pasan de 692–696 a 1132–1136 en ambas ROM. Las seis MO se conservan. Esto cubre generación y estabilidad de datos; queda pendiente el recorrido de electrodomésticos en el juego.

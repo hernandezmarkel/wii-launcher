@@ -12,7 +12,7 @@
 namespace wl::pokemon::rand {
 
 inline constexpr const char* gen5_algorithm = "wl-rand-gen5-5";
-inline constexpr const char* gen5_expansion_algorithm = "wl-rand-gen5-6";
+inline constexpr const char* gen5_expansion_algorithm = "wl-rand-gen5-7";
 
 struct SpeciesEntry {
     int id = 0, generation = 0, bst = 0, stage = 0, family = 0;
@@ -26,11 +26,17 @@ struct MoveEntry {
     std::string name;
 };
 struct NamedId { int id = 0; std::string name; };
+struct Gen5FormEntry {
+    int species = 0;   // especie base interna
+    int form = 0;      // número de forma guardado por el juego
+    int personal = 0;  // fila del NARC con sus datos propios
+};
 
 struct Gen5Catalog {
     std::string game_code, hash;  // hash: SHA-256 de los NARC que usa el randomizador
     int base_species = 0;          // especies base (sin formas), deducido de los datos
     std::vector<SpeciesEntry> species;
+    std::vector<Gen5FormEntry> forms;   // formas con fila propia, ordenadas por índice personal
     std::vector<MoveEntry> moves;
     std::vector<NamedId> abilities;
     std::vector<int> ohko_moves;       // por efecto, no solo por nombre
