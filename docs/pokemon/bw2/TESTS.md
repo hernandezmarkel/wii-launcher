@@ -212,3 +212,11 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - Cargo release: 183 pruebas correctas, 6 omitidas. Se probaron el reconocimiento de los dos ganchos, el rango interno 756–1131 y el cruce a cuatro cifras.
 - Actualización incremental de las dos DLL de QA. Un gancho de cada clase en el overlay 207. La ficha muestra **1025** y Pecharunt en `runs/20261126-191531-{w2,b2}-resumen-nacional-v7/screens/frame-101000.png`. Los replays recorren 102 000 fotogramas y parten de las copias de cada estado anterior al inicial.
 - Control sin expansión: Ferroseed mantiene el **175** regional en `runs/20261126-191551-{w2,b2}-resumen-regional-control-v7/screens/frame-06200.png`. Se usaron `resumen-equipo-v4.inputs` y los dos estados de recarga tras el rival. Se verificó la ficha. Persistencia de la Pokédex ampliada y guardado/recarga específico de Pecharunt quedan pendientes.
+
+### Mentas persistentes · gen5 expansión 8
+
+- CTest 5/5. Se aceptan las tablas v1 y v2, se rechaza una versión desconocida y el adaptador impide abrir v2 con un runtime que solo soporta v1.
+- En cada ROM ES, el recompilador encontró cinco lecturas de estadísticas en ARM9 y una para los colores en el overlay 207. Fixtures G5IT v2, mismo Ferroseed y copia del estado. W2 `20261126-194753-w2-menta-aplicar-guardar`; B2 `20261126-194808-b2-menta-aplicar-guardar`. La menta se aplica desde la bolsa y se guarda desde el menú.
+- Lectura independiente de bloques de equipo en ambos bancos: checksum válido, mismo PID, naturaleza original y `0x47350004` guardado. W2 conserva Fuerte (Ataque 10 → 11 y Ataque Especial 7 → 6); B2 conserva Plácida (Ataque 11 → 12 y Ataque Especial 7 → 6).
+- Recarga real `20261126-194840-w2-menta-recarga` y `20261126-194916-b2-menta-recarga`. En `frame-06200.png` se ve la naturaleza original. En `frame-06900.png` se ven las estadísticas corregidas y los colores de Firme. Segundo intento W2 en `20261126-194916-w2-menta-repetida`, captura `frame-03900.png` con «No tendría ningún efecto».
+- Los fixtures, el lector de verificación y las capturas están bajo `build-pokemon/qa-randomizer-relevo`. El siguiente alcance de QA de mentas es depósito y extracción en PC y crianza.

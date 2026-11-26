@@ -403,7 +403,7 @@ constexpr int kHpUp = 45, kMindPlate = 307, kPsychicGem = 557, kPayapaBerry = 19
 constexpr int kVitaminShop = 26, kHeldItemShop = 22;
 constexpr std::size_t kItemTableHeader = 16, kItemTableEntry = 8, kItemTableCount = 1024;
 constexpr std::size_t kItemDescriptions = 63, kItemNames = 64, kItemPlurals = 482, kPartyListText = 178,
-                      kHealedMessage = 52, kNatureNames = 379, kFirstNatureName = 35;
+                      kHealedMessage = 52;
 
 std::vector<NewItem> new_items() {
     // Mentas de PokeAPI 1289–1309 → naturaleza de Gen V (0 Fuerte … 24 Rarita).
@@ -465,17 +465,13 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
     // Mensajes del equipo tras los del juego: 25 de naturaleza, Cápsula y Parche.
     const auto healed = party_bank.at(kHealedMessage);
     const std::size_t message_base = party_bank.size();
-    const auto natures = decode_gen5_text(text.files.at(kNatureNames));
-    for (std::size_t n = 0; n < 25; ++n) {
-        const std::string nature = natures.size() > kFirstNatureName + n ? natures.at(kFirstNatureName + n) : "otra";
-        party_bank.push_back(message_with_variable(healed, "¡Ahora ", " tiene naturaleza " + nature + "!"));
-    }
+    party_bank.insert(party_bank.end(), 25, message_with_variable(healed, "¡La menta actuó sobre ", "!"));
     party_bank.push_back(message_with_variable(healed, "¡", " ha cambiado de habilidad!"));
     party_bank.push_back(message_with_variable(healed, "¡", " ha despertado su habilidad oculta!"));
 
     Bytes table(kItemTableHeader + kItemTableEntry * kItemTableCount, 0);
     std::memcpy(table.data(), "G5IT", 4);
-    table[4] = 1;
+    table[4] = 2;
     put16(table, 6, static_cast<std::uint32_t>(message_base));
     put16(table, 8, static_cast<std::uint32_t>(kHealedMessage));
     auto& shop_counts = counts.files.at(0);
@@ -542,7 +538,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     ids.clear();
     if (table.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
-        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] != 1)
+        std::memcmp(table.data(), "G5IT", 4) != 0 || (table[4] != 1 && table[4] != 2))
         return false;
 
     std::vector<int> active;

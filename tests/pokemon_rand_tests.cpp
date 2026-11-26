@@ -106,6 +106,11 @@ static void expansion_items() {
     put16(table, entry(508) + 4, 219);  // un icono sin efecto nunca se sortea
     std::vector<int> ids;
     CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
+    table[4] = 2;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
+    table[4] = 3;
+    CHECK(!expansion_item_ids(table, ids) && ids.empty());
+    table[4] = 2;
     table[entry(639)] = 1;
     CHECK(!expansion_item_ids(table, ids) && ids.empty());
     table.pop_back();

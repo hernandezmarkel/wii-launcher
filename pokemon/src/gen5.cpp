@@ -459,7 +459,7 @@ struct Shared {
     std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
     bool rom_patch = false;
-    bool expansion = false;  // el runtime tiene los ganchos de la expansión ("expansion": 1)
+    int items_format = 0;  // 0: sin expansión, 1: objetos previos, 2: modificadores de menta
     std::string version;
 
     void emit(PortEvent e) {
@@ -633,12 +633,13 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
 
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
-    bool runtime_has_patch, runtime_has_items;
+    bool runtime_has_patch;
+    int runtime_items_format;
     {
         std::lock_guard lock(s.m);
         cache = s.installs[r.edition];
         runtime_has_patch = s.rom_patch;
-        runtime_has_items = s.expansion;
+        runtime_items_format = s.items_format;
     }
     auto st = status_of(s, r.edition, cache);
     if (!st || st->state != "ready") {
@@ -691,7 +692,10 @@ void do_play(Shared& s, PortRequest r) {
         const auto item_table = random_dir / "objetos.bin";
         if (manifest.has("itemsSha256")) {
             const auto expected_items = manifest["itemsSha256"].str();
-            if (!runtime_has_items || expected_items.size() != 64 || expected_items != sha256_file(item_table)) {
+            // Los primeros manifiestos con huella usaban G5IT v1.
+            const auto items_format = manifest.has("itemsFormat") ? manifest["itemsFormat"].num() : 1;
+            if ((items_format != 1 && items_format != 2) || items_format > runtime_items_format ||
+                expected_items.size() != 64 || expected_items != sha256_file(item_table)) {
                 s.emit({EventKind::PlayRejected, r.edition, r.operation,
                     "La tabla de objetos falta, está dañada o requiere actualizar Gen5. La partida se conserva."});
                 finish(s, r.edition);
@@ -759,7 +763,10 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->version = j["version"].str();
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
-        s->expansion = j["expansion"].num() >= 6 && j["romPatch"].num() >= 2;  // 6: además, objetos añadidos
+        if (j["romPatch"].num() >= 2) {
+            const auto expansion = j["expansion"].num();
+            s->items_format = expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
+        }
     }
     for (const auto& e : editions) {
         if (!e.pilot) continue;
@@ -849,10 +856,19 @@ public:
         return it->second / "rom.nds";
     }
     std::optional<fs::path> expansion_file(std::string_view edition) const {
-        if (!s_->expansion) return std::nullopt;
+        if (!s_->items_format) return std::nullopt;
         const auto file = s_->config.data_dir / "expansion" / std::string(edition) / "expansion.g5rp";
         std::error_code ec;
-        return fs::is_regular_file(file, ec) ? std::optional<fs::path>(file) : std::nullopt;
+        if (!fs::is_regular_file(file, ec)) return std::nullopt;
+        if (s_->items_format < 2) {
+            auto items = file;
+            items += ".objetos";
+            std::ifstream in(items, std::ios::binary);
+            char header[5]{};
+            if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" && header[4] > s_->items_format)
+                return std::nullopt;
+        }
+        return file;
     }
     std::optional<fs::path> expansion_patch(std::string_view edition) const override {
         std::lock_guard lock(s_->m);

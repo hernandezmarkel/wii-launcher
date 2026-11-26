@@ -937,8 +937,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
-    if (!expansion_items.empty())
+    if (!expansion_items.empty()) {
         m.set("itemsSha256", sha256_hex(expansion_items.data(), expansion_items.size()));
+        m.set("itemsFormat", static_cast<int>(expansion_items[4]));
+    }
     if (cfg.expansion) {
         // El runtime necesita subir el límite de especies (gancho SpeciesLimit) hasta la última de la expansión.
         int last = 0;

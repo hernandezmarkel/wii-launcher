@@ -67,7 +67,7 @@ struct ExpansionResult {
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error);
 
-// Lee los IDs activos de G5IT v1 en orden. Un icono por sí solo no acredita un efecto.
+// Lee los IDs activos de G5IT v1/v2 en orden. Un icono por sí solo no acredita un efecto.
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 
 // CSV sencillo (comas, comillas dobles): devuelve las filas sin la cabecera.

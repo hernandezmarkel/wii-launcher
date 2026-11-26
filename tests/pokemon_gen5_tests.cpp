@@ -208,12 +208,13 @@ static void adapter_flow(const fs::path& exe) {
         fs::create_directories(run_dir);
         std::ofstream(run_dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
         const auto manifest = [&](const std::string& code, const std::string& sha, const std::string& crc = {},
-                                  const std::string& items_sha = {}) {
+                                  const std::string& items_sha = {}, int items_format = 0) {
             std::ofstream out(run_dir / "run.json");
             out << "{\"kind\":\"wii-launcher.pokemon.randomrun\",\"edition\":\"pokemon-white-2\",\"gameCode\":\"" << code
                 << "\",\"patchSha256\":\"" << sha << "\"";
             if (!crc.empty()) out << ",\"romCrc32\":\"" << crc << "\"";
             if (!items_sha.empty()) out << ",\"itemsSha256\":\"" << items_sha << "\"";
+            if (items_format) out << ",\"itemsFormat\":" << items_format;
             out << "}";
         };
         const std::string sha = "1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4";  // de "G5RP-prueba"
@@ -231,7 +232,8 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready);
-        manifest("IRDO", sha, {}, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        const std::string items_sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        manifest("IRDO", sha, {}, items_sha);
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de objetos") != std::string::npos);
@@ -241,6 +243,11 @@ static void adapter_flow(const fs::path& exe) {
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de objetos") != std::string::npos);
         std::ofstream(run_dir / "objetos.bin", std::ios::binary) << "abc";
+        manifest("IRDO", sha, {}, items_sha, 2);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("actualizar Gen5") != std::string::npos);
+        manifest("IRDO", sha, {}, items_sha);  // el formato 1 anterior sigue abriendo en el mismo runtime
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de objetos") == std::string::npos);
