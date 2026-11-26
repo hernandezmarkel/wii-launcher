@@ -533,9 +533,8 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         }
         // Movimientos que pasaron a Hada: Beso Dulce (186), Encanto (204) y Luz Lunar (236). Byte 0 = tipo.
         Narc moves;
-        // Desactivado: un movimiento de tipo 18 hace que el combate muestre «Se ha producido un error» (tablas por
-        // tipo de 17 entradas en la interfaz del combate). Se reactivará con ese soporte (EX-HADA-MOVS).
-        if (std::getenv("WL_EXPAND_FAIRY_MOVES") && load("a/0/2/1", moves)) {
+        // Requiere el gancho MoveTilePalette de gen5 (la paleta de los botones de movimiento tiene 17 entradas).
+        if (load("a/0/2/1", moves)) {
             for (int move : {186, 204, 236})
                 if (static_cast<std::size_t>(move) < moves.files.size() && !moves.files.at(static_cast<std::size_t>(move)).empty())
                     moves.files.at(static_cast<std::size_t>(move))[0] = static_cast<std::uint8_t>(kGen5FairyType);
