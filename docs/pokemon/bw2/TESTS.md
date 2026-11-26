@@ -256,6 +256,7 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - B2 `runs/20261126-205118-b2-movimientos-guardar`. W2 `runs/20261126-205408-w2-movimientos-guardar-salida`. El juego guarda en Ciudad Engobe después de ganar y subir a nivel 6. Cambia el SHA de cada copia y los dos bancos conservan la especie 933, la habilidad 238 y los movimientos 748, 185 y 887. Los checksums de Pokémon y equipo son válidos en ambas ediciones.
 - Recargas B2 `20261126-205408-b2-movimientos-recarga` y W2 `20261126-205621-w2-movimientos-recarga`. En `frame-06900.png` se ven a Nickit, Pataleta, Finta y Vendaval Gélido tras cargar. El recorrido W2 anterior `20261126-205118-w2-movimientos-guardar` dejaba abierto el diálogo de Bel cuando pulsaba X, por lo que fue necesario retrasar la apertura del menú.
 - El lector de guardados admite `--especie 933 --movimiento 748`. Se comprobó que rechaza un ID de especie incorrecto y un movimiento ausente. Se volvió a ejecutar el control `--habilidad 256 --menta 3` con el fixture previo.
+- `pokemon-smoke.ps1 -RequireSaveChange` exige un guardado nuevo o con SHA distinto. En B2 `20261126-210347-b2-qa-guardado-assert-final` exige y comprueba la escritura real. En W2 `20261126-210347-w2-qa-guardado-ausente-final` el runtime llega a 100 fotogramas y el wrapper devuelve 1 porque la copia conserva el mismo SHA. Con el modo por defecto ese arranque sin replay pasa. El cambio también elimina el argumento de replay vacío que PowerShell 7 enviaba al omitir `-Inputs`.
 
 ### Críticos garantizados en movimientos modernos
 
