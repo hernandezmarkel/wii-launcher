@@ -486,6 +486,33 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
 
     text.files.at(kSpeciesNames) = encode_gen5_raw(names, text.files.at(kSpeciesNames));
     RomPatch patch(rom);
+    if (sources.fairy) {
+        // Especies originales que pasaron a Hada en Gen VI: sus tipos actuales (PokeAPI). Los demás cambios de
+        // tipo posteriores no se tocan.
+        std::map<int, std::array<int, 2>> modern;
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "pokemon_types.csv")))
+            if (r.size() >= 3 && to_int(r[0]) >= 1 && to_int(r[0]) <= 649 && (r[2] == "1" || r[2] == "2"))
+                modern.emplace(to_int(r[0]), std::array<int, 2>{-1, -1}).first->second[static_cast<std::size_t>(to_int(r[2]) - 1)] = to_int(r[1]) - 1;
+        int retyped = 0;
+        for (const auto& [national, types] : modern) {
+            if (types[0] != 17 && types[1] != 17) continue;
+            auto& p = personal.files.at(static_cast<std::size_t>(national));
+            if (p.size() < kPersonalSize) continue;
+            const auto engine = [](int t) { return t == 17 ? kGen5FairyType : t; };
+            p[6] = static_cast<std::uint8_t>(engine(types[0]));
+            p[7] = static_cast<std::uint8_t>(types[1] >= 0 ? engine(types[1]) : engine(types[0]));
+            ++retyped;
+        }
+        out.warnings.push_back("tipo Hada: " + std::to_string(retyped) + " especies originales actualizadas a sus tipos de Gen VI");
+        // Movimientos que pasaron a Hada: Beso Dulce (186), Encanto (204) y Luz Lunar (236). Byte 0 = tipo.
+        Narc moves;
+        if (load("a/0/2/1", moves)) {
+            for (int move : {186, 204, 236})
+                if (static_cast<std::size_t>(move) < moves.files.size() && !moves.files.at(static_cast<std::size_t>(move)).empty())
+                    moves.files.at(static_cast<std::size_t>(move))[0] = static_cast<std::uint8_t>(kGen5FairyType);
+            if (!patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
+        }
+    }
     if (sources.qa_starter >= first && sources.qa_starter <= last) {
         // Solo QA: los tres iniciales del script 854 pasan a ser la especie indicada.
         constexpr int offsets[] = {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F, 0x5C0, 0x5C5, 0x5CA, 0x7EE,
