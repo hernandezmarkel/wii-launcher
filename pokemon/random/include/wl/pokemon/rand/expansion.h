@@ -25,6 +25,7 @@ struct ExpansionSources {
     std::filesystem::path pokeapi_csv;        // carpeta con los CSV de PokeAPI
     std::filesystem::path sprites;            // carpeta con <número>.g5sp (puede faltar alguno)
     bool fairy = true;                        // tipo Hada real (18); false: Hada → Normal
+    std::filesystem::path ui;                 // carpeta con hada.idx y hada.pal (icono de tipo Hada); puede faltar
     int qa_starter = 0;                       // solo QA: número nacional que sustituye a los tres iniciales
 };
 

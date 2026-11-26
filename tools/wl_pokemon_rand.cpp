@@ -72,6 +72,7 @@ int main(int argc, char** argv) {
         sources.pokeapi_csv = std::filesystem::u8path(argv[4]);
         sources.sprites = std::filesystem::u8path(argv[5]);
         if (const char* starter = std::getenv("WL_EXPAND_STARTER")) sources.qa_starter = std::atoi(starter);
+        sources.ui = sources.sprites.parent_path().parent_path() / "ui";  // carpeta ui junto a sprites/ (Gen5Toolchain/expansion/ui)
         const int first = argc == 9 ? std::atoi(argv[7]) : kExpansionFirstNational, last = argc == 9 ? std::atoi(argv[8]) : 1025;
         ExpansionResult result;
         if (!build_expansion(rom, sources, first, last, result, error)) { std::cerr << error << '\n'; return 1; }
@@ -116,6 +117,21 @@ int main(int argc, char** argv) {
                 std::cout << "]";
             }
             std::cout << " anims " << u16(lz_decompress(gfx.files.at(s * 20 + 5)), 0x18) << '\n';
+        }
+        return 0;
+    }
+    // narc-dump <rom> <narc> <primero> <último> <carpeta>: archivos de un NARC (descomprimidos si son LZ).
+    if (cmd == "narc-dump" && argc == 7) {
+        Narc n;
+        Bytes b;
+        if (!rom.read_file(*rom.file_id(argv[3]), b) || !n.parse(b)) return 1;
+        std::cout << n.files.size() << " archivos\n";
+        for (int k = std::atoi(argv[4]); k <= std::atoi(argv[5]) && k < static_cast<int>(n.files.size()); ++k) {
+            const auto& f = n.files.at(static_cast<std::size_t>(k));
+            const bool lz = !f.empty() && (f[0] == 0x10 || f[0] == 0x11) && !lz_decompress(f).empty();
+            const Bytes d = lz ? lz_decompress(f) : f;
+            std::cout << k << ": " << f.size() << (lz ? " lz" : "") << " -> " << d.size() << " '" << (d.size() >= 4 ? std::string(d.begin(), d.begin() + 4) : "-") << "'\n";
+            std::ofstream(std::filesystem::u8path(std::string(argv[6]) + "/" + std::to_string(k) + ".bin"), std::ios::binary).write(reinterpret_cast<const char*>(d.data()), static_cast<std::streamsize>(d.size()));
         }
         return 0;
     }

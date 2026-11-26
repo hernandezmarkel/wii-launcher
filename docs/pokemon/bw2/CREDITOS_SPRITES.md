@@ -9,3 +9,7 @@ Uso en el launcher:
 - Los PNG se descargan solo en el equipo del usuario (`%LOCALAPPDATA%\Gen5Toolchain\expansion\sprites\<commit>`) y se convierten allí al formato de la DS. Ni los PNG ni los archivos convertidos se guardan en Git, en las versiones publicadas ni en ningún servidor.
 - Estos créditos se mostrarán también dentro del launcher, en la pantalla de la expansión.
 - El repositorio PokeAPI/sprites no declara una licencia (`NOASSERTION` en GitHub); los sprites oficiales siguen siendo de Nintendo/Game Freak/The Pokémon Company.
+
+## Icono del tipo Hada
+
+El icono de tipo Hada en estilo Gen 5 procede de [smogon/sprites](https://github.com/smogon/sprites) (`src/_uncategorized/noncanonical/ui/types/gen5/Fairy.png`, commit `685f60c81d955d056fc018e51292fa069cddbb19`), elegido por el usuario. Es un recurso comunitario no oficial; el README de ese repositorio pide consultar con ellos antes de usar sus sprites comunitarios, así que se descarga solo en el equipo del usuario (`%LOCALAPPDATA%\Gen5Toolchain\expansion\ui`) con `tools/pokemon-icono-hada.ps1` y no se distribuye. Gracias a sus autores.

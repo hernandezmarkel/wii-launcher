@@ -504,6 +504,32 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             ++retyped;
         }
         out.warnings.push_back("tipo Hada: " + std::to_string(retyped) + " especies originales actualizadas a sus tipos de Gen VI");
+        // Icono del tipo Hada: el juego lo busca en el archivo 0x22 + 18 = 52 del archivo común de menús (a/0/8/2),
+        // un icono de 32x16 que no usa nada en B2/W2, con la paleta 1 de los iconos de tipo (archivo 33).
+        const std::string idx = sources.ui.empty() ? std::string() : read_file_text(sources.ui / "hada.idx");
+        const std::string pal = sources.ui.empty() ? std::string() : read_file_text(sources.ui / "hada.pal");
+        Narc menu;
+        if (idx.size() == 512 && pal.size() == 2 && load("a/0/8/2", menu) && menu.files.size() > 52) {
+            Bytes icon = menu.files.at(34);  // mismo formato que el icono de Normal
+            if (icon.size() == 0x30 + 256) {
+                std::fill(icon.begin() + 0x30, icon.end(), 0);
+                for (std::size_t y = 0; y < 16; ++y)
+                    for (std::size_t x = 0; x < 32; ++x) {
+                        const std::size_t at = 0x30 + ((y / 8) * 4 + x / 8) * 32 + (y % 8) * 4 + (x % 8) / 2;
+                        const auto v = static_cast<std::uint8_t>(idx[y * 32 + x] & 15);
+                        icon[at] = static_cast<std::uint8_t>(x % 2 ? (icon[at] & 0x0F) | v << 4 : (icon[at] & 0xF0) | v);
+                    }
+                menu.files.at(52) = icon;
+                auto& palettes = menu.files.at(33);
+                if (palettes.size() >= 0x28 + 64) {
+                    palettes[0x28 + 32 + 13 * 2] = static_cast<std::uint8_t>(pal[0]);
+                    palettes[0x28 + 32 + 13 * 2 + 1] = static_cast<std::uint8_t>(pal[1]);
+                }
+                if (!patch.replace_file(*rom.file_id("a/0/8/2"), menu.build(), error)) return false;
+            }
+        } else {
+            out.warnings.push_back("tipo Hada: sin icono (falta hada.idx; ejecuta tools/pokemon-icono-hada.ps1)");
+        }
         // Movimientos que pasaron a Hada: Beso Dulce (186), Encanto (204) y Luz Lunar (236). Byte 0 = tipo.
         Narc moves;
         if (load("a/0/2/1", moves)) {
@@ -513,13 +539,13 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (!patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
         }
     }
-    if (sources.qa_starter >= first && sources.qa_starter <= last) {
+    if ((sources.qa_starter >= first && sources.qa_starter <= last) || (sources.qa_starter >= 1 && sources.qa_starter <= 649)) {
         // Solo QA: los tres iniciales del script 854 pasan a ser la especie indicada.
         constexpr int offsets[] = {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F, 0x5C0, 0x5C5, 0x5CA, 0x7EE,
                                    0xB33, 0xECE, 0x108D, 0x5E2, 0x5E7, 0x5EC, 0x7F9, 0xB51, 0xED9, 0x1098};
         Narc scripts;
         if (!load("a/0/5/6", scripts) || scripts.files.size() <= 854) { error = "Sin scripts."; return false; }
-        for (int at : offsets) put16(scripts.files.at(854), static_cast<std::size_t>(at), static_cast<std::uint32_t>(expansion_index(sources.qa_starter)));
+        for (int at : offsets) put16(scripts.files.at(854), static_cast<std::size_t>(at), static_cast<std::uint32_t>(sources.qa_starter > 649 ? expansion_index(sources.qa_starter) : sources.qa_starter));
         if (!patch.replace_file(*rom.file_id("a/0/5/6"), scripts.build(), error)) return false;
     }
     for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo},
