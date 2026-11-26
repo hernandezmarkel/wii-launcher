@@ -106,3 +106,11 @@ Fuente propuesta por el usuario (25/11/2026): PokeAPI/sprites `sprites/pokemon/v
 ## EX-D05 · Frontera NTR/TWL en el parche (25/11/2026)
 
 Los archivos que crecen se mueven al relleno tras la región DSi, el único espacio grande libre (cientos de MiB frente a 202 KiB). Para que el SDK los lea, el parche G5RP puede cambiar los bytes 0x90–0x93 de la cabecera y gen5 los aplica solo a la copia en memoria (`romPatch: 2`). Alternativas descartadas: limitarse a 202 KiB (no caben nombres ni gráficos) o sustituir funciones del SDK en el runtime (más frágil por región). Riesgo: en modo DSi real la región TWL sí se usaría; gen5 ejecuta el juego como DS, así que no aplica.
+
+## Relación entre la semilla y los objetos modernos · 26/11/2026
+
+Los objetos nuevos se admiten por entradas activas de G5IT v1 y nombres existentes en la ROM expandida. Los números reservados sin efecto quedan fuera. El manifiesto guarda la huella `itemsSha256` y el adaptador comprueba la tabla y la capacidad 6 del runtime antes de abrir el guardado. Las partidas ya creadas sin esa huella conservan su ruta de carga.
+
+`wl-rand-gen5-6` identifica las semillas nuevas expandidas. El perfil ordinario continúa con `wl-rand-gen5-5`. La Gema Hada usa el multiplicador de gemas de Gen V del motor actual. La modernización general de combate y las reglas abiertas de Rotom, fusiones, megas, bosses y evoluciones quedan sometidas al workflow vigente.
+
+Las mentas heredadas cambian el valor de naturaleza, mientras que en los juegos oficiales cambian sus modificadores de estadísticas. El trabajo siguiente debe conservar ambas cosas por separado, con pruebas de crianza, caja y recarga. [Referencia oficial de las mentas](https://swordshield.pokemon.com/en-us/gameplay/features-raise-pokemon/)

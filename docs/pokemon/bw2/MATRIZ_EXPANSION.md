@@ -1,0 +1,28 @@
+# Matriz de implementación de la expansión
+
+Relevo del 26/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las habilidades publicadas en Champions. Los dos ports comparten Gen5 Recomp. [Plan](PLAN_EXPANSION.md) · [Límites](LIMITES_EXPANSION.md) · [Pruebas](TESTS.md) · [Relevo](HANDOFF.md)
+
+| Fase | Área | Estado | Evidencia y trabajo restante |
+| --- | --- | --- | --- |
+| 00 | Auditoría y recuperación de Claude | COMPLETADO Y VERIFICADO | Launcher desde `02db758` y runtime desde `1d2180a`. Recuperados los seis cambios locales del launcher y uno del runtime. Hay línea base de compilación y pruebas en ambos repositorios. |
+| 01 | Límites del motor | PARCIALMENTE IMPLEMENTADO | Anchos y colisiones principales confirmados. Faltan el mapa de escrituras de habilidad y forma y las dependencias completas de guardados, gráficos y combate. |
+| 02 | Preparación del motor | PARCIALMENTE IMPLEMENTADO | G5RP en memoria, frontera NTR/TWL y gancho de límite de especie operativos. Habilidad >255, formas generales, Pokédex y tablas de objetos ampliadas pendientes. |
+| 03 | Especies y recursos | PARCIALMENTE IMPLEMENTADO | 376 especies nuevas, nacionales 650–1025, internas 756–1131. Pruebas representativas de combate y guardados. Pendientes auditoría por entrada, nombres completos, animaciones, gritos y formas. |
+| 04 | Movimientos | PARCIALMENTE IMPLEMENTADO | 275 altas de las fuentes fijadas. Animaciones y efectos heredados requieren revisión individual. Queda por contrastar el inventario con Z-A y su DLC. |
+| 05 | Objetos en Randomlocke | COMPLETADO Y VERIFICADO | Las 26 entradas de G5IT se sortean en partidas nuevas. Dos semillas por edición y análisis de los NARC resultantes. Hash de la tabla en el manifiesto. |
+| 05 | Efectos de objetos | PARCIALMENTE IMPLEMENTADO | Gema Hada activa una vez por combate con Viento Feérico en Blanco 2 y Negro 2. Menta y asignación de habilidad oculta observadas en Blanco 2. Las mentas heredadas cambian la naturaleza almacenada. Falta semántica oficial, iconos propios, catálogo y validación completa de efectos. |
+| 06 | Habilidades | PARCIALMENTE IMPLEMENTADO | IDs 165–255 con textos y efectos equivalentes. Las de ID mayor todavía usan sustitutas. Falta ampliar persistencia y ejecución, revisar exclusiones y verificar el catálogo Champions. |
+| 07 | Sistema de formas | PENDIENTE | Gen V almacena formas propias. Falta identidad estable, asignación independiente y verificación persistente. El movimiento de los electrodomésticos de Rotom sigue pendiente de decisión. |
+| 08 | Megas permanentes y temporales | PENDIENTE | Requieren identidad de forma, combate, capturas, persistencia e integración con el randomizador. |
+| 08 | Progresión de tienda y bosses | BLOQUEADO | Precio, ubicación, desbloqueo y lista definitiva de bosses pendientes de decisión. |
+| 09 | Métodos de evolución y MT modernas | PARCIALMENTE IMPLEMENTADO | Hay evoluciones sustitutas por nivel y MT de Gen V. Contrastar con Añil antes de dar por definitivos los métodos. |
+| 10 | Parche expandido y semillas | PARCIALMENTE IMPLEMENTADO | Generación determinista en ambas ediciones. Pendientes formas, ponderación, habilidades ampliadas y cobertura en partida. |
+| 11 | Infraestructura QA | PARCIALMENTE IMPLEMENTADO | CTest, Cargo, escaneo de parches y replays con guardados aislados. Faltan validadores de combate y persistencia para todos los efectos. |
+| 12 | Validación completa de ambos ports | PENDIENTE | Las dos instalaciones de QA compilan. La expansión final sigue pendiente de las verificaciones de esta matriz. |
+
+## Fuentes y herramientas
+
+- Catálogo de Showdown fijado por SHA-256 y CSV de PokeAPI por commit. Los hashes descargados coincidieron con los valores del proyecto. [Fuentes del catálogo](../../../pokemon/random/FUENTES_CATALOGO.md)
+- Referencias locales `ref-pokebw2` (`cdfda02c6`, GPL-3.0), `ref-white2upgrade` y `upr-zx-referencia`. Se consultaron estructuras en la primera. [Fuentes previas](PLAN_EXPANSION.md)
+- Sprites e icono Hada de uso local con atribución. Las bases de QA regeneradas con fuentes recuperadas tienen el sprite convertido de Flabébé y donantes para las demás especies. El escaneo de datos no acredita cobertura gráfica completa. [Créditos de sprites](CREDITOS_SPRITES.md)
+- El inventario con `find-skills` encontró guías generales de CTest y análisis de binarios. Se usan MinGW, CMake, CTest, Git, Python, replays y las referencias ARM existentes. Se recuperó el Rust GNU x64 local con Rustup oficial y checksum verificado. [Instalación oficial de Rustup](https://rust-lang.github.io/rustup/installation/other.html)

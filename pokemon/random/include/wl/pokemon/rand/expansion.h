@@ -36,6 +36,8 @@ struct ExpansionSources {
     std::filesystem::path ui;                 // carpeta con hada.idx y hada.pal (icono de tipo Hada); puede faltar
     int qa_starter = 0;                       // solo QA: número nacional que sustituye a los tres iniciales
     std::vector<int> qa_moves;                // solo QA: movimientos (número nacional) que aprende al nivel 1 el inicial de QA
+    bool qa_shop = false;                     // solo QA: los objetos añadidos también en las tiendas 0–5 (Pokémarts por medallas) a 10 ₽
+    std::vector<int> qa_rival;                // solo QA: especie (número nacional), objeto y movimiento (número nacional) del primer rival
 };
 
 struct ExpansionSpecies {
@@ -55,6 +57,8 @@ struct ExpansionResult {
     int fairy_tile_palette = 0;  // archivo de a/0/1/1 con la paleta de los botones Hada (GEN5_FAIRY_TILE_PALETTE)
     int moves_added = 0, last_move = 0;  // movimientos nuevos y último índice interno de movimiento
     Bytes ability_map = Bytes(256, 0);  // por habilidad: la de Gen V cuyos efectos usa en combate (GEN5_ABILITY_MAP)
+    Bytes item_table;            // objetos.bin: objetos añadidos para gen5 (GEN5_ITEMS); vacío si no hay
+    std::vector<int> items;      // números de los objetos añadidos
 };
 
 // Genera las especies con número nacional en [first, last]. Devuelve false con un mensaje si la ROM o las
@@ -62,6 +66,9 @@ struct ExpansionResult {
 // evoluciones por métodos sin equivalente) se dejan fuera y se anotan en warnings.
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error);
+
+// Lee los IDs activos de G5IT v1 en orden. Un icono por sí solo no acredita un efecto.
+bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 
 // CSV sencillo (comas, comillas dobles): devuelve las filas sin la cabecera.
 std::vector<std::vector<std::string>> read_csv(const std::string& text);

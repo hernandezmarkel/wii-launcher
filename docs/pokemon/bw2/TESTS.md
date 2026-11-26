@@ -198,3 +198,11 @@ Ver `AUDITORIA_SOL.md`. ctest 5/5; determinismo PASS (8 combinaciones); escaneo 
 ## EX-T · Frontera NTR/TWL (25/11/2026)
 
 Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612; archivo de nombres movido sin frontera 0; con frontera 611; 1026 nombres 612. Combate real con la especie 710 y su nombre (W2). B2: replay de 46 500 fotogramas PASS. gen5: `cargo test rom_patch` 3/3 (incluye la frontera y el rechazo de otros bytes de cabecera).
+
+## Relevo de la expansión · objetos y semillas · 26/11/2026
+
+- Launcher: compilación incremental y CTest 5/5. El adaptador abre manifiestos anteriores y comprueba las tablas de objetos presentes, ausentes y alteradas en manifiestos nuevos. Gen5: compilación release, 181 pruebas correctas y 6 omitidas por requisitos de entorno. QA con ambos DLL regenerados por gen5 `0.1.0+1d2180a37d`.
+- Gema Hada en el rival, Flabébé con Viento Feérico y Eevee. W2 `runs/20261126-190134-w2-gema-v6`, 49 100 fotogramas, mensaje en 47 900. B2 `runs/20261126-190435-b2-gema-v6`, 51 000 fotogramas, mensaje en 46 450. El primer impacto quita 7 PS en las dos grabaciones. Viento Feérico se repite sin mensaje de gema. La ruta de activación del manejador original registra el consumo.
+- `generate` con `WL_BASE_PATCH`, `WL_RAND_EXPANSION=1`, Caos y semillas `relevo-objetos-1` y `relevo-objetos-2`: resultados deterministas en ambas ediciones. Inspección del G5RP aplicado sobre cada ROM en memoria: 40/43 objetos modernos en suelo, 18/25 en datos personales de salvajes y 11/15 en tiendas, respectivamente. Escaneo de OHKO, Metrónomo y Superguarda a cero para esa configuración.
+- Semilla `relevo-tipos`, filtro «mismo tipo» y potencia libre: el catálogo disperso de 834 movimientos genera sin error en ambos juegos. Clásico `prueba-1` sin expansión coincide byte a byte con el G5RP v5 histórico en las dos ediciones.
+- Los replays usan copias de estado. Los datos y capturas están en `build-pokemon/qa-randomizer-relevo`, fuera de Git. Las bases regeneradas de datos contienen sprites donantes salvo Flabébé. Falta validar todos los objetos en partida, incluido el comportamiento oficial de las mentas.

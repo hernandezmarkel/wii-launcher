@@ -381,7 +381,187 @@ int animation_donor(const Narc& moves, int engine_type, int category, int power)
     return best;
 }
 
+
+// --- Objetos posteriores a Gen V en números que el juego deja sin usar ---
+// 113–115 (sin uso) y 505–531 (Tarjetas Datos, sin uso en B2/W2). Sus datos (a/0/2/4) se copian de un objeto
+// parecido, los nombres y descripciones vienen de PokeAPI (español) y el uso, los iconos y los efectos en combate
+// los aplica gen5 con la tabla objetos.bin (GEN5_ITEMS, ver ExpansionResult::item_table).
+struct NewItem {
+    int number;       // número del objeto en el juego
+    int pokeapi;      // id de PokeAPI (nombre y descripción)
+    int data_donor;   // objeto de Gen V cuyos datos se copian
+    int kind;         // 1–25 menta (naturaleza + 1), 0x40 Cápsula, 0x41 Parche, 0 objeto de combate
+    int battle_donor; // objeto de Gen V cuyos efectos usa en combate (0 = ninguno)
+    int battle_type;  // tipo que comprueba en combate (−1 = el del donante)
+    int icon_donor;   // objeto de Gen V cuyo icono usa
+    int price;        // precio en tienda
+    int shop;         // archivo de a/2/8/2 donde se vende (−1 = ninguno)
+};
+
+constexpr int kHpUp = 45, kMindPlate = 307, kPsychicGem = 557, kPayapaBerry = 193, kMentalHerb = 219, kPpMax = 53,
+              kAbilityUrge = 611;
+constexpr int kVitaminShop = 26, kHeldItemShop = 22;
+constexpr std::size_t kItemTableHeader = 16, kItemTableEntry = 8, kItemTableCount = 1024;
+constexpr std::size_t kItemDescriptions = 63, kItemNames = 64, kItemPlurals = 482, kPartyListText = 178,
+                      kHealedMessage = 52, kNatureNames = 379, kFirstNatureName = 35;
+
+std::vector<NewItem> new_items() {
+    // Mentas de PokeAPI 1289–1309 → naturaleza de Gen V (0 Fuerte … 24 Rarita).
+    constexpr int mint_nature[21] = {1, 3, 4, 2, 5, 8, 9, 7, 15, 16, 19, 17, 20, 21, 23, 22, 10, 11, 13, 14, 12};
+    std::vector<NewItem> items;
+    for (int k = 0; k < 21; ++k)
+        items.push_back({505 + k, 1289 + k, kHpUp, mint_nature[k] + 1, 0, -1, kMentalHerb, 20000, kVitaminShop});
+    items.push_back({526, 685, kHpUp, 0x40, 0, -1, kPpMax, 10000, kVitaminShop});
+    items.push_back({527, 1657, kHpUp, 0x41, 0, -1, kAbilityUrge, 50000, kVitaminShop});
+    items.push_back({113, 684, kMindPlate, 0, kMindPlate, kGen5FairyType, kMindPlate, 10000, kHeldItemShop});
+    items.push_back({114, 731, kPsychicGem, 0, kPsychicGem, kGen5FairyType, kPsychicGem, 2000, kHeldItemShop});
+    items.push_back({115, 723, kPayapaBerry, 0, kPayapaBerry, kGen5FairyType, kPayapaBerry, 2000, kHeldItemShop});
+    return items;
+}
+
+// Inserta las variables de un mensaje del juego (p. ej. el nombre del Pokémon) entre dos textos.
+TextChars message_with_variable(const TextChars& original, const std::string& before, const std::string& after) {
+    std::size_t at = 0;
+    while (at < original.size() && original[at] != 0xF000) ++at;
+    if (at + 2 >= original.size()) return to_gen5_chars(before + after);
+    const std::size_t end = std::min(original.size(), at + 3 + original[at + 2]);
+    TextChars out = to_gen5_chars(before);
+    out.pop_back();
+    out.insert(out.end(), original.begin() + static_cast<std::ptrdiff_t>(at), original.begin() + static_cast<std::ptrdiff_t>(end));
+    const auto tail = to_gen5_chars(after);
+    out.insert(out.end(), tail.begin(), tail.end());
+    return out;
+}
+
+bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, RomPatch& patch, ExpansionResult& out,
+               std::string& error) {
+    Narc data, shops, counts;
+    Bytes b;
+    const auto load = [&](const char* path, Narc& n) {
+        const auto id = rom.file_id(path);
+        return id && rom.read_file(*id, b) && n.parse(b);
+    };
+    if (!load("a/0/2/4", data) || data.files.size() < 639 || !load("a/2/8/2", shops) || !load("a/2/8/3", counts) ||
+        counts.files.empty() || text.files.size() <= kItemPlurals) {
+        out.warnings.push_back("objetos: la ROM no tiene los datos de objetos esperados; no se añaden");
+        return true;
+    }
+    std::map<int, std::string> names;
+    for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "item_names.csv")))
+        if (r.size() >= 3 && r[1] == "7") names[to_int(r[0])] = r[2];
+    std::map<int, std::pair<int, std::string>> descriptions;
+    for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "item_flavor_text.csv")))
+        if (r.size() >= 4 && r[2] == "7" && to_int(r[1]) >= descriptions[to_int(r[0])].first)
+            descriptions[to_int(r[0])] = {to_int(r[1]), r[3]};
+
+    auto name_bank = decode_gen5_raw(text.files.at(kItemNames));
+    auto plural_bank = decode_gen5_raw(text.files.at(kItemPlurals));
+    auto description_bank = decode_gen5_raw(text.files.at(kItemDescriptions));
+    auto party_bank = decode_gen5_raw(text.files.at(kPartyListText));
+    if (name_bank.size() < 639 || plural_bank.size() < 639 || description_bank.size() < 639 || party_bank.size() <= kHealedMessage) {
+        out.warnings.push_back("objetos: bancos de texto inesperados; no se añaden");
+        return true;
+    }
+    // Mensajes del equipo tras los del juego: 25 de naturaleza, Cápsula y Parche.
+    const auto healed = party_bank.at(kHealedMessage);
+    const std::size_t message_base = party_bank.size();
+    const auto natures = decode_gen5_text(text.files.at(kNatureNames));
+    for (std::size_t n = 0; n < 25; ++n) {
+        const std::string nature = natures.size() > kFirstNatureName + n ? natures.at(kFirstNatureName + n) : "otra";
+        party_bank.push_back(message_with_variable(healed, "¡Ahora ", " tiene naturaleza " + nature + "!"));
+    }
+    party_bank.push_back(message_with_variable(healed, "¡", " ha cambiado de habilidad!"));
+    party_bank.push_back(message_with_variable(healed, "¡", " ha despertado su habilidad oculta!"));
+
+    Bytes table(kItemTableHeader + kItemTableEntry * kItemTableCount, 0);
+    std::memcpy(table.data(), "G5IT", 4);
+    table[4] = 1;
+    put16(table, 6, static_cast<std::uint32_t>(message_base));
+    put16(table, 8, static_cast<std::uint32_t>(kHealedMessage));
+    auto& shop_counts = counts.files.at(0);
+    int added = 0;
+    for (const auto& item : new_items()) {
+        const auto n = static_cast<std::size_t>(item.number);
+        if (!names.count(item.pokeapi)) continue;
+        Bytes d = data.files.at(static_cast<std::size_t>(item.data_donor));
+        if (d.size() < 36) continue;
+        put16(d, 0, static_cast<std::uint32_t>(sources.qa_shop ? 1 : item.price / 10));
+        if (sources.qa_shop)
+            for (std::size_t s = 0; s <= 5 && s < shops.files.size() && s < shop_counts.size(); ++s)
+                if (shop_counts[s] < 45) {
+                    shops.files.at(s).push_back(static_cast<std::uint8_t>(item.number & 0xFF));
+                    shops.files.at(s).push_back(static_cast<std::uint8_t>(item.number >> 8));
+                    ++shop_counts[s];
+                }
+        if (item.kind) std::fill(d.begin() + 16, d.begin() + 36, 0);  // sin efectos propios: los aplica gen5
+        if (item.battle_type >= 0 && d[7] != 0)                        // tipo de Don Natural de las bayas
+            put16(d, 8, (u16(d, 8) & ~0x1Fu) | static_cast<std::uint32_t>(item.battle_type));
+        data.files.at(n) = d;
+        std::string name = names[item.pokeapi];
+        if (utf8_length(name) > 16) name = utf8_prefix(name, 16);
+        name_bank.at(n) = to_gen5_chars(name);
+        plural_bank.at(n) = to_gen5_chars(name);
+        const std::string desc = descriptions.count(item.pokeapi) ? descriptions[item.pokeapi].second : name;
+        // La descripción de la bolsa tiene tres líneas.
+        std::string wrapped = wrap_text(desc, 30);
+        std::size_t lines = 0;
+        for (std::size_t at = wrapped.find('\n'); at != std::string::npos; at = wrapped.find('\n', at + 1))
+            if (++lines == 3) { wrapped.resize(at); break; }
+        description_bank.at(n) = to_gen5_chars(wrapped);
+        const std::size_t e = kItemTableHeader + n * kItemTableEntry;
+        table[e] = static_cast<std::uint8_t>(item.kind);
+        table[e + 1] = static_cast<std::uint8_t>(item.battle_type >= 0 ? item.battle_type + 1 : 0);
+        put16(table, e + 2, static_cast<std::uint32_t>(item.battle_donor));
+        put16(table, e + 4, static_cast<std::uint32_t>(item.icon_donor));
+        const auto shop = static_cast<std::size_t>(item.shop);
+        if (item.shop >= 0 && shop < shops.files.size() && shop < shop_counts.size() && shop_counts[shop] < 45) {
+            auto& list = shops.files.at(shop);
+            list.push_back(static_cast<std::uint8_t>(item.number & 0xFF));
+            list.push_back(static_cast<std::uint8_t>(item.number >> 8));
+            ++shop_counts[shop];
+        }
+        out.items.push_back(item.number);
+        ++added;
+    }
+    text.files.at(kItemNames) = encode_gen5_raw(name_bank, text.files.at(kItemNames));
+    text.files.at(kItemPlurals) = encode_gen5_raw(plural_bank, text.files.at(kItemPlurals));
+    text.files.at(kItemDescriptions) = encode_gen5_raw(description_bank, text.files.at(kItemDescriptions));
+    text.files.at(kPartyListText) = encode_gen5_raw(party_bank, text.files.at(kPartyListText));
+    if (!patch.replace_file(*rom.file_id("a/0/2/4"), data.build(), error) ||
+        !patch.replace_file(*rom.file_id("a/2/8/2"), shops.build(), error) ||
+        !patch.replace_file(*rom.file_id("a/2/8/3"), counts.build(), error))
+        return false;
+    out.item_table = std::move(table);
+    out.warnings.push_back("objetos: " + std::to_string(added) +
+                           " añadidos (21 mentas, Cápsula y Parche Habilidad, Tabla Duende, Gema Hada, Baya Hibis)");
+    return true;
+}
+
 }  // namespace
+
+bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
+    ids.clear();
+    if (table.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
+        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] != 1)
+        return false;
+
+    std::vector<int> active;
+    for (std::size_t id = 0; id < kItemTableCount; ++id) {
+        const auto entry = kItemTableHeader + id * kItemTableEntry;
+        const auto kind = table[entry];
+        const auto type = table[entry + 1];
+        const auto donor = u16(table, entry + 2);
+        if (!kind && !donor && !type) continue;
+        // El motor actual solo tiene datos e índices gráficos para 1–638.
+        const bool party = (kind >= 1 && kind <= 25) || kind == 0x40 || kind == 0x41;
+        if (id == 0 || id > 638 || type > kGen5FairyType + 1 || donor > 638 ||
+            (kind ? !party || donor || type : !donor))
+            return false;
+        active.push_back(static_cast<int>(id));
+    }
+    ids = std::move(active);
+    return true;
+}
 
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error) {
@@ -737,6 +917,22 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     if (add_moves) {
         if (!patch.replace_file(*rom.file_id("a/0/6/5"), anims.build(), error)) return false;
     }
+    // Habilidades ocultas de juegos posteriores para las especies originales que en B2/W2 no tienen (Parche
+    // Habilidad): solo si la habilidad existe en el juego (hasta la 164, o hasta la 255 con habilidades reales).
+    {
+        const int limit = sources.real_abilities ? 255 : kGen5Abilities;
+        int filled = 0;
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "pokemon_abilities.csv"))) {
+            if (r.size() < 4 || r[2] != "1") continue;
+            const int national = to_int(r[0]), ability = to_int(r[1]);
+            if (national < 1 || national > 649 || ability < 1 || ability > limit) continue;
+            auto& p = personal.files.at(static_cast<std::size_t>(national));
+            if (p.size() < kPersonalSize || p[0x1A] != 0) continue;
+            p[0x1A] = static_cast<std::uint8_t>(ability);
+            ++filled;
+        }
+        out.warnings.push_back("habilidades ocultas modernas en " + std::to_string(filled) + " especies originales que no tenían");
+    }
     if (sources.fairy) {
         // Especies originales que pasaron a Hada en Gen VI: sus tipos actuales (PokeAPI). Los demás cambios de
         // tipo posteriores no se tocan.
@@ -805,6 +1001,32 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         }
     }
     if (moves_changed && !patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
+    if (!sources.pokeapi_csv.empty() && std::filesystem::exists(sources.pokeapi_csv / "item_names.csv") &&
+        !add_items(rom, sources, text, patch, out, error))
+        return false;
+    if (sources.qa_rival.size() == 3) {
+        // Solo QA: el primer combate del rival (entrenadores 0xA1–0xA3) con un Pokémon, su objeto y un movimiento.
+        Narc trainers, mons;
+        if (!load("a/0/9/1", trainers) || !load("a/0/9/2", mons) || trainers.files.size() <= 0xA3) { error = "Sin entrenadores."; return false; }
+        const int species = sources.qa_rival[0] > 649 ? expansion_index(sources.qa_rival[0]) : sources.qa_rival[0];
+        for (std::size_t t = 0xA1; t <= 0xA3; ++t) {
+            auto& tr = trainers.files.at(t);
+            auto& team = mons.files.at(t);
+            if (tr.size() < 4 || team.size() < 8) continue;
+            Bytes mon(team.begin(), team.begin() + 8);
+            put16(mon, 4, static_cast<std::uint32_t>(species));
+            put16(mon, 6, 0);
+            mon.resize(20, 0);
+            put16(mon, 8, static_cast<std::uint32_t>(sources.qa_rival[1]));
+            put16(mon, 10, static_cast<std::uint32_t>(expansion_move_index(sources.qa_rival[2])));
+            tr[0] = static_cast<std::uint8_t>(tr[0] | 3);
+            tr[3] = 1;
+            team = mon;
+        }
+        if (!patch.replace_file(*rom.file_id("a/0/9/1"), trainers.build(), error) ||
+            !patch.replace_file(*rom.file_id("a/0/9/2"), mons.build(), error))
+            return false;
+    }
     if ((sources.qa_starter >= first && sources.qa_starter <= last) || (sources.qa_starter >= 1 && sources.qa_starter <= 649)) {
         // Solo QA: los tres iniciales del script 854 pasan a ser la especie indicada.
         constexpr int offsets[] = {0x58B, 0x590, 0x595, 0x7D0, 0xB6F, 0xEB0, 0x106F, 0x5C0, 0x5C5, 0x5CA, 0x7EE,

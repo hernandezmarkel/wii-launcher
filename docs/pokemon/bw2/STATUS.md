@@ -2,6 +2,10 @@
 
 Actualizado el 24/11/2026. Etapa **PORT**, agente Claude. Rama local `claude-markel/pokemon-bw2-port` desde `codex/pokemon-ui-v3` (`81e5c11`, entrega UI de Sol). Instrucciones activas: [plan-claude](plan-claude/PROMPT_MAESTRO_CLAUDE.md). El paquete V3 de [plan](plan/README.md) queda como referencia de la fase UI.
 
+## Expansión · relevo del 26/11/2026
+
+Consulta la [matriz vigente](MATRIZ_EXPANSION.md) y el último checkpoint de [HANDOFF](HANDOFF.md). Se recuperó la fase de objetos de Claude y se integraron los 26 objetos en las semillas nuevas con expansión activada. El launcher verifica su tabla de efectos al abrir la partida. El catálogo moderno y las mecánicas de formas, habilidades ampliadas y Pokédex siguen en desarrollo.
+
 ## Fases del port
 
 | Fase | Estado |

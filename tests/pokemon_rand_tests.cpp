@@ -1,6 +1,7 @@
 // Pruebas sintéticas del núcleo del randomizador y de las partidas reales (sin ROM).
 #include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/slots.h"
 
@@ -95,6 +96,22 @@ static void slots() {
     fs::remove_all(root, ec);
 }
 
+static void expansion_items() {
+    Bytes table(16 + 8 * 1024, 0);
+    table[0] = 'G'; table[1] = '5'; table[2] = 'I'; table[3] = 'T'; table[4] = 1;
+    const auto entry = [](int id) { return 16 + 8 * id; };
+    table[entry(505)] = 4;
+    table[entry(114) + 1] = kGen5FairyType + 1;
+    put16(table, entry(114) + 2, 557);
+    put16(table, entry(508) + 4, 219);  // un icono sin efecto nunca se sortea
+    std::vector<int> ids;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
+    table[entry(639)] = 1;
+    CHECK(!expansion_item_ids(table, ids) && ids.empty());
+    table.pop_back();
+    CHECK(!expansion_item_ids(table, ids));
+}
+
 static void reference_catalog() {
     const std::string dex = R"({
       "bulbasaur": {"num":1,"name":"Bulbasaur","types":["Grass","Poison"],"baseStats":{"hp":45,"atk":49,"def":49,"spa":65,"spd":65,"spe":45},"abilities":{"0":"Overgrow","H":"Chlorophyll"}},
@@ -148,6 +165,7 @@ int main() {
     reference_catalog();
     rng();
     formats();
+    expansion_items();
     slots();
     std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
 }

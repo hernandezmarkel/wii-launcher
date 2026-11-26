@@ -406,13 +406,15 @@ bool is_ohko(const Gen5Catalog& c, int move) { return contains(c.ohko_moves, mov
 // Metrónomo toma movimientos fuera del set y puede llamar un OHKO que nadie haya aprendido.
 bool blocked_in_run(const Gen5Catalog& c, int move) { return move == kMetronome || is_ohko(c, move); }
 const MoveEntry* find_move(const Gen5Catalog& c, int id) {
-    return id >= 1 && id <= static_cast<int>(c.moves.size()) && c.moves[static_cast<std::size_t>(id - 1)].id == id ? &c.moves[static_cast<std::size_t>(id - 1)] : nullptr;
+    const auto found = std::lower_bound(c.moves.begin(), c.moves.end(), id,
+        [](const MoveEntry& entry, int number) { return entry.id < number; });
+    return found != c.moves.end() && found->id == id ? &*found : nullptr;
 }
 
 }  // namespace
 
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig& cfg,
-                    Gen5Result& out, std::string& error, std::string_view rom_crc) {
+                    Gen5Result& out, std::string& error, std::string_view rom_crc, const Bytes& expansion_items) {
     out = {};
     const auto validation = validate(cfg);
     if (!validation.empty()) { error = validation.front(); return false; }
@@ -470,9 +472,23 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (!among(kBannedAbilities, a.id) && !(cfg[O::WonderGuard] && a.id == kWonderGuard) && !contains(cfg.ability_exclude, a.id))
             pools.abilities.push_back(a.id);
     if (cfg[O::Abilities] && pools.abilities.empty()) { error = "Ninguna habilidad cumple los filtros."; return false; }
+    std::vector<int> added_items;
+    if (!expansion_items.empty() && (!cfg.expansion || !expansion_item_ids(expansion_items, added_items))) {
+        error = "La tabla de objetos de la expansión no es válida para esta partida.";
+        return false;
+    }
+    const auto eligible_item = [&](int id) {
+        return allowed_item(id) || std::binary_search(added_items.begin(), added_items.end(), id);
+    };
     const auto item_names = names(d, kItemNames);
+    for (int id : added_items) {
+        if (id >= static_cast<int>(item_names.size()) || item_names[id].empty() || item_names[id] == "???") {
+            error = "La tabla de objetos no coincide con los datos del juego expandido.";
+            return false;
+        }
+    }
     for (int i = 1; i < static_cast<int>(item_names.size()); ++i)
-        if (allowed_item(i) && !item_names[static_cast<std::size_t>(i)].empty() && item_names[static_cast<std::size_t>(i)] != "???") pools.items.push_back(i);
+        if (eligible_item(i) && !item_names[static_cast<std::size_t>(i)].empty() && item_names[static_cast<std::size_t>(i)] != "???") pools.items.push_back(i);
     std::vector<std::string> summary;
     std::set<std::string> changed;
 
@@ -766,7 +782,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                         m.moves = level_moves(d, chosen, u16(m.base, 2));
                     ++mons;
                 }
-                if (has_items && cfg[O::Held] && m.item && allowed_item(m.item)) m.item = items.pick(pools.items);
+                if (has_items && cfg[O::Held] && m.item && eligible_item(m.item)) m.item = items.pick(pools.items);
                 if (!randomize) for (auto& move : m.moves) {
                     if (!blocked_in_run(c, move)) continue;
                     move = replace_banned_move(move_guard, pools);
@@ -845,7 +861,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 auto& s = d.scripts.files[static_cast<std::size_t>(r.file)];
                 const int item = u16(s, static_cast<std::size_t>(r.at));
                 if (is_tm_item(item)) { tms.push_back(r); continue; }
-                if (cfg[O::Ground] && allowed_item(item)) { put16(s, static_cast<std::size_t>(r.at), static_cast<std::uint32_t>(rng.pick(pools.items))); ++ground; }
+                if (cfg[O::Ground] && eligible_item(item)) { put16(s, static_cast<std::size_t>(r.at), static_cast<std::uint32_t>(rng.pick(pools.items))); ++ground; }
             }
             if (cfg[O::Tms] && !tms.empty()) {
                 // Las MT del suelo se reparten entre las mismas posiciones: ninguna se pierde; las MO no se mueven.
@@ -863,7 +879,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 if (p.size() < kPersonalSize) continue;
                 for (int k = 0; k < 3; ++k) {
                     const int item = u16(p, kHeldAt + static_cast<std::size_t>(k) * 2);
-                    if (item && allowed_item(item)) put16(p, kHeldAt + static_cast<std::size_t>(k) * 2, static_cast<std::uint32_t>(rng.pick(pools.items)));
+                    if (item && eligible_item(item)) put16(p, kHeldAt + static_cast<std::size_t>(k) * 2, static_cast<std::uint32_t>(rng.pick(pools.items)));
                 }
             }
             changed.insert(kPersonal);
@@ -877,7 +893,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 std::set<int> taken;
                 for (std::size_t at = 0; at + 2 <= f.size(); at += 2) {
                     const int item = u16(f, at);
-                    if (!allowed_item(item)) continue;
+                    if (!eligible_item(item)) continue;
                     int chosen, guard = 0;
                     do chosen = rng.pick(pools.items); while (taken.count(chosen) && ++guard < 50);
                     taken.insert(chosen);
@@ -910,15 +926,19 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     Json m = Json::object();
     m.set("kind", "wii-launcher.pokemon.randomrun");
     m.set("schema", 1);
-    m.set("algorithm", gen5_algorithm);
+    m.set("algorithm", cfg.expansion ? gen5_expansion_algorithm : gen5_algorithm);
     m.set("edition", cfg.edition);
     m.set("gameCode", c.game_code);
     if (!rom_crc.empty()) m.set("romCrc32", std::string(rom_crc));
     m.set("catalog", c.hash);
-    const auto config_json = export_random(cfg, true);
+    auto recorded_config = cfg;
+    if (cfg.expansion) recorded_config.algorithm = gen5_expansion_algorithm;
+    const auto config_json = export_random(recorded_config, true);
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
+    if (!expansion_items.empty())
+        m.set("itemsSha256", sha256_hex(expansion_items.data(), expansion_items.size()));
     if (cfg.expansion) {
         // El runtime necesita subir el límite de especies (gancho SpeciesLimit) hasta la última de la expansión.
         int last = 0;

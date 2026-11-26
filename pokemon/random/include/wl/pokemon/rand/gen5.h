@@ -12,6 +12,7 @@
 namespace wl::pokemon::rand {
 
 inline constexpr const char* gen5_algorithm = "wl-rand-gen5-5";
+inline constexpr const char* gen5_expansion_algorithm = "wl-rand-gen5-6";
 
 struct SpeciesEntry {
     int id = 0, generation = 0, bst = 0, stage = 0, family = 0;
@@ -48,7 +49,8 @@ struct Gen5Result {
 };
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,
-                    Gen5Result& out, std::string& error, std::string_view rom_crc = {});
+                    Gen5Result& out, std::string& error, std::string_view rom_crc = {},
+                    const Bytes& expansion_items = {});
 
 // Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
 struct Gen5Scan {

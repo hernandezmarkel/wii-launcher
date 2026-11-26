@@ -51,7 +51,8 @@ int main(int argc, char** argv) {
     }
     NdsRom rom;
     if (!rom.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
-    if (const char* base = std::getenv("WL_BASE_PATCH")) {
+    const char* base = std::getenv("WL_BASE_PATCH");
+    if (base && *base) {
         // Parche base (p. ej. la expansión): lo que se genere después se superpone a él y lo incluye.
         const std::string text = read_text(std::filesystem::u8path(base));
         if (!rom.apply_patch(Bytes(text.begin(), text.end()), error)) { std::cerr << error << '\n'; return 1; }
@@ -76,6 +77,8 @@ int main(int argc, char** argv) {
         sources.sprites = std::filesystem::u8path(argv[5]);
         if (const char* starter = std::getenv("WL_EXPAND_STARTER")) sources.qa_starter = std::atoi(starter);
         if (const char* list = std::getenv("WL_EXPAND_QA_MOVES")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_moves.push_back(std::atoi(t.c_str())); }
+        if (std::getenv("WL_EXPAND_QA_SHOP")) sources.qa_shop = true;
+        if (const char* list = std::getenv("WL_EXPAND_QA_RIVAL")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_rival.push_back(std::atoi(t.c_str())); }
         sources.ui = sources.sprites.parent_path().parent_path() / "ui";  // carpeta ui junto a sprites/ (Gen5Toolchain/expansion/ui)
         const int first = argc == 9 ? std::atoi(argv[7]) : kExpansionFirstNational, last = argc == 9 ? std::atoi(argv[8]) : 1025;
         ExpansionResult result;
@@ -84,6 +87,7 @@ int main(int argc, char** argv) {
         std::ofstream(std::filesystem::u8path(out), std::ios::binary).write(reinterpret_cast<const char*>(result.patch.data()), static_cast<std::streamsize>(result.patch.size()));
         std::ofstream(std::filesystem::u8path(out + ".paletas"), std::ios::binary).write(reinterpret_cast<const char*>(result.icon_palettes.data()), static_cast<std::streamsize>(result.icon_palettes.size()));
         std::ofstream(std::filesystem::u8path(out + ".habilidades"), std::ios::binary).write(reinterpret_cast<const char*>(result.ability_map.data()), static_cast<std::streamsize>(result.ability_map.size()));
+        if (!result.item_table.empty()) std::ofstream(std::filesystem::u8path(out + ".objetos"), std::ios::binary).write(reinterpret_cast<const char*>(result.item_table.data()), static_cast<std::streamsize>(result.item_table.size()));
         std::ofstream report(std::filesystem::u8path(out + ".txt"), std::ios::binary);
         int sprites = 0;
         for (const auto& s : result.species) {
@@ -471,7 +475,26 @@ int main(int argc, char** argv) {
         for (const auto& e : wl::pokemon::validate(config)) { std::cerr << "config: " << e << '\n'; return 1; }
         const auto start = std::chrono::steady_clock::now();
         Gen5Result a, b;
-        if (!randomize_gen5(rom, catalog, config, a, error) || !randomize_gen5(rom, catalog, config, b, error)) { std::cerr << error << '\n'; return 1; }
+        Bytes item_table;
+        if (base && *base && config.expansion) {
+            auto path = std::filesystem::u8path(base);
+            path += ".objetos";
+            std::error_code ec;
+            const bool exists = std::filesystem::exists(path, ec);
+            if (exists) {
+                const auto data = read_text(path);
+                item_table.assign(data.begin(), data.end());
+            }
+            if (ec || (exists && item_table.empty())) {
+                std::cerr << "No se pudo leer la tabla de objetos de la expansión.\n";
+                return 1;
+            }
+        }
+        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table) ||
+            !randomize_gen5(rom, catalog, config, b, error, {}, item_table)) {
+            std::cerr << error << '\n';
+            return 1;
+        }
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() / 2;
         std::cout << "parche " << a.patch.size() << " bytes sha " << a.patch_sha256 << " en " << ms << " ms\n";
         if (a.patch != b.patch || a.manifest != b.manifest) { std::cerr << "La generación no fue determinista.\n"; return 1; }

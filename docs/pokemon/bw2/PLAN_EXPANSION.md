@@ -2,7 +2,11 @@
 
 25/11/2026, Claude. Estado: vía C elegida por el usuario el 25/11/2026.
 
-## Cómo funciona hoy el port (lo que limita la expansión)
+## Workflow vigente · relevo del 26/11/2026
+
+La [matriz vigente](MATRIZ_EXPANSION.md) sigue las fases 00–12 del workflow maestro y recoge el alcance hasta Leyendas Z-A, Megadimensión y habilidades oficiales de Champions. Se validan cambios en ambas ROM españolas y por capas, desde datos y compilación hasta combate y persistencia. Los apartados siguientes conservan los planes históricos del perfil Gen IX.
+
+## Cómo funciona el port (base del plan del 25/11)
 
 - gen5 traduce a C el código ARM9 y los overlays **de la ROM al instalar** y lo compila una vez (`game.dll`). Los datos (NARC) se leen en ejecución, por eso el randomizador puede cambiarlos con un parche por partida sin recompilar.
 - Añadir especies por encima de 649, el tipo Hada, habilidades o movimientos nuevos **no es solo datos**: cambia tablas de tamaño fijo, bucles y efectos dentro del código (combate, Pokédex, cajas, guardado). Eso exige código nuevo que gen5 compile.

@@ -31,7 +31,9 @@ foreach ($name in $showdown.Keys) {
 }
 # CSV de PokeAPI (BSD-3) del commit fijado.
 foreach ($name in 'pokemon_species.csv', 'pokemon.csv', 'pokemon_stats.csv', 'pokemon_species_names.csv',
-                  'pokemon_abilities.csv', 'abilities.csv', 'pokemon_types.csv', 'pokemon_egg_groups.csv') {
+                  'pokemon_abilities.csv', 'abilities.csv', 'pokemon_types.csv', 'pokemon_egg_groups.csv',
+                  'ability_names.csv', 'ability_flavor_text.csv', 'move_names.csv', 'move_flavor_text.csv',
+                  'items.csv', 'item_names.csv', 'item_flavor_text.csv') {
     $file = Join-Path $pokeapi $name
     if (-not (Test-Path -LiteralPath $file)) {
         Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/PokeAPI/pokeapi/$pokeapiCommit/data/v2/csv/$name" -OutFile $file

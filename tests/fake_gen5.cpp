@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
 static int real_main(int argc, char** argv) {
     if (argc < 2) return 1;
     const std::string cmd = argv[1];
-    if (cmd == "version") { std::printf("{\"version\":\"0.1.0+fake\",\"romPatch\":1}\n"); return 0; }
+    if (cmd == "version") { std::printf("{\"version\":\"0.1.0+fake\",\"romPatch\":2,\"expansion\":6}\n"); return 0; }
     if (cmd == "inspect" && argc >= 3) {
         const auto kind = read(fs::u8path(argv[2]));
         if (kind == "bad") { std::fprintf(stderr, "not a DS image\n"); return 1; }
@@ -140,7 +140,9 @@ static int real_main(int argc, char** argv) {
         if (!state || !settings) return 3;
         std::ofstream(fs::u8path(state) / "save.bin") << "partida";
         const char* patch = std::getenv("GEN5_ROM_PATCH");
-        std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings << "\n" << (patch ? patch : "");
+        const char* items = std::getenv("GEN5_ITEMS");
+        std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings << "\n"
+            << (patch ? patch : "") << "\n" << (items ? items : "");
         return 0;
     }
     return 1;

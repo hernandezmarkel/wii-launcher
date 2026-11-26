@@ -58,7 +58,7 @@ void PokemonUi::View::sanitize_random() {
     random[Option::Nuzlocke] = 0;
     // La expansión solo si el runtime la admite y está preparada para esta edición.
     random.expansion = random.expansion && capabilities().expansion;
-    random.algorithm = rand::gen5_algorithm;
+    random.algorithm = random.expansion ? rand::gen5_expansion_algorithm : rand::gen5_algorithm;
     random.catalog = catalog->hash;
     const auto& rom = installs[edition_index].rom;
     random.rom_revision = rom ? rom->code + "-" + std::to_string(rom->revision) + "-" + rom->crc32 : catalog->game_code;
@@ -133,10 +133,10 @@ void PokemonUi::View::start_random_slot() {
         rand::NdsRom image;
         std::string error;
         rand::Gen5Result result;
-        bool ok = open_rom(image, path, expansion, error) && rand::randomize_gen5(image, job->catalog, config, result, error, crc);
+        bool ok = open_rom(image, path, expansion, error);
         // Paletas de iconos de la expansión (GEN5_ICON_PALETTES): se copian a la partida junto al parche.
         // Y el mapa de habilidades nuevas a sus efectos de Gen V (GEN5_ABILITY_MAP).
-        std::string palettes, abilities;
+        std::string palettes, abilities, items;
         if (ok && expansion) {
             const auto read_side = [&](const char* suffix) {
                 auto file = *expansion;
@@ -146,6 +146,18 @@ void PokemonUi::View::start_random_slot() {
             };
             palettes = read_side(".paletas");
             abilities = read_side(".habilidades");
+            items = read_side(".objetos");
+            auto items_path = *expansion;
+            items_path += ".objetos";
+            std::error_code ec;
+            if (items.empty() && (fs::exists(items_path, ec) || ec)) {
+                error = "No se pudo leer la tabla de objetos de la expansión.";
+                ok = false;
+            }
+        }
+        if (ok) {
+            const rand::Bytes item_table(items.begin(), items.end());
+            ok = rand::randomize_gen5(image, job->catalog, config, result, error, crc, item_table);
         }
         if (ok) {
             // Staging y publicación atómica: la carpeta solo aparece completa y verificada.
@@ -159,7 +171,8 @@ void PokemonUi::View::start_random_slot() {
                  write_file(payload / "run.g5rp", result.patch.data(), result.patch.size()) &&
                  write_file(payload / "run.json", result.manifest.data(), result.manifest.size()) &&
                  (palettes.empty() || write_file(payload / "iconos.bin", reinterpret_cast<const std::uint8_t*>(palettes.data()), palettes.size())) &&
-                 (abilities.empty() || write_file(payload / "habilidades.bin", reinterpret_cast<const std::uint8_t*>(abilities.data()), abilities.size()));
+                 (abilities.empty() || write_file(payload / "habilidades.bin", reinterpret_cast<const std::uint8_t*>(abilities.data()), abilities.size())) &&
+                 (items.empty() || write_file(payload / "objetos.bin", reinterpret_cast<const std::uint8_t*>(items.data()), items.size()));
             if (ok && (fs::exists(folder, ec) || ec)) {
                 ok = false;
                 error = "No se pudo reservar el identificador de esta partida.";
@@ -171,6 +184,7 @@ void PokemonUi::View::start_random_slot() {
                     fs::remove(payload / "run.json", ec);
                     fs::remove(payload / "iconos.bin", ec);
                     fs::remove(payload / "habilidades.bin", ec);
+                    fs::remove(payload / "objetos.bin", ec);
                     fs::remove(payload, ec);
                     fs::remove(staging, ec);
                 }
