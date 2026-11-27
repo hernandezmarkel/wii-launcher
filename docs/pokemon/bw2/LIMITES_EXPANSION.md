@@ -289,3 +289,12 @@ Corrección: dos ganchos en `ChangeForm` (overlay 167, +0x12 y +0x48, mismos byt
 
 Pendiente de prueba: Darmanitan Modo Daruma (habilidad Modo Daruma y PS < 50 %), Castform y Cherrim (clima), cambio de Pokémon a mitad de combate y derrota. Las tres pasan por el mismo `ChangeForm`.
 
+
+### Megaevoluciones como formas persistentes (27/11/2026)
+
+Cada mega de PokeAPI (97 entradas «…-mega…» hasta Z-A y Megadimensión en el commit fijado) es una forma nueva de su especie (87 especies). La base recibe `formFile` (fila nueva al final de a/0/1/6), `formCount` y `formSpriteOffset`; la fila de la mega copia la de la base y toma estadísticas, tipos (Hada = 18), peso, altura y su habilidad en las tres casillas (con la misma regla que las especies nuevas: hasta 164 nativa, 165–255 real con donante provisional, 263 propia, el resto por equivalente). Aprendizaje y MT de la base; sin evoluciones. No hace falta ningún gancho nuevo del runtime: el juego ya resuelve la fila, los tipos, la habilidad y los gráficos por forma.
+
+Gráficos: el juego busca la forma f en el sprite `0x3584 + (formSpriteOffset + f − 1) · 20` de a/0/0/4 y en el icono `8 + 2 · (685 + formSpriteOffset + f − 1)` de a/0/0/7, la «especie virtual» `685 + formSpriteOffset + f − 1`. Las megas ocupan especies virtuales desde la primera libre tras la expansión (1132), con lo que los iconos quedan contiguos y los sprites dejan dos huecos de relleno. La paleta del icono es la entrada virtual + 2 de `GEN5_ICON_PALETTES` (el gancho IconPalette ya la cubre). Sprites estáticos de estilo Gen V de PokeAPI/sprites (96 de 97; falta Mega-Zygarde, que usa el de su especie).
+
+Pendiente: especies que ya tienen formas no reciben su mega (ninguna de las 87 actuales, pero lo avisa el generador); nombre de forma en la ficha; Pokédex («???» en la ficha); encuentros salvajes de megas en Randomlocke (frecuencia sin decidir); megapiedras; megaevolución temporal en combate (menú, una por entrenador, restaurar al terminar, habilidad de la mega activa solo en combate).
+

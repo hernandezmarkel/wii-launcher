@@ -5,7 +5,9 @@
 param(
     [int]$First = 650,
     [int]$Last = 1025,
-    [string]$Commit = 'c0542f7c51215d9672439012838c99f520596cbd'
+    [string]$Commit = 'c0542f7c51215d9672439012838c99f520596cbd',
+    # Ids de PokeAPI de formas (megas: 10033 en adelante) que se añaden a las especies.
+    [int[]]$Ids = @()
 )
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path $env:LOCALAPPDATA "Gen5Toolchain\expansion\sprites\$Commit"
@@ -13,7 +15,8 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $base = "https://raw.githubusercontent.com/PokeAPI/sprites/$Commit/sprites/pokemon/versions/generation-v/black-white"
 $variants = @(@('', ''), @('back/', 'back-'), @('shiny/', 'shiny-'), @('back/shiny/', 'back-shiny-'))
 $missing = 0
-for ($n = $First; $n -le $Last; $n++) {
+$range = if ($Last -ge $First) { @($First..$Last) } else { @() }
+foreach ($n in ($range + $Ids)) {
     foreach ($v in $variants) {
         $file = Join-Path $dir "$($v[1])$n.png"
         if (Test-Path -LiteralPath $file) { continue }

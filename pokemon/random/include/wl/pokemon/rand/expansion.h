@@ -42,7 +42,9 @@ struct ExpansionSources {
     int qa_starter = 0;                       // solo QA: número nacional que sustituye a los tres iniciales
     std::vector<int> qa_moves;                // solo QA: movimientos (número nacional) que aprende al nivel 1 el inicial de QA
     bool qa_shop = false;                     // solo QA: los objetos añadidos también en las tiendas 0–5 (Pokémarts por medallas) a 10 ₽
-    std::vector<int> qa_rival;                // solo QA: especie (número nacional), objeto y movimiento (número nacional) del primer rival
+    bool megas = true;                        // megaevoluciones como formas persistentes de su especie (WL_EXPAND_MEGAS=0 las quita)
+    std::vector<int> qa_wild;                 // solo QA: especie, forma y nivel de todos los encuentros en hierba
+    std::vector<int> qa_rival;                // solo QA: especie (número nacional), objeto, movimiento (número nacional) y, opcional, forma del primer rival
     std::vector<int> qa_form_ability;         // solo QA: tríos especie, forma (0 = la de la especie) y habilidad para las tres casillas de esa fila
 };
 
@@ -52,6 +54,12 @@ struct ExpansionSpecies {
     int moves = 0;               // movimientos por nivel que existen en Gen V
     bool sprite = false;         // false: usa el sprite provisional
     int icon_palette = 0;        // 0–2, para GEN5_ICON_PALETTES
+};
+
+struct ExpansionMega {
+    int national = 0, form = 0, pokeapi = 0;
+    std::string identifier;  // de PokeAPI, p. ej. «charizard-mega-x»
+    int row = 0;             // fila del NARC personal
 };
 
 struct ExpansionResult {
@@ -65,6 +73,7 @@ struct ExpansionResult {
     Bytes ability_map = Bytes(256, 0);  // mapa de manejadores heredados, opcionalmente en formato G5AB v2
     Bytes item_table;            // objetos.bin: objetos añadidos para gen5 (GEN5_ITEMS); vacío si no hay
     std::vector<int> items;      // números de los objetos añadidos
+    std::vector<ExpansionMega> megas;  // formas mega añadidas
 };
 
 // Genera las especies con número nacional en [first, last]. Devuelve false con un mensaje si la ROM o las

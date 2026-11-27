@@ -335,3 +335,16 @@ Darmanitan Modo Daruma (`formas-combate-qa/{ed}-darmanitan.g5rp`, `WL_EXPAND_STA
 | Original (`-Native`) | `20261127-105343-w2-darmanitan-nativo`: forma 0, habilidad 7 | `20261127-110255-b2-darmanitan-nativo3`: forma 0, habilidad 7 |
 
 Las tiradas del combate no son deterministas entre ejecuciones: `20261127-105830-b2-darmanitan-nativo` terminó sin entrar en Daruma (161). Cambiar de Pokémon (`Clear_ForSwitch`) y terminar el combate escriben solo la forma; con el gancho la habilidad guardada no cambia en ningún `ChangeForm`, así que ambos caminos quedan cubiertos por el mismo punto. Castform y Cherrim usan `ChangeForm` igual; sin recorrido propio.
+
+### Megas permanentes · Mega-Charizard X (6, forma 1)
+
+Bases `megas-qa/{ed}-charizard.g5rp` (`WL_EXPAND_STARTER=133`, `WL_EXPAND_QA_MOVES=150`, `WL_EXPAND_QA_RIVAL=6,0,33,1`) y `megas-qa/{ed}-captura.g5rp` (`WL_EXPAND_QA_WILD=6,1,2`: toda la hierba con Mega-Charizard X nivel 2 y ratio 255). Estado de captura `megas-qa/{ed}-estado-master`: copia del guardado de la Ruta 19 con las Poké Balls cambiadas por Master Balls (`master-ball.py`, recalcula los CRC); el combate, la captura y el guardado los ejecuta el juego (replay `{ed}-captura.inputs` con `captura.touches`, el de Shellos de Codex).
+
+| Prueba | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Mega-Charizard X en combate (rival) | `20261127-111935-w2-mega-rival`: sprite de la mega (`frame-48500`); en RAM especie 6, forma 1, habilidad 181 (Garra Dura) | Pendiente |
+| MEGA-03 captura y MEGA-04 guardado | `20261127-112411-w2-mega-captura`: equipo plaza 2, especie 6, forma 1, habilidad 181, CRC válidos en los dos bancos | `20261127-112511-b2-mega-captura`: lo mismo |
+| Recarga y ficha | `20261127-112634-w2-mega-recarga`: icono de la mega en el equipo, ficha con su sprite, tipos Fuego/Dragón y Garra Dura | Pendiente |
+
+La semilla `megas-1` se genera sobre la base con megas en los presets Equilibrado y Caos (`megas-qa/w2-semilla-*.g5rp`). Pendientes MEGA-05 (PC) y las pruebas de megaevolución temporal (MEGA-01, 02, 07–12).
+

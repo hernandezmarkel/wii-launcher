@@ -614,6 +614,24 @@ int expansion_ability_format(const Bytes& table) {
     return 2;
 }
 
+// Equivalente provisional de Gen V de cada habilidad posterior sin efecto propio (por identificador de PokeAPI).
+static const std::map<std::string, int>& similar_abilities() {
+    static const std::map<std::string, int> similar{
+        {"aroma-veil", 12}, {"aura-break", 46}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
+        {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
+        {"dark-aura", 46}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
+        {"fairy-aura", 46}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
+        {"grim-neigh", 153}, {"guard-dog", 22}, {"gulp-missile", 33}, {"hadron-engine", 164}, {"hunger-switch", 95},
+        {"ice-face", 115}, {"intrepid-sword", 153}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
+        {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 132}, {"prism-armor", 111},
+        {"protosynthesis", 94}, {"quark-drive", 88}, {"rks-system", 91}, {"schooling", 33}, {"shadow-shield", 136},
+        {"shields-down", 75}, {"soul-heart", 153}, {"stance-change", 4}, {"steelworker", 101}, {"strong-jaw", 89},
+        {"sweet-veil", 15}, {"sword-of-ruin", 46}, {"symbiosis", 131}, {"tablets-of-ruin", 46}, {"tera-shift", 46},
+        {"toxic-chain", 143}, {"toxic-debris", 38}, {"transistor", 31}, {"unseen-fist", 89}, {"vessel-of-ruin", 46},
+        {"wandering-spirit", 130}, {"well-baked-body", 18}, {"wimp-out", 50}, {"zero-to-hero", 153}};
+    return similar;
+}
+
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error) {
     out = {};
@@ -721,19 +739,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         p[23] = static_cast<std::uint8_t>(a.egg_groups[1] ? a.egg_groups[1] : a.egg_groups[0]);
         // Habilidades: las de Gen V tal cual; las posteriores, por su equivalente más cercano de Gen V
         // (tabla provisional hasta implementar las habilidades nuevas en el motor).
-        static const std::map<std::string, int> similar{
-            {"aroma-veil", 12}, {"aura-break", 46}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
-            {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
-            {"dark-aura", 46}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
-            {"fairy-aura", 46}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
-            {"grim-neigh", 153}, {"guard-dog", 22}, {"gulp-missile", 33}, {"hadron-engine", 164}, {"hunger-switch", 95},
-            {"ice-face", 115}, {"intrepid-sword", 153}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
-            {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 132}, {"prism-armor", 111},
-            {"protosynthesis", 94}, {"quark-drive", 88}, {"rks-system", 91}, {"schooling", 33}, {"shadow-shield", 136},
-            {"shields-down", 75}, {"soul-heart", 153}, {"stance-change", 4}, {"steelworker", 101}, {"strong-jaw", 89},
-            {"sweet-veil", 15}, {"sword-of-ruin", 46}, {"symbiosis", 131}, {"tablets-of-ruin", 46}, {"tera-shift", 46},
-            {"toxic-chain", 143}, {"toxic-debris", 38}, {"transistor", 31}, {"unseen-fist", 89}, {"vessel-of-ruin", 46},
-            {"wandering-spirit", 130}, {"well-baked-body", 18}, {"wimp-out", 50}, {"zero-to-hero", 153}};
+        const auto& similar = similar_abilities();
         int abilities[3];
         for (std::size_t k = 0; k < 3; ++k) {
             const int id = a.abilities[k];
@@ -872,6 +878,108 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
 
     out.icon_palettes.assign(static_cast<std::size_t>(last_index - kExpansionFirstIndex + 1), 0);
     for (const auto& s : out.species) out.icon_palettes.at(static_cast<std::size_t>(s.index - kExpansionFirstIndex)) = static_cast<std::uint8_t>(s.icon_palette);
+
+    // --- Megaevoluciones como formas propias de su especie (persistentes) ---
+    // Cada mega de PokeAPI (identificador «<especie>-mega…») es una forma nueva de su especie: fila de datos al
+    // final del NARC personal (formFile/formCount), aprendizaje y MT de la base, sin evoluciones. Gráficos: el
+    // juego busca la forma f de una especie en el sprite POKEGRA_FORM_FILES + (formSpriteOffset + f − 1) · 20 de
+    // a/0/0/4 y en el icono 8 + 2 · (685 + formSpriteOffset + f − 1) de a/0/0/7, es decir, en la «especie
+    // virtual» 685 + formSpriteOffset + f − 1. Las megas ocupan especies virtuales a partir de la primera libre
+    // tras la expansión; la paleta del icono es la de la entrada virtual + 2 de GEN5_ICON_PALETTES.
+    if (sources.megas) {
+        std::map<int, std::vector<std::pair<int, std::string>>> megas;  // especie nacional → (id de PokeAPI, identificador)
+        for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "pokemon.csv"))) {
+            if (r.size() < 3 || r[1].find("-mega") == std::string::npos) continue;
+            const int national = to_int(r[2]);
+            if (national >= 1 && national <= last && (national <= 649 || national >= first))
+                megas[national].push_back({to_int(r[0]), r[1]});
+        }
+        std::map<int, ApiSpecies> api_megas;
+        if (!megas.empty() && !load_pokeapi(sources.pokeapi_csv, 10000, 10999, api_megas, error)) return false;
+        constexpr std::size_t kVirtualFirst = 685, kFormFiles = 0x3584;
+        std::size_t virtual_species = count;  // primera especie virtual libre (iconos contiguos a la expansión)
+        int added = 0;
+        for (const auto& [national, forms] : megas) {
+            const auto base_index = static_cast<std::size_t>(national <= 649 ? national : expansion_index(national));
+            Bytes& base = personal.files.at(base_index);
+            if (base.size() < kPersonalSize || base[kPersonalFormCount] > 1 || u16(base, kPersonalFormFile) ||
+                forms.size() + 1 > kMaxStoredForms) {
+                out.warnings.push_back(std::to_string(national) + ": ya tiene formas; sus megas quedan pendientes");
+                continue;
+            }
+            const std::size_t first_row = personal.files.size();
+            const std::size_t sprite_offset = virtual_species - kVirtualFirst;
+            put16(base, kPersonalFormFile, static_cast<std::uint32_t>(first_row));
+            put16(base, kPersonalFormFile + 2, static_cast<std::uint32_t>(sprite_offset));
+            base[kPersonalFormCount] = static_cast<std::uint8_t>(forms.size() + 1);
+            base[33] &= 0x7F;  // sin «solo cambia la paleta»
+            for (std::size_t f = 0; f < forms.size(); ++f) {
+                const auto& [id, identifier] = forms[f];
+                const auto& a = api_megas[id];
+                Bytes p = base;
+                const std::size_t stat_at[6] = {0, 1, 2, 4, 5, 3};
+                for (std::size_t k = 0; k < 6; ++k)
+                    if (a.stats[k]) p[stat_at[k]] = static_cast<std::uint8_t>(std::clamp(a.stats[k], 1, 255));
+                for (std::size_t t = 0; t < 2; ++t) {
+                    int type = a.types[t];
+                    if (type == 17) type = sources.fairy ? kGen5FairyType : 0;
+                    if (t == 1 && type < 0) type = p[6];
+                    if (type >= 0) p[6 + t] = static_cast<std::uint8_t>(type);
+                }
+                // La habilidad de la mega en las tres casillas (las megas tienen una).
+                const int ability_id = a.abilities[0] ? a.abilities[0] : a.abilities[2];
+                int ability = ability_id <= kGen5Abilities ? ability_id : 0;
+                if (ability_id == kDragonsMaw && wide_abilities) ability = ability_id;
+                else if (ability_id > kGen5Abilities && ability_id <= 255 && sources.real_abilities) ability = ability_id;
+                else if (ability_id > kGen5Abilities && ability_names.count(ability_id) && similar_abilities().count(ability_names[ability_id]))
+                    ability = similar_abilities().at(ability_names[ability_id]);
+                if (!ability) ability = base[24];
+                for (std::size_t k = 0; k < 3; ++k) set_personal_ability(p, k, ability, wide_abilities);
+                put16(p, kPersonalFormFile, 0);
+                put16(p, kPersonalFormFile + 2, 0);
+                p[kPersonalFormCount] = 0;
+                if (a.weight) put16(p, 38, static_cast<std::uint32_t>(a.weight));
+                if (a.height) put16(p, 36, static_cast<std::uint32_t>(a.height));
+                personal.files.push_back(p);
+                learn.files.push_back(learn.files.at(base_index));
+                evo.files.push_back(Bytes(42, 0));
+
+                // Sprite e icono en la especie virtual.
+                const std::size_t v = virtual_species + f;
+                while (gfx.files.size() < (v + 1) * 20) gfx.files.push_back(gfx.files.at(0));
+                while (icons.files.size() < 8 + (v + 1) * 2) icons.files.push_back(icons.files.at(8));
+                std::copy(gfx.files.begin() + static_cast<std::ptrdiff_t>(base_index <= 649 ? (base_index - 0) * 20 : (base_index - 2) * 20),
+                          gfx.files.begin() + static_cast<std::ptrdiff_t>((base_index <= 649 ? base_index : base_index - 2) * 20 + 20),
+                          gfx.files.begin() + static_cast<std::ptrdiff_t>(v * 20));
+                icons.files.at(8 + v * 2) = icons.files.at(8 + base_index * 2);
+                icons.files.at(9 + v * 2).clear();
+                int icon_palette = 0;
+                const auto sprite_path = sources.sprites / (std::to_string(id) + ".g5sp");
+                const std::string g5sp_text = std::filesystem::exists(sprite_path) ? read_file_text(sprite_path) : std::string();
+                if (!g5sp_text.empty()) {
+                    const Bytes g5sp(g5sp_text.begin(), g5sp_text.end());
+                    std::string sprite_error;
+                    if (pack_g5sp_sprite(gfx, v, g5sp, sprite_error)) {
+                        Bytes icon;
+                        if (make_icon(g5sp, icons.files.at(0), icons.files.at(8 + kPlaceholderSprite * 2), icon, icon_palette))
+                            icons.files.at(8 + v * 2) = icon;
+                    } else {
+                        out.warnings.push_back(identifier + ": sprite no válido (" + sprite_error + ")");
+                    }
+                } else {
+                    out.warnings.push_back(identifier + ": sin sprite convertido, usa el de la especie");
+                }
+                const std::size_t palette_entry = v + 2 - kExpansionFirstIndex;
+                if (out.icon_palettes.size() <= palette_entry) out.icon_palettes.resize(palette_entry + 1, 0);
+                out.icon_palettes.at(palette_entry) = static_cast<std::uint8_t>(icon_palette);
+                out.megas.push_back({national, static_cast<int>(f + 1), id, identifier, static_cast<int>(first_row + f)});
+                ++added;
+            }
+            virtual_species += forms.size();
+        }
+        (void)kFormFiles;
+        out.warnings.push_back("megas: " + std::to_string(added) + " formas en " + std::to_string(megas.size()) + " especies");
+    }
 
     text.files.at(kSpeciesNames) = encode_gen5_raw(names, text.files.at(kSpeciesNames));
 
@@ -1082,7 +1190,27 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         for (std::size_t k = 0; k < 3; ++k) personal.files.at(target)[24 + k] = static_cast<std::uint8_t>(sources.qa_form_ability[q + 2]);
         out.warnings.push_back("QA: habilidades de la fila " + std::to_string(target) + " = " + std::to_string(sources.qa_form_ability[q + 2]));
     }
-    if (sources.qa_rival.size() == 3) {
+    if (sources.qa_wild.size() == 3) {
+        // Solo QA: todas las casillas de hierba (las 12 primeras de cada estación) con una especie y forma a un
+        // nivel; la fila de esa forma con ratio de captura 255.
+        const int species = sources.qa_wild[0] > 649 ? expansion_index(sources.qa_wild[0]) : sources.qa_wild[0];
+        const int form = sources.qa_wild[1], level = sources.qa_wild[2];
+        Narc wild;
+        if (!load("a/1/2/7", wild)) { error = "Sin encuentros."; return false; }
+        for (auto& f : wild.files)
+            for (std::size_t season = 0; season + 232 <= f.size(); season += 232)
+                for (std::size_t s = 0; s < 12; ++s) {
+                    const std::size_t at = season + 8 + s * 4;
+                    if (!(u16(f, at) & 0x7FF)) continue;
+                    put16(f, at, static_cast<std::uint32_t>(species | form << 11));
+                    f[at + 2] = f[at + 3] = static_cast<std::uint8_t>(level);
+                }
+        auto& row = personal.files.at(static_cast<std::size_t>(species));
+        const auto target = static_cast<std::size_t>(form ? u16(row, kPersonalFormFile) + form - 1 : species);
+        personal.files.at(target)[8] = 255;
+        if (!patch.replace_file(*rom.file_id("a/1/2/7"), wild.build(), error)) return false;
+    }
+    if (sources.qa_rival.size() == 3 || sources.qa_rival.size() == 4) {
         // Solo QA: el primer combate del rival (entrenadores 0xA1–0xA3) con un Pokémon, su objeto y un movimiento.
         Narc trainers, mons;
         if (!load("a/0/9/1", trainers) || !load("a/0/9/2", mons) || trainers.files.size() <= 0xA3) { error = "Sin entrenadores."; return false; }
@@ -1093,7 +1221,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (tr.size() < 4 || team.size() < 8) continue;
             Bytes mon(team.begin(), team.begin() + 8);
             put16(mon, 4, static_cast<std::uint32_t>(species));
-            put16(mon, 6, 0);
+            put16(mon, 6, static_cast<std::uint32_t>(sources.qa_rival.size() == 4 ? sources.qa_rival[3] : 0));  // forma
             mon.resize(20, 0);
             put16(mon, 8, static_cast<std::uint32_t>(sources.qa_rival[1]));
             put16(mon, 10, static_cast<std::uint32_t>(expansion_move_index(sources.qa_rival[2])));

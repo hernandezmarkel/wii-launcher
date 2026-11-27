@@ -40,7 +40,9 @@ foreach ($name in 'pokemon_species.csv', 'pokemon.csv', 'pokemon_stats.csv', 'po
     }
 }
 # Sprites (proyecto de Smogon, vía PokeAPI/sprites) convertidos a G5SP.
-& (Join-Path $PSScriptRoot 'pokemon-sprites-expansion.ps1')
+# Megas: las formas «-mega» de pokemon.csv (ids de PokeAPI).
+$megaIds = Import-Csv (Join-Path $pokeapi 'pokemon.csv') | Where-Object { $_.identifier -like '*-mega*' } | ForEach-Object { [int]$_.id }
+& (Join-Path $PSScriptRoot 'pokemon-sprites-expansion.ps1') -Ids $megaIds
 & (Join-Path $PSScriptRoot 'pokemon-icono-hada.ps1')
 $sprites = Join-Path $root 'sprites\c0542f7c51215d9672439012838c99f520596cbd'
 
