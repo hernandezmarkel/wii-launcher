@@ -326,3 +326,12 @@ Bases `formas-combate-qa/{w2,b2}-meloetta.g5rp` con `WL_EXPAND_STARTER=648`, `WL
 
 Contra Snorlax, con varios Canto Arcaico, Meloetta vuelve a Lírica durante el combate y el recálculo nativo la deja en 32 en los dos modos (`20261127-102748-w2-meloetta-arreglo`, `20261127-102935-w2-meloetta-nativo`). Prueba unitaria `only_shaymin_land_forme_is_permanent`. Cargo 191 correctas y 6 omitidas (más 3); CTest 5/5. El launcher exige capacidad 14 para crear o abrir partidas con la expansión.
 
+
+Darmanitan Modo Daruma (`formas-combate-qa/{ed}-darmanitan.g5rp`, `WL_EXPAND_STARTER=555`, `WL_EXPAND_QA_MOVES=150`, `WL_EXPAND_QA_RIVAL=143,0,33`, `WL_EXPAND_QA_FORM_ABILITY=555,0,161,555,1,7`: la fila base tiene Modo Daruma, 161, y la de Daruma Flexibilidad, 7). Darmanitan solo usa Salpicadura, Snorlax lo baja de la mitad, pasa a Daruma (`20261127-105121-w2-darmanitan-arreglo/screens/frame-50000.png`) y se debilita en esa forma.
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Con el gancho | `20261127-105121-w2-darmanitan-arreglo`: forma 0, habilidad 161 | `20261127-105622-b2-darmanitan-arreglo`: forma 0, habilidad 161 |
+| Original (`-Native`) | `20261127-105343-w2-darmanitan-nativo`: forma 0, habilidad 7 | `20261127-110255-b2-darmanitan-nativo3`: forma 0, habilidad 7 |
+
+Las tiradas del combate no son deterministas entre ejecuciones: `20261127-105830-b2-darmanitan-nativo` terminó sin entrar en Daruma (161). Cambiar de Pokémon (`Clear_ForSwitch`) y terminar el combate escriben solo la forma; con el gancho la habilidad guardada no cambia en ningún `ChangeForm`, así que ambos caminos quedan cubiertos por el mismo punto. Castform y Cherrim usan `ChangeForm` igual; sin recorrido propio.

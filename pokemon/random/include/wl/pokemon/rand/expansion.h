@@ -43,7 +43,7 @@ struct ExpansionSources {
     std::vector<int> qa_moves;                // solo QA: movimientos (número nacional) que aprende al nivel 1 el inicial de QA
     bool qa_shop = false;                     // solo QA: los objetos añadidos también en las tiendas 0–5 (Pokémarts por medallas) a 10 ₽
     std::vector<int> qa_rival;                // solo QA: especie (número nacional), objeto y movimiento (número nacional) del primer rival
-    std::vector<int> qa_form_ability;         // solo QA: especie, forma (≥ 1) y habilidad para las tres casillas de esa forma
+    std::vector<int> qa_form_ability;         // solo QA: tríos especie, forma (0 = la de la especie) y habilidad para las tres casillas de esa fila
 };
 
 struct ExpansionSpecies {

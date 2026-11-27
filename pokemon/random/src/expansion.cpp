@@ -1071,14 +1071,16 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     if (!sources.pokeapi_csv.empty() && std::filesystem::exists(sources.pokeapi_csv / "item_names.csv") &&
         !add_items(rom, sources, text, patch, out, error))
         return false;
-    if (sources.qa_form_ability.size() == 3) {
-        // Solo QA: las tres habilidades de la fila de una forma (especie, forma ≥ 1, habilidad ≤ 255).
-        const auto& row = personal.files.at(static_cast<std::size_t>(sources.qa_form_ability[0]));
+    for (std::size_t q = 0; q + 3 <= sources.qa_form_ability.size(); q += 3) {
+        // Solo QA: las tres habilidades de la fila de una forma (especie, forma, habilidad ≤ 255). Forma 0 = la fila
+        // de la especie; las demás, la fila formFile + forma − 1.
+        const int species = sources.qa_form_ability[q], form = sources.qa_form_ability[q + 1];
+        const auto& row = personal.files.at(static_cast<std::size_t>(species));
         const int file = row.size() >= 0x1E ? u16(row, 0x1C) : 0;
-        const auto target = static_cast<std::size_t>(file + sources.qa_form_ability[1] - 1);
-        if (file == 0 || sources.qa_form_ability[1] < 1 || target >= personal.files.size()) { error = "Forma de QA no válida."; return false; }
-        for (std::size_t k = 0; k < 3; ++k) personal.files.at(target)[24 + k] = static_cast<std::uint8_t>(sources.qa_form_ability[2]);
-        out.warnings.push_back("QA: habilidades de la fila " + std::to_string(target) + " = " + std::to_string(sources.qa_form_ability[2]));
+        const auto target = static_cast<std::size_t>(form == 0 ? species : file + form - 1);
+        if ((form > 0 && file == 0) || form < 0 || target >= personal.files.size()) { error = "Forma de QA no válida."; return false; }
+        for (std::size_t k = 0; k < 3; ++k) personal.files.at(target)[24 + k] = static_cast<std::uint8_t>(sources.qa_form_ability[q + 2]);
+        out.warnings.push_back("QA: habilidades de la fila " + std::to_string(target) + " = " + std::to_string(sources.qa_form_ability[q + 2]));
     }
     if (sources.qa_rival.size() == 3) {
         // Solo QA: el primer combate del rival (entrenadores 0xA1–0xA3) con un Pokémon, su objeto y un movimiento.
