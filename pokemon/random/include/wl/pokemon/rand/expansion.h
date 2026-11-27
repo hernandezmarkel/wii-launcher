@@ -67,6 +67,9 @@ struct ExpansionResult {
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error);
 
+// Empaqueta un G5SP en un hueco del NARC de gráficos que ya contiene una plantilla de la ROM.
+bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error);
+
 // Lee los IDs activos de G5IT v1/v2 en orden. Un icono por sí solo no acredita un efecto.
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 

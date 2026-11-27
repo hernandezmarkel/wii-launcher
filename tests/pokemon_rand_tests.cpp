@@ -96,6 +96,54 @@ static void slots() {
     fs::remove_all(root, ec);
 }
 
+static void expansion_sprite_bounds() {
+    constexpr std::size_t donor = 11 * 20;
+    constexpr std::size_t slot = 12;
+    const std::size_t target = slot * 20;
+    Narc gfx;
+    gfx.files.resize(target + 20);
+    const Bytes still = lz_compress(Bytes(0x30 + 4608, 0));
+    gfx.files[target] = gfx.files[target + 9] = still;
+    gfx.files[target + 18] = gfx.files[target + 19] = Bytes(32, 0);
+
+    Bytes chars(0x30 + 16384, 0);
+    put32(chars, 0x24, 1);
+    gfx.files[donor + 2] = lz_compress(chars);
+    Bytes cells(0x30, 0);
+    std::copy_n("RECN", 4, cells.begin());
+    put32(cells, 0x14, 0x20);
+    put16(cells, 0x18, 1);
+    put32(cells, 0x1c, 8);
+    gfx.files[donor + 4] = cells;
+    Bytes geometry(64, 0);
+    put32(geometry, 0, 1);
+    put32(geometry, 12, static_cast<std::uint32_t>(-24 * 256));
+    put32(geometry, 16, 24 * 256);
+    put32(geometry, 20, 48 * 4096);
+    put32(geometry, 24, 48 * 4096);
+    put32(geometry, 28, 16 * 4096);
+    put32(geometry, 32, 16 * 4096);
+    put32(geometry, 44, 8 * 4096);
+    gfx.files[donor + 8] = geometry;
+
+    // Píxeles por fuera de la región de 48×48 del donante y al borde superior.
+    Bytes sprite(72 + 2 * 9216, 0);
+    std::copy_n("G5SP", 4, sprite.begin());
+    sprite[72 + 3 * 96 + 89] = sprite[72 + 72 * 96 + 20] = 1;
+    sprite[72 + 9216 + 20 * 96 + 78] = sprite[72 + 9216 + 70 * 96 + 17] = 1;
+    std::string error;
+    CHECK(pack_g5sp_sprite(gfx, slot, sprite, error));
+    const auto& front = gfx.files[target + 8];
+    const auto& back = gfx.files[target + 17];
+    CHECK(u16(front, 4) == 70 && u16(front, 6) == 70);
+    CHECK(u32(front, 28) == 16 * 4096 && u32(front, 32) == 0);
+    CHECK(u32(front, 20) == 80 * 4096 && u32(front, 24) == 80 * 4096);
+    CHECK(u16(back, 4) == 62 && u16(back, 6) == 51);
+    CHECK(u32(back, 28) == 16 * 4096 && u32(back, 32) == 0);
+    CHECK(u32(back, 20) == 64 * 4096 && u32(back, 24) == 56 * 4096);
+    CHECK(u32(back, 44) == 0 && gfx.files[donor + 8] == geometry);
+}
+
 static void expansion_items() {
     Bytes table(16 + 8 * 1024, 0);
     table[0] = 'G'; table[1] = '5'; table[2] = 'I'; table[3] = 'T'; table[4] = 1;
@@ -170,6 +218,7 @@ int main() {
     reference_catalog();
     rng();
     formats();
+    expansion_sprite_bounds();
     expansion_items();
     slots();
     std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";

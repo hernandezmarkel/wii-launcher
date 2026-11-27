@@ -246,8 +246,6 @@ std::vector<std::vector<std::string>> read_csv(const std::string& text) {
     return rows;
 }
 
-bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error);
-
 namespace {
 
 // Movimientos de Gen V que sirven de plantilla de datos (36 bytes de a/0/2/1) según el tipo de efecto.
@@ -1082,17 +1080,53 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
         at(k) = gfx.files.at(kStructureDonor * 20 + k);
         at(9 + k) = gfx.files.at(kStructureDonor * 20 + k);  // la espalda usa también la estructura del frente
     }
-    const auto animated = [&](std::size_t chars_file, std::size_t cells_file, std::size_t image, std::size_t lift) {
+    const auto animated = [&](std::size_t chars_file, std::size_t cells_file, std::size_t geometry_file,
+                              std::size_t image, std::size_t lift) {
         Bytes chars = lz_decompress(at(chars_file));
         if (chars.size() < 0x30 + 16384 || u32(chars, 0x24) != 1) return false;
+        int left = 96, top = 96, right = 0, bottom = 0;
+        for (int y = 0; y < 96; ++y)
+            for (int x = 0; x < 96; ++x)
+                if (pixel(image, y, x)) {
+                    left = std::min(left, x);
+                    top = std::min(top, y);
+                    right = std::max(right, x + 1);
+                    bottom = std::max(bottom, y + 1);
+                }
+        if (left >= right || top >= bottom) return false;
+        const int shift = static_cast<int>(std::min(static_cast<std::size_t>(top), lift));
         std::fill(chars.begin() + 0x30, chars.begin() + 0x30 + 16384, 0);
-        std::size_t empty = 0;
-        while (empty < 96 && [&] { for (std::size_t x = 0; x < 96; ++x) if (pixel(image, empty, x)) return false; return true; }()) ++empty;
-        const std::size_t shift = std::min(empty, lift);
-        for (std::size_t y = 0; y + shift < 96; ++y)
+        for (int y = 0; y + shift < 96; ++y)
             for (std::size_t x = 0; x < 96; x += 2)
                 chars[0x30 + y * 128 + x / 2] = static_cast<std::uint8_t>(pixel(image, y + shift, x) | pixel(image, y + shift, x + 1) << 4);
         at(chars_file) = lz_compress(chars);
+
+        // MCSS dibuja los rectángulos del .bin, independientes de los OAM de RECN.
+        // Conserva el origen y la animación del donante, y cubre toda la silueta en la nueva hoja.
+        auto& geometry = at(geometry_file);
+        if (geometry.size() < 64 || u32(geometry, 0) != 1) return false;
+        constexpr int position_unit = 256;
+        constexpr int texel_unit = 4096;
+        top -= shift;
+        bottom -= shift;
+        const int quad_left = left & ~7, quad_top = top & ~7;
+        const int quad_right = (right + 7) & ~7, quad_bottom = (bottom + 7) & ~7;
+        const int origin_x = static_cast<std::int32_t>(u32(geometry, 12)) / position_unit -
+                             static_cast<int>(u32(geometry, 28)) / texel_unit;
+        const int origin_y = static_cast<std::int32_t>(u32(geometry, 16)) / position_unit +
+                             static_cast<int>(u32(geometry, 32)) / texel_unit;
+        put16(geometry, 4, static_cast<std::uint32_t>(right - left));
+        put16(geometry, 6, static_cast<std::uint32_t>(bottom - top));
+        put16(geometry, 8, static_cast<std::uint32_t>(origin_x + (left + right) / 2));
+        put16(geometry, 10, static_cast<std::uint32_t>((top + bottom) / 2 - origin_y));
+        put32(geometry, 12, static_cast<std::uint32_t>((origin_x + quad_left) * position_unit));
+        put32(geometry, 16, static_cast<std::uint32_t>((origin_y - quad_top) * position_unit));
+        put32(geometry, 20, static_cast<std::uint32_t>((quad_right - quad_left) * texel_unit));
+        put32(geometry, 24, static_cast<std::uint32_t>((quad_bottom - quad_top) * texel_unit));
+        put32(geometry, 28, static_cast<std::uint32_t>(quad_left * texel_unit));
+        put32(geometry, 32, static_cast<std::uint32_t>(quad_top * texel_unit));
+        std::fill(geometry.begin() + 36, geometry.begin() + 60, 0);
+
         const Bytes cells = at(cells_file);
         if (cells.size() < 0x30 || std::string(cells.begin(), cells.begin() + 4) != "RECN" || (u16(cells, 0x1A) & 1)) return false;
         const std::size_t count = u16(cells, 0x18), table = 0x18 + u32(cells, 0x1C), section_end = 0x10 + u32(cells, 0x14);
@@ -1116,7 +1150,7 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
         at(cells_file) = rebuilt;
         return true;
     };
-    if (!animated(2, 4, 0, 0) || !animated(11, 13, 1, 40)) { error = "sprite animado inesperado"; return false; }
+    if (!animated(2, 4, 8, 0, 0) || !animated(11, 13, 17, 1, 40)) { error = "sprite animado inesperado"; return false; }
     at(3).clear();
     at(12).clear();
     for (std::size_t p = 0; p < 2; ++p) {

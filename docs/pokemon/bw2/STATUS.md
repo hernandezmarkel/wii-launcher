@@ -8,6 +8,8 @@ Consulta la [matriz vigente](MATRIZ_EXPANSION.md) y el último checkpoint de [HA
 
 Gen5 con capacidad 10 corrige el cierre del primer combate de la semilla expandida `relevo-sprites`. Blanco 2 y Negro 2 ganan el combate con Nickit y regresan al mapa. Los parches nuevos enlazan 275 animaciones nativas de una fase y respetan 12 banderas de movimiento del catálogo fijado. Los efectos exclusivos pendientes siguen en la matriz. [Pruebas](TESTS.md)
 
+El runtime con capacidad 11 aplica la potencia condicional de Pataleta, comprobada tras Sorpresa y Protección en las dos ediciones. El generador de la expansión calcula el encuadre de cada sprite en combate. La silueta de Nickit se ve completa y los 752 cuadros de las especies añadidas cubren todo el dibujo en ambas bases.
+
 ## Fases del port
 
 | Fase | Estado |

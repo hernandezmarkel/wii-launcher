@@ -270,3 +270,10 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - Sorpresa impide actuar a Nickit antes del primer Pataleta. En los dos ports se observa primero 75 → 150 y después 75 → 75 en ataques posteriores. Logs de `runs/20261126-215420-{w2,b2}-pataleta-sorpresa-interprete`. La primera potencia doble aparece en el fotograma 48227 de W2 y 46757 de B2.
 - Contra Snorlax con Protección, la siguiente vez que Pataleta alcanza al objetivo conserva 75 en ambas ediciones. Logs de `runs/20261126-215420-{w2,b2}-pataleta-proteccion-interprete`. Los cuatro recorridos alcanzan su último fotograma con el SHA del guardado de partida intacto.
 - La primera implementación solo colocaba los observadores en el C generado. La traza de `20261126-215122-b2-pataleta-traza` mostró que faltaban finales de acción y turno. Al reconocer los mismos puntos en el intérprete se verificó el avance de turno y la recuperación de 150. Quedan pendientes las pruebas en combate de inmunidad, recarga, cambio y casos múltiples.
+
+### Encuadre de los sprites ampliados · 27/11/2026
+
+- CTest 5/5. `expansion_sprite_bounds` coloca píxeles fuera del cuadro de 48×48 del donante y valida los límites frente y espalda del recurso empaquetado.
+- `pataleta-qa/validar-encuadre.py` verificó los 752 cuadros de cada edición y que todos los archivos de gráficos del juego original son idénticos. Nickit de frente usa la región (16, 16) a (80, 80) en la textura. De espaldas usa (16, 0) a (80, 56).
+- `runs/20261127-082329-{w2,b2}-nickit-encuadre/screens/frame-41200.png` muestra a Nickit de frente y de espaldas en el mismo combate, con la cabeza y las orejas completas. Se reutilizaron los PNG locales atribuidos.
+- Las bases normales se regeneraron con las 376 especies y la semilla `relevo-sprites` dio el mismo resultado en dos generaciones por edición. El escaneo de esta configuración devolvió cero OHKO, Metrónomo y Superguarda. Gen5 `0.1.0+10a8cdaa86`. Los dos combates llegan al Centro Pokémon en `runs/20261127-083354-{w2,b2}-relevo-sprites-encuadre`, fotogramas 54800 y 53600 respectivamente.

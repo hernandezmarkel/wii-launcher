@@ -1,6 +1,6 @@
 # Matriz de implementación de la expansión
 
-Relevo del 26/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las habilidades publicadas en Champions. Los dos ports comparten Gen5 Recomp. [Plan](PLAN_EXPANSION.md) · [Límites](LIMITES_EXPANSION.md) · [Pruebas](TESTS.md) · [Relevo](HANDOFF.md)
+Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las habilidades publicadas en Champions. Los dos ports comparten Gen5 Recomp. [Plan](PLAN_EXPANSION.md) · [Límites](LIMITES_EXPANSION.md) · [Pruebas](TESTS.md) · [Relevo](HANDOFF.md)
 
 | Fase | Área | Estado | Evidencia y trabajo restante |
 | --- | --- | --- | --- |
@@ -9,6 +9,7 @@ Relevo del 26/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | 02 | Preparación del motor | PARCIALMENTE IMPLEMENTADO | G5RP en memoria, frontera NTR/TWL y gancho de límite de especie operativos. Datos personales y guardado verificados con un ID de habilidad de 16 bits. Formas generales, Pokédex y tablas de objetos ampliadas pendientes. |
 | 02 | Número nacional en la ficha | COMPLETADO Y VERIFICADO | Gen5 capacidad 7. Pecharunt muestra 1025 en ambos ports; el control de Ferroseed conserva el 175 regional. Es un cambio de ficha, el registro de Pokédex sigue pendiente. |
 | 03 | Especies y recursos | PARCIALMENTE IMPLEMENTADO | 376 especies nuevas, nacionales 650–1025, internas 756–1131. Se generaron las dos bases con los 376 sprites estáticos y sus cuatro variantes. Pendientes auditoría por entrada, nombres completos, animaciones, gritos y formas. |
+| 03 | Encuadre de los sprites ampliados | COMPLETADO Y VERIFICADO | 752 vistas por edición cubren toda la silueta. Nickit se ve completo de frente y de espaldas en ambas ROM. |
 | 04 | Movimientos | PARCIALMENTE IMPLEMENTADO | 275 altas de las fuentes fijadas. Animaciones y efectos heredados requieren revisión individual. Queda por contrastar el inventario con Z-A y su DLC. |
 | 04 | Cierre al atacar con un ID ampliado | COMPLETADO Y VERIFICADO | El runtime con capacidad 10 envía el script visual a la ruta de ataques. La semilla `relevo-sprites` completa en ambas ediciones el combate que antes se detenía tras usar Pataleta. Los 275 scripts de la base nueva son nativos de una fase. |
 | 04 | Banderas nativas de los ataques ampliados | IMPLEMENTADO SIN VERIFICAR | Las 12 banderas de los 275 registros coinciden con el catálogo. Faltan pruebas individuales de Protección, Sustituto, Puño Férreo y las demás interacciones. |

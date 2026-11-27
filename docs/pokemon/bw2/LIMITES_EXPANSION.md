@@ -158,6 +158,8 @@ Verificado en W2 (`runs/20261126-003738-w2-expansion-chespin`): Chespin (650 →
 
 **Iconos (26/11/2026):** el icono (`a/0/0/7`, RGCN de 32x64 en mosaicos, dos fotogramas de 32x32) se genera del frente del G5SP: se recorta, se reduce a 30 píxeles como mucho con el color más frecuente de cada bloque y se pasa a la paleta común de iconos (3 paletas del archivo 0) más parecida; el segundo fotograma va un píxel más arriba. La paleta elegida se escribe en `<salida>.paletas` para `GEN5_ICON_PALETTES`. Verificado con Chespin en el equipo (`runs/*-w2-icono-chespin`).
 
+**Encuadre en combate (27/11/2026).** `MCSS_DrawQuad` toma el encuadre de los binarios de gráficos 8 y 17 de cada especie en `a/0/0/4`. Las celdas RECN de 96×96 ya cubrían la imagen, pero el cuadro de textura heredado de Metapod cubría solo 48×48 desde (16, 16). La mitad superior de la cabeza y las orejas de Nickit quedaban fuera, junto con píxeles de los lados. El generador mide la silueta de cada vista, alinea el cuadro a ocho píxeles dentro de la hoja, conserva el origen y actualiza las dimensiones usadas por otras escenas. Las vistas normal y variocolor comparten esa geometría.
+
 ### Decimotercera ronda: randomizador sobre la expansión (26/11/2026)
 
 - `NdsRom::apply_patch` superpone un G5RP ya generado (la expansión): las lecturas y la FAT lo ven, el espacio libre del final empieza tras sus datos y un `RomPatch` creado después lo incluye entero al serializar (escribe dentro de sus rangos si hace falta). Resultado: **un solo parche combinado** expansión + partida aleatoria, sin recompilar nada.
