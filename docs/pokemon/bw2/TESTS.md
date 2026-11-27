@@ -361,3 +361,10 @@ Bases `formas-combate-qa/{ed}-megatemp.g5rp`: `WL_EXPAND_STARTER=133`, `WL_EXPAN
 
 Antes de la corrección del retorno: `20261127-115522-w2-megatemp` muestra «Se ha producido un error» tras la megaevolución; la traza del intérprete (`formas-combate-qa/interp.txt`) muestra `PutCmdArgs` ejecutado varias veces. Cargo 192 correctas (una ejecución tuvo un fallo aislado no reproducible). Cubre parcialmente MEGA-01 y MEGA-09 (una por bando por contador); faltan MEGA-02 medido, 07, 08, 10–12.
 
+
+Control del jugador (gen5 capacidad 16): mantener R al elegir el ataque. Estado `megas-qa/{ed}-estado-jugador` (`jugador.py`: el primer Pokémon del guardado de la Ruta 19 pasa a ser Charizard con Charizardita X; solo especie y objeto), base `megas-qa/{ed}-magikarp.g5rp` (`WL_EXPAND_QA_WILD=129,0,5`), toques `toques.touches` (¡LUCHAR! y primer ataque) y R mantenido en `{ed}-mega-jugador.inputs` frente a `{ed}-sin-r.inputs`. Con `GEN5_MEGA_DEBUG`:
+
+| | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Con R | `20261127-132230-w2-log-jug`: megaevoluciona (mon 0, bando 0); `frame-11300` muestra a Mega-Charizard X de espaldas usando el ataque | `20261127-132355-b2-log-jug`: megaevoluciona (mon 0, bando 0) |
+| Sin R | `20261127-132306-w2-log-sinr`: no megaevoluciona | `20261127-132433-b2-log-sinr`: no megaevoluciona |
