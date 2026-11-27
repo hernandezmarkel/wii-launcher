@@ -79,6 +79,7 @@ int main(int argc, char** argv) {
         if (const char* list = std::getenv("WL_EXPAND_QA_MOVES")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_moves.push_back(std::atoi(t.c_str())); }
         if (std::getenv("WL_EXPAND_QA_SHOP")) sources.qa_shop = true;
         if (const char* list = std::getenv("WL_EXPAND_QA_RIVAL")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_rival.push_back(std::atoi(t.c_str())); }
+        if (const char* list = std::getenv("WL_EXPAND_QA_FORM_ABILITY")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_form_ability.push_back(std::atoi(t.c_str())); }
         sources.ui = sources.sprites.parent_path().parent_path() / "ui";  // carpeta ui junto a sprites/ (Gen5Toolchain/expansion/ui)
         const int first = argc == 9 ? std::atoi(argv[7]) : kExpansionFirstNational, last = argc == 9 ? std::atoi(argv[8]) : 1025;
         ExpansionResult result;

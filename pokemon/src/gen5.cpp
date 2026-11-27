@@ -462,6 +462,7 @@ struct Shared {
     int items_format = 0;  // 0: sin expansión, 1: objetos previos, 2: modificadores de menta
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
+    bool expanded_forms = false;  // capacidad 14: un cambio de forma temporal no reescribe la habilidad guardada
     std::string version;
 
     void emit(PortEvent e) {
@@ -644,6 +645,7 @@ void do_play(Shared& s, PortRequest r) {
     bool runtime_has_patch;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
+    bool runtime_has_expanded_forms;
     int runtime_items_format;
     {
         std::lock_guard lock(s.m);
@@ -651,6 +653,7 @@ void do_play(Shared& s, PortRequest r) {
         runtime_has_patch = s.rom_patch;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
+        runtime_has_expanded_forms = s.expanded_forms;
         runtime_items_format = s.items_format;
     }
     auto st = status_of(s, r.edition, cache);
@@ -703,6 +706,14 @@ void do_play(Shared& s, PortRequest r) {
             return;
         }
         patch = patch_file.wstring();
+        // Las filas de forma de la expansión tienen habilidades propias: sin la capacidad 14 un cambio de forma
+        // temporal en combate dejaría al Pokémon con la habilidad de la otra forma para siempre.
+        if (manifest["speciesLimit"].num() > 649 && !runtime_has_expanded_forms) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                "Actualiza Gen5 para jugar esta Randomlocke con la expansión. La partida se conserva."});
+            finish(s, r.edition);
+            return;
+        }
         // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
         if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
         if (fs::is_regular_file(random_dir / "iconos.bin", ec)) icon_palettes = (random_dir / "iconos.bin").wstring();
@@ -799,6 +810,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
             s->expanded_move_animations = expansion >= 10;
             // 13: además, ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
             s->expanded_ability_effects = expansion >= 13;
+            s->expanded_forms = expansion >= 14;
         }
     }
     for (const auto& e : editions) {
@@ -889,7 +901,7 @@ public:
         return it->second / "rom.nds";
     }
     std::optional<fs::path> expansion_file(std::string_view edition) const {
-        if (!s_->items_format) return std::nullopt;
+        if (!s_->items_format || !s_->expanded_forms) return std::nullopt;
         const auto file = s_->config.data_dir / "expansion" / std::string(edition) / "expansion.g5rp";
         std::error_code ec;
         if (!fs::is_regular_file(file, ec)) return std::nullopt;

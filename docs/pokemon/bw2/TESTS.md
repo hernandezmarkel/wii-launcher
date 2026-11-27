@@ -314,3 +314,15 @@ Fixture `build-pokemon/qa-randomizer-relevo/habilidad-byte-qa/fixture.py`: copia
 | Cura Natural (30), tras huir | `20261127-100542-w2-cura-natural-huida2`: curado | `20261127-100427-b2-cura-natural-huida2`: curado |
 
 Los inicios `20261127-100015-w2-286-inicio` y `20261127-100033-w2-cura-natural-inicio` muestran ENV antes del combate. Pruebas unitarias `expanded_abilities_never_narrow_into_gen5_ones` (286 → 0, 309 → 0, 309 → 0xFF en intercambiados) y `ability_byte_guards_match_only_their_call_sites`. Cargo 193 correctas y 6 omitidas; CTest 5/5. Recogida es aleatoria (10 %) y usa la misma guarda que Cura Natural: no tiene recorrido propio.
+
+### Forma temporal en combate · gen5 capacidad 14
+
+Bases `formas-combate-qa/{w2,b2}-meloetta.g5rp` con `WL_EXPAND_STARTER=648`, `WL_EXPAND_QA_MOVES=547,150,33,45` (Canto Arcaico primero, al nivel 1), `WL_EXPAND_QA_RIVAL=129,0,150` (Magikarp con Salpicadura) y `WL_EXPAND_QA_FORM_ABILITY=648,1,7`: la fila 702 (Meloetta Danza) tiene Flexibilidad (7) y la de Lírica conserva Dicha (32). Estado `runs/20261125-000754-{ed}-caja-v3`, replay `{ed}-largo.inputs`. Meloetta gana con un solo Canto Arcaico y termina el combate en forma Danza (`20261127-103201-w2-magikarp-arreglo/screens/frame-49000.png`). `formas-combate-qa/equipo.py` lee el equipo del volcado de RAM (`GEN5_DUMP`) y valida la suma de cada Pokémon.
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Con el gancho | `20261127-103201-w2-magikarp-arreglo`: especie 648, forma 0, habilidad 32 | `20261127-103647-b2-magikarp-arreglo`: forma 0, habilidad 32 |
+| Comportamiento original (`GEN5_FORM_NATIVE=1`) | `20261127-103412-w2-magikarp-nativo`: forma 0, habilidad 7 | `20261127-103848-b2-magikarp-nativo`: forma 0, habilidad 7 |
+
+Contra Snorlax, con varios Canto Arcaico, Meloetta vuelve a Lírica durante el combate y el recálculo nativo la deja en 32 en los dos modos (`20261127-102748-w2-meloetta-arreglo`, `20261127-102935-w2-meloetta-nativo`). Prueba unitaria `only_shaymin_land_forme_is_permanent`. Cargo 191 correctas y 6 omitidas (más 3); CTest 5/5. El launcher exige capacidad 14 para crear o abrir partidas con la expansión.
+

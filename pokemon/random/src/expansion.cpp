@@ -1071,6 +1071,15 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     if (!sources.pokeapi_csv.empty() && std::filesystem::exists(sources.pokeapi_csv / "item_names.csv") &&
         !add_items(rom, sources, text, patch, out, error))
         return false;
+    if (sources.qa_form_ability.size() == 3) {
+        // Solo QA: las tres habilidades de la fila de una forma (especie, forma ≥ 1, habilidad ≤ 255).
+        const auto& row = personal.files.at(static_cast<std::size_t>(sources.qa_form_ability[0]));
+        const int file = row.size() >= 0x1E ? u16(row, 0x1C) : 0;
+        const auto target = static_cast<std::size_t>(file + sources.qa_form_ability[1] - 1);
+        if (file == 0 || sources.qa_form_ability[1] < 1 || target >= personal.files.size()) { error = "Forma de QA no válida."; return false; }
+        for (std::size_t k = 0; k < 3; ++k) personal.files.at(target)[24 + k] = static_cast<std::uint8_t>(sources.qa_form_ability[2]);
+        out.warnings.push_back("QA: habilidades de la fila " + std::to_string(target) + " = " + std::to_string(sources.qa_form_ability[2]));
+    }
     if (sources.qa_rival.size() == 3) {
         // Solo QA: el primer combate del rival (entrenadores 0xA1–0xA3) con un Pokémon, su objeto y un movimiento.
         Narc trainers, mons;
@@ -1102,6 +1111,16 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         if (!load("a/0/5/6", scripts) || scripts.files.size() <= 854) { error = "Sin scripts."; return false; }
         for (int at : offsets) put16(scripts.files.at(854), static_cast<std::size_t>(at), static_cast<std::uint32_t>(sources.qa_starter > 649 ? expansion_index(sources.qa_starter) : sources.qa_starter));
         if (!patch.replace_file(*rom.file_id("a/0/5/6"), scripts.build(), error)) return false;
+        // Una especie original de QA aprende solo los movimientos pedidos, al nivel 1 y en ese orden.
+        if (sources.qa_starter <= 649 && !sources.qa_moves.empty()) {
+            Bytes l;
+            for (int n : sources.qa_moves) {
+                const int move = expansion_move_index(n);
+                l.insert(l.end(), {static_cast<std::uint8_t>(move), static_cast<std::uint8_t>(move >> 8), 1, 0});
+            }
+            l.insert(l.end(), {0xFF, 0xFF, 0xFF, 0xFF});
+            learn.files.at(static_cast<std::size_t>(sources.qa_starter)) = l;
+        }
     }
     if (!materialize_shared_forms(personal, learn, evo, count, error)) return false;
     for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo},

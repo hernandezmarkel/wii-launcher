@@ -278,3 +278,14 @@ Verificados como anchos, sin cambio: combate (`btl_pokeparam` guarda `u16`; la b
 Pendientes: el filtro de búsqueda del PC guarda el criterio en un byte (`Box2SearchParam`). No da falsos positivos porque compara con el ID completo, pero no permite buscar habilidades mayores que 255. La crianza hereda el hueco y la marca oculta, no el ID, y no tiene prueba en juego. `scrcmd_pokemon` devuelve el valor a una variable de script de 16 bits. El equipo guardado del Metro Batalla necesitaría almacenamiento propio si se usa para reconstruir Pokémon con habilidad ancha.
 
 Las guardas se aplican en el C generado y, con la misma firma, en el intérprete (`Machine::ability_guard_at`): `SetTradedPokemonData` no tiene función recompilada en ninguna de las dos ROM.
+
+### Formas persistentes y temporales en combate (27/11/2026, gen5 `31d755a`, capacidad 14)
+
+Modelo nativo (`btl_pokeparam.c`): al crear el combatiente se copian `core.baseForm` y `core.baseAbility` (identidad persistente) y `form`/`ability` (estado activo). `ChangeForm(mon, form)` cambia la forma activa y llama a `PokeParty_ChangeForme` sobre la copia del equipo del combate, que recalcula tipos, estadísticas y también la habilidad guardada desde la fila de la nueva forma (`setAbilityForForm`). La habilidad activa (`mon->ability`) no cambia, salvo Shaymin al volver a Tierra. Al cambiar de Pokémon (`Clear_ForSwitch`) o al terminar (`BattleMon_WriteToSrc(keepBaseForm)`) solo se repone la forma con `PokeParty_SetParam(FORM)`, sin recalcular la habilidad.
+
+Consecuencia con habilidades propias por forma: un Pokémon que termina el combate en una forma temporal vuelve a su forma base con la habilidad guardada de la forma temporal. En vanilla no se veía porque las filas de Meloetta y Darmanitan tienen la misma habilidad.
+
+Corrección: dos ganchos en `ChangeForm` (overlay 167, +0x12 y +0x48, mismos bytes en IRDS e IRES, también en el intérprete) guardan la habilidad de la copia antes de `PokeParty_ChangeForme` y la reponen antes de cifrarla de nuevo. Excepción: Shaymin a forma 0 (permanente). Separación resultante: A (especie y forma persistentes) = `core.baseForm` y la forma guardada tras el combate; B (forma activa) = `mon->form`; C (habilidad asignada) = la guardada, que ya no cambia en combate; D (habilidad activa) = `mon->ability`, nativa. Las megas usarán su propia regla (habilidad de la megaforma activa mientras dure).
+
+Pendiente de prueba: Darmanitan Modo Daruma (habilidad Modo Daruma y PS < 50 %), Castform y Cherrim (clima), cambio de Pokémon a mitad de combate y derrota. Las tres pasan por el mismo `ChangeForm`.
+

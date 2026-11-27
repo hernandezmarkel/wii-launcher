@@ -285,3 +285,9 @@ Siguiente prueba de combate. Usar Bola Sombra contra Snorlax y elegir Pataleta e
 Gen5 `1b8cbbb` (capacidad 13). Seis llamadores que estrechaban la habilidad a un byte reciben 0, o 0xFF en los Pokémon intercambiados: Recogida/Recolección y Cura Natural tras el combate (ov166), líder de encuentros (ov036), Metro Batalla (ov033), IA (ov170) y `SetTradedPokemonData` (main, que solo corre en el intérprete; las guardas se consultan también allí). El launcher exige capacidad 13 para abrir partidas con habilidades anchas. Prueba real en las dos ediciones: Ferroseed envenenado con 286 sigue envenenado tras huir y con Cura Natural se cura. Inventario y pendientes en [Límites](LIMITES_EXPANSION.md); pruebas en [TESTS](TESTS.md).
 
 Siguiente acción: Etapa B (infraestructura común de efectos por evento a partir de Mandíbula Dragón) y Etapa C: prueba de cambio de forma en combate con una especie original (Darmanitan Modo Daruma o Castform) midiendo forma, habilidad, tipos, PS y estadísticas almacenados frente a activos.
+
+### Relevo Claude · formas temporales · 27/11/2026
+
+Gen5 `31d755a` (capacidad 14). Un cambio de forma temporal en combate ya no reescribe la habilidad guardada (antes, un Meloetta que acababa en Danza se quedaba la habilidad de Danza). Probado en las dos ediciones contra el comportamiento original. El launcher exige capacidad 14 para crear o jugar partidas expandidas. Modelo y pendientes en [Límites](LIMITES_EXPANSION.md); pruebas en [TESTS](TESTS.md). Herramientas: `formas-combate-qa/run.ps1` (con `-Native`) y `equipo.py`.
+
+Siguiente acción: prototipo de megaevolución sobre `ChangeForm` (Etapa D). Necesita: una fila de megaforma (forma nueva de la especie en el NARC personal con `formFile`/`formCount`), gráficos de la forma, una megapiedra (ID libre de G5IT), la acción del menú de combate y la regla de habilidad activa de la mega. Antes, completar las pruebas pendientes de Darmanitan, Castform y cambio de Pokémon con el mismo replay.
