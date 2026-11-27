@@ -81,3 +81,7 @@ Para reproducir QA de los movimientos ampliados, compilar gen5 `accd17d` y compr
 - Actualizar las dos instalaciones de QA con `gen5 update <cache> --cc=<gcc> --json`. Se necesita el código regenerado de los overlays de combate 167 y PC 255.
 - La orden `wl_pokemon_rand expand` vuelve a crear la base y sus tres archivos de tabla. Una base nueva con G5AB v2 requiere Gen5 capacidad 12. Para generar por CLI usar `WL_BASE_PATCH` y `WL_RAND_EXPANSION=1`. El launcher pasa a cada partida la tabla que utilizó el generador.
 - El verificador de guardado acepta `--especie 422 --forma 1 --habilidad 263 --plaza 2` para el equipo. Añadir `--caja 1 --plaza 1` para inspeccionar una caja. Ambos modos leen una copia y requieren checksums válidos de los dos bancos.
+
+### Pasivas y prioridad de habilidades modernas
+
+Compilar Gen5 `6f760bb` con `cargo build --release --locked` y comprobar `"expansion":22` en `gen5 version --json`. Usar «Actualizar port» en cada edición o `gen5 update <caché> --cc=<gcc> --json` para reconstruir los ganchos del overlay 167. Las bases G5AB v2 y los perfiles Randomlocke existentes conservan su formato y son compatibles.

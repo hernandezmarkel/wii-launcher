@@ -169,3 +169,7 @@ Shellos del Mar Este conservó la forma 1 y la habilidad 263 tras captura, dos g
 ### Habilidades modernas · capacidad 21
 
 27/11/2026. Inventario completo de los IDs 165–314. En Blanco 2 y Negro 2 se verificaron en combate Garra Dura, Fuerza Cerebral, Peluche, Punk Rock y Escama de Hielo. Se confirmó su sorteo determinista y su persistencia con guardado y recarga. Mandíbula Dragón y Puño Férreo superaron la regresión. El bloque de daño deja 6 verificadas, 0 parciales, 35 provisionales y 109 pendientes. [Inventario](INVENTARIO_HABILIDADES.md) · [Pruebas](TESTS.md#garra-dura-y-fuerza-cerebral--capacidad-21)
+
+### Prioridad de movimiento · capacidad 22
+
+27/11/2026. Alas Vendaval cambia el orden real de acción en ambas ediciones y funciona con megas permanentes. Una mega temporal que la obtiene al transformarse la aplica desde el turno siguiente. El grupo queda con 6 verificadas, 1 parcial, 35 provisionales y 108 pendientes. [Pruebas](TESTS.md#alas-vendaval--capacidad-22)

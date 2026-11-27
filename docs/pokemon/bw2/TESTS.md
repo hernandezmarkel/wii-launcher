@@ -509,3 +509,17 @@ Se reprodujeron los combates en cada port español, con copias de QA del guardad
 
 - Replays de combate de las 20:39 y 20:41 bajo `runs/*-abl-*`. Para repetir, `modern-abilities-qa/rivales.py` prepara las copias que usa cada caso. Usar `megas-qa/<ed>-ver.inputs` y `megas-qa/sinboton.touches`, junto con el parche del rival correspondiente y sus auxiliares. Los replays de Bilis usan `<ed>/bilis.inputs` y `<ed>/bilis.touches`.
 - En Blanco 2 se guardó después de vencer al rival. En Negro 2 se guardó desde el menú de campo. `pokemon-qa-guardado.py` confirmó los IDs 218, 244 y 246 en los dos bancos de las seis partidas. Las recargas `*-abl-{peluche,rock,escamas}-datos` abrieron las fichas de cada habilidad a partir de esos guardados. La base de QA muestra «Escama de Hiel» en la ficha por el límite de longitud del texto. El ID 246 se conserva completo.
+
+### Alas Vendaval · capacidad 22
+
+#### Pruebas automáticas
+
+- Cargo aprobó 200 y omitió 6. El caso unitario comprueba tipo Volador, PS completos, PS reducidos, debilitamiento y supresión de la habilidad.
+- El generador real asignó 3 554 veces el ID 177 en cada edición al forzarlo. Las instalaciones españolas de QA quedaron en `ready` con Gen5 `0.1.0+6f760bb3b0`.
+
+#### Pruebas en Blanco 2 y Negro 2
+
+- Un Charizard más lento que Magikarp actuó primero con Ataque Ala y 19 de 19 PS. Con el mismo movimiento y 12 de 19 PS actuó primero Magikarp. La traza del servidor cambia 7 a 8 en el primer caso, y queda en 7 en el segundo. Las capturas del fotograma 11 880 muestran quién actuó primero en los replays `*-abl-alas-volador` y `*-abl-alas-danado`.
+- Con Placaje y PS completos el valor quedó en 7. Con Mega-Charizard X permanente a PS completos y Ataque Ala pasó a 8. Replays `*-abl-alas-normal` y `*-abl-alas-permanente`.
+- Los replays `*-abl-alas-menu-guardar` escribieron la partida. Los dos bancos conservaron el ID 177 y los replays `*-abl-alas-datos` abrieron su ficha tras recargar.
+- En `*-abl-alas-temporal-semilla` se usó el parche generado por el Randomlocke. Charizard tenía Mar Llamas antes de megaevolucionar y recibió Alas Vendaval de la fila sorteada para Mega-Charizard X. En el turno de transformación, Magikarp actuó primero. En el siguiente, Ataque Ala salió primero y la prioridad interna del servidor pasó de 7 a 8. En ambas ediciones se observaron los diálogos de acción de los fotogramas 12 000 y 16 000. El motor ordena el turno antes de transformar al Pokémon y debe revisarse ese punto para cubrir el turno de activación.

@@ -6,6 +6,8 @@ Primer grupo de las 56 sorteables sin manejador, Gen5 `0f2d7fb`. 3 verificadas, 
 
 Segundo grupo, Gen5 `9865999`. 6 verificadas, 0 parciales, 35 provisionales y 109 pendientes. De las pendientes, 51 se sortean sin efecto y 58 siguen fuera del sorteo. [Pruebas](TESTS.md#peluche-punk-rock-y-escama-de-hielo--capacidad-21)
 
+Grupo de prioridad, Gen5 `6f760bb`. 6 verificadas, 1 parcial, 35 provisionales y 108 pendientes. De las pendientes, 50 se sortean sin efecto y 58 siguen fuera del sorteo. [Pruebas](TESTS.md#alas-vendaval--capacidad-22)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -35,7 +37,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 174 | Piel Helada | Sí | Convierte los movimientos Normal elegibles a Hielo. La referencia moderna potencia en un 20 % los convertidos. | Ausente | T tipo | — | — |
 | 175 | Velo Dulce | Sí | Impide que el portador y sus aliados se duerman, incluso con Descanso o Bostezo. El sueño anterior se conserva. | Provisional · Insomnio (15) | A inmunidad | — | — |
 | 176 | Cambio Táctico | Sí | Aegislash adopta Filo al atacar o Escudo con Escudo Real. Respeta las condiciones de la acción. | Provisional · Armadura Batalla (4) | F Aegislash | — | — |
-| 177 | Alas Vendaval | Sí | Añade +1 de prioridad a movimientos Volador con PS completos según la referencia moderna. | Ausente | S | — | — |
+| 177 | Alas Vendaval | Sí | Añade +1 de prioridad a movimientos Volador con PS completos según la referencia moderna. | Parcial · cálculo propio, se usa la forma activa al ordenar | S | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. |
 | 178 | Megadisparador | Sí | Aumenta un 50 % la potencia de pulsos y auras. Pulso Cura recupera tres cuartos de los PS máximos. | Provisional · Experto (101) | S | — | — |
 | 179 | Manto Frondoso | Sí | Multiplica por 1,5 la Defensa mientras haya campo de hierba. | Ausente | S | — | — |
 | 180 | Simbiosis | Sí | Tras el consumo del objeto de un aliado elegible, le transfiere el propio. | Provisional · Alma Cura (131) | A transferencia | — | — |
