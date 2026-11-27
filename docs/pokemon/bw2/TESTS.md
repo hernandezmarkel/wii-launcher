@@ -348,3 +348,5 @@ Bases `megas-qa/{ed}-charizard.g5rp` (`WL_EXPAND_STARTER=133`, `WL_EXPAND_QA_MOV
 
 La semilla `megas-1` se genera sobre la base con megas en los presets Equilibrado y Caos (`megas-qa/w2-semilla-*.g5rp`). Pendientes MEGA-05 (PC) y las pruebas de megaevolución temporal (MEGA-01, 02, 07–12).
 
+
+MEGA-05 (depósito y retirada en el PC): `megas-qa/pc.py` copia el equipo de la captura a la copia del Centro Pokémon de Codex (recalcula los CRC del equipo); el depósito, la retirada y los guardados los hace el juego con los replays de `dragon-qa`. Depósito: `20261127-112941-w2-mega-pc-guardar` y `20261127-113021-b2-mega-pc-guardar`, Caja 1 plaza 1 con especie 6, forma 1, habilidad 181 en los dos bancos. Retirada: `20261127-113103-w2-mega-pc-retirar` y `20261127-113135-b2-mega-pc-retirar`, equipo plaza 2 con la misma forma y habilidad, estadísticas recalculadas iguales a las de la captura y CRC válidos.
