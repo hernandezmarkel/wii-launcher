@@ -1,6 +1,10 @@
 # Inventario de habilidades modernas
 
-Corte inicial. Gen5 `4a3c477`, launcher `ec23b28`. Alcance de 150 IDs (165–314) del CSV fijado de PokeAPI. Se leyó el mismo G5AB v2 en Blanco 2 y Negro 2 con SHA-256 `4eca0d6327c4703763f8c0daea478a37c9ca382acea509065ad7d31232311d6c`. El sorteo actual se cotejó en `pokemon/random/src/gen5.cpp`. La lista de nombres españoles conserva los del catálogo y distingue las dos variantes de Unidad Ecuestre.
+Base del inventario. Gen5 `4a3c477`, launcher `ec23b28`. Alcance de 150 IDs (165–314) del CSV fijado de PokeAPI. Se leyó el mismo G5AB v2 en Blanco 2 y Negro 2 con SHA-256 `4eca0d6327c4703763f8c0daea478a37c9ca382acea509065ad7d31232311d6c`. El sorteo se cotejó en `pokemon/random/src/gen5.cpp`. La lista de nombres españoles conserva los del catálogo y distingue las dos variantes de Unidad Ecuestre.
+
+Primer grupo de las 56 sorteables sin manejador, Gen5 `0f2d7fb`. 3 verificadas, 0 parciales, 35 provisionales y 112 pendientes. De las pendientes, 54 se sortean sin efecto y 58 siguen fuera del sorteo. Las pruebas de identificación aisladas se documentan en la fila correspondiente. [Pruebas](TESTS.md#garra-dura-y-fuerza-cerebral--capacidad-21)
+
+Segundo grupo, Gen5 `9865999`. 6 verificadas, 0 parciales, 35 provisionales y 109 pendientes. De las pendientes, 51 se sortean sin efecto y 58 siguen fuera del sorteo. [Pruebas](TESTS.md#peluche-punk-rock-y-escama-de-hielo--capacidad-21)
 
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
@@ -35,7 +39,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 178 | Megadisparador | Sí | Aumenta un 50 % la potencia de pulsos y auras. Pulso Cura recupera tres cuartos de los PS máximos. | Provisional · Experto (101) | S | — | — |
 | 179 | Manto Frondoso | Sí | Multiplica por 1,5 la Defensa mientras haya campo de hierba. | Ausente | S | — | — |
 | 180 | Simbiosis | Sí | Tras el consumo del objeto de un aliado elegible, le transfiere el propio. | Provisional · Alma Cura (131) | A transferencia | — | — |
-| 181 | Garra Dura | Sí | Aumenta un 30 % la potencia de los movimientos que tengan la bandera de contacto. | Ausente | S | ID · captura de Mega-Charizard X | ID · captura de Mega-Charizard X |
+| 181 | Garra Dura | Sí | Aumenta un 30 % la potencia de los movimientos que tengan la bandera de contacto. | Propia | S | Contacto, control sin contacto, dos tipos de mega, guardado y recarga | Contacto, control sin contacto, dos tipos de mega, guardado y recarga |
 | 182 | Piel Feérica | Sí | Convierte los movimientos Normal elegibles a Hada y potencia en un 20 % los convertidos según la referencia moderna. | Ausente | T tipo | — | — |
 | 183 | Baba | Sí | Baja un nivel la Velocidad del atacante cuando un golpe suyo hace contacto. | Ausente | R bajada | — | — |
 | 184 | Piel Celeste | Sí | Convierte los movimientos Normal elegibles a Volador y potencia en un 20 % los convertidos según la referencia moderna. | Ausente | T tipo | — | — |
@@ -72,7 +76,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 215 | Revés | Sí | Al caer por un ataque, resta al atacante tantos PS como perdió el portador en el golpe que lo debilitó. | Ausente | R daño | — | — |
 | 216 | Pareja de Baile | Sí | Tras un movimiento de baile ajeno que se ejecuta, intenta repetirlo de inmediato sin gastar sus PP. | Provisional · Ritmo Propio (20) | A y animación del movimiento repetido | — | — |
 | 217 | Batería | Sí | Aumenta un 30 % la potencia de los ataques especiales de los aliados. | Provisional · Más (57) | S | — | — |
-| 218 | Peluche | Sí | Reduce a la mitad el daño de golpes de contacto y duplica el daño de Fuego recibido. Los factores se combinan. | Ausente | S | — | — |
+| 218 | Peluche | Sí | Reduce a la mitad el daño de golpes de contacto y duplica el daño de Fuego recibido. Los factores se combinan. | Propia | S | Contacto, Fuego, ambas condiciones, guardado y recarga | Contacto, Fuego, ambas condiciones, guardado y recarga |
 | 219 | Cuerpo Vívido | Sí | Bloquea movimientos de prioridad aumentada del rival dirigidos al bando que protege. | Ausente | A bloqueo | — | — |
 | 220 | Coránima | Sí | Sube un nivel su Ataque Especial cuando otro Pokémon se debilita. | Provisional · Autoestima (153) | R subida | — | — |
 | 221 | Rizos Rebeldes | Sí | Baja un nivel la Velocidad del atacante cuando un golpe suyo hace contacto. | Ausente | R bajada | — | — |
@@ -87,7 +91,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 230 | Guardia Metálica | Sí | Impide reducciones de estadísticas por rivales, incluso cuando el ataque ignora habilidades ordinarias. | Provisional · Cuerpo Puro (29) | A bloqueo | — | — |
 | 231 | Guardia Espectro | Sí | Con PS completos recibe la mitad del daño de los ataques, incluso si el atacante ignora habilidades ordinarias. | Provisional · Multiescamas (136) | S | — | — |
 | 232 | Armadura Prisma | Sí | Reduce al 75 % el daño supereficaz recibido, incluso si el atacante ignora habilidades ordinarias. | Provisional · Filtro (111) | S | — | — |
-| 233 | Fuerza Cerebral | Sí | Potencia un 25 % los ataques que resulten supereficaces. | Ausente | S | — | — |
+| 233 | Fuerza Cerebral | Sí | Potencia un 25 % los ataques que resulten supereficaces. | Propia | S | Supereficaz, control neutro, guardado y recarga | Supereficaz, control neutro, guardado y recarga |
 | 234 | Espada Indómita | Sí | Al entrar, sube un nivel el Ataque. La referencia moderna limita la activación a una vez por combate. | Provisional · Autoestima (153) | R subida | — | — |
 | 235 | Escudo Recio | Sí | Al entrar, sube un nivel la Defensa. La referencia moderna limita la activación a una vez por combate. | Provisional · Armadura Batalla (4) | R subida | — | — |
 | 236 | Líbero | Sí | Cambia al tipo del movimiento antes de usarlo. La referencia moderna limita el cambio a una vez por entrada al campo. | Ausente | T tipo | — | — |
@@ -98,9 +102,9 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 241 | Tragamisil | Sí | Cramorant adopta una forma con presa mediante Surf o Buceo y la lanza al recibir un golpe. Daño y efecto adicional dependen de la presa. | Provisional · Nado Rápido (33) | F Cramorant y disparo de presa | — | — |
 | 242 | Acérrimo | Sí | Sus movimientos ignoran la redirección de objetivos por movimientos y habilidades. | Ausente | S | — | — |
 | 243 | Combustible | Sí | Sube seis niveles la Velocidad al recibir un ataque que le alcance de Fuego o Agua. | Ausente | R subida | — | — |
-| 244 | Punk Rock | Sí | Potencia un 30 % sus ataques sonoros y reduce a la mitad el daño sonoro recibido. | Ausente | S | — | — |
+| 244 | Punk Rock | Sí | Potencia un 30 % sus ataques sonoros y reduce a la mitad el daño sonoro recibido. | Propia | S | Sonido emitido y recibido, controles sin sonido y con Rompemoldes, guardado y recarga | Sonido emitido y recibido, controles sin sonido y con Rompemoldes, guardado y recarga |
 | 245 | Expulsarena | Sí | Levanta tormenta de arena al recibir un ataque. | Ausente | C arena | — | — |
-| 246 | Escama de Hielo | Sí | Reduce a la mitad el daño recibido de ataques de categoría especial. | Ausente | S | — | — |
+| 246 | Escama de Hielo | Sí | Reduce a la mitad el daño recibido de ataques de categoría especial. | Propia | S | Daño especial y físico, guardado y recarga | Daño especial y físico, guardado y recarga |
 | 247 | Maduración | Sí | Duplica los efectos cuantitativos compatibles de las bayas que come. | Ausente | R consumo de baya cuando cambia su efecto visible | — | — |
 | 248 | Cara de Hielo | Sí | Eiscue absorbe el primer golpe físico con su Cara de Hielo y cambia de forma. Puede recuperar la protección con clima invernal según las reglas aprobadas. | Provisional · Gélido (115) | F Eiscue y rotura/restauración | — | — |
 | 249 | Fuente Energía | Sí | Aumenta un 30 % la potencia de los ataques de aliados adyacentes. | Provisional · Compiescolta (132) | S | — | — |

@@ -165,3 +165,7 @@ Siguiente tarea exacta (EX-E2-POKEDEX): número de Pokédex de la pantalla de da
 La generación de Randomlocke admite el ID 263 y fija la huella de G5AB v2. Ambas ediciones ejecutan su efecto de combate en ataques Dragón físicos y especiales. Los mapas con manejadores heredados se consideran provisionales. Se separaron 58 formas originales que compartían datos. El catálogo cuenta 82 formas con fila propia y los encuentros conservan la forma original cuando el sorteo devuelve la misma especie.
 
 Shellos del Mar Este conservó la forma 1 y la habilidad 263 tras captura, dos guardados y recarga. El depósito, la recarga de la caja y la retirada conservan ambos datos. La ficha rápida del PC muestra Mandíbula Dragón. Quedan la revisión de otros consumidores de IDs de habilidad, los efectos modernos restantes y las formas temporales de combate. [Matriz vigente](MATRIZ_EXPANSION.md) · [Pruebas](TESTS.md#mandíbula-dragón-y-formas-compartidas)
+
+### Habilidades modernas · capacidad 21
+
+27/11/2026. Inventario completo de los IDs 165–314. En Blanco 2 y Negro 2 se verificaron en combate Garra Dura, Fuerza Cerebral, Peluche, Punk Rock y Escama de Hielo. Se confirmó su sorteo determinista y su persistencia con guardado y recarga. Mandíbula Dragón y Puño Férreo superaron la regresión. El bloque de daño deja 6 verificadas, 0 parciales, 35 provisionales y 109 pendientes. [Inventario](INVENTARIO_HABILIDADES.md) · [Pruebas](TESTS.md#garra-dura-y-fuerza-cerebral--capacidad-21)

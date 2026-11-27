@@ -460,3 +460,52 @@ Pruebas en las dos ediciones españolas, con Gen5 `0.1.0+85a6040159`. Se utiliza
 - En `20261127-200241-w2-cap20-charizardita` y `20261127-200241-b2-cap20-charizardita`, Charizard con la piedra 529 ejecutó la transformación a la forma 1 al seleccionar MEGA. Las trazas `*-cap20-mega.log` registran el cambio.
 - En `20261127-195904-w2-iconos-g5it3-menta` y `20261127-195904-b2-iconos-g5it3-menta`, el juego aplicó Menta Firme con G5IT v3 y guardó. Ambos bancos conservaron el modificador 3 y la naturaleza original (0 en Blanco 2 y 7 en Negro 2).
 - Las bases regeneradas y el atlas local están en `build-pokemon/qa-randomizer-relevo/mega-icon-qa`. Para repetir la prueba de bolsa, usar los parches `<ed>-expansion.g5rp` y sus auxiliares, el estado `<ed>-bolsa` y el replay `<ed>-bolsa.inputs` con `megas-qa/bolsa.touches`.
+
+### Garra Dura y Fuerza Cerebral · capacidad 21
+
+#### Pruebas automáticas
+
+- En el commit `0f2d7fb`, Cargo aprobó 198 pruebas y omitió 6 que requieren otro entorno. Se comprueban el evento correcto, la supresión por Bilis y el redondeo de los multiplicadores.
+- El generador real produjo semillas deterministas con 3 554 asignaciones de cada habilidad por edición al forzar los IDs 181 y 233 por separado. La comprobación lee los IDs almacenados en los NARC del parche generado.
+
+#### Pruebas en Blanco 2 y Negro 2
+
+Se reprodujeron los combates en cada port español, con copias de QA del guardado y de la expansión. Estas son las trazas del cálculo que usa el juego. La unidad del multiplicador es 4 096.
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Garra Dura, Placaje de contacto | 4 096 → 5 325 | 4 096 → 5 325 |
+| Garra Dura, Rapidez sin contacto | 4 096 → 4 096 | 4 096 → 4 096 |
+| Mega-Charizard X permanente y temporal, Garra Dragón | 4 096 → 5 325 en ambas formas mega | 4 096 → 5 325 en ambas formas mega |
+| Fuerza Cerebral, Impactrueno supereficaz | 4 096 → 5 120 | 4 096 → 5 120 |
+| Fuerza Cerebral, Placaje neutro | 4 096 → 4 096 | 4 096 → 4 096 |
+| Mandíbula Dragón, Garra Dragón | 4 096 → 6 144 | 4 096 → 6 144 |
+
+- En los ocho escenarios `*-abl-*-guardar` de las 20:29 se verificó que el juego escribió la partida y que ambos bancos conservaron los IDs esperados. Garra Dura se guardó en las formas 0 y 1. Tras la mega temporal se guardaron la forma 0, Mar Llamas (66) y la Charizardita X. Fuerza Cerebral se guardó como 233.
+- Los replays `*-abl-*-datos` de las 20:32 volvieron a cargar las partidas y abrieron la ficha de Garra Dura en Charizard y Mega-Charizard X, y de Fuerza Cerebral en Charizard. La base española usada para QA muestra «Fuerza Cerebra» por el límite de longitud del texto en esa base. Los bancos guardados conservan el ID completo.
+- Evidencia local en `build-pokemon/qa-randomizer-relevo/runs` y `modern-abilities-qa`. Los replays con el prefijo `*-abl-` de las 20:27 usan el motor recompilado, con `GEN5_BATTLE_ABILITY_DEBUG=1` y su estado en `modern-abilities-qa/<ed>/<caso>`. El parche y sus auxiliares son `megas-qa/<ed>-boton.g5rp`. Para repetir la ficha, usar `recarga-datos.inputs` y `recarga-datos.touches` durante 9 400 fotogramas con el guardado escrito por el juego.
+
+### Peluche, Punk Rock y Escama de Hielo · capacidad 21
+
+#### Pruebas automáticas
+
+- En Gen5 `9865999`, Cargo aprobó 199 pruebas y omitió 6. El launcher conserva sus 5 pruebas CTest aprobadas.
+- El generador real produjo 3 554 asignaciones de cada ID por edición al forzar 218, 244 y 246 por separado. Las pruebas unitarias del cálculo cubren la composición de efectos y la supresión de Rompemoldes por Bilis.
+
+#### Pruebas en Blanco 2 y Negro 2
+
+| Acción comprobada | Multiplicador nativo en ambas ediciones |
+| --- | --- |
+| Peluche recibe Placaje, de contacto y ajeno al tipo Fuego | 4 096 → 2 048 |
+| Peluche recibe Ascuas, de tipo Fuego sin contacto | 4 096 → 8 192 |
+| Peluche recibe Puño Fuego, de tipo Fuego y contacto | 4 096 → 4 096 |
+| Punk Rock usa Eco Voz o Placaje | 4 096 → 5 325 con Eco Voz. Placaje queda en 4 096. |
+| Punk Rock recibe Eco Voz o Pistola Agua | 4 096 → 2 048 con Eco Voz. Pistola Agua queda en 4 096. |
+| Punk Rock recibe Eco Voz del rival con Rompemoldes | 4 096 → 4 096. El portador quedó a 17 de 19 PS, frente a 18 de 19 sin Rompemoldes. |
+| Escama de Hielo recibe Pistola Agua o Placaje | 4 096 → 2 048 con Pistola Agua. Placaje queda en 4 096. |
+| Garra Dura usa Placaje después de recibir Bilis | 4 096 → 4 096 |
+| Puño Férreo usa Puño Fuego | El efecto original conserva 4 915. El control con Flexibilidad queda en 4 096. |
+| Mandíbula Dragón usa Garra Dragón | 4 096 → 6 144 |
+
+- Replays de combate de las 20:39 y 20:41 bajo `runs/*-abl-*`. Para repetir, `modern-abilities-qa/rivales.py` prepara las copias que usa cada caso. Usar `megas-qa/<ed>-ver.inputs` y `megas-qa/sinboton.touches`, junto con el parche del rival correspondiente y sus auxiliares. Los replays de Bilis usan `<ed>/bilis.inputs` y `<ed>/bilis.touches`.
+- En Blanco 2 se guardó después de vencer al rival. En Negro 2 se guardó desde el menú de campo. `pokemon-qa-guardado.py` confirmó los IDs 218, 244 y 246 en los dos bancos de las seis partidas. Las recargas `*-abl-{peluche,rock,escamas}-datos` abrieron las fichas de cada habilidad a partir de esos guardados. La base de QA muestra «Escama de Hiel» en la ficha por el límite de longitud del texto. El ID 246 se conserva completo.
