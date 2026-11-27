@@ -135,7 +135,7 @@ void PokemonUi::View::start_random_slot() {
         rand::Gen5Result result;
         bool ok = open_rom(image, path, expansion, error);
         // Paletas de iconos de la expansión (GEN5_ICON_PALETTES): se copian a la partida junto al parche.
-        // Y el mapa de habilidades nuevas a sus efectos de Gen V (GEN5_ABILITY_MAP).
+        // También se conserva la tabla de habilidades que se usó para generar la partida.
         std::string palettes, abilities, items;
         if (ok && expansion) {
             const auto read_side = [&](const char* suffix) {
@@ -147,17 +147,21 @@ void PokemonUi::View::start_random_slot() {
             palettes = read_side(".paletas");
             abilities = read_side(".habilidades");
             items = read_side(".objetos");
-            auto items_path = *expansion;
-            items_path += ".objetos";
-            std::error_code ec;
-            if (items.empty() && (fs::exists(items_path, ec) || ec)) {
-                error = "No se pudo leer la tabla de objetos de la expansión.";
+            const auto unreadable = [&](const char* suffix, const std::string& data) {
+                auto file = *expansion;
+                file += suffix;
+                std::error_code ec;
+                return data.empty() && (fs::exists(file, ec) || ec);
+            };
+            if (unreadable(".habilidades", abilities) || unreadable(".objetos", items)) {
+                error = "No se pudo leer una tabla de habilidades u objetos de la expansión.";
                 ok = false;
             }
         }
         if (ok) {
             const rand::Bytes item_table(items.begin(), items.end());
-            ok = rand::randomize_gen5(image, job->catalog, config, result, error, crc, item_table);
+            const rand::Bytes ability_table(abilities.begin(), abilities.end());
+            ok = rand::randomize_gen5(image, job->catalog, config, result, error, crc, item_table, ability_table);
         }
         if (ok) {
             // Staging y publicación atómica: la carpeta solo aparece completa y verificada.

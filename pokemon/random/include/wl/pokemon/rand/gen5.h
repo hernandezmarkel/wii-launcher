@@ -56,7 +56,7 @@ struct Gen5Result {
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,
                     Gen5Result& out, std::string& error, std::string_view rom_crc = {},
-                    const Bytes& expansion_items = {});
+                    const Bytes& expansion_items = {}, const Bytes& expansion_abilities = {});
 
 // Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
 struct Gen5Scan {
@@ -65,6 +65,6 @@ struct Gen5Scan {
     int wonder_guard = 0, wild_slots = 0, trainer_mons = 0;
     std::array<int, 3> first_rival{};
 };
-bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& catalog, Gen5Scan& out, std::string& error);
+bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& catalog, Gen5Scan& out, std::string& error, bool wide_abilities = false);
 
 }  // namespace wl::pokemon::rand

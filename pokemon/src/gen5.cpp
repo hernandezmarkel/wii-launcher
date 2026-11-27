@@ -461,6 +461,7 @@ struct Shared {
     bool rom_patch = false;
     int items_format = 0;  // 0: sin expansión, 1: objetos previos, 2: modificadores de menta
     bool expanded_move_animations = false;
+    bool expanded_ability_effects = false;
     std::string version;
 
     void emit(PortEvent e) {
@@ -632,16 +633,24 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
     finish(s, r.edition);
 }
 
+bool has_wide_ability_header(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    char header[4];
+    return in.read(header, sizeof header) && std::string_view(header, sizeof header) == "G5AB";
+}
+
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch;
     bool runtime_has_expanded_move_animations;
+    bool runtime_has_expanded_ability_effects;
     int runtime_items_format;
     {
         std::lock_guard lock(s.m);
         cache = s.installs[r.edition];
         runtime_has_patch = s.rom_patch;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
+        runtime_has_expanded_ability_effects = s.expanded_ability_effects;
         runtime_items_format = s.items_format;
     }
     auto st = status_of(s, r.edition, cache);
@@ -697,7 +706,19 @@ void do_play(Shared& s, PortRequest r) {
         // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
         if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
         if (fs::is_regular_file(random_dir / "iconos.bin", ec)) icon_palettes = (random_dir / "iconos.bin").wstring();
-        if (fs::is_regular_file(random_dir / "habilidades.bin", ec)) ability_map = (random_dir / "habilidades.bin").wstring();
+        const auto ability_table = random_dir / "habilidades.bin";
+        const bool wide_abilities = has_wide_ability_header(ability_table);
+        if (wide_abilities || manifest.has("abilitiesSha256") || manifest.has("abilitiesFormat")) {
+            const auto expected_abilities = manifest["abilitiesSha256"].str();
+            if (!wide_abilities || !runtime_has_expanded_ability_effects || manifest["abilitiesFormat"].num() != 2 ||
+                expected_abilities.size() != 64 || expected_abilities != sha256_file(ability_table)) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "La tabla de habilidades falta, está dañada o requiere actualizar Gen5. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+        }
+        if (fs::is_regular_file(ability_table, ec)) ability_map = ability_table.wstring();
         const auto item_table = random_dir / "objetos.bin";
         if (manifest.has("itemsSha256")) {
             const auto expected_items = manifest["itemsSha256"].str();
@@ -776,6 +797,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
             const auto expansion = j["expansion"].num();
             s->items_format = expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
             s->expanded_move_animations = expansion >= 10;
+            s->expanded_ability_effects = expansion >= 12;
         }
     }
     for (const auto& e : editions) {
@@ -870,6 +892,9 @@ public:
         const auto file = s_->config.data_dir / "expansion" / std::string(edition) / "expansion.g5rp";
         std::error_code ec;
         if (!fs::is_regular_file(file, ec)) return std::nullopt;
+        auto abilities = file;
+        abilities += ".habilidades";
+        if (!s_->expanded_ability_effects && has_wide_ability_header(abilities)) return std::nullopt;
         if (s_->items_format < 2) {
             auto items = file;
             items += ".objetos";

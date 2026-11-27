@@ -38,7 +38,6 @@ constexpr const char* kPokeGfx = "a/0/0/4";
 
 constexpr int kSpeciesNames = 90, kMoveNames = 403, kAbilityNames = 374, kItemNames = 64;
 constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
-constexpr int kFormFileAt = 28, kFormCountAt = 32, kMaxStoredForms = 32;  // forma de 5 bits
 constexpr int kStarterScript = 854, kStarterMessages = 169, kFirstStarterLabel = 37, kTypeNames = 398;
 constexpr std::size_t kFacilityRecordSize = 16;
 constexpr std::array<std::size_t, 4> kFacilityMoves{2, 4, 6, 8};
@@ -217,7 +216,7 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
         const auto& p = d.personal.files[i];
         if (p.size() < kPersonalSize) continue;
-        if (p[kFormCountAt] > 1 && u16(p, kFormFileAt) > 0) first_form = std::min<int>(first_form, u16(p, kFormFileAt));
+        if (p[kPersonalFormCount] > 1 && u16(p, kPersonalFormFile) > 0) first_form = std::min<int>(first_form, u16(p, kPersonalFormFile));
     }
     // Tras la última especie real puede haber entradas vacías antes de las formas: se cuentan solo las
     // consecutivas con estadísticas.
@@ -251,7 +250,7 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     std::set<int> form_rows;
     for (int species : ids) {
         const auto& base = d.personal.files[static_cast<std::size_t>(species)];
-        const int first = u16(base, kFormFileAt), count = base[kFormCountAt];
+        const int first = u16(base, kPersonalFormFile), count = base[kPersonalFormCount];
         // Los originales con formFile 0 comparten la fila de la especie.
         if (!first || count <= 1) continue;
         if (count > kMaxStoredForms || first + count - 2 >= static_cast<int>(d.personal.files.size())) {
@@ -260,7 +259,8 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         }
         for (int form = 1; form < count; ++form) {
             const int row = first + form - 1;
-            if (known.count(row) || !form_rows.insert(row).second || d.personal.files[row].size() < kPersonalSize) {
+            if (known.count(row) || !form_rows.insert(row).second || d.personal.files[row].size() != kPersonalSize ||
+                row >= static_cast<int>(d.learnsets.files.size()) || row >= static_cast<int>(d.evolutions.files.size())) {
                 error = "Datos personales de forma incoherentes para la especie " + std::to_string(species) + ".";
                 return false;
             }
@@ -452,7 +452,8 @@ const MoveEntry* find_move(const Gen5Catalog& c, int id) {
 }  // namespace
 
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig& cfg,
-                    Gen5Result& out, std::string& error, std::string_view rom_crc, const Bytes& expansion_items) {
+                    Gen5Result& out, std::string& error, std::string_view rom_crc, const Bytes& expansion_items,
+                    const Bytes& expansion_abilities) {
     out = {};
     const auto validation = validate(cfg);
     if (!validation.empty()) { error = validation.front(); return false; }
@@ -506,8 +507,16 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (m.id != kStruggle && m.id != kMetronome && !m.ohko && !contains(cfg.move_exclude, m.id) && !m.name.empty() && m.name != "-" && m.name != "---")
             pools.moves.push_back(&m);
     if (pools.moves.empty()) { error = "Ningún movimiento cumple los filtros."; return false; }
+    const int ability_format = expansion_ability_format(expansion_abilities);
+    if (ability_format < 0 || (ability_format > 0 && !cfg.expansion)) {
+        error = "La tabla de habilidades de la expansión no es válida para esta partida.";
+        return false;
+    }
+    const bool wide_abilities = ability_format == 2;
     for (const auto& a : c.abilities)
-        if (!among(kBannedAbilities, a.id) && !(cfg[O::WonderGuard] && a.id == kWonderGuard) && !contains(cfg.ability_exclude, a.id))
+        if ((a.id <= 255 || (wide_abilities && a.id == kDragonsMaw &&
+                            expansion_abilities.size() > kAbilityMapHeader + kDragonsMaw)) &&
+            !among(kBannedAbilities, a.id) && !(cfg[O::WonderGuard] && a.id == kWonderGuard) && !contains(cfg.ability_exclude, a.id))
             pools.abilities.push_back(a.id);
     if (cfg[O::Abilities] && pools.abilities.empty()) { error = "Ninguna habilidad cumple los filtros."; return false; }
     std::vector<int> added_items;
@@ -555,7 +564,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                         const int chosen = cfg[O::Wild] == 1 ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
                         it = map.emplace(species, chosen).first;
                     }
-                    put16(f, at, static_cast<std::uint32_t>(it->second));
+                    if (it->second != species) put16(f, at, static_cast<std::uint32_t>(it->second));
                     ++slots;
                 }
             }
@@ -628,7 +637,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         int count = 0;
         for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
             auto& p = d.personal.files[i];
-            if (p.size() < kPersonalSize || !(p[kAbilityAt] || p[kAbilityAt + 1])) continue;
+            if (p.size() != kPersonalSize || !(personal_ability(p, 0, wide_abilities) || personal_ability(p, 1, wide_abilities))) continue;
             const auto* s = find_species(c, static_cast<int>(i));
             auto form = form_rng(c, static_cast<int>(i), cfg, "abilities");
             Rng& rolls = form ? *form : rng;
@@ -637,11 +646,12 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 auto [it, fresh] = by_family.emplace(s->family, chosen);
                 chosen = it->second;
             }
-            p[kAbilityAt] = static_cast<std::uint8_t>(chosen[0]);
-            p[kAbilityAt + 1] = static_cast<std::uint8_t>(chosen[1]);
+            set_personal_ability(p, 0, chosen[0], wide_abilities);
+            set_personal_ability(p, 1, chosen[1], wide_abilities);
             // Oculta: se sortea si se pide; si Superguarda está prohibida, tampoco se conserva en este hueco.
-            if (p[kAbilityAt + 2] && (cfg[O::Hidden] || (cfg[O::WonderGuard] && p[kAbilityAt + 2] == kWonderGuard)))
-                p[kAbilityAt + 2] = static_cast<std::uint8_t>(chosen[2]);
+            const int hidden = personal_ability(p, 2, wide_abilities);
+            if (hidden && (cfg[O::Hidden] || (cfg[O::WonderGuard] && hidden == kWonderGuard)))
+                set_personal_ability(p, 2, chosen[2], wide_abilities);
             ++count;
         }
         changed.insert(kPersonal);
@@ -714,7 +724,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         Rng rng(seed, "tm");
         for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
             auto& p = d.personal.files[i];
-            if (p.size() < kPersonalSize) continue;
+            if (p.size() != kPersonalSize) continue;
             auto form = form_rng(c, static_cast<int>(i), cfg, "tm");
             Rng& rolls = form ? *form : rng;
             int had = 0;
@@ -920,7 +930,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (cfg[O::Held]) {
             for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
                 auto& p = d.personal.files[i];
-                if (p.size() < kPersonalSize) continue;
+                if (p.size() != kPersonalSize) continue;
                 for (int k = 0; k < 3; ++k) {
                     const int item = u16(p, kHeldAt + static_cast<std::size_t>(k) * 2);
                     if (item && eligible_item(item)) put16(p, kHeldAt + static_cast<std::size_t>(k) * 2, static_cast<std::uint32_t>(rng.pick(pools.items)));
@@ -983,6 +993,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("patchSha256", out.patch_sha256);
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))
         m.set("expandedMoveAnimations", true);
+    if (wide_abilities) {
+        m.set("abilitiesFormat", ability_format);
+        m.set("abilitiesSha256", sha256_hex(expansion_abilities.data(), expansion_abilities.size()));
+    }
     if (!expansion_items.empty()) {
         m.set("itemsSha256", sha256_hex(expansion_items.data(), expansion_items.size()));
         m.set("itemsFormat", static_cast<int>(expansion_items[4]));
@@ -1028,7 +1042,7 @@ bool read_patched(const NdsRom& rom, const Bytes& patch, std::uint16_t id, Bytes
 }
 }  // namespace
 
-bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& c, Gen5Scan& s, std::string& error) {
+bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& c, Gen5Scan& s, std::string& error, bool wide_abilities) {
     s = {};
     Narc learn, eggs, trainers, mons, personal, wild;
     for (const auto& [path, narc] : {std::pair{kLearnsets, &learn}, {kEggs, &eggs}, {kTrainers, &trainers},
@@ -1085,7 +1099,9 @@ bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& c, Gen5
             s.first_rival[i] = u16(mons.files[trainer], 4);
     }
     for (const auto& p : personal.files)
-        if (p.size() >= kPersonalSize) s.wonder_guard += (p[kAbilityAt] == kWonderGuard) + (p[kAbilityAt + 1] == kWonderGuard) + (p[kAbilityAt + 2] == kWonderGuard);
+        if (p.size() == kPersonalSize)
+            for (std::size_t slot = 0; slot < 3; ++slot)
+                s.wonder_guard += personal_ability(p, slot, wide_abilities) == kWonderGuard;
     for (const auto& f : wild.files) s.wild_slots += static_cast<int>(f.size() / 232 * 56);
     return true;
 }

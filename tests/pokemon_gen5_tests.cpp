@@ -208,7 +208,8 @@ static void adapter_flow(const fs::path& exe) {
         fs::create_directories(run_dir);
         std::ofstream(run_dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
         const auto manifest = [&](const std::string& code, const std::string& sha, const std::string& crc = {},
-                                  const std::string& items_sha = {}, int items_format = 0, bool expanded_moves = false) {
+                                  const std::string& items_sha = {}, int items_format = 0, bool expanded_moves = false,
+                                  const std::string& abilities_sha = {}) {
             std::ofstream out(run_dir / "run.json");
             out << "{\"kind\":\"wii-launcher.pokemon.randomrun\",\"edition\":\"pokemon-white-2\",\"gameCode\":\"" << code
                 << "\",\"patchSha256\":\"" << sha << "\"";
@@ -216,6 +217,7 @@ static void adapter_flow(const fs::path& exe) {
             if (!items_sha.empty()) out << ",\"itemsSha256\":\"" << items_sha << "\"";
             if (items_format) out << ",\"itemsFormat\":" << items_format;
             if (expanded_moves) out << ",\"expandedMoveAnimations\":true";
+            if (!abilities_sha.empty()) out << ",\"abilitiesFormat\":2,\"abilitiesSha256\":\"" << abilities_sha << "\"";
             out << "}";
         };
         const std::string sha = "1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4";  // de "G5RP-prueba"
@@ -234,6 +236,24 @@ static void adapter_flow(const fs::path& exe) {
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready && h.white.message.find("movimientos modernos") != std::string::npos);
         CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
+        manifest("IRDO", sha, {}, {}, 0, false, sha);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de habilidades") != std::string::npos);
+        CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
+        {
+            std::string wide = "G5AB";
+            wide.resize(8 + 264, '\0');
+            wide[4] = 2;
+            std::ofstream(run_dir / "habilidades.bin", std::ios::binary) << wide;
+        }
+        const std::string abilities_sha = "c483adfd17407a8dd44229cb634de87a3d0b010b89ad2e656ad052b321fd6c31";
+        manifest("IRDO", sha, {}, {}, 0, false, abilities_sha);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("actualizar Gen5") != std::string::npos);
+        CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
+        fs::remove(run_dir / "habilidades.bin");
         manifest("IRDO", sha);  // conserva la ejecución de los manifests de Claude
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });

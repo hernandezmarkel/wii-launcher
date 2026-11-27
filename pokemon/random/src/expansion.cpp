@@ -570,10 +570,54 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     return true;
 }
 
+static bool materialize_shared_forms(Narc& personal, Narc& learnsets, Narc& evolutions, std::size_t species_end,
+                                     std::string& error) {
+    // Reserva todo el intervalo de especies de la expansión, incluso en una
+    // base parcial de QA. Las filas de formas pertenecen a los NARC de datos.
+    const std::size_t first_row = static_cast<std::size_t>(expansion_index(kExpansionLastNational)) + 1;
+    if (personal.files.size() < first_row) personal.files.resize(first_row, Bytes(kPersonalSize, 0));
+    if (learnsets.files.size() < first_row) learnsets.files.resize(first_row, Bytes(4, 0xFF));
+    if (evolutions.files.size() < first_row) evolutions.files.resize(first_row, Bytes(42, 0));
+
+    for (std::size_t species = 1; species < species_end; ++species) {
+        if (species >= kExpansionFirstNational && species < kExpansionFirstIndex) continue;
+        const Bytes& base = personal.files[species];
+        if (base.size() != kPersonalSize || base[kPersonalFormCount] <= 1 || u16(base, kPersonalFormFile)) continue;
+        const auto copies = static_cast<std::size_t>(base[kPersonalFormCount]) - 1;
+        const auto row = personal.files.size();
+        if (copies >= kMaxStoredForms || row + copies > 65536 ||
+            row != learnsets.files.size() || row != evolutions.files.size()) {
+            error = "No caben las filas de forma de la especie " + std::to_string(species) + ".";
+            return false;
+        }
+        // La referencia gráfica y el número de forma siguen siendo los de la ROM.
+        put16(personal.files[species], kPersonalFormFile, static_cast<std::uint32_t>(row));
+        const Bytes form = personal.files[species];
+        const Bytes learn = learnsets.files[species];
+        const Bytes evolve = evolutions.files[species];
+        personal.files.insert(personal.files.end(), copies, form);
+        learnsets.files.insert(learnsets.files.end(), copies, learn);
+        evolutions.files.insert(evolutions.files.end(), copies, evolve);
+    }
+    return true;
+}
+
+int expansion_ability_format(const Bytes& table) {
+    if (table.empty()) return 0;
+    const bool magic = table.size() >= 4 && std::equal(table.begin(), table.begin() + 4, "G5AB");
+    if (!magic) return table.size() <= 256 ? 1 : -1;
+    if (table.size() < kAbilityMapHeader + 257 || table.size() > kAbilityMapHeader + 65536 ||
+        u32(table, 4) != 2 || std::any_of(table.begin() + kAbilityMapHeader, table.end(),
+                                        [](auto id) { return id > kGen5Abilities; }) ||
+        (table.size() > kAbilityMapHeader + kDragonsMaw && table[kAbilityMapHeader + kDragonsMaw] != 0))
+        return -1;
+    return 2;
+}
+
 bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int first, int last,
                      ExpansionResult& out, std::string& error) {
     out = {};
-    if (first < kExpansionFirstNational || last < first || last > 1025) { error = "Rango de especies no válido."; return false; }
+    if (first < kExpansionFirstNational || last < first || last > kExpansionLastNational) { error = "Rango de especies no válido."; return false; }
     std::map<int, ApiSpecies> api;
     if (!load_pokeapi(sources.pokeapi_csv, first, last, api, error)) return false;
     mods::Json learnsets;
@@ -586,6 +630,13 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     std::map<int, std::string> ability_names;  // id de PokeAPI → identificador ("beast-boost")
     for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "abilities.csv")))
         if (r.size() >= 2) ability_names[to_int(r[0])] = r[1];
+    const bool wide_abilities = sources.real_abilities && ability_names[kDragonsMaw] == "dragons-maw";
+    const int ability_limit = wide_abilities ? kDragonsMaw : sources.real_abilities ? 255 : kGen5Abilities;
+    const std::size_t ability_offset = wide_abilities ? kAbilityMapHeader : 0;
+    if (wide_abilities) {
+        out.ability_map = {'G', '5', 'A', 'B', 2, 0, 0, 0};
+        out.ability_map.resize(kAbilityMapHeader + kDragonsMaw + 1);
+    }
     std::map<std::string, int> move_num;
     for (const auto& m : sources.catalog.moves) move_num[m.id] = m.num;
     std::map<int, const CatalogSpecies*> by_national;
@@ -603,6 +654,12 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         !load("a/0/0/2", text) || !load("a/0/0/7", icons)) { error = "La ROM no tiene los archivos de datos esperados."; return false; }
     if (personal.files.size() != 710 || personal.files.at(kRegionalDexFile).size() < 1300 || gfx.files.size() != 15065) {
         error = "La ROM no es Blanco 2 / Negro 2 sin modificar (tamaños de datos inesperados).";
+        return false;
+    }
+    if (wide_abilities && std::any_of(personal.files.begin(), personal.files.end(), [](const Bytes& row) {
+        return row.size() == kPersonalSize && (row[53] || row[54] || row[55]);
+    })) {
+        error = "La ROM usa los bytes personales reservados para habilidades ampliadas.";
         return false;
     }
     const int last_index = expansion_index(last);
@@ -681,28 +738,28 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         for (std::size_t k = 0; k < 3; ++k) {
             const int id = a.abilities[k];
             abilities[k] = id <= kGen5Abilities ? id : 0;
-            // Habilidades nuevas hasta la 255: su número real (nombre y descripción propios) y, en combate, los
-            // efectos de la equivalente de Gen V (gancho AbilityHandlers de gen5, mapa GEN5_ABILITY_MAP).
-            if (id > kGen5Abilities && id <= 255 && sources.real_abilities) {
+            // Las entradas heredadas conservan su mapa provisional. Mandíbula Dragón tiene efecto propio.
+            if (id == kDragonsMaw && wide_abilities) abilities[k] = id;
+            else if (id > kGen5Abilities && id <= 255 && sources.real_abilities) {
                 abilities[k] = id;
-                if (ability_names.count(id) && similar.count(ability_names[id])) out.ability_map.at(static_cast<std::size_t>(id)) = static_cast<std::uint8_t>(similar.at(ability_names[id]));
-            }
-            else if (id > kGen5Abilities && ability_names.count(id) && similar.count(ability_names[id])) {
+                if (ability_names.count(id) && similar.count(ability_names[id]))
+                    out.ability_map.at(ability_offset + static_cast<std::size_t>(id)) = static_cast<std::uint8_t>(similar.at(ability_names[id]));
+            } else if (id > kGen5Abilities && ability_names.count(id) && similar.count(ability_names[id])) {
                 abilities[k] = similar.at(ability_names[id]);
-                out.warnings.push_back(std::to_string(national) + ": habilidad " + ability_names[id] + " → " + std::to_string(abilities[k]) + " (no cabe en 8 bits; equivalente)");
+                out.warnings.push_back(std::to_string(national) + ": habilidad " + ability_names[id] + " → " + std::to_string(abilities[k]) + " (efecto propio pendiente; equivalente provisional)");
             }
         }
         if (!abilities[0]) abilities[0] = abilities[1] ? abilities[1] : abilities[2];
         if (!abilities[0]) { abilities[0] = 46; out.warnings.push_back(std::to_string(national) + ": sin habilidad equivalente, se usa Presión (provisional)"); }
         if (!abilities[1]) abilities[1] = abilities[0];
         if (!abilities[2]) abilities[2] = abilities[0];
-        for (std::size_t k = 0; k < 3; ++k) p[24 + k] = static_cast<std::uint8_t>(abilities[k]);
         for (std::size_t k = 28; k <= 32; ++k) p[k] = 0;  // sin formas
         p[33] = static_cast<std::uint8_t>((donor_personal.at(33) & 0xC0) | color(a.color));
         put16(p, 34, static_cast<std::uint32_t>(a.base_exp));
         put16(p, 36, static_cast<std::uint32_t>(a.height));
         put16(p, 38, static_cast<std::uint32_t>(a.weight));
         std::fill(p.begin() + 40, p.end(), 0);  // sin MT ni tutores por ahora
+        for (std::size_t k = 0; k < 3; ++k) set_personal_ability(p, k, abilities[k], wide_abilities);
         personal.files.at(i) = p;
 
         // Movimientos por nivel (la generación más reciente que tenga), solo los que existen en Gen V.
@@ -893,7 +950,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         text.files.at(kMoveDescriptions) = encode_gen5_raw(move_desc, text.files.at(kMoveDescriptions));
         text.files.at(kMoveUsed) = encode_gen5_raw(move_used, text.files.at(kMoveUsed));
     }
-    // --- Nombres y descripciones de las habilidades 165–255 (archivos 374, 375 y 396 de a/0/0/2) ---
+    // --- Nombres y descripciones de las habilidades modernas (archivos 374, 375 y 396 de a/0/0/2) ---
     if (sources.real_abilities) {
         std::map<int, std::string> ability_es;
         for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "ability_names.csv")))
@@ -904,18 +961,18 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         auto names_bank = decode_gen5_raw(text.files.at(374));
         auto short_bank = decode_gen5_raw(text.files.at(375));
         auto info_bank = decode_gen5_raw(text.files.at(396));
-        for (int id = kGen5Abilities + 1; id <= 255; ++id) {
-            if (!ability_es.count(id)) continue;
+        for (int id = kGen5Abilities + 1; id <= ability_limit; ++id) {
+            if ((id > 255 && id != kDragonsMaw) || !ability_es.count(id)) continue;
             const auto i = static_cast<std::size_t>(id);
             while (names_bank.size() <= i) names_bank.push_back(to_gen5_chars("-"));
             while (short_bank.size() <= i) short_bank.push_back(to_gen5_chars("-"));
             while (info_bank.size() <= i) info_bank.push_back(to_gen5_chars("-"));
             std::string name = ability_es[id];
-            if (utf8_length(name) > 14) name = utf8_prefix(name, 14);
+            if (id != kDragonsMaw && utf8_length(name) > 14) name = utf8_prefix(name, 14);
             names_bank.at(i) = to_gen5_chars(name);
             const std::string desc = ability_text.count(id) ? ability_text[id].second : std::string();
             // Descripción corta: dos líneas de 22 caracteres como mucho.
-            std::string wrapped = wrap_text(desc, 22);
+            std::string wrapped = id == kDragonsMaw ? "Potencia ataques\nde tipo Dragón." : wrap_text(desc, 22);
             if (std::count(wrapped.begin(), wrapped.end(), '\n') > 1) wrapped = wrapped.substr(0, wrapped.find('\n', wrapped.find('\n') + 1));
             short_bank.at(i) = to_gen5_chars(wrapped);
             info_bank.at(i) = to_gen5_chars(wrap_text(name + ": " + desc, 32));
@@ -929,18 +986,16 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     if (add_moves) {
         if (!patch.replace_file(*rom.file_id("a/0/6/5"), anims.build(), error)) return false;
     }
-    // Habilidades ocultas de juegos posteriores para las especies originales que en B2/W2 no tienen (Parche
-    // Habilidad): solo si la habilidad existe en el juego (hasta la 164, o hasta la 255 con habilidades reales).
+    // Completa huecos de habilidad oculta de especies originales para el Parche Habilidad.
     {
-        const int limit = sources.real_abilities ? 255 : kGen5Abilities;
         int filled = 0;
         for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "pokemon_abilities.csv"))) {
             if (r.size() < 4 || r[2] != "1") continue;
             const int national = to_int(r[0]), ability = to_int(r[1]);
-            if (national < 1 || national > 649 || ability < 1 || ability > limit) continue;
+            if (national < 1 || national > 649 || ability < 1 || ability > ability_limit || (ability > 255 && ability != kDragonsMaw)) continue;
             auto& p = personal.files.at(static_cast<std::size_t>(national));
-            if (p.size() < kPersonalSize || p[0x1A] != 0) continue;
-            p[0x1A] = static_cast<std::uint8_t>(ability);
+            if (p.size() < kPersonalSize || personal_ability(p, 2, wide_abilities) != 0) continue;
+            set_personal_ability(p, 2, ability, wide_abilities);
             ++filled;
         }
         out.warnings.push_back("habilidades ocultas modernas en " + std::to_string(filled) + " especies originales que no tenían");
@@ -1048,6 +1103,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         for (int at : offsets) put16(scripts.files.at(854), static_cast<std::size_t>(at), static_cast<std::uint32_t>(sources.qa_starter > 649 ? expansion_index(sources.qa_starter) : sources.qa_starter));
         if (!patch.replace_file(*rom.file_id("a/0/5/6"), scripts.build(), error)) return false;
     }
+    if (!materialize_shared_forms(personal, learn, evo, count, error)) return false;
     for (const auto& [path, n] : {std::pair{"a/0/1/6", &personal}, {"a/0/1/8", &learn}, {"a/0/1/9", &evo},
                                   {"a/0/0/4", &gfx}, {"a/0/0/2", &text}, {"a/0/0/7", &icons}})
         if (!patch.replace_file(*rom.file_id(path), n->build(), error)) return false;

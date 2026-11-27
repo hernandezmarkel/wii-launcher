@@ -16,6 +16,11 @@ namespace wl::pokemon::rand {
 // Primer índice interno libre de verdad: hasta (s - 2) · 20 = 15065 los gráficos son de formas y paletas.
 inline constexpr int kExpansionFirstIndex = 756;
 inline constexpr int kExpansionFirstNational = 650;
+inline constexpr int kExpansionLastNational = 1025;
+inline constexpr int kPersonalFormFile = 28, kPersonalFormCount = 32;
+inline constexpr int kMaxStoredForms = 32;  // cinco bits, incluida la forma base
+inline constexpr int kDragonsMaw = 263;
+inline constexpr std::size_t kAbilityMapHeader = 8;
 inline constexpr int kGen5FairyType = 18;   // el 17 es «sin tipo» en Gen V
 // Movimientos nuevos: número nacional 560–919 → índice interno 601 + (n − 560); 560–600 son animaciones
 // de estados en a/0/6/5 y no pueden ser movimientos.
@@ -29,7 +34,7 @@ struct ExpansionSources {
     std::string learnsets_json;               // learnsets.json de Showdown
     std::string moves_json;                   // moves.json de Showdown (efectos de los movimientos nuevos)
     bool new_moves = true;                    // añadir los movimientos posteriores a Gen V
-    bool real_abilities = true;               // habilidades nuevas con su número real (hasta la 255)
+    bool real_abilities = true;               // IDs modernos con texto propio y soporte del runtime
     std::filesystem::path pokeapi_csv;        // carpeta con los CSV de PokeAPI
     std::filesystem::path sprites;            // carpeta con <número>.g5sp (puede faltar alguno)
     bool fairy = true;                        // tipo Hada real (18); false: Hada → Normal
@@ -56,7 +61,7 @@ struct ExpansionResult {
     int last_index = 0;          // para GEN5_SPECIES_LIMIT
     int fairy_tile_palette = 0;  // archivo de a/0/1/1 con la paleta de los botones Hada (GEN5_FAIRY_TILE_PALETTE)
     int moves_added = 0, last_move = 0;  // movimientos nuevos y último índice interno de movimiento
-    Bytes ability_map = Bytes(256, 0);  // por habilidad: la de Gen V cuyos efectos usa en combate (GEN5_ABILITY_MAP)
+    Bytes ability_map = Bytes(256, 0);  // mapa de manejadores heredados, opcionalmente en formato G5AB v2
     Bytes item_table;            // objetos.bin: objetos añadidos para gen5 (GEN5_ITEMS); vacío si no hay
     std::vector<int> items;      // números de los objetos añadidos
 };
@@ -72,6 +77,19 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
 
 // Lee los IDs activos de G5IT v1/v2 en orden. Un icono por sí solo no acredita un efecto.
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
+
+// 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.
+int expansion_ability_format(const Bytes& table);
+
+// Los 101 bits de MT terminan en el byte 52.
+inline int personal_ability(const Bytes& row, std::size_t slot, bool wide) {
+    return row[24 + slot] | (wide ? row[53 + slot] << 8 : 0);
+}
+
+inline void set_personal_ability(Bytes& row, std::size_t slot, int id, bool wide) {
+    row[24 + slot] = static_cast<std::uint8_t>(id);
+    if (wide) row[53 + slot] = static_cast<std::uint8_t>(id >> 8);
+}
 
 // CSV sencillo (comas, comillas dobles): devuelve las filas sin la cabecera.
 std::vector<std::vector<std::string>> read_csv(const std::string& text);

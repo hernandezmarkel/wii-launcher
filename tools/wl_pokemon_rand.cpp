@@ -476,23 +476,26 @@ int main(int argc, char** argv) {
         for (const auto& e : wl::pokemon::validate(config)) { std::cerr << "config: " << e << '\n'; return 1; }
         const auto start = std::chrono::steady_clock::now();
         Gen5Result a, b;
-        Bytes item_table;
+        Bytes item_table, ability_table;
         if (base && *base && config.expansion) {
-            auto path = std::filesystem::u8path(base);
-            path += ".objetos";
-            std::error_code ec;
-            const bool exists = std::filesystem::exists(path, ec);
-            if (exists) {
-                const auto data = read_text(path);
-                item_table.assign(data.begin(), data.end());
-            }
-            if (ec || (exists && item_table.empty())) {
-                std::cerr << "No se pudo leer la tabla de objetos de la expansión.\n";
+            const auto read_side = [&](const char* suffix, Bytes& table) {
+                auto path = std::filesystem::u8path(base);
+                path += suffix;
+                std::error_code ec;
+                if (std::filesystem::exists(path, ec)) {
+                    const auto data = read_text(path);
+                    table.assign(data.begin(), data.end());
+                    return !table.empty();
+                }
+                return !ec;
+            };
+            if (!read_side(".objetos", item_table) || !read_side(".habilidades", ability_table)) {
+                std::cerr << "No se pudo leer una tabla de habilidades u objetos de la expansión.\n";
                 return 1;
             }
         }
-        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table) ||
-            !randomize_gen5(rom, catalog, config, b, error, {}, item_table)) {
+        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table, ability_table) ||
+            !randomize_gen5(rom, catalog, config, b, error, {}, item_table, ability_table)) {
             std::cerr << error << '\n';
             return 1;
         }
@@ -502,7 +505,7 @@ int main(int argc, char** argv) {
         std::cout << "determinista SI\n";
         for (const auto& line : a.summary) std::cout << "  " << line << '\n';
         Gen5Scan scan;
-        if (!scan_gen5(rom, a.patch, catalog, scan, error)) { std::cerr << error << '\n'; return 1; }
+        if (!scan_gen5(rom, a.patch, catalog, scan, error, expansion_ability_format(ability_table) == 2)) { std::cerr << error << '\n'; return 1; }
         std::cout << "scan OHKO nivel " << scan.ohko_learnset << " huevo " << scan.ohko_egg << " entrenadores " << scan.ohko_trainer
                   << " equipos fijos " << scan.ohko_facilities << " metronomo " << scan.metronome_learnset << '/'
                   << scan.metronome_egg << '/' << scan.metronome_trainer << '/' << scan.metronome_facilities
