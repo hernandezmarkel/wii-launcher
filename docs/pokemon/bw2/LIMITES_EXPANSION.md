@@ -298,3 +298,14 @@ Gráficos: el juego busca la forma f en el sprite `0x3584 + (formSpriteOffset + 
 
 Pendiente: especies que ya tienen formas no reciben su mega (ninguna de las 87 actuales, pero lo avisa el generador); nombre de forma en la ficha; Pokédex («???» en la ficha); encuentros salvajes de megas en Randomlocke (frecuencia sin decidir); megapiedras; megaevolución temporal en combate (menú, una por entrenador, restaurar al terminar, habilidad de la mega activa solo en combate).
 
+
+### Megaevolución temporal: prototipo (27/11/2026, gen5 `ac33bf4`, capacidad 15)
+
+Disparo: en `ServerControl_Fight` (gancho `BattleFightStart` ya existente), si el combatiente lleva la megapiedra de su especie (G5IT, tipo `0x50`, «donante» = especie, «tipo» = forma mega), está en su forma base y su bando no ha megaevolucionado en este combate. Las megas permanentes (forma ≠ 0) no megaevolucionan ni gastan el turno del bando. No ocurre mientras la IA simula acciones (`BtlServerFlow::simulating`, +0x774), porque esas copias no deben cambiar.
+
+Secuencia: la misma que el juego usa para devolver a Shaymin a la forma Tierra al congelarse (overlay 167, mismos bytes en las dos ROM; el runtime localiza las seis funciones desde esa secuencia): `AbilityEvent_RemoveItem`, `ChangeForm(mon, forma)`, comando `SC_CHANGE_FORM` (0x4f) a la vista, habilidad activa = la de la fila de la mega (`PML_PersonalGetParamSingle`), `AbilityEvent_AddItem`, mensaje 0xde («¡X ha cambiado de forma!»). La habilidad guardada no cambia (gancho de capacidad 14) y el combate escribe la forma base al terminar.
+
+Fallo encontrado y corregido: el runtime llamaba a funciones del juego con `lr` = la propia función. Si la función volvía por un epílogo interpretado (el `switch` de `PutCmdArgs` lo es), el intérprete saltaba a `lr` y ejecutaba la función de nuevo: el comando de cambio de forma se escribía tres veces en la cola y el juego mostraba «Se ha producido un error». Ahora el retorno de las llamadas del runtime es una dirección centinela que el intérprete reconoce.
+
+Pendiente para cerrar la etapa E: decisión del jugador desde el menú de combate (hoy megaevoluciona automáticamente al atacar, también el jugador); animación de transformación propia (hoy la del cambio de forma); restricción a bosses en entrenadores normales (lista sin decidir; hoy cualquier entrenador con la piedra); megapiedras restantes (95) y su tienda; textos «X megaevoluciona».
+

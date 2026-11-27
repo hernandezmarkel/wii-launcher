@@ -350,3 +350,14 @@ La semilla `megas-1` se genera sobre la base con megas en los presets Equilibrad
 
 
 MEGA-05 (depósito y retirada en el PC): `megas-qa/pc.py` copia el equipo de la captura a la copia del Centro Pokémon de Codex (recalcula los CRC del equipo); el depósito, la retirada y los guardados los hace el juego con los replays de `dragon-qa`. Depósito: `20261127-112941-w2-mega-pc-guardar` y `20261127-113021-b2-mega-pc-guardar`, Caja 1 plaza 1 con especie 6, forma 1, habilidad 181 en los dos bancos. Retirada: `20261127-113103-w2-mega-pc-retirar` y `20261127-113135-b2-mega-pc-retirar`, equipo plaza 2 con la misma forma y habilidad, estadísticas recalculadas iguales a las de la captura y CRC válidos.
+
+### Megaevolución temporal · gen5 capacidad 15
+
+Bases `formas-combate-qa/{ed}-megatemp.g5rp`: `WL_EXPAND_STARTER=133`, `WL_EXPAND_QA_MOVES=150`, `WL_EXPAND_QA_RIVAL=6,120,33,0` (rival con Charizard base y Charizardita X, item 120). `run.ps1 ... -Base megatemp` (con `GEN5_ITEMS`). `GEN5_MEGA_DEBUG=<archivo>` registra cada paso.
+
+| | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Charizard megaevoluciona al atacar, sprite de Mega-Charizard X y combate continúa hasta el Centro Pokémon | `20261127-125103-w2-megatemp` (`frame-47750`, `48250`, `52000`) | `20261127-125422-b2-megatemp` (`frame-46750`, `52000`) |
+
+Antes de la corrección del retorno: `20261127-115522-w2-megatemp` muestra «Se ha producido un error» tras la megaevolución; la traza del intérprete (`formas-combate-qa/interp.txt`) muestra `PutCmdArgs` ejecutado varias veces. Cargo 192 correctas (una ejecución tuvo un fallo aislado no reproducible). Cubre parcialmente MEGA-01 y MEGA-09 (una por bando por contador); faltan MEGA-02 medido, 07, 08, 10–12.
+

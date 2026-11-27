@@ -409,6 +409,7 @@ struct NewItem {
     int shop;         // archivo de a/2/8/2 donde se vende (−1 = ninguno)
 };
 
+constexpr int kRareBone = 106, kEverstone = 229, kMegaStoneKind = 0x50;
 constexpr int kHpUp = 45, kMindPlate = 307, kPsychicGem = 557, kPayapaBerry = 193, kMentalHerb = 219, kPpMax = 53,
               kAbilityUrge = 611;
 constexpr int kVitaminShop = 26, kHeldItemShop = 22;
@@ -427,6 +428,9 @@ std::vector<NewItem> new_items() {
     items.push_back({113, 684, kMindPlate, 0, kMindPlate, kGen5FairyType, kMindPlate, 10000, kHeldItemShop});
     items.push_back({114, 731, kPsychicGem, 0, kPsychicGem, kGen5FairyType, kPsychicGem, 2000, kHeldItemShop});
     items.push_back({115, 723, kPayapaBerry, 0, kPayapaBerry, kGen5FairyType, kPayapaBerry, 2000, kHeldItemShop});
+    // Megapiedras (prototipo): Charizardita X e Y. «battle_donor» es la especie y «battle_type» la forma mega.
+    items.push_back({120, 699, kRareBone, kMegaStoneKind, 6, 1, kEverstone, 10000, kHeldItemShop});
+    items.push_back({121, 717, kRareBone, kMegaStoneKind, 6, 2, kEverstone, 10000, kHeldItemShop});
     return items;
 }
 
@@ -501,7 +505,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
                     ++shop_counts[s];
                 }
         if (item.kind) std::fill(d.begin() + 16, d.begin() + 36, 0);  // sin efectos propios: los aplica gen5
-        if (item.battle_type >= 0 && d[7] != 0)                        // tipo de Don Natural de las bayas
+        if (item.kind != kMegaStoneKind && item.battle_type >= 0 && d[7] != 0)  // tipo de Don Natural de las bayas
             put16(d, 8, (u16(d, 8) & ~0x1Fu) | static_cast<std::uint32_t>(item.battle_type));
         data.files.at(n) = d;
         std::string name = names[item.pokeapi];
@@ -517,7 +521,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
         description_bank.at(n) = to_gen5_chars(wrapped);
         const std::size_t e = kItemTableHeader + n * kItemTableEntry;
         table[e] = static_cast<std::uint8_t>(item.kind);
-        table[e + 1] = static_cast<std::uint8_t>(item.battle_type >= 0 ? item.battle_type + 1 : 0);
+        table[e + 1] = static_cast<std::uint8_t>(item.kind == kMegaStoneKind ? item.battle_type : item.battle_type >= 0 ? item.battle_type + 1 : 0);
         put16(table, e + 2, static_cast<std::uint32_t>(item.battle_donor));
         put16(table, e + 4, static_cast<std::uint32_t>(item.icon_donor));
         const auto shop = static_cast<std::size_t>(item.shop);
