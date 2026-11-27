@@ -360,4 +360,6 @@ Antibalas (171), runtime `87f13a0`, capacidad 24. El generador le da como donant
 
 Pompa y Sal Purificadora, capacidad 25. Las habilidades de `NATIVE_DONOR` tienen daño propio y además conservan un donante: Pompa, Velo Agua (41); Sal Purificadora, Defensa Hoja (102). Los ganchos `BattleLeafGuardWeather` y `BattleLeafGuardYawnWeather` (ov167 + 0x252ec y 0x25326, tras `GetWeather`) responden sol si el Pokémon tiene la 272. En el launcher, `own_wide_donor` permite ese donante en el mapa G5AB de una habilidad ancha. El adaptador exige la capacidad 25.
 
-Siguiente: Pulso Cura de Megadisparador, el aliado de Alma Acerada y las auras.
+Pieles, Voz Fluida y Primer Auxilio, capacidad 26. Piel Helada, Piel Feérica, Piel Celeste, Piel Eléctrica y Voz Fluida toman a Normalidad (96) como donante. `BattleMoveParamEntry` (ov167 + 0x1070c) guarda el movimiento, porque GET_MOVE_PARAM no lo lleva en una variable de evento. `BattleNormalizeEntry` y `BattleNormalizeType` (ov167 + 0x26088 y 0x2609a) eligen el tipo que escribe el manejador. Si la habilidad no convierte el movimiento, el tipo se reescribe con su propio valor. El 1,2 de las pieles se aplica en la fase de potencia cuando el tipo de los datos del movimiento era Normal. Primer Auxilio suma 3 en el gancho de prioridad de Alas Vendaval. El adaptador exige la capacidad 26.
+
+Siguiente: Firmeza, Hidrorrefuerzo y Combustible (posible donante Justiciero, con un gancho en su tipo y su estadística), Pulso Cura de Megadisparador, el aliado de Alma Acerada y las auras.

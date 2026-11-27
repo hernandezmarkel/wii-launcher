@@ -555,3 +555,11 @@ Combate real en las dos ediciones, estados `pas-antibalas` y `pas-insonorizar` (
 - Pompa con Llamasfera: sin estado. Torrente con Llamasfera: QUE.
 - Sal Purificadora contra Onda Trueno: sin estado y traza `status guard weather 0->1`. Mar Llamas: PAR. Rival con Rompemoldes: PAR.
 - Sal Purificadora con Toxisfera: sin estado. Mar Llamas: ENV.
+
+### Pieles, Voz Fluida y Primer Auxilio · capacidad 26
+
+Instalaciones actualizadas con `gen5 update`, rivales con 96 en el mapa para 174, 182, 184, 204 y 206. Resultado en las dos ediciones (`*-abl-piel-*`, `*-abl-voz-fluida-*` y `*-abl-primer-auxilio*`):
+
+- Placaje con Piel Helada, Piel Feérica, Piel Celeste y Piel Eléctrica cambia de tipo 0 a 14, 18, 2 y 12, y su potencia pasa de 4096 a 4915. Ascuas con Piel Feérica conserva el Fuego y queda en 4096.
+- Eco Voz con Voz Fluida pasa de tipo 0 a 10.
+- Primer Auxilio con Gigadrenado sube la prioridad de 7 a 10, y Charizard actúa antes que Magikarp (capturas cada 100 fotogramas en `*-b2-abl-primer-auxilio-contacto`, del 12 000 al 12 300: Gigadrenado, «¡Es muy eficaz!» y después Placaje del rival). Con Placaje queda en 7.

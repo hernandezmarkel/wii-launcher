@@ -14,6 +14,8 @@ Antibalas, Gen5 `87f13a0` (capacidad 24) y launcher con donante Insonorizar. 15 
 
 Inmunidades de Pompa y Sal Purificadora, Gen5 capacidad 25. 17 verificadas, 3 parciales, 29 provisionales y 101 pendientes. De las pendientes, 47 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#inmunidades-de-pompa-y-sal-purificadora--capacidad-25)
 
+Pieles, Voz Fluida y Primer Auxilio, Gen5 capacidad 26. 23 verificadas, 3 parciales, 29 provisionales y 95 pendientes. De las pendientes, 41 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#pieles-voz-fluida-y-primer-auxilio--capacidad-26)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -40,7 +42,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 171 | Antibalas | Sí | Bloquea los movimientos marcados como bolas o bombas. | Propia · manejadores nativos de Insonorizar con la lista de bombas | A inmunidad | Bomba Lodo bloqueada con aviso, Eco Voz y Placaje sin bloquear, Rompemoldes atraviesa; Insonorizar sigue bloqueando sonidos y no bombas | Bomba Lodo bloqueada con aviso, Eco Voz y Placaje sin bloquear, Rompemoldes atraviesa; Insonorizar sigue bloqueando sonidos y no bombas |
 | 172 | Tenacidad | Sí | Sube dos niveles el Ataque Especial cuando un rival le reduce una estadística. | Provisional · Competitivo (128) | R subida | — | — |
 | 173 | Mandíbula Fuerte | Sí | Aumenta un 50 % la potencia de los movimientos de mordisco. | Propia | S | Mordisco y control sin mordisco | Mordisco y control sin mordisco |
-| 174 | Piel Helada | Sí | Convierte los movimientos Normal elegibles a Hielo. La referencia moderna potencia en un 20 % los convertidos. | Ausente | T tipo | — | — |
+| 174 | Piel Helada | Sí | Convierte los movimientos Normal elegibles a Hielo. La referencia moderna potencia en un 20 % los convertidos. | Propia · manejador de Normalidad con tipo Hielo y 1,2 sobre la potencia | T tipo | Placaje convertido a Hielo con 1,2 | Placaje convertido a Hielo con 1,2 |
 | 175 | Velo Dulce | Sí | Impide que el portador y sus aliados se duerman, incluso con Descanso o Bostezo. El sueño anterior se conserva. | Provisional · Insomnio (15) | A inmunidad | — | — |
 | 176 | Cambio Táctico | Sí | Aegislash adopta Filo al atacar o Escudo con Escudo Real. Respeta las condiciones de la acción. | Provisional · Armadura Batalla (4) | F Aegislash | — | — |
 | 177 | Alas Vendaval | Sí | Añade +1 de prioridad a movimientos Volador con PS completos según la referencia moderna. | Parcial · cálculo propio, se usa la forma activa al ordenar | S | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. |
@@ -48,9 +50,9 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 179 | Manto Frondoso | Sí | Multiplica por 1,5 la Defensa mientras haya campo de hierba. | Ausente | S | — | — |
 | 180 | Simbiosis | Sí | Tras el consumo del objeto de un aliado elegible, le transfiere el propio. | Provisional · Alma Cura (131) | A transferencia | — | — |
 | 181 | Garra Dura | Sí | Aumenta un 30 % la potencia de los movimientos que tengan la bandera de contacto. | Propia | S | Contacto, control sin contacto, dos tipos de mega, guardado y recarga | Contacto, control sin contacto, dos tipos de mega, guardado y recarga |
-| 182 | Piel Feérica | Sí | Convierte los movimientos Normal elegibles a Hada y potencia en un 20 % los convertidos según la referencia moderna. | Ausente | T tipo | — | — |
+| 182 | Piel Feérica | Sí | Convierte los movimientos Normal elegibles a Hada y potencia en un 20 % los convertidos según la referencia moderna. | Propia · manejador de Normalidad con tipo Hada y 1,2 sobre la potencia | T tipo | Placaje convertido a Hada con 1,2 y control con Ascuas | Placaje convertido a Hada con 1,2 y control con Ascuas |
 | 183 | Baba | Sí | Baja un nivel la Velocidad del atacante cuando un golpe suyo hace contacto. | Ausente | R bajada | — | — |
-| 184 | Piel Celeste | Sí | Convierte los movimientos Normal elegibles a Volador y potencia en un 20 % los convertidos según la referencia moderna. | Ausente | T tipo | — | — |
+| 184 | Piel Celeste | Sí | Convierte los movimientos Normal elegibles a Volador y potencia en un 20 % los convertidos según la referencia moderna. | Propia · manejador de Normalidad con tipo Volador y 1,2 sobre la potencia | T tipo | Placaje convertido a Volador con 1,2 | Placaje convertido a Volador con 1,2 |
 | 185 | Amor Filial | Sí | Los ataques elegibles golpean dos veces. El segundo golpe tiene un cuarto del daño según la referencia moderna y sus propias interacciones por impacto. | Ausente | A segundo golpe y repetición del impacto | — | — |
 | 186 | Aura Oscura | Sí | Aumenta en aproximadamente un tercio la potencia de los ataques Siniestro de todos los combatientes mientras el aura está activa. | Provisional · Presión (46) | A entrada | — | — |
 | 187 | Aura Feérica | Sí | Aumenta en aproximadamente un tercio la potencia de los ataques Hada de todos los combatientes mientras el aura está activa. | Provisional · Presión (46) | A entrada | — | — |
@@ -70,9 +72,9 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 201 | Cólera | Sí | Al cruzar la mitad de PS desde arriba por daño de un ataque, sube un nivel el Ataque Especial. | Ausente | R subida | — | — |
 | 202 | Quitanieves | Sí | Duplica la Velocidad durante el clima invernal pertinente. Adaptación de granizo y nieve pendiente de decisión. | Ausente | S | — | — |
 | 203 | Remoto | Sí | Sus ataques dejan de establecer contacto efectivo para las reacciones por contacto. | Ausente | S | — | — |
-| 204 | Voz Fluida | Sí | Convierte sus movimientos sonoros elegibles a Agua. | Ausente | T tipo | — | — |
-| 205 | Primer Auxilio | Sí | Añade +3 de prioridad a los movimientos con la propiedad de curación. | Ausente | S | — | — |
-| 206 | Piel Eléctrica | Sí | Convierte los movimientos Normal elegibles a Eléctrico y potencia en un 20 % los convertidos. | Ausente | T tipo | — | — |
+| 204 | Voz Fluida | Sí | Convierte sus movimientos sonoros elegibles a Agua. | Propia · manejador de Normalidad; los sonoros pasan a Agua | T tipo | Eco Voz convertido a Agua | Eco Voz convertido a Agua |
+| 205 | Primer Auxilio | Sí | Añade +3 de prioridad a los movimientos con la propiedad de curación. | Propia · +3 de prioridad en movimientos con bandera de curación | S | Gigadrenado actúa antes que el rival más rápido; Placaje como control | Gigadrenado actúa antes que el rival más rápido; Placaje como control |
+| 206 | Piel Eléctrica | Sí | Convierte los movimientos Normal elegibles a Eléctrico y potencia en un 20 % los convertidos. | Propia · manejador de Normalidad con tipo Eléctrico y 1,2 sobre la potencia | T tipo | Placaje convertido a Eléctrico con 1,2 | Placaje convertido a Eléctrico con 1,2 |
 | 207 | Cola Surf | Sí | Duplica la Velocidad bajo campo eléctrico. | Ausente | S | — | — |
 | 208 | Banco | Sí | Wishiwashi a partir del nivel 20 adopta la forma Banco por encima de un cuarto de PS. Revierte en el umbral inferior. | Provisional · Nado Rápido (33) | F Wishiwashi | — | — |
 | 209 | Disfraz | Sí | El primer golpe que alcanza al Mimikyu disfrazado rompe el disfraz. La referencia moderna le resta además un octavo de sus PS máximos. | Provisional · Robustez (5) | F Mimikyu y rotura | — | — |
