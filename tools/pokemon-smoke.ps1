@@ -46,8 +46,11 @@ try {
     $env:GEN5_SETTINGS_FILE = Join-Path $run 'pc-settings.json'
     $env:GEN5_BOOT_SECONDS = "$Seconds"
     $env:GEN5_SCREEN_EVERY = "$ScreenshotEvery"
-    & $Gen5 boot $Cache $Frames (Join-Path $run 'screens') *> (Join-Path $run 'report.txt')
+    # Los avisos de gen5 por stderr no deben detener el smoke (ErrorActionPreference Stop en PowerShell 5.1).
+    $ErrorActionPreference = 'Continue'
+    & $Gen5 boot $Cache $Frames (Join-Path $run 'screens') 2>&1 | ForEach-Object { "$_" } | Set-Content -LiteralPath (Join-Path $run 'report.txt') -Encoding utf8
     $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
 } finally {
     foreach ($n in $names) { [Environment]::SetEnvironmentVariable($n, $previous[$n]) }
 }
