@@ -391,3 +391,39 @@ La pantalla de movimientos muestra un botón MEGA abajo a la izquierda (el sitio
 | Botón visible, azul | `20261127-141804-w2-boton-ver/screens/frame-11900` | — |
 | Tocado: amarillo y megaevoluciona | `20261127-141914-w2-boton-con` (`frame-11700` amarillo; `frame-12700` Mega-Charizard X ataca) | `20261127-142058-b2-boton-con`: megaevoluciona |
 | Sin tocar: no megaevoluciona | `20261127-142006-w2-boton-sin` | `20261127-142151-b2-boton-sin` |
+
+### MEGA en triples y rotatorios · capacidad 19
+
+#### Relevo y pruebas automáticas
+
+- Se compararon los G5IT de las dos ediciones y el catálogo local fijado. Hay 92 entradas de megapiedra con objetivos distintos y 97 megaformas en el catálogo. Las cinco diferencias se detallan en [Relevo](HANDOFF.md#relevo-codex--mega-en-triples-y-rotatorios--27112026).
+- CTest 5/5. Cargo 197 aprobadas, 6 omitidas por requisitos de entorno. Cubren la correspondencia de propietarios, la reserva y cancelación de una activación y el rechazo cuando el entrenador ya la ha usado.
+- El adaptador C++ real del launcher recibió `ready=1` y `expansion=1` en las dos ediciones usando Gen5 `0.1.0+85a6040159`, las cachés actualizadas y copias de las bases G5IT v2 de capacidad 18. El resultado está en `multi-mega-qa/adapter-check/result.txt`.
+- En `multi-mega-qa/fixture.py` se prepararon, por edición, equipos de QA con dos Charizard con piedra y un Mega-Charizard X permanente. Se escribe únicamente una copia del guardado anterior al primer rival. El estilo y los miembros del equipo del rival se fijan en copias del parche. Los primeros fixtures se detenían al cargar los datos del rival. La versión final mantiene los NARC de entrenadores en sus posiciones originales y usa entradas de 18 bytes por Pokémon con objeto y movimientos. Las entradas de 20 bytes del caso histórico de un solo rival tenían sobrante tolerado al final de su registro.
+
+#### Ejecución en el juego
+
+Se ejecutaron las ROM españolas de Blanco 2 (EA70C572) y Negro 2 (06CE7DD3) con la recompilación nativa y las cachés aisladas. El equipo de QA incluye dos Charizard con Charizardita X y una mega permanente sin objeto. En triples se usa Protección para que el Pokémon seleccionado actúe antes de que su compañero pueda terminar el combate con Surf.
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Triples | `20261127-152033-w2-triple-fin-guardado` | `20261127-152033-b2-triple-fin-guardado` |
+| Rotatorios | `20261127-152033-w2-rotatorio-fin-guardado` | `20261127-152033-b2-rotatorio-fin-guardado` |
+| Cancelar selección en triples | `20261127-152238-w2-triple-cancelada` | `20261127-152238-b2-triple-cancelada` |
+| Girar sin volver a activar MEGA | `20261127-152238-w2-rotatorio-cancelada` | `20261127-152238-b2-rotatorio-cancelada` |
+| R en triples | `20261127-152750-w2-triple-otra-entrada` | `20261127-152750-b2-triple-otra-entrada` |
+| Botón táctil tras girar | `20261127-152750-w2-rotatorio-otra-entrada` | `20261127-152750-b2-rotatorio-otra-entrada` |
+| Retirar la mega temporal y volver a enviarla | `20261127-151921-w2-mega-19-cambio3` | `20261127-151921-b2-mega-19-cambio3` |
+| Intentar una segunda mega temporal tras un cambio | `20261127-152849-w2-mega-19-limite` | `20261127-152849-b2-mega-19-limite` |
+| Regresión en individuales | `20261127-150322-w2-mega-19-individual` | `20261127-150322-b2-mega-19-individual` |
+| Regresión en dobles | `20261127-150805-w2-doble-control-19` | `20261127-151228-b2-doble-guardar-19` |
+
+- En triples, tocar MEGA y confirmar Protección transformó al Pokémon 0. El Pokémon 1 pudo actuar y siguió en forma 0. MOVER seguía visible en el menú (`20261127-151807-w2-triple-prioridad`, fotograma 49200).
+- En rotatorios, R, giro a la derecha y R antes del ataque transformaron al Pokémon 1. La traza sigue viendo su forma 1 en turnos posteriores y registra una sola transformación. Ambos estilos se jugaron con la mega permanente en el campo.
+- En los controles negativos de ambas ediciones, se armó MEGA y se pulsó B en triples o se giró a otro Pokémon en rotatorios. Al elegir el ataque sin volver a activarla, el combatiente actuó en forma 0 con `pending None`. Los replays positivos repiten esos pasos y rearman MEGA.
+- En los cuatro combates avanzados cambió el SHA del guardado. `pokemon-qa-guardado.py` verificó ambos bancos y sus checksums. El Charizard de la plaza 1 (triples) o 2 (rotatorios) quedó en forma 0 con habilidad 66. La mega permanente de la plaza 3 conservó forma 1, habilidad 181 y objeto 0.
+- En el cambio manual de Pokémon se retiró la mega temporal, entró la permanente y se volvió a enviar la temporal. El servidor y el cliente registraron `switch-in mon 0 form 1 ability 181`. El registro de cambio de forma confirmó que la habilidad almacenada seguía siendo 66.
+- En la prueba de límite se enviaron dos candidatos con Charizardita X en el mismo combate. Tras la primera transformación, se intentó activar MEGA en el segundo tanto con el toque como con R. Su menú dejó de mostrar MEGA y su acción se ejecutó en forma 0 con `pending None`.
+- En individuales y dobles el botón inferior izquierdo sigue ejecutando la transformación.
+
+Los directorios de ejecución están en `build-pokemon/qa-randomizer-relevo/runs`. Los replays, toques y trazas `GEN5_MEGA_DEBUG` están en `multi-mega-qa`. Las trazas y los guardados aportan la evidencia del estado que el contador de fotogramas no mide.

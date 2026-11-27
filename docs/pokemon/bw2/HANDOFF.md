@@ -311,3 +311,21 @@ Gen5 `15ddd88`/`68f3780` (capacidad 17) y launcher (este commit): 92 megapiedras
 ### Relevo Claude · botón MEGA · 27/11/2026
 
 Gen5 `837ac41` (capacidad 18) y launcher (este commit): botón MEGA en la pantalla de movimientos, como en Pokémon X/Y, en vez de solo R. El launcher genera cuatro mapas de botones con el botón (copia del MOVER de los triples, palabra MEGA en 12 casillas libres del archivo 358 de a/0/1/1) y guarda su número en la cabecera de G5IT (bytes 10–11). Verificado en las dos ediciones (tocar el botón megaevoluciona; no tocarlo, no). Pendiente: combates triples y rotación (usan otros mapas), iconos de las piedras, tienda y bosses.
+
+### Relevo Codex · MEGA en triples y rotatorios · 27/11/2026
+
+Punto de partida verificado. Las ramas estaban limpias en `837ac41` (runtime, capacidad 18) y `8cc3b7b` (launcher). Se reutilizan como evidencia histórica los replays de Claude de habilidad 286, Meloetta, Darmanitan y mega permanente. La nueva prueba de triples y rotación parte de sus G5RP con G5IT v2 y del guardado de QA anterior al primer rival.
+
+Los G5IT de Blanco 2 y Negro 2 contienen 92 entradas de megapiedra con 92 pares distintos de especie y forma. El CSV fijado contiene 97 megaformas. Las filas sin correspondencia propia son Rayquaza, Magearna Color Vetusto, las dos formas no rizadas de Tatsugiri y Meowstic hembra. Magearna, Tatsugiri y Meowstic ya tienen una piedra para otra de sus formas. Rayquaza no tiene asociación a objeto en los datos utilizados. Ampliar los disparadores a formas originales alternativas sigue siendo una tarea separada.
+
+El runtime identifica al propietario con el orden nativo de clientes. Los bloques 0–5, 6–11, 12–17 y 18–23 corresponden a los clientes 0, 2, 1 y 3. El contador anterior llamado «por bando» ya separaba estos bloques. Su suposición de jugador = bloque 0 se reemplazó por el ID nativo. Una intención se vincula al Pokémon confirmado y solo se consume cuando el servidor completa el cambio de forma.
+
+Gen5 `85a6040`, capacidad 19. Los formatos G5RP y G5IT se conservan. Las bases con los mapas MEGA de la capacidad 18 ya incluyen las casillas gráficas que reutiliza el runtime. «Actualizar port» regenera los ganchos.
+
+En ambas ediciones se verificaron las dos entradas (táctil y R) en triples y rotatorios, la cancelación y el límite del mismo entrenador con dos candidatos. El guardado después de los cuatro combates conserva la forma y habilidad originales de la temporal y mantiene la forma y habilidad de la permanente. También se verificó retirar la temporal y volver a enviarla con su megaforma y habilidad activa. Las cachés verificadas quedaron en `ready` y el adaptador del launcher habilitó las dos bases existentes. Los nombres de los replays, resultados y checksums están en [Pruebas](TESTS.md#mega-en-triples-y-rotatorios--capacidad-19).
+
+Los puntos de entrada del runtime están en `src/recomp/hle.rs` (overlay 167), el estado y el control de MEGA en `src/nds/megas.rs` y la capacidad en `src/main.rs`. El launcher exige la capacidad en `pokemon/src/gen5.cpp`. Para recompilar, cargar `tools/entorno-gen5.ps1`, ejecutar `cargo build --release --locked` en el runtime y `cmake --build build-pokemon` en el launcher. Para las cachés QA usar `gen5 update <caché> --cc=<gcc> --json`. El binario local del launcher usa `WL_GEN5_EXE` de ese entorno.
+
+Siguiente prueba pendiente. En una copia de QA, preparar un combate con dos entrenadores aliados, equipar una piedra compatible en cada equipo y comprobar dos transformaciones en propietarios distintos. Para el caso del debilitamiento, armar MEGA en un Pokémon que vaya a actuar después del rival y debilitarlo antes de que ejecute el movimiento. En el turno posterior, comprobar que otro candidato del mismo entrenador todavía puede activarla. Conservar trazas `GEN5_MEGA_DEBUG` de los IDs y propietarios para ambos casos. La IA automática con megapiedra sigue en el prototipo de Claude a la espera de la lista de bosses. Tienda, precios, iconos y frecuencia de encuentros siguen en la matriz.
+
+Estado de Git. El runtime está en `claude-markel/parche-rom` y el launcher en `claude-markel/pokemon-bw2-randomizer`. Los guardados, parches y capturas de QA están fuera de Git.

@@ -51,4 +51,4 @@ $out = Join-Path $env:LOCALAPPDATA "WiiLauncher\pokemon\cache\expansion\$Edition
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 & $Tool expand $Rom $sources $pokeapi $sprites (Join-Path $out 'expansion.g5rp')
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
-Write-Host "Expansión lista en $out. En el launcher: Randomlocke → «Preparar expansión Gen IX» (requiere capacidad de expansión 8 y la instalación actualizada)."
+Write-Host "Expansión lista en $out. En el launcher: Randomlocke → «Preparar expansión Gen IX» (requiere capacidad de expansión 19 y la instalación actualizada)."
