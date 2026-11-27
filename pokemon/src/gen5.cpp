@@ -797,7 +797,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             const auto expansion = j["expansion"].num();
             s->items_format = expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
             s->expanded_move_animations = expansion >= 10;
-            s->expanded_ability_effects = expansion >= 12;
+            // 13: además, ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
+            s->expanded_ability_effects = expansion >= 13;
         }
     }
     for (const auto& e : editions) {

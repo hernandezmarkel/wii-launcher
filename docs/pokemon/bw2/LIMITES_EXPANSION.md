@@ -20,7 +20,7 @@
 | Pokédex: 0x54 bytes por lista (672 especies) | `pokedex_savedata.h`, bloque 0x36 | **1025 especies no caben en el bloque de Pokédex del guardado.** Hace falta un formato de guardado expandido, versionado y separado del vanilla. |
 | `lastSpecies : 10` bits | mismo bloque | Máximo 1023: también requiere el formato expandido. |
 | Idiomas de la Pokédex solo hasta la 493 | `POKEDEX_LANGUAGE_SPECIES_MAX` | Sin impacto para jugar. |
-| Habilidad en los datos originales: 8 bits | `PkmBlockA` y datos personales 24–26 | G5AB v2 amplía el campo a 16 bits en el Pokémon y sus filas personales. Quedan llamadores que truncan el valor después del getter. |
+| Habilidad en los datos originales: 8 bits | `PkmBlockA` y datos personales 24–26 | G5AB v2 amplía el campo a 16 bits en el Pokémon y sus filas personales. Desde gen5 capacidad 13 ningún llamador conocido lo estrecha a otro ID (ver la auditoría de habilidades de un byte). |
 
 ## Tipos
 
@@ -259,3 +259,22 @@ Conversiones confirmadas para el siguiente checkpoint: `EventBattleReturn_Pickup
 La forma temporal exige preservar tanto el ID de forma como el ID de habilidad original. `ChangeForm` llama a `PokeParty_ChangeForme` y esta actualiza la habilidad del Pokémon de equipo. `Clear_ForSwitch` restaura el ID de habilidad del combatiente y escribe la forma al equipo, pero no vuelve a escribir la habilidad del equipo en esa rama. La siguiente prueba debe comprobar los dos campos en el Pokémon persistente, los PS actuales y máximos y los modificadores de estadísticas.
 
 El objeto equipado tiene 16 bits en `PkmBlockA`. La bolsa usa `BagItem.item` de 16 bits y 310 huecos para objetos generales. El límite actual de 638 que afecta a las megapiedras está en las tablas de objetos de Gen5 y en `src/nds/items.rs`, no en el campo de guardado del Pokémon. Hay que comprobar datos e índices de bolsa, gráficos, tiendas y equipamiento antes de asignar identificadores.
+
+### Auditoría de habilidades de un byte (27/11/2026, gen5 `1b8cbbb`, capacidad 13)
+
+Inventario: los 22 llamadores de `PKM_PARAM_ABILITY` de `ref-pokebw2` y los 17 que aparecen en el C generado como `movs r1, #0xA` + `bl PokeParty_GetParam`/`PML_PkmGetParam` en las dos revisiones españolas. Un ID mayor que 255 guardado en un byte se convierte en su byte bajo: 286 → 30 (Cura Natural), 309 → 53 (Recogida), 266 → 10 (Absorbe Elec.).
+
+| Llamador | Dónde | Antes | Ahora |
+| --- | --- | --- | --- |
+| `EventBattleReturn_PickupItems` | ov166 +0x56e | `u8`, Recogida (53) y Recolección (118) | Guarda: más de 255 → 0 |
+| `EventBattleReturn_NaturalCure` | ov166 +0x692 | `u8`, Cura Natural (30) | Guarda: más de 255 → 0 |
+| `enc_pokeset`, `leadAbility` | ov036 | `u8` en +0x1b, habilidades de campo del líder | Guarda: más de 255 → 0 |
+| `BsubwayScr_PackBattleMon` | ov033 | `u8` en +0x20 del equipo guardado | Guarda: más de 255 → 0. Ese registro pierde la habilidad ancha |
+| `GuessAbility`, `knownAbilities` | ov170 (IA) | `u8` con la habilidad revelada | Guarda: más de 255 → 0; la IA adivina entre las de la especie (IDs completos) |
+| `SetTradedPokemonData` | main, solo intérprete | `u8` en +0x1b | Guarda: más de 255 → 0xFF (la propia de la especie) |
+
+Verificados como anchos, sin cambio: combate (`btl_pokeparam` guarda `u16`; la búsqueda de manejadores usa `lsls #16`), lista del equipo en combate (`u16`), escenarios (`int`), Pokéwood (`u32`), velocidad de eclosión (`int`, compara 49 y 40), nombre en el intercambio y en el Xtransceiver (ID completo), evolución y forma (`setAbilityForForm` lee los datos personales con los ganchos de 16 bits), Cápsula y Parche (getter, setter y `PML_PersonalGetParamSingle` completos) y ficha del PC (gancho `BoxAbilityLabel`).
+
+Pendientes: el filtro de búsqueda del PC guarda el criterio en un byte (`Box2SearchParam`). No da falsos positivos porque compara con el ID completo, pero no permite buscar habilidades mayores que 255. La crianza hereda el hueco y la marca oculta, no el ID, y no tiene prueba en juego. `scrcmd_pokemon` devuelve el valor a una variable de script de 16 bits. El equipo guardado del Metro Batalla necesitaría almacenamiento propio si se usa para reconstruir Pokémon con habilidad ancha.
+
+Las guardas se aplican en el C generado y, con la misma firma, en el intérprete (`Machine::ability_guard_at`): `SetTradedPokemonData` no tiene función recompilada en ninguna de las dos ROM.

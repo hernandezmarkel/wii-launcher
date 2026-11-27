@@ -303,3 +303,14 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 En las dos ediciones, `tools/pokemon-qa-guardado.py` validó especie 422, forma 1, habilidad 263 y los checksums de los dos bancos en equipo y caja. Para acelerar el recorrido al PC se copió el equipo capturado a un checkpoint aislado del Centro Pokémon y se recalcularon los CRC de esa copia. El depósito y las escrituras de la caja los ejecutó el juego.
 
 El multiplicador se mide en el cálculo del juego. El daño final conserva sus tiradas aleatorias y críticos. El estado base de Ruta 19 y las ROM se abren en copias de QA. El encuentro de Shellos se controló en una copia del parche y no fija probabilidades para las partidas normales.
+
+### Habilidades anchas sin colisión de un byte · gen5 capacidad 13
+
+Fixture `build-pokemon/qa-randomizer-relevo/habilidad-byte-qa/fixture.py`: copia el guardado `runs/20261125-130924-{w2,b2}-guardar-en-ruta19` y deja a Ferroseed envenenado (estado 5) con la habilidad 286 (byte bajo 30) o con Cura Natural (30) como control. Recalcula solo los CRC de la copia. El encuentro (parche `dragon-qa/{ed}-shellos-este.g5rp` con el mapa G5AB v2 ampliado hasta 319), la huida y la Cura Natural los ejecuta el juego. Replay `{ed}-huida2.inputs` con `huida2.touches` mediante `run.ps1`.
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| 286, tras huir | `20261127-100501-w2-286-huida2`: sigue ENV | `20261127-100344-b2-286-huida2`: ENV en combate (`frame-09000`) y después |
+| Cura Natural (30), tras huir | `20261127-100542-w2-cura-natural-huida2`: curado | `20261127-100427-b2-cura-natural-huida2`: curado |
+
+Los inicios `20261127-100015-w2-286-inicio` y `20261127-100033-w2-cura-natural-inicio` muestran ENV antes del combate. Pruebas unitarias `expanded_abilities_never_narrow_into_gen5_ones` (286 → 0, 309 → 0, 309 → 0xFF en intercambiados) y `ability_byte_guards_match_only_their_call_sites`. Cargo 193 correctas y 6 omitidas; CTest 5/5. Recogida es aleatoria (10 %) y usa la misma guarda que Cura Natural: no tiene recorrido propio.
