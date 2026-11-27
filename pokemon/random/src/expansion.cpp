@@ -807,6 +807,7 @@ int expansion_ability_format(const Bytes& table) {
 static const std::map<std::string, int>& similar_abilities() {
     static const std::map<std::string, int> similar{
         {"aroma-veil", 12}, {"aura-break", 46}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
+        {"bulletproof", 43},  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
         {"dark-aura", 46}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
         {"fairy-aura", 46}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},

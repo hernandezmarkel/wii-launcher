@@ -356,4 +356,6 @@ En el launcher, `kOwnWideAbilities` (en `expansion.h`) reúne las habilidades ma
 
 `tools/pokemon-smoke.ps1` ya no se corta cuando gen5 escribe en stderr: con `ErrorActionPreference = 'Stop'`, PowerShell 5.1 convertía la primera línea de depuración en un error y la prueba acababa sin resumen. El informe pasa a UTF-8.
 
-Siguiente: Antibalas (171) según la nota anterior; después, las partes que faltan de las cuatro parciales (inmunidades a quemadura y estados, Pulso Cura, aliado de Alma Acerada) y las auras.
+Antibalas (171), runtime `87f13a0`, capacidad 24. El generador le da como donante Insonorizar (43). El gancho `BattleSoundproofFlag` (`hle.rs`, ov167 + 0x26b02, tras `getMoveFlag(move, 8)` en `HandlerSoundproof`) cambia el resultado por la lista de bombas de Showdown si el defensor tiene la habilidad 171. El aviso, el mensaje «No afecta a…» y Rompemoldes son los nativos, porque el elemento de evento se registra con la ID del donante. Las instalaciones necesitan `gen5 update` (cambia el código generado). El adaptador exige la capacidad 24.
+
+Siguiente: las partes que faltan de las cuatro parciales (inmunidades a quemadura y estados, Pulso Cura, aliado de Alma Acerada) y las auras.

@@ -10,6 +10,8 @@ Grupo de prioridad, Gen5 `6f760bb`. 6 verificadas, 1 parcial, 35 provisionales y
 
 Lote pasivo de potencia y daño, Gen5 `4e9bc90` (capacidad 23) y launcher `ff6df3b`. 14 verificadas, 5 parciales, 29 provisionales y 102 pendientes. De las pendientes, 48 se sortean sin efecto y 54 siguen fuera del sorteo. Transistor, Sal Purificadora, Transportarrocas y Cortante pasan a sortearse. La persistencia de estas IDs es la del mecanismo de IDs anchos ya probado; no se repitió guardado y recarga por habilidad. [Pruebas](TESTS.md#lote-pasivo-de-potencia-y-daño--capacidad-23)
 
+Antibalas, Gen5 `87f13a0` (capacidad 24) y launcher con donante Insonorizar. 15 verificadas, 5 parciales, 29 provisionales y 101 pendientes. De las pendientes, 47 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#antibalas--capacidad-24)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -33,7 +35,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 168 | Mutatipo | Sí | Cambia al tipo del movimiento antes de usarlo. La referencia moderna limita el cambio a una vez por entrada al campo. | Ausente | T tipo | — | — |
 | 169 | Pelaje Recio | Sí | Duplica la Defensa efectiva frente a ataques que consultan Defensa. | Propia · multiplica el daño por 0,5 en golpes físicos y en Psicocarga, Onda Mental y Sable Místico | S | Físico, control especial, Psicocarga y Rompemoldes | Físico, control especial, Psicocarga y Rompemoldes |
 | 170 | Prestidigitador | Sí | Roba el objeto del objetivo al acertar un ataque si el portador está sin objeto y el objeto puede transferirse. | Provisional · Hurto (124) | A robo | — | — |
-| 171 | Antibalas | Sí | Bloquea los movimientos marcados como bolas o bombas. | Ausente | A inmunidad | — | — |
+| 171 | Antibalas | Sí | Bloquea los movimientos marcados como bolas o bombas. | Propia · manejadores nativos de Insonorizar con la lista de bombas | A inmunidad | Bomba Lodo bloqueada con aviso, Eco Voz y Placaje sin bloquear, Rompemoldes atraviesa; Insonorizar sigue bloqueando sonidos y no bombas | Bomba Lodo bloqueada con aviso, Eco Voz y Placaje sin bloquear, Rompemoldes atraviesa; Insonorizar sigue bloqueando sonidos y no bombas |
 | 172 | Tenacidad | Sí | Sube dos niveles el Ataque Especial cuando un rival le reduce una estadística. | Provisional · Competitivo (128) | R subida | — | — |
 | 173 | Mandíbula Fuerte | Sí | Aumenta un 50 % la potencia de los movimientos de mordisco. | Propia | S | Mordisco y control sin mordisco | Mordisco y control sin mordisco |
 | 174 | Piel Helada | Sí | Convierte los movimientos Normal elegibles a Hielo. La referencia moderna potencia en un 20 % los convertidos. | Ausente | T tipo | — | — |

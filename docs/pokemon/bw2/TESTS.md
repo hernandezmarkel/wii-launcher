@@ -536,3 +536,14 @@ Combate real en Blanco 2 y Negro 2 con `GEN5_BATTLE_ABILITY_DEBUG=1`. `modern-ab
 - Las capturas de los fotogramas finales muestran el turno siguiente del combate. Con seis replays en paralelo, un replay de Negro 2 no entró en combate; al repetirlo solo, dio el resultado esperado.
 
 No se repitió guardado y recarga por habilidad: el efecto depende solo de la ID, cuya persistencia ancha se probó con Mandíbula Dragón.
+
+### Antibalas · capacidad 24
+
+Runtime `87f13a0`. Prueba unitaria `bulletproof_blocks_only_bullet_moves`; `cargo test` 200 en verde, `ctest` 5/5. Instalaciones de QA actualizadas con `gen5 update` (registros `pasivas-qa/*-cap23-update.log`). El generador emite 171 → 43 en el mapa G5AB; los rivales de `lote-pasivas.py` copian ese valor en su tabla.
+
+Combate real en las dos ediciones, estados `pas-antibalas` y `pas-insonorizar` (Charizard con 171 o 43 y Salpicadura):
+
+- Bomba Lodo contra Antibalas: el registro marca `bullet true`; en pantalla salen el aviso «Antibalas de Ferroseed» y «No afecta a Ferroseed…», y los PS siguen en 19/19 (capturas cada 100 fotogramas en `*-b2-abl-pas-antibalas-bomba`, fotogramas 12 100–12 300).
+- Eco Voz contra Antibalas: `bullet false` y recibe daño. Placaje también daña.
+- Bomba Lodo de un rival con Rompemoldes: el manejador no se ejecuta y Charizard baja a 15/19.
+- Regresión de Insonorizar: Eco Voz queda bloqueado (19/19) y Bomba Lodo hace daño.
