@@ -1,4 +1,4 @@
-﻿# Mapa de límites de Blanco 2 / Negro 2 para la expansión (E2)
+# Mapa de límites de Blanco 2 / Negro 2 para la expansión (E2)
 
 25/11/2026, Claude. Fuente: decompilación `fuddlesworth/pokebw2` (`cdfda02`, GPL-3.0; solo consultada para localizar estructuras, sin copiar código), datos de las ROM españolas y el catálogo de referencia. Cada límite indica dónde está y qué implica.
 
@@ -20,7 +20,7 @@
 | Pokédex: 0x54 bytes por lista (672 especies) | `pokedex_savedata.h`, bloque 0x36 | **1025 especies no caben en el bloque de Pokédex del guardado.** Hace falta un formato de guardado expandido, versionado y separado del vanilla. |
 | `lastSpecies : 10` bits | mismo bloque | Máximo 1023: también requiere el formato expandido. |
 | Idiomas de la Pokédex solo hasta la 493 | `POKEDEX_LANGUAGE_SPECIES_MAX` | Sin impacto para jugar. |
-| Habilidad en los datos del Pokémon: 8 bits | estructura del Pokémon (Gen V) y archivo personal (bytes 24–26) | **Máximo 255 habilidades.** El catálogo Gen IX tiene 317 nombres (316 habilidades). Sin un formato de Pokémon ampliado, unas 60 habilidades de Gen VIII–IX no caben. |
+| Habilidad en los datos originales: 8 bits | `PkmBlockA` y datos personales 24–26 | G5AB v2 amplía el campo a 16 bits en el Pokémon y sus filas personales. Quedan llamadores que truncan el valor después del getter. |
 
 ## Tipos
 
@@ -247,3 +247,15 @@ Para mentas, `PokeParty_RecalcStatsCore` lee cinco veces la naturaleza antes de 
 **Habilidad de 16 bits en los accesos comunes de Gen5.** `src/recomp/hle.rs` reconoce el caso de habilidad en `PML_PkmGetParamCore` y `PML_PkmSetParamCore`, y los tres slots en `PML_PersonalGetParam` de las dos ROM ES. La extensión en `src/nds/abilities.rs` usa el byte intermedio del campo extra del Pokémon y los bytes 53–55 de las filas personales. En cada una de las 710 entradas de las ROM originales esas posiciones estaban a cero. Los bits usados por MT/MO no varían. Se verificaron asignación y recarga del ID 256. El cálculo de combate, la IA y estructuras auxiliares conservan conversiones propias que deben revisarse antes de ampliar el catálogo jugable.
 
 Conversiones confirmadas para el siguiente checkpoint: `EventBattleReturn_PickupItems` y `EventBattleReturn_NaturalCure` en `src/battle/event_battle_return.c:409,456` convierten el resultado a `u8` antes de comparar la habilidad. La IA copia la habilidad visible a `knownAbilities` de un byte en `src/battle/ai/tr_ai.c:85,2255`. Probar IDs con el mismo byte bajo que habilidades de Gen V antes de habilitar el mapa ancho en semillas nuevas.
+
+### Dependencias de habilidades y formas para las megas
+
+- `ref-pokebw2/src/system/poke_personal.c`, `PML_PersonalGetDatID`. El índice de datos es de 16 bits y el archivo de forma se obtiene como `formFile + forma - 1`. El índice de gráfico es otro campo. Las 58 formas compartidas ahora reciben filas al final de los NARC de datos personales, movimientos por nivel y evoluciones. Tomar cada entrada como identidad `(especie, forma)` conserva las probabilidades por especie. El archivo personal 709 contiene la tabla regional. Los sorteos de habilidades, MT y objetos equipados requieren un registro exacto de 76 bytes.
+- `include/pml/poke_party.h`, `PkmBlockB`. La forma vive en cinco bits y la habilidad ampliada usa el byte alto de la extensión G5AB del mismo bloque. Equipo y PC comparten los cuatro bloques cifrados. El lector QA valida el CRC del bloque, la tabla de CRC y el checksum del Pokémon para cada banco.
+- `src/battle/btl_pokeparam.c`, `setupBySrcData`, `ChangeForm`, `Clear_ForSwitch`. `BattleMon` tiene forma inicial y activa. El cambio nativo ya llama a `PokeParty_ChangeForme` y modifica el objeto de equipo. Para una mega temporal hace falta conservar la forma de origen persistente y restaurarla después de cambiar o salir del combate. La captura debe copiar la forma salvaje almacenada. Si esta forma es mega, el consumo y el contador de megas temporales no intervienen.
+- `src/battle/btl_server_flow.c`, `ServerEvent_GetAttackPower`. El overlay 167 de ambas revisiones ES conserva forma de acceso idéntica al multiplicador de Ataque y Ataque Especial. Gen5 verifica la firma antes de ejecutar G5AB con el catálogo que incluye 263. El dato en combate usa 16 bits. El estado de Bilis se obtiene con el mismo campo de condición que usa el getter nativo.
+- `src/app/box/box2_main.c`, `PokeInfoDataMake`, y `include/app/box/box2_main.h`, `Box2PokeInfo` y `Box2SearchParam`. El motor original cachea un byte para el nombre rápido y el filtro. La ficha consulta ahora el getter completo en el overlay 255. El filtro conserva un byte. El registro cifrado de la caja conserva el ID de 16 bits. `src/battle/ai/tr_ai.c` conserva `knownAbilities` como bytes. `src/battle/event_battle_return.c` convierte el resultado a `u8` en los chequeos de Recogida, Recogemiel y Cura Natural. IDs futuros con esos bytes bajos pueden activar comparaciones erróneas. Pendientes pruebas de estos llamadores, crianza y registros de instalaciones.
+
+La forma temporal exige preservar tanto el ID de forma como el ID de habilidad original. `ChangeForm` llama a `PokeParty_ChangeForme` y esta actualiza la habilidad del Pokémon de equipo. `Clear_ForSwitch` restaura el ID de habilidad del combatiente y escribe la forma al equipo, pero no vuelve a escribir la habilidad del equipo en esa rama. La siguiente prueba debe comprobar los dos campos en el Pokémon persistente, los PS actuales y máximos y los modificadores de estadísticas.
+
+El objeto equipado tiene 16 bits en `PkmBlockA`. La bolsa usa `BagItem.item` de 16 bits y 310 huecos para objetos generales. El límite actual de 638 que afecta a las megapiedras está en las tablas de objetos de Gen5 y en `src/nds/items.rs`, no en el campo de guardado del Pokémon. Hay que comprobar datos e índices de bolsa, gráficos, tiendas y equipamiento antes de asignar identificadores.

@@ -74,3 +74,10 @@ La versión del motor verificada más reciente es `wl-rand-gen5-5`. Para comprob
 `gen5-recomp` rama `claude-markel/parche-rom` en `8f69258`: `cargo build --release --locked`; `gen5 version --json` debe mostrar `"romPatch":2` (1 = parche de datos; 2 = además la frontera NTR/TWL de la cabecera, necesaria si un archivo se mueve tras la región DSi). El launcher acepta `romPatch >= 1`. Tras recompilar gen5, cada instalación necesita `gen5 update` (unos 20 s cada una) o «Actualizar port» en el launcher.
 
 Para reproducir QA de los movimientos ampliados, compilar gen5 `accd17d` y comprobar `"expansion":10`. Ejecutar `gen5 update <caché> --cc=<gcc> --json` con las dos cachés bajo `build-pokemon/qa-randomizer-relevo/cache`. Se reutiliza la ROM importada y el C generado cambia en el overlay 168. Regenerar con `expand <rom> <fuentes> <csv> <sprites> <salida.g5rp>`. Con `WL_BASE_PATCH` apuntando a esa salida y `WL_RAND_EXPANSION=1`, ejecutar `generate <rom> <edición> relevo-sprites chaos <semilla.g5rp>`. Los replays registrados en [TESTS](TESTS.md) usan el parche de semilla, su límite de especie y su valor de Hada, más las tablas `.paletas`, `.habilidades` y `.objetos` de la base.
+
+### Habilidades de 16 bits y formas independientes
+
+- `. .\tools\entorno-gen5.ps1`, luego `cmake --build build-pokemon` y `ctest --test-dir build-pokemon --output-on-failure`. Rust en `gen5-recomp` con `cargo build --release --locked` y `cargo test --release --locked -- --test-threads=1`.
+- Actualizar las dos instalaciones de QA con `gen5 update <cache> --cc=<gcc> --json`. Se necesita el código regenerado de los overlays de combate 167 y PC 255.
+- La orden `wl_pokemon_rand expand` vuelve a crear la base y sus tres archivos de tabla. Una base nueva con G5AB v2 requiere Gen5 capacidad 12. Para generar por CLI usar `WL_BASE_PATCH` y `WL_RAND_EXPANSION=1`. El launcher pasa a cada partida la tabla que utilizó el generador.
+- El verificador de guardado acepta `--especie 422 --forma 1 --habilidad 263 --plaza 2` para el equipo. Añadir `--caja 1 --plaza 1` para inspeccionar una caja. Ambos modos leen una copia y requieren checksums válidos de los dos bancos.

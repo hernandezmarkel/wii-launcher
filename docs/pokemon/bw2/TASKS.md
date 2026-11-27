@@ -100,3 +100,13 @@
 | EX-E2-NOMBRES | Nombres de especies nuevas | DONE: archivo de nombres ampliado + frontera NTR/TWL (gen5 `8f69258`) |
 | EX-E2-GRAFICOS | Sprites de especies nuevas | DONE en combate: índices internos desde 756, sprite en (s − 2)·20 |
 | EX-E2-ICONOS | Icono, grito, Pokédex y guardado de especies ≥ 756 | TODO (siguiente) |
+
+### Habilidades ampliadas y formas
+
+- [x] Activar G5AB v2 en las semillas de la expansión, con huella de la tabla y comprobación de capacidad.
+- [x] Separar las 58 formas originales declaradas que compartían datos y verificar el contenido de sus filas en ambas ROM.
+- [x] Proteger la tabla regional de los sorteos de datos personales.
+- [x] Verificar guardado, recarga, depósito y retirada de 263 en ambas ediciones con los dos bancos válidos.
+- [x] Corregir la etiqueta de la ficha rápida del PC y verificarla al cargar la caja.
+- [ ] Ampliar el filtro del PC, la IA y los chequeos posteriores al combate.
+- [ ] Implementar el estado de mega temporal separado del Pokémon persistente. Probar cambio, retirada, fin del combate y captura de mega permanente antes de activar estos casos en encuentros normales.

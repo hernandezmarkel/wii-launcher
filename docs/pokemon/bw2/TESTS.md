@@ -277,3 +277,29 @@ Arranque headless 2300 fotogramas con `baseline.inputs` (Blanco 2): vanilla 612;
 - `pataleta-qa/validar-encuadre.py` verificó los 752 cuadros de cada edición y que todos los archivos de gráficos del juego original son idénticos. Nickit de frente usa la región (16, 16) a (80, 80) en la textura. De espaldas usa (16, 0) a (80, 56).
 - `runs/20261127-082329-{w2,b2}-nickit-encuadre/screens/frame-41200.png` muestra a Nickit de frente y de espaldas en el mismo combate, con la cabeza y las orejas completas. Se reutilizaron los PNG locales atribuidos.
 - Las bases normales se regeneraron con las 376 especies y la semilla `relevo-sprites` dio el mismo resultado en dos generaciones por edición. El escaneo de esta configuración devolvió cero OHKO, Metrónomo y Superguarda. Gen5 `0.1.0+10a8cdaa86`. Los dos combates llegan al Centro Pokémon en `runs/20261127-083354-{w2,b2}-relevo-sprites-encuadre`, fotogramas 54800 y 53600 respectivamente.
+
+### Mandíbula Dragón y formas compartidas
+
+#### Pruebas sintéticas y de datos
+
+- CTest 5/5. Se rechazó una tabla de habilidades ausente y una partida G5AB v2 con el runtime anterior. Un manifiesto heredado siguió abriendo. Cargo 191 aprobadas y 6 omitidas por requisitos de entorno. Comprobó el ×1,5, una habilidad distinta, un movimiento de otro tipo, la supresión con Bilis y la firma de lectura de la ficha del PC.
+- La generación de QA usó `relevo-id263` con el mismo catálogo y configuraciones que solo permitían 263 o 7. Cada salida se generó dos veces por edición. El análisis comprobó los dos bytes en los huecos normales y ocultos, incluso en el inicial y una fila propia de forma. Sin huella correcta no se inicia una partida G5AB v2.
+- `dragon-qa/formas.py` inspeccionó ambas bases completas y la semilla `relevo-formas-compartidas-1`. Los NARC de datos personales, aprendizaje y evolución tienen 1190 registros. Comprobó las 58 filas nuevas, la ausencia de colisiones, la conservación del archivo regional 709 y la independencia de los sorteos respecto de la forma base. La generación cuenta 82 formas con fila propia y conserva el número de especies. Con ese preset Caos se asignó 263 a seis filas por edición sin forzar las exclusiones.
+- No hubo cambios de gráficos o animaciones. La cobertura de animaciones de ataques añadidos y de sprites ampliados se mantiene como pendiente en la matriz.
+
+#### Pruebas en los juegos
+
+| Escenario | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Garra Dragón (337), físico | `20261127-085836-w2-garra-{boost,control}`. El Pokémon con 263 usa Garra Dragón, la proporción pasa de 4096 a 6144 y el rival pierde PS. | `20261127-085836-b2-garra-{boost,control}`. Proporción 4096→6144. En la captura 48000 queda menos barra de PS con 263 que con el control de habilidad 7. |
+| Dragoaliento (225), especial | `20261127-090625-w2-dragoaliento`. Proporción 4096→6144 con Ataque Especial base 10 de Nickit. | `20261127-090625-b2-dragoaliento`. Proporción 4096→6144 con Ataque Especial base 8 de Nickit. |
+| Paliza (251), Siniestro | `20261127-085310-w2-dragon-boost`. Proporción 4096→4096. | `20261127-085310-b2-dragon-boost`. Proporción 4096→4096. |
+| Captura y recarga de Shellos (422, forma 1, habilidad 263) | `20261127-090843-w2-shellos-captura2` guarda dos veces. `20261127-091346-w2-shellos-texto` recupera forma y habilidad. | `20261127-090843-b2-shellos-captura2` guarda dos veces. `20261127-091346-b2-shellos-texto` recupera forma y habilidad. |
+| Depósito y grabación de Caja 1 | `20261127-091718-w2-pc-guardar` guarda el Pokémon de QA en Caja 1, plaza 1. | `20261127-091718-b2-pc-guardar` guarda el Pokémon de QA en Caja 1, plaza 1. |
+| Recarga de la caja y ficha rápida | `20261127-092705-w2-pc-ficha-ancha`, captura 07400. La Caja 1 muestra Mandíbula Dragón. | `20261127-092705-b2-pc-ficha-ancha`, captura 07400. La Caja 1 muestra Mandíbula Dragón. |
+| Retirada y doble guardado | `20261127-092258-w2-pc-retirada`. El verificador lee especie 422, forma 1 y habilidad 263 en equipo, plaza 2, en ambos bancos. | `20261127-092258-b2-pc-retirada`. El verificador confirma los mismos datos y los checksums. |
+| Shellos Mar Este (422, forma 1) | `20261127-090317-w2-shellos-encuentro` muestra la variante azul en el combate real. | `20261127-090317-b2-shellos-encuentro` muestra la variante azul en el combate real. |
+
+En las dos ediciones, `tools/pokemon-qa-guardado.py` validó especie 422, forma 1, habilidad 263 y los checksums de los dos bancos en equipo y caja. Para acelerar el recorrido al PC se copió el equipo capturado a un checkpoint aislado del Centro Pokémon y se recalcularon los CRC de esa copia. El depósito y las escrituras de la caja los ejecutó el juego.
+
+El multiplicador se mide en el cálculo del juego. El daño final conserva sus tiradas aleatorias y críticos. El estado base de Ruta 19 y las ROM se abren en copias de QA. El encuentro de Shellos se controló en una copia del parche y no fija probabilidades para las partidas normales.
