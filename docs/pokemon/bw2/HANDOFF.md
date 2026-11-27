@@ -358,4 +358,6 @@ En el launcher, `kOwnWideAbilities` (en `expansion.h`) reúne las habilidades ma
 
 Antibalas (171), runtime `87f13a0`, capacidad 24. El generador le da como donante Insonorizar (43). El gancho `BattleSoundproofFlag` (`hle.rs`, ov167 + 0x26b02, tras `getMoveFlag(move, 8)` en `HandlerSoundproof`) cambia el resultado por la lista de bombas de Showdown si el defensor tiene la habilidad 171. El aviso, el mensaje «No afecta a…» y Rompemoldes son los nativos, porque el elemento de evento se registra con la ID del donante. Las instalaciones necesitan `gen5 update` (cambia el código generado). El adaptador exige la capacidad 24.
 
-Siguiente: las partes que faltan de las cuatro parciales (inmunidades a quemadura y estados, Pulso Cura, aliado de Alma Acerada) y las auras.
+Pompa y Sal Purificadora, capacidad 25. Las habilidades de `NATIVE_DONOR` tienen daño propio y además conservan un donante: Pompa, Velo Agua (41); Sal Purificadora, Defensa Hoja (102). Los ganchos `BattleLeafGuardWeather` y `BattleLeafGuardYawnWeather` (ov167 + 0x252ec y 0x25326, tras `GetWeather`) responden sol si el Pokémon tiene la 272. En el launcher, `own_wide_donor` permite ese donante en el mapa G5AB de una habilidad ancha. El adaptador exige la capacidad 25.
+
+Siguiente: Pulso Cura de Megadisparador, el aliado de Alma Acerada y las auras.

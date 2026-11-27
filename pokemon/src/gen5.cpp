@@ -811,7 +811,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 13: ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
             // 23: efecto propio de Transistor, Sal Purificadora, Carga Rocosa y Cortante, que se sortean.
             // 24: Antibalas usa los manejadores de Insonorizar con su lista de bombas.
-            s->expanded_ability_effects = expansion >= 24;
+            // 25: Pompa y Sal Purificadora conservan los manejadores de Velo Agua y Defensa Hoja.
+            s->expanded_ability_effects = expansion >= 25;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

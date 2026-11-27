@@ -24,6 +24,9 @@ inline constexpr int kDragonsMaw = 263;
 // Purificadora, Carga Rocosa y Cortante; capacidad 23). Son las únicas mayores de 255 que se sortean.
 inline constexpr int kOwnWideAbilities[] = {262, 263, 272, 276, 292};
 inline constexpr int kLastOwnWideAbility = 292;
+// Donante nativo que conserva una habilidad ancha con efecto propio: Sal Purificadora usa Defensa
+// Hoja (102), cuyo requisito de sol responde el runtime (capacidad 25).
+inline int own_wide_donor(int id) { return id == 272 ? 102 : 0; }
 inline bool own_wide_ability(int id) {
     for (int a : kOwnWideAbilities)
         if (a == id) return true;

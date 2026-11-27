@@ -547,3 +547,11 @@ Combate real en las dos ediciones, estados `pas-antibalas` y `pas-insonorizar` (
 - Eco Voz contra Antibalas: `bullet false` y recibe daño. Placaje también daña.
 - Bomba Lodo de un rival con Rompemoldes: el manejador no se ejecuta y Charizard baja a 15/19.
 - Regresión de Insonorizar: Eco Voz queda bloqueado (19/19) y Bomba Lodo hace daño.
+
+### Inmunidades de Pompa y Sal Purificadora · capacidad 25
+
+`pasivas-qa/estados.py` prepara los estados `inm-*` (Blastoise para la quemadura, porque Charizard es de tipo Fuego, con Llamasfera; Charizard con Toxisfera). `lote-pasivas.py` da a los rivales el mapa con 199 → 41 y 272 → 102. Instalaciones actualizadas con `gen5 update`. Resultado en las dos ediciones, capturas del fotograma 14 100:
+
+- Pompa con Llamasfera: sin estado. Torrente con Llamasfera: QUE.
+- Sal Purificadora contra Onda Trueno: sin estado y traza `status guard weather 0->1`. Mar Llamas: PAR. Rival con Rompemoldes: PAR.
+- Sal Purificadora con Toxisfera: sin estado. Mar Llamas: ENV.

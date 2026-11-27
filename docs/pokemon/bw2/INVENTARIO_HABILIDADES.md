@@ -12,6 +12,8 @@ Lote pasivo de potencia y daño, Gen5 `4e9bc90` (capacidad 23) y launcher `ff6df
 
 Antibalas, Gen5 `87f13a0` (capacidad 24) y launcher con donante Insonorizar. 15 verificadas, 5 parciales, 29 provisionales y 101 pendientes. De las pendientes, 47 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#antibalas--capacidad-24)
 
+Inmunidades de Pompa y Sal Purificadora, Gen5 capacidad 25. 17 verificadas, 3 parciales, 29 provisionales y 101 pendientes. De las pendientes, 47 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#inmunidades-de-pompa-y-sal-purificadora--capacidad-25)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -63,7 +65,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 196 | Ensañamiento | Sí | Los ataques contra un objetivo envenenado son críticos si el movimiento admite críticos y el objetivo carece de protección contra ellos. | Ausente | S | — | — |
 | 197 | Escudo Limitado | Sí | Minior cambia de forma por su umbral de PS. En forma Meteoro se protege de estados principales según las reglas de la forma. | Provisional · Caparazón (75) | F Minior | — | — |
 | 198 | Vigilante | Sí | Duplica la estadística ofensiva usada al atacar a un objetivo que acaba de entrar por un cambio durante ese turno. | Ausente | S | — | — |
-| 199 | Pompa | Sí | Duplica la estadística ofensiva usada para ataques Agua propios, reduce a la mitad la del rival al recibir ataques Fuego e impide o cura la quemadura. | Parcial · propia para el daño Agua y Fuego (×2 y ×0,5 sobre el daño); falta la inmunidad a quemadura | R inmunidad y cura | Agua emitido, Fuego recibido y control de contacto | Agua emitido, Fuego recibido y control de contacto |
+| 199 | Pompa | Sí | Duplica la estadística ofensiva usada para ataques Agua propios, reduce a la mitad la del rival al recibir ataques Fuego e impide o cura la quemadura. | Propia · daño propio; quemadura con los manejadores de Velo Agua | R inmunidad y cura | Agua emitido, Fuego recibido, Llamasfera bloqueada en Blastoise y control con Torrente | Agua emitido, Fuego recibido, Llamasfera bloqueada en Blastoise y control con Torrente |
 | 200 | Acero Templado | Sí | Aumenta un 50 % el daño de sus movimientos Acero mediante el modificador ofensivo. | Propia | S | Cabeza de Hierro | Cabeza de Hierro |
 | 201 | Cólera | Sí | Al cruzar la mitad de PS desde arriba por daño de un ataque, sube un nivel el Ataque Especial. | Ausente | R subida | — | — |
 | 202 | Quitanieves | Sí | Duplica la Velocidad durante el clima invernal pertinente. Adaptación de granizo y nieve pendiente de decisión. | Ausente | S | — | — |
@@ -136,7 +138,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 269 | Disemillar | No | Activa campo de hierba después de recibir un ataque que le alcance. | Ausente | C campo de hierba | — | — |
 | 270 | Termoconversión | No | Impide la quemadura y sube un nivel el Ataque al recibir un ataque Fuego. | Ausente | R inmunidad y subida | — | — |
 | 271 | Coraza Ira | No | Al cruzar la mitad de PS por un ataque, suben Ataque, Ataque Especial y Velocidad y bajan Defensa y Defensa Especial. | Ausente | R cambios de niveles | — | — |
-| 272 | Sal Purificadora | Sí | Impide estados principales y reduce a la mitad el daño de los ataques Fantasma. | Parcial · propia para el daño Fantasma; falta la inmunidad a estados | A inmunidad a estado | Fantasma, control de contacto, Rompemoldes y llegada de la habilidad sorteada al rival | Fantasma, control de contacto, Rompemoldes y llegada de la habilidad sorteada al rival |
+| 272 | Sal Purificadora | Sí | Impide estados principales y reduce a la mitad el daño de los ataques Fantasma. | Propia · daño propio; estados con los manejadores de Defensa Hoja sin requerir sol | A inmunidad a estado | Fantasma, Onda Trueno y Toxisfera bloqueadas, Rompemoldes atraviesa, controles y llegada de la habilidad sorteada | Fantasma, Onda Trueno y Toxisfera bloqueadas, Rompemoldes atraviesa, controles y llegada de la habilidad sorteada |
 | 273 | Cuerpo Horneado | No | Da inmunidad a ataques Fuego y sube dos niveles la Defensa al bloquearlos. | Ausente | R inmunidad y subida | — | — |
 | 274 | Surcavientos | No | Da inmunidad a ataques de viento y sube el Ataque al bloquear uno o al recibir Viento Afín del propio bando. | Ausente | R inmunidad y subida | — | — |
 | 275 | Perro Guardián | No | Impide cambios forzados por el rival y convierte la bajada de Ataque de Intimidación en una subida. | Ausente | R bloqueo y subida | — | — |
