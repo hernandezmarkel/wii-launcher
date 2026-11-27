@@ -20,6 +20,15 @@ inline constexpr int kExpansionLastNational = 1025;
 inline constexpr int kPersonalFormFile = 28, kPersonalFormCount = 32;
 inline constexpr int kMaxStoredForms = 32;  // cinco bits, incluida la forma base
 inline constexpr int kDragonsMaw = 263;
+// Habilidades por encima de 255 con efecto propio en el motor (Transistor, Mandíbula Dragón, Sal
+// Purificadora, Carga Rocosa y Cortante; capacidad 23). Son las únicas mayores de 255 que se sortean.
+inline constexpr int kOwnWideAbilities[] = {262, 263, 272, 276, 292};
+inline constexpr int kLastOwnWideAbility = 292;
+inline bool own_wide_ability(int id) {
+    for (int a : kOwnWideAbilities)
+        if (a == id) return true;
+    return false;
+}
 inline constexpr std::size_t kAbilityMapHeader = 8;
 inline constexpr int kGen5FairyType = 18;   // el 17 es «sin tipo» en Gen V
 // Movimientos nuevos: número nacional 560–919 → índice interno 601 + (n − 560); 560–600 son animaciones

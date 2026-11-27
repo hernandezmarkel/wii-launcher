@@ -514,8 +514,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     }
     const bool wide_abilities = ability_format == 2;
     for (const auto& a : c.abilities)
-        if ((a.id <= 255 || (wide_abilities && a.id == kDragonsMaw &&
-                            expansion_abilities.size() > kAbilityMapHeader + kDragonsMaw)) &&
+        if ((a.id <= 255 || (wide_abilities && own_wide_ability(a.id) &&
+                            expansion_abilities.size() > kAbilityMapHeader + static_cast<std::size_t>(a.id))) &&
             !among(kBannedAbilities, a.id) && !(cfg[O::WonderGuard] && a.id == kWonderGuard) && !contains(cfg.ability_exclude, a.id))
             pools.abilities.push_back(a.id);
     if (cfg[O::Abilities] && pools.abilities.empty()) { error = "Ninguna habilidad cumple los filtros."; return false; }

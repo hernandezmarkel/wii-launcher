@@ -796,7 +796,9 @@ int expansion_ability_format(const Bytes& table) {
     if (table.size() < kAbilityMapHeader + 257 || table.size() > kAbilityMapHeader + 65536 ||
         u32(table, 4) != 2 || std::any_of(table.begin() + kAbilityMapHeader, table.end(),
                                         [](auto id) { return id > kGen5Abilities; }) ||
-        (table.size() > kAbilityMapHeader + kDragonsMaw && table[kAbilityMapHeader + kDragonsMaw] != 0))
+        std::any_of(std::begin(kOwnWideAbilities), std::end(kOwnWideAbilities), [&](int id) {
+            return table.size() > kAbilityMapHeader + id && table[kAbilityMapHeader + id] != 0;
+        }))
         return -1;
     return 2;
 }
@@ -836,11 +838,11 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "abilities.csv")))
         if (r.size() >= 2) ability_names[to_int(r[0])] = r[1];
     const bool wide_abilities = sources.real_abilities && ability_names[kDragonsMaw] == "dragons-maw";
-    const int ability_limit = wide_abilities ? kDragonsMaw : sources.real_abilities ? 255 : kGen5Abilities;
+    const int ability_limit = wide_abilities ? kLastOwnWideAbility : sources.real_abilities ? 255 : kGen5Abilities;
     const std::size_t ability_offset = wide_abilities ? kAbilityMapHeader : 0;
     if (wide_abilities) {
         out.ability_map = {'G', '5', 'A', 'B', 2, 0, 0, 0};
-        out.ability_map.resize(kAbilityMapHeader + kDragonsMaw + 1);
+        out.ability_map.resize(kAbilityMapHeader + kLastOwnWideAbility + 1);
     }
     std::map<std::string, int> move_num;
     for (const auto& m : sources.catalog.moves) move_num[m.id] = m.num;
@@ -931,8 +933,8 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         for (std::size_t k = 0; k < 3; ++k) {
             const int id = a.abilities[k];
             abilities[k] = id <= kGen5Abilities ? id : 0;
-            // Las entradas heredadas conservan su mapa provisional. Mandíbula Dragón tiene efecto propio.
-            if (id == kDragonsMaw && wide_abilities) abilities[k] = id;
+            // Las entradas heredadas conservan su mapa provisional. Las de kOwnWideAbilities tienen efecto propio.
+            if (own_wide_ability(id) && wide_abilities) abilities[k] = id;
             else if (id > kGen5Abilities && id <= 255 && sources.real_abilities) {
                 abilities[k] = id;
                 if (ability_names.count(id) && similar.count(ability_names[id]))
@@ -1116,7 +1118,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 // La habilidad de la mega en las tres casillas (las megas tienen una).
                 const int ability_id = a.abilities[0] ? a.abilities[0] : a.abilities[2];
                 int ability = ability_id <= kGen5Abilities ? ability_id : 0;
-                if (ability_id == kDragonsMaw && wide_abilities) ability = ability_id;
+                if (own_wide_ability(ability_id) && wide_abilities) ability = ability_id;
                 else if (ability_id > kGen5Abilities && ability_id <= 255 && sources.real_abilities) ability = ability_id;
                 else if (ability_id > kGen5Abilities && ability_names.count(ability_id) && similar_abilities().count(ability_names[ability_id]))
                     ability = similar_abilities().at(ability_names[ability_id]);
@@ -1257,13 +1259,13 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         auto short_bank = decode_gen5_raw(text.files.at(375));
         auto info_bank = decode_gen5_raw(text.files.at(396));
         for (int id = kGen5Abilities + 1; id <= ability_limit; ++id) {
-            if ((id > 255 && id != kDragonsMaw) || !ability_es.count(id)) continue;
+            if ((id > 255 && !own_wide_ability(id)) || !ability_es.count(id)) continue;
             const auto i = static_cast<std::size_t>(id);
             while (names_bank.size() <= i) names_bank.push_back(to_gen5_chars("-"));
             while (short_bank.size() <= i) short_bank.push_back(to_gen5_chars("-"));
             while (info_bank.size() <= i) info_bank.push_back(to_gen5_chars("-"));
             std::string name = ability_es[id];
-            if (id != kDragonsMaw && utf8_length(name) > 14) name = utf8_prefix(name, 14);
+            if (!own_wide_ability(id) && utf8_length(name) > 14) name = utf8_prefix(name, 14);
             names_bank.at(i) = to_gen5_chars(name);
             const std::string desc = ability_text.count(id) ? ability_text[id].second : std::string();
             // Descripción corta: dos líneas de 22 caracteres como mucho.
@@ -1287,7 +1289,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "pokemon_abilities.csv"))) {
             if (r.size() < 4 || r[2] != "1") continue;
             const int national = to_int(r[0]), ability = to_int(r[1]);
-            if (national < 1 || national > 649 || ability < 1 || ability > ability_limit || (ability > 255 && ability != kDragonsMaw)) continue;
+            if (national < 1 || national > 649 || ability < 1 || ability > ability_limit || (ability > 255 && !own_wide_ability(ability))) continue;
             auto& p = personal.files.at(static_cast<std::size_t>(national));
             if (p.size() < kPersonalSize || personal_ability(p, 2, wide_abilities) != 0) continue;
             set_personal_ability(p, 2, ability, wide_abilities);

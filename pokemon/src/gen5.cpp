@@ -808,8 +808,9 @@ void bootstrap(std::shared_ptr<Shared> s) {
             const auto expansion = j["expansion"].num();
             s->items_format = expansion >= 20 ? 3 : expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
             s->expanded_move_animations = expansion >= 10;
-            // 13: además, ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
-            s->expanded_ability_effects = expansion >= 13;
+            // 13: ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
+            // 23: efecto propio de Transistor, Sal Purificadora, Carga Rocosa y Cortante, que se sortean.
+            s->expanded_ability_effects = expansion >= 23;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
