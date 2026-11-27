@@ -543,6 +543,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
     table[4] = 2;
     put16(table, 6, static_cast<std::uint32_t>(message_base));
     put16(table, 8, static_cast<std::uint32_t>(kHealedMessage));
+    put16(table, 10, static_cast<std::uint32_t>(out.mega_button_maps));  // mapas con el botón MEGA (gen5)
     auto& shop_counts = counts.files.at(0);
     int added = 0;
     auto all_items = new_items();
@@ -1173,6 +1174,9 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         }
         out.warnings.push_back("habilidades ocultas modernas en " + std::to_string(filled) + " especies originales que no tenían");
     }
+    Narc btlv;  // a/0/1/1: paleta de los botones Hada y botón MEGA
+    const bool btlv_loaded = load("a/0/1/1", btlv);
+    bool btlv_changed = false;
     if (sources.fairy) {
         // Especies originales que pasaron a Hada en Gen VI: sus tipos actuales (PokeAPI). Los demás cambios de
         // tipo posteriores no se tocan.
@@ -1220,8 +1224,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         // Color de los botones de movimiento de tipo Hada en combate: una paleta nueva al final de a/0/1/1
         // (las de los tipos son las 464–480), copia de la de Psíquico con el degradado rosa claro de Hada de los
         // juegos posteriores. El gancho MoveTilePalette de gen5 la usa (GEN5_FAIRY_TILE_PALETTE).
-        Narc btlv;
-        if (load("a/0/1/1", btlv) && btlv.files.size() > 469 && btlv.files.at(469).size() >= 0x28 + 32) {
+        if (btlv_loaded && btlv.files.size() > 469 && btlv.files.at(469).size() >= 0x28 + 32) {
             Bytes fairy_palette = btlv.files.at(469);
             const int gradient[6][3] = {{248, 160, 224}, {232, 144, 208}, {208, 120, 184}, {184, 100, 160}, {152, 80, 132}, {124, 64, 108}};
             for (std::size_t k = 0; k < 6; ++k)
@@ -1229,7 +1232,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                       static_cast<std::uint32_t>(gradient[k][0] >> 3 | (gradient[k][1] >> 3) << 5 | (gradient[k][2] >> 3) << 10));
             out.fairy_tile_palette = static_cast<int>(btlv.files.size());
             btlv.files.push_back(fairy_palette);
-            if (!patch.replace_file(*rom.file_id("a/0/1/1"), btlv.build(), error)) return false;
+            btlv_changed = true;
         }
         // Movimientos que pasaron a Hada: Beso Dulce (186), Encanto (204) y Luz Lunar (236). Byte 0 = tipo.
         // Requiere el gancho MoveTilePalette de gen5 (la paleta de los botones de movimiento tiene 17 entradas).
@@ -1240,6 +1243,89 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             moves_changed = true;
         }
     }
+    // --- Botón «MEGA» de la pantalla de movimientos ---
+    // La pantalla de movimientos muestra el bloque derecho del mapa de botones (BG 4 de a/0/1/1): en los
+    // combates triples, el botón MOVER abajo a la izquierda (mapa 362, filas 18–23, columnas 32–41). Para
+    // individuales y dobles se generan copias de los mapas 361, 364, 369 y 370 con ese botón, paleta azul y la
+    // palabra MEGA en 12 casillas nuevas del archivo de casillas 358. Gen5 elige estos mapas cuando el Pokémon
+    // puede megaevolucionar y colorea el botón al activarlo (cabecera de G5IT, bytes 10–11).
+    if (!out.megas.empty() && btlv_loaded && btlv.files.size() > 370) {
+        constexpr std::size_t kChars = 358, kTripleMap = 362, kFirstTile = 1012;
+        constexpr int kOffPalette = 4;
+        const int maps[4] = {361, 364, 369, 370};
+        Bytes& chars = btlv.files.at(kChars);
+        const auto rahc = std::search(chars.begin(), chars.end(), std::begin("RAHC"), std::end("RAHC") - 1) - chars.begin();
+        const auto screen_at = [](const Bytes& file) {
+            const auto nrcs = std::search(file.begin(), file.end(), std::begin("NRCS"), std::end("NRCS") - 1) - file.begin();
+            return static_cast<std::size_t>(nrcs) + 0x14;
+        };
+        const Bytes& triple = btlv.files.at(kTripleMap);
+        const std::size_t tiles = static_cast<std::size_t>(rahc) + 8 + u32(chars, static_cast<std::size_t>(rahc) + 0x1C);
+        const auto entry = [&](const Bytes& map, std::size_t row, std::size_t col) {  // bloque 1 de un mapa de 512×512
+            return u16(map, screen_at(map) + (1024 + row * 32 + col) * 2);
+        };
+        const bool free_tiles = tiles + 1024 * 32 <= chars.size() &&
+            std::all_of(chars.begin() + static_cast<std::ptrdiff_t>(tiles + kFirstTile * 32), chars.begin() + static_cast<std::ptrdiff_t>(tiles + 1024 * 32),
+                        [](auto b) { return b == 0; });
+        if (rahc < static_cast<std::ptrdiff_t>(chars.size()) && free_tiles && entry(triple, 20, 2) != 0) {
+            // Etiqueta: las casillas de MOVER (filas 20–21, columnas 2–7 del botón) sin letras, con MEGA encima.
+            auto pixel = [&](std::size_t tile, std::size_t x, std::size_t y) -> std::uint8_t& {
+                return chars.at(tiles + tile * 32 + y * 4 + x / 2);
+            };
+            std::uint8_t label[16][48];
+            for (std::size_t ty = 0; ty < 2; ++ty)
+                for (std::size_t tx = 0; tx < 6; ++tx) {
+                    const auto e = entry(triple, 20 + ty, 2 + tx);
+                    const auto tile = static_cast<std::size_t>(e & 0x3FF);
+                    const bool flip = e & 0x400;
+                    for (std::size_t y = 0; y < 8; ++y)
+                        for (std::size_t x = 0; x < 8; ++x) {
+                            const auto sx = flip ? 7 - x : x;
+                            const auto b = pixel(tile, sx, y);
+                            label[ty * 8 + y][tx * 8 + x] = static_cast<std::uint8_t>(sx & 1 ? b >> 4 : b & 15);
+                        }
+                }
+            for (std::size_t y = 1; y < 15; ++y)
+                for (std::size_t x = 0; x < 48; ++x) label[y][x] = 1;
+            static const char* glyphs[4][8] = {
+                {"FFE.EFF", "FFFEFFF", "FFFFFFF", "FFEFEFF", "FF.E.FF", "FF...FF", "FF...FF", "FF...FF"},  // M
+                {"FFFFFF", "FFFFFF", "FF....", "FFFFF.", "FFFFF.", "FF....", "FFFFFF", "FFFFFF"},       // E
+                {".EFFE.", "EFFFFE", "FF..E.", "FF.FFF", "FF..FF", "FF..FF", "EFFFFE", ".EFFE."},       // G
+                {"..FF..", ".EFFE.", ".FFFF.", "EF..FE", "FF..FF", "FFFFFF", "FF..FF", "FF..FF"}};     // A
+            std::size_t x0 = 8;
+            for (const auto& glyph : glyphs) {
+                const std::size_t width = std::strlen(glyph[0]);
+                for (std::size_t y = 0; y < 8; ++y)
+                    for (std::size_t x = 0; x < width; ++x)
+                        if (glyph[y][x] != '.') label[4 + y][x0 + x] = static_cast<std::uint8_t>(glyph[y][x] == 'F' ? 15 : 14);
+                x0 += width + 2;
+            }
+            for (std::size_t ty = 0; ty < 2; ++ty)
+                for (std::size_t tx = 0; tx < 6; ++tx)
+                    for (std::size_t y = 0; y < 8; ++y)
+                        for (std::size_t x = 0; x < 8; x += 2)
+                            pixel(kFirstTile + ty * 6 + tx, x, y) =
+                                static_cast<std::uint8_t>(label[ty * 8 + y][tx * 8 + x] | label[ty * 8 + y][tx * 8 + x + 1] << 4);
+            out.mega_button_maps = static_cast<int>(btlv.files.size());
+            for (int m : maps) {
+                Bytes map = btlv.files.at(static_cast<std::size_t>(m));
+                for (std::size_t row = 18; row < 24; ++row)
+                    for (std::size_t col = 0; col < 10; ++col) {
+                        std::uint32_t e = entry(triple, row, col);
+                        if (!e) continue;
+                        if (row >= 20 && row < 22 && col >= 2 && col < 8)
+                            e = static_cast<std::uint32_t>(kFirstTile + (row - 20) * 6 + (col - 2));
+                        e = (e & 0x0FFF) | static_cast<std::uint32_t>(kOffPalette) << 12;
+                        put16(map, screen_at(map) + (1024 + row * 32 + col) * 2, e);
+                    }
+                btlv.files.push_back(map);
+            }
+            btlv_changed = true;
+        } else {
+            out.warnings.push_back("botón MEGA: el archivo de casillas o el mapa triple no son los esperados; sin botón");
+        }
+    }
+    if (btlv_changed && !patch.replace_file(*rom.file_id("a/0/1/1"), btlv.build(), error)) return false;
     if (moves_changed && !patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
     if (!sources.pokeapi_csv.empty() && std::filesystem::exists(sources.pokeapi_csv / "item_names.csv") &&
         !add_items(rom, sources, text, patch, out, error))

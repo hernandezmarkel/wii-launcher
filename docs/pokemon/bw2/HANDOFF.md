@@ -307,3 +307,7 @@ Hecho después (gen5 capacidad 16): el jugador arma la megaevolución manteniend
 ### Relevo Claude · megapiedras · 27/11/2026
 
 Gen5 `15ddd88`/`68f3780` (capacidad 17) y launcher (este commit): 92 megapiedras en números de objeto reutilizados, con bolsillo corregido por el runtime. El launcher exige capacidad 17 para la expansión. Expansiones preparadas regeneradas (118 objetos). Faltan los iconos propios de las piedras, la tienda y la restricción a bosses (decisiones pendientes) y el aviso visual de R en el menú de combate. Detalle en [Límites](LIMITES_EXPANSION.md) y [TESTS](TESTS.md).
+
+### Relevo Claude · botón MEGA · 27/11/2026
+
+Gen5 `837ac41` (capacidad 18) y launcher (este commit): botón MEGA en la pantalla de movimientos, como en Pokémon X/Y, en vez de solo R. El launcher genera cuatro mapas de botones con el botón (copia del MOVER de los triples, palabra MEGA en 12 casillas libres del archivo 358 de a/0/1/1) y guarda su número en la cabecera de G5IT (bytes 10–11). Verificado en las dos ediciones (tocar el botón megaevoluciona; no tocarlo, no). Pendiente: combates triples y rotación (usan otros mapas), iconos de las piedras, tienda y bosses.

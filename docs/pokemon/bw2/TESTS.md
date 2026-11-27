@@ -381,3 +381,13 @@ Bases `megas-qa/{ed}-piedras.g5rp` (con `WL_EXPAND_QA_WILD=129,0,5`). El informe
 
 `pokemon_rand_tests` comprueba que el validador acepta megapiedras con especie original o de la expansión y rechaza una sin forma. La semilla Caos `megas-2` se genera sobre la expansión preparada con las 118 entradas de G5IT. CTest 5/5, Cargo 192.
 
+
+### Botón MEGA · gen5 capacidad 18
+
+La pantalla de movimientos muestra un botón MEGA abajo a la izquierda (el sitio del botón MOVER de los combates triples) cuando el Pokémon puede megaevolucionar; tocarlo lo pone amarillo (activado) o azul, y R hace lo mismo. Base `megas-qa/{ed}-boton.g5rp`, estado `megas-qa/{ed}-estado-piedra` (Charizard con Charizardita X 529), toques `boton.touches` (¡LUCHAR!, botón MEGA, primer ataque) y `sinboton.touches` (sin tocar el botón), replay `{ed}-ver.inputs` sin R.
+
+| | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Botón visible, azul | `20261127-141804-w2-boton-ver/screens/frame-11900` | — |
+| Tocado: amarillo y megaevoluciona | `20261127-141914-w2-boton-con` (`frame-11700` amarillo; `frame-12700` Mega-Charizard X ataca) | `20261127-142058-b2-boton-con`: megaevoluciona |
+| Sin tocar: no megaevoluciona | `20261127-142006-w2-boton-sin` | `20261127-142151-b2-boton-sin` |

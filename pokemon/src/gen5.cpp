@@ -810,7 +810,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
             s->expanded_move_animations = expansion >= 10;
             // 13: además, ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
             s->expanded_ability_effects = expansion >= 13;
-            s->expanded_forms = expansion >= 17;  // 14: formas temporales; 17: megas y bolsillo de las megapiedras
+            s->expanded_forms = expansion >= 18;  // 14: formas temporales; 17: megapiedras; 18: botón MEGA
         }
     }
     for (const auto& e : editions) {
