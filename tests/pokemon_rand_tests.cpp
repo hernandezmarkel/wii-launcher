@@ -164,6 +164,13 @@ static void expansion_items() {
     put16(table, entry(440) + 2, expansion_index(1025));
     table[entry(440) + 1] = 1;
     CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 440, 505, 529}));
+    table[4] = 3;
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(440) + 4, 1025);
+    put16(table, entry(440) + 6, 1026);
+    put16(table, entry(529) + 4, 1027);
+    put16(table, entry(529) + 6, 1028);
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 440, 505, 529}));
     table[entry(529) + 1] = 0;
     CHECK(!expansion_item_ids(table, ids));
     table[entry(529)] = 0;
@@ -171,7 +178,7 @@ static void expansion_items() {
     put16(table, entry(529) + 2, 0);
     put16(table, entry(440) + 2, 0);
     table[entry(440) + 1] = 0;
-    table[4] = 3;
+    table[4] = 4;
     CHECK(!expansion_item_ids(table, ids) && ids.empty());
     table[4] = 2;
     table[entry(639)] = 1;

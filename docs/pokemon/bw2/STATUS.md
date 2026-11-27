@@ -8,6 +8,8 @@ El 27/11/2026, Gen5 capacidad 19 añadió MEGA a los combates triples y rotatori
 
 También se verificaron en ambas ediciones la activación del sustituto tras un debilitamiento, una activación para cada entrenador aliado y el guardado tras un triple con dos megas permanentes y una temporal. [Pruebas](TESTS.md#debilitamiento-y-entrenadores-aliados)
 
+Gen5 capacidad 20 admite los 92 iconos propios de megapiedras generados con G5IT v3. Se verificaron los bancos gráficos y la bolsa en ambas ediciones. [Pruebas](TESTS.md#iconos-propios-de-megapiedras--capacidad-20)
+
 Consulta la [matriz vigente](MATRIZ_EXPANSION.md) y el último checkpoint de [HANDOFF](HANDOFF.md). Se integraron los 26 objetos y se verificó la Gema Hada en ambas ediciones. El runtime con capacidad 9 muestra el número nacional de las especies ampliadas, aplica mentas persistentes y permite asignar IDs de habilidad de 16 bits. El randomizador expandido asigna datos por forma y el catálogo normal todavía usa el mapa de habilidades anterior.
 
 Gen5 con capacidad 10 corrige el cierre del primer combate de la semilla expandida `relevo-sprites`. Blanco 2 y Negro 2 ganan el combate con Nickit y regresan al mapa. Los parches nuevos enlazan 275 animaciones nativas de una fase y respetan 12 banderas de movimiento del catálogo fijado. Los efectos exclusivos pendientes siguen en la matriz. [Pruebas](TESTS.md)

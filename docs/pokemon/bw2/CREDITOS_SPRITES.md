@@ -15,3 +15,9 @@ Revisión local del 26/11/2026: los números 650–1025 tienen entrada frontal, 
 ## Icono del tipo Hada
 
 El icono de tipo Hada en estilo Gen 5 procede de [smogon/sprites](https://github.com/smogon/sprites) (`src/_uncategorized/noncanonical/ui/types/gen5/Fairy.png`, commit `685f60c81d955d056fc018e51292fa069cddbb19`), elegido por el usuario. Es un recurso comunitario no oficial; el README de ese repositorio pide consultar con ellos antes de usar sus sprites comunitarios, así que se descarga solo en el equipo del usuario (`%LOCALAPPDATA%\Gen5Toolchain\expansion\ui`) con `tools/pokemon-icono-hada.ps1` y no se distribuye. Gracias a sus autores.
+
+## Iconos de las megapiedras
+
+Los 92 iconos son diseños originales generados en `pokemon/random/src/expansion.cpp`. La silueta y el facetado se asignan de forma estable por número de objeto. La paleta toma los tipos que ya contiene la fila de la megaforma. El generador usa las cabeceras del banco gráfico de la ROM importada para empaquetar los píxeles nuevos.
+
+PokéSprite documenta que su licencia MIT cubre el código y que las imágenes pertenecen a sus titulares originales. PokeAPI/sprites y pokeemerald-expansion se revisaron como referencias de cobertura y atribución. El banco de las megapiedras se genera exclusivamente con los diseños del proyecto. [Licencia de PokéSprite](https://github.com/msikma/pokesprite#license) · [PokeAPI/sprites](https://github.com/PokeAPI/sprites) · [Créditos de pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion/blob/master/README.md#credits)

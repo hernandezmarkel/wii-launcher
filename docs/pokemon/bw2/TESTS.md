@@ -444,3 +444,19 @@ Pruebas en las dos ediciones españolas, con Gen5 `0.1.0+85a6040159`. Se utiliza
 - En triples se enviaron de inicio dos Mega-Charizard X permanentes, uno equipado con Charizardita X y otro sin objeto. El tercer Charizard se transformó con MEGA y usó Protección. `comparte.log` registra una sola transformación y la actuación del permanente equipado en forma 1. Tras el guardado, cambió el SHA de ambos archivos de partida. Las plazas 1, 2 y 3 se verificaron en los dos bancos. La temporal quedó en forma 0 con habilidad 66 y ambas permanentes conservaron la forma 1, la habilidad 181 y sus respectivos objetos.
 - Para repetir desde la raíz del launcher, cargar `tools/entorno-gen5.ps1` y ejecutar `tools/pokemon-smoke.ps1` con las cachés de QA y el estado de `multi-mega-qa/<ed>-ko/state` o `multi-mega-qa/<ed>-aliados/state`. Usar los replays `reemplazo.inputs/.touches` o `turno.inputs/.touches`, respectivamente. Las variables `GEN5_ROM_PATCH`, `GEN5_ABILITY_MAP`, `GEN5_ITEMS` y `GEN5_ICON_PALETTES` deben apuntar a `battle.g5rp` y sus archivos auxiliares en la misma carpeta. Activar `GEN5_FAIRY=572`, `GEN5_SPECIES_LIMIT=1131` y `GEN5_MEGA_DEBUG` a un archivo nuevo. Comparar las líneas `selection` y `done` para comprobar qué Pokémon actuó y se transformó.
 - Para comprobar dos permanentes, usar `multi-mega-qa/<ed>-triple-permanentes` y `final.inputs/.touches` con `-RequireSaveChange`. Ejecutar luego `pokemon-qa-guardado.py` sobre el guardado resultante con `--especie 6`. Los valores esperados de `--plaza/--forma/--habilidad/--objeto` son `1/0/66/529`, `2/1/181/529` y `3/1/181/0`.
+
+### Iconos propios de megapiedras · capacidad 20
+
+#### Comprobaciones automáticas
+
+- Compilación incremental de ambos repositorios. CTest 5/5. Cargo 197 aprobadas y 6 omitidas por requisitos de entorno. El validador acepta G5IT v1–v3, exige dos índices gráficos en cada piedra v3 y rechaza versiones futuras.
+- El verificador local `mega-icon-qa/verificar.py` decodificó las 92 imágenes en ambas bases. Comprobó 92 imágenes distintas, transparencia, cobertura de los 184 archivos nuevos, igualdad entre ediciones y los 1025 miembros anteriores de `a/0/2/5` idénticos. En G5IT cotejó que los números, especies y formas de las piedras y las entradas completas de los demás objetos coinciden con la base v2.
+- La semilla `iconos-mega-1` con preset Caos se generó de forma determinista en ambas ediciones y produjo manifiestos con `itemsFormat: 3`.
+- Las dos cachés de QA quedaron en `ready` con Gen5 `0.1.0+4a3c477d96`. El adaptador real del launcher detectó y habilitó las bases v2 y v3 para ambas ediciones. Los resultados están en `mega-icon-qa/adaptador/result-v2.txt` y `result-v3.txt`.
+
+#### Verificación en juego
+
+- La bolsa muestra las megapiedras en OBJETOS junto a una Poké Ball intacta. El texto y el icono corresponden al elemento enfocado. Se recorrieron Falinksita, Feraligatrita y las dos Charizarditas en `20261127-200241-w2-iconos-mega-cap20` y `20261127-200241-b2-iconos-mega-cap20`.
+- En `20261127-200241-w2-cap20-charizardita` y `20261127-200241-b2-cap20-charizardita`, Charizard con la piedra 529 ejecutó la transformación a la forma 1 al seleccionar MEGA. Las trazas `*-cap20-mega.log` registran el cambio.
+- En `20261127-195904-w2-iconos-g5it3-menta` y `20261127-195904-b2-iconos-g5it3-menta`, el juego aplicó Menta Firme con G5IT v3 y guardó. Ambos bancos conservaron el modificador 3 y la naturaleza original (0 en Blanco 2 y 7 en Negro 2).
+- Las bases regeneradas y el atlas local están en `build-pokemon/qa-randomizer-relevo/mega-icon-qa`. Para repetir la prueba de bolsa, usar los parches `<ed>-expansion.g5rp` y sus auxiliares, el estado `<ed>-bolsa` y el replay `<ed>-bolsa.inputs` con `megas-qa/bolsa.touches`.

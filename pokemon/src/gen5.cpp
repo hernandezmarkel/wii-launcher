@@ -459,7 +459,7 @@ struct Shared {
     std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
     bool rom_patch = false;
-    int items_format = 0;  // 0: sin expansión, 1: objetos previos, 2: modificadores de menta
+    int items_format = 0;  // 1: legado, 2: modificadores de menta, 3: iconos de megapiedras
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
     bool expanded_forms = false;  // capacidad 14: un cambio de forma temporal no reescribe la habilidad guardada
@@ -735,7 +735,7 @@ void do_play(Shared& s, PortRequest r) {
             const auto expected_items = manifest["itemsSha256"].str();
             // Los primeros manifiestos con huella usaban G5IT v1.
             const auto items_format = manifest.has("itemsFormat") ? manifest["itemsFormat"].num() : 1;
-            if ((items_format != 1 && items_format != 2) || items_format > runtime_items_format ||
+            if ((items_format != 1 && items_format != 2 && items_format != 3) || items_format > runtime_items_format ||
                 expected_items.size() != 64 || expected_items != sha256_file(item_table)) {
                 s.emit({EventKind::PlayRejected, r.edition, r.operation,
                     "La tabla de objetos falta, está dañada o requiere actualizar Gen5. La partida se conserva."});
@@ -806,7 +806,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         if (j["romPatch"].num() >= 2) {
             const auto expansion = j["expansion"].num();
-            s->items_format = expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
+            s->items_format = expansion >= 20 ? 3 : expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
             s->expanded_move_animations = expansion >= 10;
             // 13: además, ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
             s->expanded_ability_effects = expansion >= 13;
@@ -908,14 +908,13 @@ public:
         auto abilities = file;
         abilities += ".habilidades";
         if (!s_->expanded_ability_effects && has_wide_ability_header(abilities)) return std::nullopt;
-        if (s_->items_format < 2) {
-            auto items = file;
-            items += ".objetos";
-            std::ifstream in(items, std::ios::binary);
-            char header[5]{};
-            if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" && header[4] > s_->items_format)
-                return std::nullopt;
-        }
+        auto items = file;
+        items += ".objetos";
+        std::ifstream in(items, std::ios::binary);
+        char header[5]{};
+        if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" &&
+            static_cast<unsigned char>(header[4]) > s_->items_format)
+            return std::nullopt;
         return file;
     }
     std::optional<fs::path> expansion_patch(std::string_view edition) const override {

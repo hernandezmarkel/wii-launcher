@@ -3,10 +3,12 @@
 #include "wl/mods/json.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstring>
 #include <cstdlib>
 #include <fstream>
+#include <limits>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -408,6 +410,7 @@ struct NewItem {
     int icon_donor;   // objeto de Gen V cuyo icono usa
     int price;        // precio en tienda
     int shop;         // archivo de a/2/8/2 donde se vende (−1 = ninguno)
+    int mega_row = -1;  // fila personal de la megaforma para la paleta del icono
 };
 
 constexpr int kRareBone = 106, kEverstone = 229, kMegaStoneKind = 0x50;
@@ -449,8 +452,8 @@ TextChars message_with_variable(const TextChars& original, const std::string& be
 
 // Números de objeto que Blanco 2 y Negro 2 no usan, para las megapiedras: los libres (120–133, 426–427, 528–531)
 // y los objetos clave de Cuarta Generación y HeartGold/SoulSilver que el juego conserva sin poder obtenerlos
-// (Kit Explorador… Monedero, cañas Vieja y Buena, objetos de Sinnoh y Johto, Bonguris). El runtime pone cada uno en
-// el bolsillo de su objeto de icono.
+// (Kit Explorador… Monedero, cañas Vieja y Buena, objetos de Sinnoh y Johto, Bonguris). El runtime los reasigna
+// al bolsillo de objetos equipables.
 std::vector<int> mega_stone_numbers() {
     std::vector<int> n;
     for (int k = 120; k <= 133; ++k) n.push_back(k);
@@ -497,12 +500,105 @@ std::vector<NewItem> mega_stones(const ExpansionSources& sources, ExpansionResul
         const int species = mega->national <= 649 ? mega->national : expansion_index(mega->national);
         out.warnings.push_back("megapiedra " + (*it)[1].str() + " = objeto " + std::to_string(numbers[next]) + " (" + form + ")");
         stones.push_back({numbers[next++], id, kRareBone, kMegaStoneKind, species, mega->form, kEverstone, 10000,
-                          sources.qa_shop ? kHeldItemShop : -1});
+                          sources.qa_shop ? kHeldItemShop : -1, mega->row});
     }
     return stones;
 }
 
-bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, RomPatch& patch, ExpansionResult& out,
+// Arte original en 32×32. El contorno funciona sobre fondos claros y oscuros. Los cortes se asignan por ID
+// de piedra y las dos rampas toman los tipos de la megaforma. Ningún píxel viene del gráfico del donante.
+struct Pixel { int x, y; };
+using StoneCut = std::array<Pixel, 6>;
+constexpr StoneCut kStoneCuts[] = {
+    {{{12, 4}, {20, 8}, {23, 17}, {16, 27}, {9, 22}, {6, 13}}},
+    {{{6, 8}, {18, 5}, {25, 11}, {24, 21}, {13, 25}, {5, 19}}},
+    {{{15, 4}, {22, 10}, {26, 17}, {16, 25}, {7, 21}, {5, 15}}},
+    {{{9, 5}, {19, 6}, {25, 13}, {21, 24}, {13, 27}, {7, 19}}},
+    {{{10, 7}, {22, 6}, {25, 12}, {22, 22}, {9, 24}, {5, 17}}},
+    {{{14, 5}, {20, 9}, {26, 18}, {22, 24}, {9, 25}, {5, 18}}},
+    {{{13, 5}, {21, 7}, {25, 15}, {21, 22}, {11, 26}, {6, 17}}},
+    {{{8, 6}, {18, 7}, {25, 14}, {23, 22}, {13, 25}, {5, 17}}},
+};
+constexpr std::uint32_t kStoneColors[] = {
+    0xa8a19b, 0xc46143, 0x75a7cf, 0x8d53a5, 0xc79749, 0x92836e, 0x7a9b38,
+    0x6b62aa, 0x809ea7, 0xd75b40, 0x367bc3, 0x4a9e63, 0xd8b849, 0xcf668d,
+    0x69b7c6, 0x716ad1, 0x655977, 0xa8a19b, 0xdb83ad,
+};
+constexpr std::size_t kItemCharsData = 0x30, kItemPaletteData = 0x28, kItemGraphicsSize = 512;
+
+bool inside_cut(const StoneCut& cut, int x, int y) {
+    for (std::size_t i = 0; i < cut.size(); ++i) {
+        const auto a = cut[i];
+        const auto b = cut[(i + 1) % cut.size()];
+        if ((b.x - a.x) * (y - a.y) < (b.y - a.y) * (x - a.x)) return false;
+    }
+    return true;
+}
+
+std::uint32_t mix_rgb(std::uint32_t a, std::uint32_t b, unsigned strength) {
+    std::uint32_t rgb = 0;
+    for (unsigned channel = 0; channel < 24; channel += 8) {
+        const auto blended = (((a >> channel) & 255) * (100 - strength) + ((b >> channel) & 255) * strength) / 100;
+        rgb |= blended << channel;
+    }
+    return rgb;
+}
+
+bool append_stone_icon(Narc& graphics, const Bytes& form, int item, std::string& error) {
+    const Bytes& chars_template = graphics.files.at(2);
+    const Bytes& palette_template = graphics.files.at(3);
+    if (chars_template.size() != kItemCharsData + kItemGraphicsSize ||
+        palette_template.size() != kItemPaletteData + kItemGraphicsSize ||
+        std::memcmp(chars_template.data(), "RGCN", 4) || std::memcmp(palette_template.data(), "RLCN", 4) ||
+        u32(chars_template, 0x1c) != 3 || u32(palette_template, 0x18) != 3 ||
+        graphics.files.size() >= std::numeric_limits<std::uint16_t>::max() || form.size() < 8 ||
+        form[6] >= std::size(kStoneColors) || form[7] >= std::size(kStoneColors)) {
+        error = "Formato no reconocido al generar el icono de la megapiedra " + std::to_string(item) + ".";
+        return false;
+    }
+    Bytes chars(chars_template.begin(), chars_template.begin() + kItemCharsData);
+    Bytes palette(palette_template.begin(), palette_template.begin() + kItemPaletteData);
+    chars.resize(kItemCharsData + kItemGraphicsSize);
+    palette.resize(kItemPaletteData + kItemGraphicsSize);
+    constexpr std::uint32_t kInk = 0x27263a, kLight = 0xfff5df;
+    const auto main = kStoneColors[form[6]];
+    const auto secondary = form[6] == form[7]
+        ? kStoneColors[(form[6] + 6 + static_cast<unsigned>(item) / 8) % std::size(kStoneColors)]
+        : kStoneColors[form[7]];
+    const std::uint32_t colors[] = {0, kInk, mix_rgb(kInk, main, 53), main, mix_rgb(main, kLight, 29),
+        mix_rgb(main, kLight, 64), mix_rgb(kInk, secondary, 59), mix_rgb(secondary, kLight, 18),
+        mix_rgb(secondary, kLight, 46), 0xfffdf2};
+    for (std::size_t i = 1; i < std::size(colors); ++i) {
+        const auto rgb = colors[i];
+        put16(palette, kItemPaletteData + i * 2, ((rgb >> 19) & 31) | ((rgb >> 6) & (31 << 5)) | ((rgb << 7) & (31 << 10)));
+    }
+
+    const auto& cut = kStoneCuts[item % std::size(kStoneCuts)];
+    const int angle = (item / 8) % 3 - 1;
+    const int seam = 11 + (item / 24) % 5;
+    const bool mirror = (item / 8) % 2 != 0;
+    for (int y = 0; y < 32; ++y) for (int x = 0; x < 32; ++x) {
+        const int u = mirror ? 31 - x : x;
+        if (!inside_cut(cut, u, y)) continue;
+        const int ridge = 16 + (y - 16) * angle / 3;
+        const int join = y + (u - 16) / 3;
+        int ink = u < ridge ? 4 : 3;
+        if (join < seam - 2) ink = u < ridge ? 5 : 4;
+        if (join >= seam + 7) ink = u < ridge ? 7 : 6;
+        if (join == seam + 6) ink = 8;
+        if (u >= ridge - 5 && u <= ridge - 3 && join == seam - 3) ink = 9;
+        if (join >= seam + 10 && u >= ridge) ink = 2;
+        if (!inside_cut(cut, u - 1, y) || !inside_cut(cut, u + 1, y) ||
+            !inside_cut(cut, u, y - 1) || !inside_cut(cut, u, y + 1)) ink = 1;
+        const auto tile = (y / 8) * 4 + x / 8;
+        chars[kItemCharsData + tile * 32 + (y % 8) * 4 + (x % 8) / 2] |= static_cast<std::uint8_t>(ink << (4 * (x % 2)));
+    }
+    graphics.files.push_back(std::move(chars));
+    graphics.files.push_back(std::move(palette));
+    return true;
+}
+
+bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& personal, Narc& text, RomPatch& patch, ExpansionResult& out,
                std::string& error) {
     Narc data, shops, counts;
     Bytes b;
@@ -549,6 +645,12 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
     auto all_items = new_items();
     const auto stones = mega_stones(sources, out);
     all_items.insert(all_items.end(), stones.begin(), stones.end());
+    Narc item_graphics;
+    if (!stones.empty() && (!load("a/0/2/5", item_graphics) || item_graphics.files.size() < 4)) {
+        error = "No se encuentra el banco gráfico de objetos a/0/2/5.";
+        return false;
+    }
+    std::size_t stone_icons = 0;
     for (const auto& item : all_items) {
         const auto n = static_cast<std::size_t>(item.number);
         if (!names.count(item.pokeapi)) continue;
@@ -581,7 +683,16 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
         table[e] = static_cast<std::uint8_t>(item.kind);
         table[e + 1] = static_cast<std::uint8_t>(item.kind == kMegaStoneKind ? item.battle_type : item.battle_type >= 0 ? item.battle_type + 1 : 0);
         put16(table, e + 2, static_cast<std::uint32_t>(item.battle_donor));
-        put16(table, e + 4, static_cast<std::uint32_t>(item.icon_donor));
+        if (item.kind == kMegaStoneKind) {
+            const auto index = static_cast<std::uint32_t>(item_graphics.files.size());
+            if (!append_stone_icon(item_graphics, personal.files.at(static_cast<std::size_t>(item.mega_row)), item.number, error))
+                return false;
+            put16(table, e + 4, index);
+            put16(table, e + 6, index + 1);
+            ++stone_icons;
+        } else {
+            put16(table, e + 4, static_cast<std::uint32_t>(item.icon_donor));
+        }
         const auto shop = static_cast<std::size_t>(item.shop);
         if (item.shop >= 0 && shop < shops.files.size() && shop < shop_counts.size() && shop_counts[shop] < 45) {
             auto& list = shops.files.at(shop);
@@ -600,6 +711,11 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
         !patch.replace_file(*rom.file_id("a/2/8/2"), shops.build(), error) ||
         !patch.replace_file(*rom.file_id("a/2/8/3"), counts.build(), error))
         return false;
+    if (stone_icons) {
+        if (!patch.replace_file(*rom.file_id("a/0/2/5"), item_graphics.build(), error)) return false;
+        table[4] = 3;
+        out.warnings.push_back("iconos de megapiedras: " + std::to_string(stone_icons));
+    }
     out.item_table = std::move(table);
     out.warnings.push_back("objetos: " + std::to_string(added) +
                            " añadidos (21 mentas, Cápsula y Parche Habilidad, Tabla Duende, Gema Hada, Baya Hibis y " +
@@ -612,7 +728,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     ids.clear();
     if (table.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
-        std::memcmp(table.data(), "G5IT", 4) != 0 || (table[4] != 1 && table[4] != 2))
+        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] < 1 || table[4] > 3)
         return false;
 
     std::vector<int> active;
@@ -626,6 +742,11 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         const bool party = (kind >= 1 && kind <= 25) || kind == 0x40 || kind == 0x41;
         // Megapiedra: «donante» = especie (índice interno) y «tipo» = forma mega.
         const bool stone = kind == kMegaStoneKind;
+        if (stone && table[4] >= 3) {
+            const auto icon = u16(table, entry + 4);
+            const auto palette = u16(table, entry + 6);
+            if (!icon || !palette || icon == palette) return false;
+        }
         if (id == 0 || id > 638 ||
             (stone ? !donor || donor > expansion_index(kExpansionLastNational) || !type || type >= kMaxStoredForms
                    : type > kGen5FairyType + 1 || donor > 638 || (kind ? !party || donor || type : !donor)))
@@ -1328,7 +1449,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     if (btlv_changed && !patch.replace_file(*rom.file_id("a/0/1/1"), btlv.build(), error)) return false;
     if (moves_changed && !patch.replace_file(*rom.file_id("a/0/2/1"), moves.build(), error)) return false;
     if (!sources.pokeapi_csv.empty() && std::filesystem::exists(sources.pokeapi_csv / "item_names.csv") &&
-        !add_items(rom, sources, text, patch, out, error))
+        !add_items(rom, sources, personal, text, patch, out, error))
         return false;
     for (std::size_t q = 0; q + 3 <= sources.qa_form_ability.size(); q += 3) {
         // Solo QA: las tres habilidades de la fila de una forma (especie, forma, habilidad ≤ 255). Forma 0 = la fila

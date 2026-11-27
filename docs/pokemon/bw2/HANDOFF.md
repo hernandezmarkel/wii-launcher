@@ -328,6 +328,12 @@ Los puntos de entrada del runtime están en `src/recomp/hle.rs` (overlay 167), e
 
 Validación posterior en ambos ports. El Pokémon elegido se debilitó antes del ataque y su sustituto pudo activar MEGA. En el 2 contra 2 de aventura, el jugador y un aliado de la IA se transformaron en el mismo turno. Las trazas identifican al jugador como entrenador 0 y al aliado como entrenador 2. En triples, una temporal convivió con dos permanentes y los dos bancos del guardado conservaron las formas y habilidades esperadas. Las tres pruebas pasaron con el runtime de capacidad 19 y parches exclusivos de QA. [Pruebas](TESTS.md#debilitamiento-y-entrenadores-aliados)
 
-Siguiente tarea de la fase 08. Contrastar el banco de iconos de las 92 megapiedras con los recursos ya inventariados y registrar los permisos por recurso antes de incorporar iconos propios. La IA automática con megapiedra sigue en el prototipo de Claude a la espera de la lista de bosses. Tienda, precios y frecuencia de encuentros siguen en la matriz.
+La IA automática con megapiedra sigue en el prototipo de Claude a la espera de la lista de bosses. Tienda, precios y frecuencia de encuentros siguen en la matriz.
 
 Estado de Git. El runtime está en `claude-markel/parche-rom` y el launcher en `claude-markel/pokemon-bw2-randomizer`. Los guardados, parches y capturas de QA están fuera de Git.
+
+### Iconos propios de megapiedras · 27/11/2026
+
+Runtime `4a3c477`, capacidad 20. El generador del launcher añade las 92 ilustraciones originales al banco `a/0/2/5` y emite G5IT v3. El runtime conserva el bolsillo de objetos equipables y la compatibilidad con G5IT v1/v2. Los patches de ambas ediciones se regeneraron en la carpeta aislada `mega-icon-qa`. [Pruebas](TESTS.md#iconos-propios-de-megapiedras--capacidad-20) · [Fuentes](CREDITOS_SPRITES.md#iconos-de-las-megapiedras)
+
+Para usar los iconos, compilar el launcher y el runtime actual, actualizar el port de cada edición y volver a preparar la base con `tools/pokemon-preparar-expansion.ps1`. Los perfiles Randomlocke conservan su parche por partida. Los perfiles creados con la base nueva incluyen los iconos. La preparación de QA usa el mismo comando `wl_pokemon_rand expand` con salida aislada.

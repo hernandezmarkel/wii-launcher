@@ -87,7 +87,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
 // Empaqueta un G5SP en un hueco del NARC de gráficos que ya contiene una plantilla de la ROM.
 bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error);
 
-// Lee los IDs activos de G5IT v1/v2 en orden. Un icono por sí solo no acredita un efecto.
+// Lee los IDs activos de G5IT v1–v3 en orden. Un icono por sí solo no acredita un efecto.
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 
 // 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.

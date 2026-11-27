@@ -322,3 +322,9 @@ Pendiente: iconos propios, tienda (precio, sitio y desbloqueo sin decidir; hoy s
 
 El motor agrupa seis IDs de combatiente por cliente. Los grupos de 0, 6, 12 y 18 pertenecen a los entrenadores 0, 2, 1 y 3 respectivamente. `MegaBattle` mantiene una reserva por entrenador y consume la activación al completar el cambio de forma en `ServerControl_Fight`. Los entrenadores 0 y 2 pueden megaevolucionar en el mismo turno del 2 contra 2. Queda verificado en ambas ediciones con un aliado de la IA. Si un Pokémon se debilita antes de actuar, el sustituto todavía puede activar MEGA. [Pruebas](TESTS.md#debilitamiento-y-entrenadores-aliados)
 
+### Iconos de las megapiedras (capacidad 20)
+
+A ambas ROM se les añaden 184 miembros en `a/0/2/5` a partir del índice 1025. Cada objeto apunta a un archivo RGCN de 32×32 píxeles indexados y un RLCN con su paleta. Se mantienen los 1025 miembros del juego en sus índices.
+
+G5IT v3 conserva cabecera, tamaño de entrada e ID de objeto. Para una megapiedra de tipo `0x50`, los bytes 4–5 y 6–7 de la entrada son los índices RGCN y RLCN. El runtime asigna el bolsillo por clase de objeto. Las megapiedras siguen el bolsillo de Piedra Eterna, incluso con arte propio. Las mentas guardadas con modificador siguen funcionando en G5IT v2 y v3. El launcher exige capacidad 20 al detectar G5IT v3 y conserva la compatibilidad con bases y manifiestos v2.
+
