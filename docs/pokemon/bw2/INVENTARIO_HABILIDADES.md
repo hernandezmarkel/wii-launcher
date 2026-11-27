@@ -16,6 +16,8 @@ Inmunidades de Pompa y Sal Purificadora, Gen5 capacidad 25. 17 verificadas, 3 pa
 
 Pieles, Voz Fluida y Primer Auxilio, Gen5 capacidad 26. 23 verificadas, 3 parciales, 29 provisionales y 95 pendientes. De las pendientes, 41 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#pieles-voz-fluida-y-primer-auxilio--capacidad-26)
 
+Subidas al recibir golpe, Gen5 capacidad 27. 26 verificadas, 3 parciales, 29 provisionales y 92 pendientes. De las pendientes, 38 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#firmeza-hidrorrefuerzo-y-combustible--capacidad-27)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -60,10 +62,10 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 189 | Mar del Albor | Sí | Activa lluvia intensa que impide los ataques Fuego y limita los cambios de clima mientras se mantenga su fuente. | Ausente | C lluvia intensa | — | — |
 | 190 | Tierra del Ocaso | Sí | Activa sol abrasador que impide los ataques Agua y limita los cambios de clima mientras se mantenga su fuente. | Ausente | C sol abrasador | — | — |
 | 191 | Ráfaga Delta | Sí | Activa corrientes que neutralizan debilidades debidas al tipo Volador y limitan los cambios de clima mientras se mantenga su fuente. | Ausente | C corrientes | — | — |
-| 192 | Firmeza | Sí | Sube un nivel la Defensa tras recibir un golpe de un ataque. | Ausente | R subida | — | — |
+| 192 | Firmeza | Sí | Sube un nivel la Defensa tras recibir un golpe de un ataque. | Propia · manejador de Justiciero; +1 Defensa con cualquier golpe | R subida | Placaje sube la Defensa con aviso | Placaje sube la Defensa con aviso |
 | 193 | Huida | Sí | Al quedar a la mitad de PS o menos desde por encima del umbral, cambia o escapa si el combate y las condiciones lo permiten. | Provisional · Fuga (50) | A retirada | — | — |
 | 194 | Retirada | Sí | Al quedar a la mitad de PS o menos desde por encima del umbral, cambia o escapa si el combate y las condiciones lo permiten. | Provisional · Fuga (50) | A retirada | — | — |
-| 195 | Hidrorrefuerzo | Sí | Sube dos niveles la Defensa cuando recibe un ataque Agua que le alcanza. | Ausente | R subida | — | — |
+| 195 | Hidrorrefuerzo | Sí | Sube dos niveles la Defensa cuando recibe un ataque Agua que le alcanza. | Propia · manejador de Justiciero; +2 Defensa con ataques Agua | R subida | Pistola Agua: aviso y «ha subido mucho»; Placaje como control | Pistola Agua: aviso y «ha subido mucho»; Placaje como control |
 | 196 | Ensañamiento | Sí | Los ataques contra un objetivo envenenado son críticos si el movimiento admite críticos y el objetivo carece de protección contra ellos. | Ausente | S | — | — |
 | 197 | Escudo Limitado | Sí | Minior cambia de forma por su umbral de PS. En forma Meteoro se protege de estados principales según las reglas de la forma. | Provisional · Caparazón (75) | F Minior | — | — |
 | 198 | Vigilante | Sí | Duplica la estadística ofensiva usada al atacar a un objetivo que acaba de entrar por un cambio durante ese turno. | Ausente | S | — | — |
@@ -111,7 +113,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 240 | Coraza Reflejo | Sí | Refleja al causante las reducciones de estadísticas dirigidas al portador, cuando es posible devolverlas. | Ausente | R reflejo y bajada | — | — |
 | 241 | Tragamisil | Sí | Cramorant adopta una forma con presa mediante Surf o Buceo y la lanza al recibir un golpe. Daño y efecto adicional dependen de la presa. | Provisional · Nado Rápido (33) | F Cramorant y disparo de presa | — | — |
 | 242 | Acérrimo | Sí | Sus movimientos ignoran la redirección de objetivos por movimientos y habilidades. | Ausente | S | — | — |
-| 243 | Combustible | Sí | Sube seis niveles la Velocidad al recibir un ataque que le alcance de Fuego o Agua. | Ausente | R subida | — | — |
+| 243 | Combustible | Sí | Sube seis niveles la Velocidad al recibir un ataque que le alcance de Fuego o Agua. | Propia · manejador de Justiciero; +6 Velocidad con Fuego o Agua | R subida | Ascuas: aviso y «ha subido muchísimo»; Placaje como control | Ascuas: aviso y «ha subido muchísimo»; Placaje como control |
 | 244 | Punk Rock | Sí | Potencia un 30 % sus ataques sonoros y reduce a la mitad el daño sonoro recibido. | Propia | S | Sonido emitido y recibido, controles sin sonido y con Rompemoldes, guardado y recarga | Sonido emitido y recibido, controles sin sonido y con Rompemoldes, guardado y recarga |
 | 245 | Expulsarena | Sí | Levanta tormenta de arena al recibir un ataque. | Ausente | C arena | — | — |
 | 246 | Escama de Hielo | Sí | Reduce a la mitad el daño recibido de ataques de categoría especial. | Propia | S | Daño especial y físico, guardado y recarga | Daño especial y físico, guardado y recarga |

@@ -362,4 +362,6 @@ Pompa y Sal Purificadora, capacidad 25. Las habilidades de `NATIVE_DONOR` tienen
 
 Pieles, Voz Fluida y Primer Auxilio, capacidad 26. Piel Helada, Piel Feérica, Piel Celeste, Piel Eléctrica y Voz Fluida toman a Normalidad (96) como donante. `BattleMoveParamEntry` (ov167 + 0x1070c) guarda el movimiento, porque GET_MOVE_PARAM no lo lleva en una variable de evento. `BattleNormalizeEntry` y `BattleNormalizeType` (ov167 + 0x26088 y 0x2609a) eligen el tipo que escribe el manejador. Si la habilidad no convierte el movimiento, el tipo se reescribe con su propio valor. El 1,2 de las pieles se aplica en la fase de potencia cuando el tipo de los datos del movimiento era Normal. Primer Auxilio suma 3 en el gancho de prioridad de Alas Vendaval. El adaptador exige la capacidad 26.
 
-Siguiente: Firmeza, Hidrorrefuerzo y Combustible (posible donante Justiciero, con un gancho en su tipo y su estadística), Pulso Cura de Megadisparador, el aliado de Alma Acerada y las auras.
+Firmeza, Hidrorrefuerzo y Combustible, capacidad 27. Toman a Justiciero (154) como donante. `BattleJustifiedType` (ov167 + 0x28892) responde «Siniestro» cuando se cumple su condición. `BattleJustifiedStat` (ov167 + 0x288b4) escribe la estadística en el trabajo +4 y los niveles en +0xc antes de `PopWork`. El aviso y el mensaje son los nativos.
+
+Siguiente: Pulso Cura de Megadisparador, el aliado de Alma Acerada y las auras. El mismo patrón de donante y gancho sirve para otras habilidades de la lista ausente.

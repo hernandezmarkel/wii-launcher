@@ -813,7 +813,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 24: Antibalas usa los manejadores de Insonorizar con su lista de bombas.
             // 25: Pompa y Sal Purificadora conservan los manejadores de Velo Agua y Defensa Hoja.
             // 26: las pieles y Voz Fluida usan el manejador de Normalidad; Primer Auxilio, la prioridad.
-            s->expanded_ability_effects = expansion >= 26;
+            // 27: Firmeza, Hidrorrefuerzo y Combustible usan el manejador de Justiciero.
+            s->expanded_ability_effects = expansion >= 27;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
