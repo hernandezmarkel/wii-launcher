@@ -8,6 +8,8 @@ Segundo grupo, Gen5 `9865999`. 6 verificadas, 0 parciales, 35 provisionales y 10
 
 Grupo de prioridad, Gen5 `6f760bb`. 6 verificadas, 1 parcial, 35 provisionales y 108 pendientes. De las pendientes, 50 se sortean sin efecto y 58 siguen fuera del sorteo. [Pruebas](TESTS.md#alas-vendaval--capacidad-22)
 
+Lote pasivo de potencia y daño, Gen5 `4e9bc90` (capacidad 23) y launcher `ff6df3b`. 14 verificadas, 5 parciales, 29 provisionales y 102 pendientes. De las pendientes, 48 se sortean sin efecto y 54 siguen fuera del sorteo. Transistor, Sal Purificadora, Transportarrocas y Cortante pasan a sortearse. La persistencia de estas IDs es la del mecanismo de IDs anchos ya probado; no se repitió guardado y recarga por habilidad. [Pruebas](TESTS.md#lote-pasivo-de-potencia-y-daño--capacidad-23)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -29,16 +31,16 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 166 | Velo Flor | Sí | Protege a los Pokémon Planta aliados de reducciones de estadísticas y estados principales provocados por otros Pokémon. | Provisional · Don Floral (122) | A bloqueo | — | — |
 | 167 | Carrillo | Sí | Al comer una baya, recupera además un tercio de los PS máximos. | Ausente | R curación | — | — |
 | 168 | Mutatipo | Sí | Cambia al tipo del movimiento antes de usarlo. La referencia moderna limita el cambio a una vez por entrada al campo. | Ausente | T tipo | — | — |
-| 169 | Pelaje Recio | Sí | Duplica la Defensa efectiva frente a ataques que consultan Defensa. | Provisional · Escama Especial (63) | S | — | — |
+| 169 | Pelaje Recio | Sí | Duplica la Defensa efectiva frente a ataques que consultan Defensa. | Propia · multiplica el daño por 0,5 en golpes físicos y en Psicocarga, Onda Mental y Sable Místico | S | Físico, control especial, Psicocarga y Rompemoldes | Físico, control especial, Psicocarga y Rompemoldes |
 | 170 | Prestidigitador | Sí | Roba el objeto del objetivo al acertar un ataque si el portador está sin objeto y el objeto puede transferirse. | Provisional · Hurto (124) | A robo | — | — |
 | 171 | Antibalas | Sí | Bloquea los movimientos marcados como bolas o bombas. | Ausente | A inmunidad | — | — |
 | 172 | Tenacidad | Sí | Sube dos niveles el Ataque Especial cuando un rival le reduce una estadística. | Provisional · Competitivo (128) | R subida | — | — |
-| 173 | Mandíbula Fuerte | Sí | Aumenta un 50 % la potencia de los movimientos de mordisco. | Provisional · Puño Férreo (89) | S | — | — |
+| 173 | Mandíbula Fuerte | Sí | Aumenta un 50 % la potencia de los movimientos de mordisco. | Propia | S | Mordisco y control sin mordisco | Mordisco y control sin mordisco |
 | 174 | Piel Helada | Sí | Convierte los movimientos Normal elegibles a Hielo. La referencia moderna potencia en un 20 % los convertidos. | Ausente | T tipo | — | — |
 | 175 | Velo Dulce | Sí | Impide que el portador y sus aliados se duerman, incluso con Descanso o Bostezo. El sueño anterior se conserva. | Provisional · Insomnio (15) | A inmunidad | — | — |
 | 176 | Cambio Táctico | Sí | Aegislash adopta Filo al atacar o Escudo con Escudo Real. Respeta las condiciones de la acción. | Provisional · Armadura Batalla (4) | F Aegislash | — | — |
 | 177 | Alas Vendaval | Sí | Añade +1 de prioridad a movimientos Volador con PS completos según la referencia moderna. | Parcial · cálculo propio, se usa la forma activa al ordenar | S | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. |
-| 178 | Megadisparador | Sí | Aumenta un 50 % la potencia de pulsos y auras. Pulso Cura recupera tres cuartos de los PS máximos. | Provisional · Experto (101) | S | — | — |
+| 178 | Megadisparador | Sí | Aumenta un 50 % la potencia de pulsos y auras. Pulso Cura recupera tres cuartos de los PS máximos. | Parcial · propia para pulsos; falta la curación de Pulso Cura | S | Hidropulso y control sin pulso | Hidropulso y control sin pulso |
 | 179 | Manto Frondoso | Sí | Multiplica por 1,5 la Defensa mientras haya campo de hierba. | Ausente | S | — | — |
 | 180 | Simbiosis | Sí | Tras el consumo del objeto de un aliado elegible, le transfiere el propio. | Provisional · Alma Cura (131) | A transferencia | — | — |
 | 181 | Garra Dura | Sí | Aumenta un 30 % la potencia de los movimientos que tengan la bandera de contacto. | Propia | S | Contacto, control sin contacto, dos tipos de mega, guardado y recarga | Contacto, control sin contacto, dos tipos de mega, guardado y recarga |
@@ -59,8 +61,8 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 196 | Ensañamiento | Sí | Los ataques contra un objetivo envenenado son críticos si el movimiento admite críticos y el objetivo carece de protección contra ellos. | Ausente | S | — | — |
 | 197 | Escudo Limitado | Sí | Minior cambia de forma por su umbral de PS. En forma Meteoro se protege de estados principales según las reglas de la forma. | Provisional · Caparazón (75) | F Minior | — | — |
 | 198 | Vigilante | Sí | Duplica la estadística ofensiva usada al atacar a un objetivo que acaba de entrar por un cambio durante ese turno. | Ausente | S | — | — |
-| 199 | Pompa | Sí | Duplica la estadística ofensiva usada para ataques Agua propios, reduce a la mitad la del rival al recibir ataques Fuego e impide o cura la quemadura. | Ausente | R inmunidad y cura | — | — |
-| 200 | Acero Templado | Sí | Aumenta un 50 % el daño de sus movimientos Acero mediante el modificador ofensivo. | Provisional · Experto (101) | S | — | — |
+| 199 | Pompa | Sí | Duplica la estadística ofensiva usada para ataques Agua propios, reduce a la mitad la del rival al recibir ataques Fuego e impide o cura la quemadura. | Parcial · propia para el daño Agua y Fuego (×2 y ×0,5 sobre el daño); falta la inmunidad a quemadura | R inmunidad y cura | Agua emitido, Fuego recibido y control de contacto | Agua emitido, Fuego recibido y control de contacto |
+| 200 | Acero Templado | Sí | Aumenta un 50 % el daño de sus movimientos Acero mediante el modificador ofensivo. | Propia | S | Cabeza de Hierro | Cabeza de Hierro |
 | 201 | Cólera | Sí | Al cruzar la mitad de PS desde arriba por daño de un ataque, sube un nivel el Ataque Especial. | Ausente | R subida | — | — |
 | 202 | Quitanieves | Sí | Duplica la Velocidad durante el clima invernal pertinente. Adaptación de granizo y nieve pendiente de decisión. | Ausente | S | — | — |
 | 203 | Remoto | Sí | Sus ataques dejan de establecer contacto efectivo para las reacciones por contacto. | Ausente | S | — | — |
@@ -91,8 +93,8 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 228 | Nebulogénesis | Sí | Activa campo de niebla al entrar. | Ausente | C campo de niebla | — | — |
 | 229 | Herbogénesis | Sí | Activa campo de hierba al entrar. | Ausente | C campo de hierba | — | — |
 | 230 | Guardia Metálica | Sí | Impide reducciones de estadísticas por rivales, incluso cuando el ataque ignora habilidades ordinarias. | Provisional · Cuerpo Puro (29) | A bloqueo | — | — |
-| 231 | Guardia Espectro | Sí | Con PS completos recibe la mitad del daño de los ataques, incluso si el atacante ignora habilidades ordinarias. | Provisional · Multiescamas (136) | S | — | — |
-| 232 | Armadura Prisma | Sí | Reduce al 75 % el daño supereficaz recibido, incluso si el atacante ignora habilidades ordinarias. | Provisional · Filtro (111) | S | — | — |
+| 231 | Guardia Espectro | Sí | Con PS completos recibe la mitad del daño de los ataques, incluso si el atacante ignora habilidades ordinarias. | Propia · no la anula Rompemoldes | S | PS completos con y sin Rompemoldes | PS completos con y sin Rompemoldes |
+| 232 | Armadura Prisma | Sí | Reduce al 75 % el daño supereficaz recibido, incluso si el atacante ignora habilidades ordinarias. | Propia · no la anula Rompemoldes | S | Supereficaz con y sin Rompemoldes y control neutro | Supereficaz con y sin Rompemoldes y control neutro |
 | 233 | Fuerza Cerebral | Sí | Potencia un 25 % los ataques que resulten supereficaces. | Propia | S | Supereficaz, control neutro, guardado y recarga | Supereficaz, control neutro, guardado y recarga |
 | 234 | Espada Indómita | Sí | Al entrar, sube un nivel el Ataque. La referencia moderna limita la activación a una vez por combate. | Provisional · Autoestima (153) | R subida | — | — |
 | 235 | Escudo Recio | Sí | Al entrar, sube un nivel la Defensa. La referencia moderna limita la activación a una vez por combate. | Provisional · Armadura Batalla (4) | R subida | — | — |
@@ -112,7 +114,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 249 | Fuente Energía | Sí | Aumenta un 30 % la potencia de los ataques de aliados adyacentes. | Provisional · Compiescolta (132) | S | — | — |
 | 250 | Mimetismo | Sí | Cambia el tipo del usuario al del campo y recupera su tipo al acabarse el campo. | Ausente | T tipo y retorno | — | — |
 | 251 | Antibarrera | Sí | Al entrar elimina Reflejo, Pantalla Luz y Velo Aurora de los dos bandos. | Ausente | A retirada de barreras | — | — |
-| 252 | Alma Acerada | Sí | Aumenta un 50 % la potencia de ataques Acero del portador y de sus aliados. | Ausente | S | — | — |
+| 252 | Alma Acerada | Sí | Aumenta un 50 % la potencia de ataques Acero del portador y de sus aliados. | Parcial · propia para el portador; falta el aumento a aliados | S | Cabeza de Hierro del portador | Cabeza de Hierro del portador |
 | 253 | Cuerpo Mortal | Sí | Al recibir contacto, aplica el contador de Canto Mortal al atacante y al portador si son elegibles. | Ausente | A cuenta mortal | — | — |
 | 254 | Alma Errante | Sí | Intercambia la habilidad con el atacante de contacto si ambas pueden intercambiarse. | Provisional · Cuerpo Maldito (130) | A intercambio | — | — |
 | 255 | Monotema | Sí | Aumenta el Ataque en un 50 % y bloquea al usuario en el primer movimiento elegido mientras se mantenga en campo. | Ausente | S | — | — |
@@ -122,7 +124,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 259 | Mano Rápida | No | Da un 30 % de probabilidad de actuar primero dentro de la prioridad del movimiento de daño. | Ausente | A adelanto | — | — |
 | 260 | Puño Invisible | No | Los movimientos de contacto atraviesan las protecciones compatibles. | Ausente | S | — | — |
 | 261 | Medicina Extraña | No | Al entrar, pone a cero los cambios de niveles de estadísticas de los aliados afectados. | Ausente | R reinicio | — | — |
-| 262 | Transistor | No | Potencia el uso de ataques Eléctrico a través de la estadística ofensiva. La referencia moderna aplica un 30 %, frente al 50 % histórico. | Ausente | S | — | — |
+| 262 | Transistor | Sí | Potencia el uso de ataques Eléctrico a través de la estadística ofensiva. La referencia moderna aplica un 30 %, frente al 50 % histórico. | Propia · 1,3 sobre la potencia | S | Impactrueno, control sin tipo Eléctrico y sorteo | Impactrueno, control sin tipo Eléctrico y sorteo |
 | 263 | Mandíbula Dragón | Sí | Multiplica por 1,5 la estadística ofensiva usada por sus ataques Dragón mientras la habilidad esté activa. | Propia | S | Efecto, sorteo y persistencia | Efecto, sorteo y persistencia |
 | 264 | Relincho Blanco | No | Sube un nivel el Ataque después de debilitar a un objetivo con un ataque propio. | Ausente | R subida | — | — |
 | 265 | Relincho Negro | No | Sube un nivel el Ataque Especial después de debilitar a un objetivo con un ataque propio. | Ausente | R subida | — | — |
@@ -132,11 +134,11 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 269 | Disemillar | No | Activa campo de hierba después de recibir un ataque que le alcance. | Ausente | C campo de hierba | — | — |
 | 270 | Termoconversión | No | Impide la quemadura y sube un nivel el Ataque al recibir un ataque Fuego. | Ausente | R inmunidad y subida | — | — |
 | 271 | Coraza Ira | No | Al cruzar la mitad de PS por un ataque, suben Ataque, Ataque Especial y Velocidad y bajan Defensa y Defensa Especial. | Ausente | R cambios de niveles | — | — |
-| 272 | Sal Purificadora | No | Impide estados principales y reduce a la mitad el daño de los ataques Fantasma. | Ausente | A inmunidad a estado | — | — |
+| 272 | Sal Purificadora | Sí | Impide estados principales y reduce a la mitad el daño de los ataques Fantasma. | Parcial · propia para el daño Fantasma; falta la inmunidad a estados | A inmunidad a estado | Fantasma, control de contacto, Rompemoldes y llegada de la habilidad sorteada al rival | Fantasma, control de contacto, Rompemoldes y llegada de la habilidad sorteada al rival |
 | 273 | Cuerpo Horneado | No | Da inmunidad a ataques Fuego y sube dos niveles la Defensa al bloquearlos. | Ausente | R inmunidad y subida | — | — |
 | 274 | Surcavientos | No | Da inmunidad a ataques de viento y sube el Ataque al bloquear uno o al recibir Viento Afín del propio bando. | Ausente | R inmunidad y subida | — | — |
 | 275 | Perro Guardián | No | Impide cambios forzados por el rival y convierte la bajada de Ataque de Intimidación en una subida. | Ausente | R bloqueo y subida | — | — |
-| 276 | Transportarrocas | No | Potencia en un 50 % sus ataques Roca a través de la estadística ofensiva. | Ausente | S | — | — |
+| 276 | Transportarrocas | Sí | Potencia en un 50 % sus ataques Roca a través de la estadística ofensiva. | Propia | S | Lanzarrocas, control sin tipo Roca y sorteo | Lanzarrocas, control sin tipo Roca y sorteo |
 | 277 | Energía Eólica | No | Carga al Pokémon cuando recibe un movimiento de viento o cuando se establece Viento Afín en su bando. La carga potencia su siguiente ataque Eléctrico elegible. | Ausente | A carga | — | — |
 | 278 | Cambio Heroico | No | Palafin pasa a forma Heroica tras retirarse del campo según las reglas de cambio. | Ausente | F Palafin | — | — |
 | 279 | Comandar | No | Tatsugiri entra en un Dondozo aliado elegible. Dondozo recibe +2 en las cinco estadísticas y el motor gestiona el turno y la salida de Tatsugiri. | Ausente | F Tatsugiri y Dondozo, animación de entrada/salida y subida | — | — |
@@ -152,7 +154,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 289 | Motor Hadrónico | No | Invoca campo eléctrico al entrar y aumenta el Ataque Especial del portador mientras le afecta el campo. | Ausente | C campo eléctrico y anuncio | — | — |
 | 290 | Oportunista | No | Copia las subidas de niveles de estadísticas realizadas por Pokémon rivales elegibles. | Ausente | R subida copiada | — | — |
 | 291 | Rumia | No | Vuelve a aplicar la baya consumida al final del turno siguiente, si se mantienen las condiciones. | Ausente | R consumo | — | — |
-| 292 | Cortante | No | Potencia un 50 % los movimientos marcados como cortantes. | Ausente | S | — | — |
+| 292 | Cortante | Sí | Potencia un 50 % los movimientos marcados como cortantes. | Propia | S | Corte, control sin corte y sorteo | Corte, control sin corte y sorteo |
 | 293 | General Supremo | No | Potencia sus ataques un 10 % por aliado previamente debilitado del equipo, hasta cinco. | Ausente | A entrada y recuento | — | — |
 | 294 | Unísono | No | Al entrar en presencia de un aliado, copia los niveles de estadísticas de ese aliado según las reglas de elección. | Ausente | R copia | — | — |
 | 295 | Capa Tóxica | No | Coloca Púas Tóxicas en el lado rival al recibir un ataque físico que alcance al portador. | Ausente | R peligro de campo | — | — |

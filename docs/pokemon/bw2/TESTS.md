@@ -523,3 +523,16 @@ Se reprodujeron los combates en cada port español, con copias de QA del guardad
 - Con Placaje y PS completos el valor quedó en 7. Con Mega-Charizard X permanente a PS completos y Ataque Ala pasó a 8. Replays `*-abl-alas-normal` y `*-abl-alas-permanente`.
 - Los replays `*-abl-alas-menu-guardar` escribieron la partida. Los dos bancos conservaron el ID 177 y los replays `*-abl-alas-datos` abrieron su ficha tras recargar.
 - En `*-abl-alas-temporal-semilla` se usó el parche generado por el Randomlocke. Charizard tenía Mar Llamas antes de megaevolucionar y recibió Alas Vendaval de la fila sorteada para Mega-Charizard X. En el turno de transformación, Magikarp actuó primero. En el siguiente, Ataque Ala salió primero y la prioridad interna del servidor pasó de 7 a 8. En ambas ediciones se observaron los diálogos de acción de los fotogramas 12 000 y 16 000. El motor ordena el turno antes de transformar al Pokémon y debe revisarse ese punto para cubrir el turno de activación.
+
+### Lote pasivo de potencia y daño · capacidad 23
+
+Runtime `4e9bc90`, launcher `ff6df3b`. Pruebas unitarias `flag_and_type_power_modifiers` y `damage_defense_modifiers_and_unbreakable_ones`; `cargo test` 199 en verde y `ctest` 5/5.
+
+Combate real en Blanco 2 y Negro 2 con `GEN5_BATTLE_ABILITY_DEBUG=1`. `modern-abilities-qa/lote-pasivas.py` prepara los estados `<ed>/pas-*` (Charizard del guardado `megas-qa/<ed>-estado-piedra` con la habilidad y el movimiento del caso) y los rivales `<ed>/rival-*.g5rp` (Magikarp salvaje con un movimiento y, si procede, Rompemoldes). `lote-pasivas.ps1` lanza los replays `megas-qa/<ed>-ver.inputs` con `sinboton.touches` durante 14 100 fotogramas, de seis en seis. Los 56 replays acabaron en PASS con estos ratios:
+
+- Potencia: Mandíbula Fuerte con Mordisco, Megadisparador con Hidropulso, Cortante con Corte, Acero Templado y Alma Acerada con Cabeza de Hierro y Transportarrocas con Lanzarrocas pasan de 4096 a 6144. Transistor con Impactrueno, a 5325. Pompa con Pistola Agua, a 8192. Los controles (Placaje o Pistola Agua sin pulso) quedan en 4096.
+- Daño recibido: Pelaje Recio a 2048 con Placaje y con Psicocarga; 4096 con Pistola Agua y con Placaje de un rival con Rompemoldes. Pompa a 2048 con Ascuas; Sal Purificadora a 2048 con Impresionar y 4096 con Placaje y con Rompemoldes. Guardia Espectro a 2048 con PS completos, también contra Rompemoldes. Armadura Prisma a 3072 con Pistola Agua supereficaz, también contra Rompemoldes, y 4096 con Placaje.
+- Sorteo: `pasivas-qa` contiene la base `wl_pokemon_rand expand` de cada edición (mapa G5AB de 301 bytes, sin avisos para 262, 272, 276 y 292) y cuatro generaciones deterministas en las que solo queda una habilidad ancha permitida. Con la de Sal Purificadora, el Patrat salvaje recibió la 272 y el registro del daño la muestra como defensora (`*-abl-pas-sorteo-sal`, estado `pas-sorteo` con Placaje).
+- Las capturas de los fotogramas finales muestran el turno siguiente del combate. Con seis replays en paralelo, un replay de Negro 2 no entró en combate; al repetirlo solo, dio el resultado esperado.
+
+No se repitió guardado y recarga por habilidad: el efecto depende solo de la ID, cuya persistencia ancha se probó con Mandíbula Dragón.
