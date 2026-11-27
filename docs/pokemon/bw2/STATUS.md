@@ -6,6 +6,8 @@ Actualizado el 24/11/2026. Etapa **PORT**, agente Claude. Rama local `claude-mar
 
 El 27/11/2026, Gen5 capacidad 19 añadió MEGA a los combates triples y rotatorios. Las dos ediciones ejecutan la transformación al elegir el movimiento, recuperan la forma y habilidad activas al volver al campo y conservan los datos de las megas permanentes al guardar. [Pruebas](TESTS.md#mega-en-triples-y-rotatorios--capacidad-19) · [Relevo](HANDOFF.md#relevo-codex--mega-en-triples-y-rotatorios--27112026)
 
+También se verificaron en ambas ediciones la activación del sustituto tras un debilitamiento, una activación para cada entrenador aliado y el guardado tras un triple con dos megas permanentes y una temporal. [Pruebas](TESTS.md#debilitamiento-y-entrenadores-aliados)
+
 Consulta la [matriz vigente](MATRIZ_EXPANSION.md) y el último checkpoint de [HANDOFF](HANDOFF.md). Se integraron los 26 objetos y se verificó la Gema Hada en ambas ediciones. El runtime con capacidad 9 muestra el número nacional de las especies ampliadas, aplica mentas persistentes y permite asignar IDs de habilidad de 16 bits. El randomizador expandido asigna datos por forma y el catálogo normal todavía usa el mapa de habilidades anterior.
 
 Gen5 con capacidad 10 corrige el cierre del primer combate de la semilla expandida `relevo-sprites`. Blanco 2 y Negro 2 ganan el combate con Nickit y regresan al mapa. Los parches nuevos enlazan 275 animaciones nativas de una fase y respetan 12 banderas de movimiento del catálogo fijado. Los efectos exclusivos pendientes siguen en la matriz. [Pruebas](TESTS.md)

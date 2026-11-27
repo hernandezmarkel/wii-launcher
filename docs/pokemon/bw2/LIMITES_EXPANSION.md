@@ -318,3 +318,7 @@ Sin ampliar la tabla de objetos (639 entradas y `ITEM_LAST` en una docena de lla
 
 Pendiente: iconos propios, tienda (precio, sitio y desbloqueo sin decidir; hoy solo con `WL_EXPAND_QA_SHOP`), entran en el sorteo de objetos equipados como objetos añadidos.
 
+### Activación de MEGA por entrenador (Gen5 `85a6040`, capacidad 19)
+
+El motor agrupa seis IDs de combatiente por cliente. Los grupos de 0, 6, 12 y 18 pertenecen a los entrenadores 0, 2, 1 y 3 respectivamente. `MegaBattle` mantiene una reserva por entrenador y consume la activación al completar el cambio de forma en `ServerControl_Fight`. Los entrenadores 0 y 2 pueden megaevolucionar en el mismo turno del 2 contra 2. Queda verificado en ambas ediciones con un aliado de la IA. Si un Pokémon se debilita antes de actuar, el sustituto todavía puede activar MEGA. [Pruebas](TESTS.md#debilitamiento-y-entrenadores-aliados)
+

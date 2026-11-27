@@ -427,3 +427,20 @@ Se ejecutaron las ROM españolas de Blanco 2 (EA70C572) y Negro 2 (06CE7DD3) con
 - En individuales y dobles el botón inferior izquierdo sigue ejecutando la transformación.
 
 Los directorios de ejecución están en `build-pokemon/qa-randomizer-relevo/runs`. Los replays, toques y trazas `GEN5_MEGA_DEBUG` están en `multi-mega-qa`. Las trazas y los guardados aportan la evidencia del estado que el contador de fotogramas no mide.
+
+#### Debilitamiento y entrenadores aliados
+
+Pruebas en las dos ediciones españolas, con Gen5 `0.1.0+85a6040159`. Se utilizaron copias de la partida anterior al primer rival y del parche de expansión. Los replays cambiaron los datos de ese combate para reproducir cada condición con el motor nativo.
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Selección de MEGA y debilitamiento antes de actuar | `20261127-184633-w2-mega-ko-intento` | `20261127-184633-b2-mega-ko-intento` |
+| Activación con el sustituto | `20261127-185003-w2-mega-ko-reemplazo` | `20261127-185003-b2-mega-ko-reemplazo` |
+| Dos entrenadores del mismo bando | `20261127-185059-w2-mega-aliados-turno` | `20261127-185059-b2-mega-aliados-turno` |
+| Dos megas permanentes y una temporal en triples | `20261127-185156-w2-mega-dos-permanentes` | `20261127-185156-b2-mega-dos-permanentes` |
+
+- En el individual, el Charizard 0 de 1 PS confirmó MEGA y Salpicadura. El Ataque Rápido del rival lo debilitó primero. El Charizard 1 entró con Charizardita X, confirmó MEGA y se transformó antes de ejecutar Surf. `reemplazo.log` registra la selección de ambos y una sola transformación, la del sustituto.
+- En el 2 contra 2 local, el jugador y el aliado de la IA llevaron Charizardita X. El jugador activó MEGA al usar Protección y el aliado la activó al usar Salpicadura. `turno.log` registra dos transformaciones en el mismo flujo y turno, con Pokémon 0 y 6 de los entrenadores 0 y 2. Ambos siguen en forma 1 al actuar en el turno siguiente. El escenario utiliza la IA provisional existente y el comando de aventura para combates con aliado.
+- En triples se enviaron de inicio dos Mega-Charizard X permanentes, uno equipado con Charizardita X y otro sin objeto. El tercer Charizard se transformó con MEGA y usó Protección. `comparte.log` registra una sola transformación y la actuación del permanente equipado en forma 1. Tras el guardado, cambió el SHA de ambos archivos de partida. Las plazas 1, 2 y 3 se verificaron en los dos bancos. La temporal quedó en forma 0 con habilidad 66 y ambas permanentes conservaron la forma 1, la habilidad 181 y sus respectivos objetos.
+- Para repetir desde la raíz del launcher, cargar `tools/entorno-gen5.ps1` y ejecutar `tools/pokemon-smoke.ps1` con las cachés de QA y el estado de `multi-mega-qa/<ed>-ko/state` o `multi-mega-qa/<ed>-aliados/state`. Usar los replays `reemplazo.inputs/.touches` o `turno.inputs/.touches`, respectivamente. Las variables `GEN5_ROM_PATCH`, `GEN5_ABILITY_MAP`, `GEN5_ITEMS` y `GEN5_ICON_PALETTES` deben apuntar a `battle.g5rp` y sus archivos auxiliares en la misma carpeta. Activar `GEN5_FAIRY=572`, `GEN5_SPECIES_LIMIT=1131` y `GEN5_MEGA_DEBUG` a un archivo nuevo. Comparar las líneas `selection` y `done` para comprobar qué Pokémon actuó y se transformó.
+- Para comprobar dos permanentes, usar `multi-mega-qa/<ed>-triple-permanentes` y `final.inputs/.touches` con `-RequireSaveChange`. Ejecutar luego `pokemon-qa-guardado.py` sobre el guardado resultante con `--especie 6`. Los valores esperados de `--plaza/--forma/--habilidad/--objeto` son `1/0/66/529`, `2/1/181/529` y `3/1/181/0`.
