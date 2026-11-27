@@ -259,3 +259,9 @@ Reproducción en [BUILD](BUILD.md). Para el siguiente hito de movimientos, audit
 Se extendió el replay hasta guardar y se reabrieron las dos partidas de QA. Los perfiles conservan a Nickit con sus dos movimientos ampliados tras el primer combate y la visita al Centro Pokémon. `tools/pokemon-qa-guardado.py` puede repetir la comprobación de la especie y de la presencia de un movimiento en ambos bancos. [Pruebas](TESTS.md)
 
 El importador de movimientos ya usa el indicador de crítico garantizado del catálogo fijado. Se observó a Truco Floral en las dos ediciones, Golpe Oscuro en Negro 2 y los tres impactos de Azote Torrencial en Blanco 2. Los fixtures se reproducen con `WL_EXPAND_STARTER=827`, `WL_EXPAND_QA_MOVES=870,817,818,33` y `WL_EXPAND_QA_RIVAL=143,0,150` al ejecutar `expand`. [Pruebas](TESTS.md)
+
+### Relevo Codex · potencia de Pataleta · 27/11/2026
+
+Gen5 `10a8cda`, capacidad 11. El runtime registra los intentos del turno para cada Pokémon y consulta el turno inmediatamente anterior antes de aplicar los modificadores nativos de potencia. Los observadores de `src/recomp/hle.rs` se usan también al interpretar saltos a epílogos compartidos. Los estados se limpian al crear el combate o enviar al Pokémon al campo. Se comprobaron en los dos ports 150 tras el retroceso de Sorpresa y 75 después de Protección. [Pruebas](TESTS.md)
+
+Siguiente prueba de combate. Usar Bola Sombra contra Snorlax y elegir Pataleta en el turno siguiente para verificar inmunidad. Añadir casos de recarga y sustitución, y revisar reflejos y movimientos encadenados en combates dobles. Los parches locales de la prueba actual están en `build-pokemon/qa-randomizer-relevo/pataleta-qa`. La prueba de Sorpresa usa `WL_EXPAND_QA_RIVAL=143,0,252` y la de Protección usa `143,0,182`. Ambas usan `WL_EXPAND_STARTER=827` y `WL_EXPAND_QA_MOVES=707,247,45,33`. Activar `GEN5_BATTLE_POWER_DEBUG=1` para ver la potencia justo antes de los eventos de daño.
