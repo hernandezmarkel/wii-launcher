@@ -368,3 +368,16 @@ Control del jugador (gen5 capacidad 16): mantener R al elegir el ataque. Estado 
 | --- | --- | --- |
 | Con R | `20261127-132230-w2-log-jug`: megaevoluciona (mon 0, bando 0); `frame-11300` muestra a Mega-Charizard X de espaldas usando el ataque | `20261127-132355-b2-log-jug`: megaevoluciona (mon 0, bando 0) |
 | Sin R | `20261127-132306-w2-log-sinr`: no megaevoluciona | `20261127-132433-b2-log-sinr`: no megaevoluciona |
+
+### Megapiedras generadas · capacidad 17
+
+Bases `megas-qa/{ed}-piedras.g5rp` (con `WL_EXPAND_QA_WILD=129,0,5`). El informe asigna cada piedra (`megapiedra charizarditex = objeto 529`). Estado `megas-qa/{ed}-estado-piedra` (`jugador.py ... 529`).
+
+| | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Charizardita X generada (529), R al elegir el ataque | `20261127-134414-w2-piedra-jugador`: megaevoluciona | `20261127-134513-b2-piedra-jugador`: megaevoluciona |
+| Bolsa con Falinksita (440), Feraligatrita (441) y Charizardita X | `20261127-134626-w2-bolsa`: nombres en el bolsillo de objetos | — |
+| `sItemPockets` tras la carga (`QA_DUMP=0208F4CC:280`) | `20261127-134812-w2-bolsa2`: 440 y 441 en el bolsillo 0; Supercaña, Bici y Esferas conservan el 4 | — |
+
+`pokemon_rand_tests` comprueba que el validador acepta megapiedras con especie original o de la expansión y rechaza una sin forma. La semilla Caos `megas-2` se genera sobre la expansión preparada con las 118 entradas de G5IT. CTest 5/5, Cargo 192.
+

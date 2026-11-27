@@ -22,6 +22,7 @@ $showdown = @{
     'pokedex.json'   = 'e8fddabe34fb7b2c326893150059e6ec4d0741ea6b021e1b33f3f250abc36876'
     'moves.json'     = '26909a321a7e4528d14a7dffd24173aa03a6845776cf41c39cc3d76f8e14616b'
     'learnsets.json' = 'a7bc6573ddc02ceb27a06aace982e8c2f7b0928c3c31a9911c0ea8926152b484'
+    'items.js'       = '02dd05c6f78961de985a4af53cf8b662f6b12b4eb77eeca477f652f0db69d646'
 }
 foreach ($name in $showdown.Keys) {
     $file = Join-Path $sources $name

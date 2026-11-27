@@ -72,6 +72,7 @@ int main(int argc, char** argv) {
         }
         sources.learnsets_json = read_text(dir / "learnsets.json");
         sources.moves_json = read_text(dir / "moves.json");
+        sources.items_js = read_text(dir / "items.js");
         if (std::getenv("WL_EXPAND_NO_MOVES")) sources.new_moves = false;
         sources.pokeapi_csv = std::filesystem::u8path(argv[4]);
         sources.sprites = std::filesystem::u8path(argv[5]);

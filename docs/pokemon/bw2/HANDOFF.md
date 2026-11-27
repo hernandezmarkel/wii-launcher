@@ -303,3 +303,7 @@ Siguiente acción (MEGA-05 ya verificado en las dos ediciones): la Etapa E (mega
 Gen5 `ac33bf4` (capacidad 15): prototipo de megaevolución temporal (automática al atacar con la megapiedra, una por bando) y corrección general de las llamadas del runtime al juego (retorno centinela; afectaba a cualquier función con epílogo interpretado). Launcher: Charizardita X (120) e Y (121) como megapiedras de prueba en la tienda de objetos equipables. Verificado en las dos ediciones contra un rival con Charizardita X. Detalle en [Límites](LIMITES_EXPANSION.md) y [TESTS](TESTS.md).
 
 Hecho después (gen5 capacidad 16): el jugador arma la megaevolución manteniendo R al elegir el ataque (verificado en las dos ediciones con y sin R). Falta un aviso visual en el menú. Siguiente acción: limitar la IA a bosses cuando se apruebe la lista, y generar las 95 megapiedras restantes (necesitan más números libres de objeto: 122–133, 426–427, 528–531 y, después, ampliar la tabla de objetos).
+
+### Relevo Claude · megapiedras · 27/11/2026
+
+Gen5 `15ddd88`/`68f3780` (capacidad 17) y launcher (este commit): 92 megapiedras en números de objeto reutilizados, con bolsillo corregido por el runtime. El launcher exige capacidad 17 para la expansión. Expansiones preparadas regeneradas (118 objetos). Faltan los iconos propios de las piedras, la tienda y la restricción a bosses (decisiones pendientes) y el aviso visual de R en el menú de combate. Detalle en [Límites](LIMITES_EXPANSION.md) y [TESTS](TESTS.md).

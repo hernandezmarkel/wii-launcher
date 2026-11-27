@@ -33,6 +33,7 @@ struct ExpansionSources {
     ReferenceCatalog catalog;                 // import_showdown ya validado
     std::string learnsets_json;               // learnsets.json de Showdown
     std::string moves_json;                   // moves.json de Showdown (efectos de los movimientos nuevos)
+    std::string items_js;                     // items.js de Showdown (megapiedras: «megaStone»); puede faltar
     bool new_moves = true;                    // añadir los movimientos posteriores a Gen V
     bool real_abilities = true;               // IDs modernos con texto propio y soporte del runtime
     std::filesystem::path pokeapi_csv;        // carpeta con los CSV de PokeAPI

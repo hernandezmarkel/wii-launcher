@@ -7,6 +7,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <fstream>
+#include <regex>
 #include <set>
 #include <sstream>
 
@@ -428,9 +429,6 @@ std::vector<NewItem> new_items() {
     items.push_back({113, 684, kMindPlate, 0, kMindPlate, kGen5FairyType, kMindPlate, 10000, kHeldItemShop});
     items.push_back({114, 731, kPsychicGem, 0, kPsychicGem, kGen5FairyType, kPsychicGem, 2000, kHeldItemShop});
     items.push_back({115, 723, kPayapaBerry, 0, kPayapaBerry, kGen5FairyType, kPayapaBerry, 2000, kHeldItemShop});
-    // Megapiedras (prototipo): Charizardita X e Y. «battle_donor» es la especie y «battle_type» la forma mega.
-    items.push_back({120, 699, kRareBone, kMegaStoneKind, 6, 1, kEverstone, 10000, kHeldItemShop});
-    items.push_back({121, 717, kRareBone, kMegaStoneKind, 6, 2, kEverstone, 10000, kHeldItemShop});
     return items;
 }
 
@@ -446,6 +444,62 @@ TextChars message_with_variable(const TextChars& original, const std::string& be
     const auto tail = to_gen5_chars(after);
     out.insert(out.end(), tail.begin(), tail.end());
     return out;
+}
+
+
+// Números de objeto que Blanco 2 y Negro 2 no usan, para las megapiedras: los libres (120–133, 426–427, 528–531)
+// y los objetos clave de Cuarta Generación y HeartGold/SoulSilver que el juego conserva sin poder obtenerlos
+// (Kit Explorador… Monedero, cañas Vieja y Buena, objetos de Sinnoh y Johto, Bonguris). El runtime pone cada uno en
+// el bolsillo de su objeto de icono.
+std::vector<int> mega_stone_numbers() {
+    std::vector<int> n;
+    for (int k = 120; k <= 133; ++k) n.push_back(k);
+    for (int k : {426, 427, 528, 529, 530, 531}) n.push_back(k);
+    for (int k = 428; k <= 446; ++k) n.push_back(k);
+    for (int k : {448, 449}) n.push_back(k);
+    for (int k = 451; k <= 465; ++k) n.push_back(k);
+    for (int k = 467; k <= 491; ++k) n.push_back(k);
+    for (int k = 501; k <= 504; ++k) n.push_back(k);
+    for (int k = 592; k <= 610; ++k) n.push_back(k);  // objetos del Lanzador (solo en conexión), al final
+    return n;
+}
+
+// Megapiedras de Showdown («megaStone»: {Especie: "Especie-Mega…"}) para las megas añadidas.
+std::vector<NewItem> mega_stones(const ExpansionSources& sources, ExpansionResult& out) {
+    std::vector<NewItem> stones;
+    if (sources.items_js.empty() || out.megas.empty()) return stones;
+    std::map<std::string, int> pokeapi_item;  // identificador de PokeAPI → id
+    for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "items.csv")))
+        if (r.size() >= 2) pokeapi_item[r[1]] = to_int(r[0]);
+    const std::regex entry(R"re(([a-z0-9]+):\{name:"[^"]*",spritenum:\d+,megaStone:\{"?[^:"]+"?:"([^"]+)")re");
+    const auto numbers = mega_stone_numbers();
+    std::size_t next = 0;
+    for (std::sregex_iterator it(sources.items_js.begin(), sources.items_js.end(), entry), end; it != end; ++it) {
+        std::string form = (*it)[2].str();
+        std::transform(form.begin(), form.end(), form.begin(), [](unsigned char c) { return static_cast<char>(c == ' ' ? '-' : std::tolower(c)); });
+        // Showdown abrevia el sexo de las formas de Meowstic («meowstic-m-mega»; PokeAPI «meowstic-male-mega»).
+        for (const auto& [from, to] : {std::pair{std::string("-m-mega"), std::string("-male-mega")}, {"-f-mega", "-female-mega"}})
+            if (form.size() > from.size() && form.compare(form.size() - from.size(), from.size(), from) == 0)
+                form = form.substr(0, form.size() - from.size()) + to;
+        const auto mega = std::find_if(out.megas.begin(), out.megas.end(), [&](const auto& m) { return m.identifier == form; });
+        if (mega == out.megas.end() || next >= numbers.size()) {
+            out.warnings.push_back("megapiedra " + (*it)[1].str() + ": " + (mega == out.megas.end() ? "sin forma «" + form + "»" : "sin número libre"));
+            continue;
+        }
+        // El identificador de PokeAPI es el de Showdown con guiones («charizarditex» → «charizardite-x»).
+        int id = 0;
+        for (const auto& [identifier, pid] : pokeapi_item) {
+            std::string plain;
+            for (char c : identifier) if (c != '-') plain += c;
+            if (plain == (*it)[1].str()) { id = pid; break; }
+        }
+        if (!id) { out.warnings.push_back("megapiedra " + (*it)[1].str() + ": sin nombre en PokeAPI"); continue; }
+        const int species = mega->national <= 649 ? mega->national : expansion_index(mega->national);
+        out.warnings.push_back("megapiedra " + (*it)[1].str() + " = objeto " + std::to_string(numbers[next]) + " (" + form + ")");
+        stones.push_back({numbers[next++], id, kRareBone, kMegaStoneKind, species, mega->form, kEverstone, 10000,
+                          sources.qa_shop ? kHeldItemShop : -1});
+    }
+    return stones;
 }
 
 bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, RomPatch& patch, ExpansionResult& out,
@@ -491,7 +545,10 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
     put16(table, 8, static_cast<std::uint32_t>(kHealedMessage));
     auto& shop_counts = counts.files.at(0);
     int added = 0;
-    for (const auto& item : new_items()) {
+    auto all_items = new_items();
+    const auto stones = mega_stones(sources, out);
+    all_items.insert(all_items.end(), stones.begin(), stones.end());
+    for (const auto& item : all_items) {
         const auto n = static_cast<std::size_t>(item.number);
         if (!names.count(item.pokeapi)) continue;
         Bytes d = data.files.at(static_cast<std::size_t>(item.data_donor));
@@ -544,7 +601,8 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, Narc& text, R
         return false;
     out.item_table = std::move(table);
     out.warnings.push_back("objetos: " + std::to_string(added) +
-                           " añadidos (21 mentas, Cápsula y Parche Habilidad, Tabla Duende, Gema Hada, Baya Hibis)");
+                           " añadidos (21 mentas, Cápsula y Parche Habilidad, Tabla Duende, Gema Hada, Baya Hibis y " +
+                           std::to_string(stones.size()) + " megapiedras)");
     return true;
 }
 
@@ -565,8 +623,11 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         if (!kind && !donor && !type) continue;
         // El motor actual solo tiene datos e índices gráficos para 1–638.
         const bool party = (kind >= 1 && kind <= 25) || kind == 0x40 || kind == 0x41;
-        if (id == 0 || id > 638 || type > kGen5FairyType + 1 || donor > 638 ||
-            (kind ? !party || donor || type : !donor))
+        // Megapiedra: «donante» = especie (índice interno) y «tipo» = forma mega.
+        const bool stone = kind == kMegaStoneKind;
+        if (id == 0 || id > 638 ||
+            (stone ? !donor || donor > expansion_index(kExpansionLastNational) || !type || type >= kMaxStoredForms
+                   : type > kGen5FairyType + 1 || donor > 638 || (kind ? !party || donor || type : !donor)))
             return false;
         active.push_back(static_cast<int>(id));
     }

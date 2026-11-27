@@ -156,6 +156,21 @@ static void expansion_items() {
     CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
     table[4] = 2;
     CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
+    // Megapiedra: especie (también de la expansión) y forma mega; sin forma no es válida.
+    table[entry(529)] = 0x50;
+    put16(table, entry(529) + 2, 6);
+    table[entry(529) + 1] = 1;
+    table[entry(440)] = 0x50;
+    put16(table, entry(440) + 2, expansion_index(1025));
+    table[entry(440) + 1] = 1;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 440, 505, 529}));
+    table[entry(529) + 1] = 0;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(529)] = 0;
+    table[entry(440)] = 0;
+    put16(table, entry(529) + 2, 0);
+    put16(table, entry(440) + 2, 0);
+    table[entry(440) + 1] = 0;
     table[4] = 3;
     CHECK(!expansion_item_ids(table, ids) && ids.empty());
     table[4] = 2;

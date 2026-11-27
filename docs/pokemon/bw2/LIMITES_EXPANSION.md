@@ -309,3 +309,12 @@ Fallo encontrado y corregido: el runtime llamaba a funciones del juego con `lr` 
 
 Pendiente para cerrar la etapa E: decisión del jugador desde el menú de combate (hoy megaevoluciona automáticamente al atacar, también el jugador); animación de transformación propia (hoy la del cambio de forma); restricción a bosses en entrenadores normales (lista sin decidir; hoy cualquier entrenador con la piedra); megapiedras restantes (95) y su tienda; textos «X megaevoluciona».
 
+
+### Megapiedras en números reutilizados (27/11/2026, gen5 `15ddd88` y `68f3780`, capacidad 17)
+
+92 megapiedras de Showdown `items.js` (campo `megaStone`; fijado por SHA-256 en `pokemon-preparar-expansion.ps1`), con nombre y descripción en español de PokeAPI. Solo falta la de Crucibelle (CAP, no oficial). Datos copiados de Hueso Raro, icono de Piedra Eterna (pendiente: iconos propios). G5IT tipo `0x50`: «donante» = especie, «tipo» = forma mega; el runtime ya no las trata como donantes de combate.
+
+Sin ampliar la tabla de objetos (639 entradas y `ITEM_LAST` en una docena de llamadores, varias tablas indexadas por objeto en la bolsa): se reutilizan números que B2/W2 no usa: 120–133, 426–427, 528–531, los objetos clave de Cuarta Generación y de HeartGold/SoulSilver (428–446, 448–449, 451–465, 467–491, 501–504) y, al final, los del Lanzador (592–610, solo en conexión). Se conservan la Supercaña (447), la Bici (450), la Gracídea (466), las Esferas y los objetos de B2/W2. El bolsillo de cada objeto está en `sItemPockets` del módulo principal (u8 por objeto): el runtime pone el del objeto de icono, también desde el bucle de fotogramas (cada 64), así que la bolsa y las tiendas lo ven desde el arranque. El validador de G5IT del launcher acepta las megapiedras (antes rechazaba la tabla entera con la Charizardita de prueba).
+
+Pendiente: iconos propios, tienda (precio, sitio y desbloqueo sin decidir; hoy solo con `WL_EXPAND_QA_SHOP`), entran en el sorteo de objetos equipados como objetos añadidos.
+
