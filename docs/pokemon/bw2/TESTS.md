@@ -841,3 +841,9 @@ En las dos ediciones, Blastoise con Psicogénesis contra el Ataque Rápido de Ma
 
 `lote-pasivas.ps1` completo: 412 replays en PASS. En Negro 2, Clemencia, Dracoenergía, Electroderrape, Nitrochoque y Telatrampa salieron sin traza porque no saltó el encuentro. Repetidos solos, todos dieron su traza.
 
+### Donantes verificados en pantalla (capacidad 61)
+
+- Furia Taurina (Demolición) contra el Reflejo de Magikarp: «El efecto de Reflejo en el equipo enemigo se ha disipado».
+- Clemencia (Falsotortazo), con `una-pasiva.ps1` y la base `<ed>-nivel1.g5rp`: deja a Magikarp de nivel 1 con 1 PS y no lo debilita.
+- Foco (Señuelo): «¡Pero ha fallado!» en combate individual.
+
