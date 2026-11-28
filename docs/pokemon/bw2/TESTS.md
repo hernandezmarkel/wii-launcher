@@ -663,3 +663,7 @@ En las dos ediciones (`*-abl-primal-*`):
 - Tierra del Ocaso: hace sol y Pistola Agua da «No afecta a Ferroseed…».
 - Ráfaga Delta: Lanzarrocas contra Charizard pasa de 4 a 3 en la parte Volador y sigue siendo «muy eficaz» por la parte Fuego.
 
+### Ensañamiento · capacidad 39
+
+`pasivas-qa/estados.py` crea el estado `envenenado`: el código de condición 5 va en +0x88 del bloque de combate del equipo, como en `habilidad-byte-qa`. Un primer intento con el bit 3 no envenenó a Charizard. El rival Magikarp tiene Ensañamiento y Placaje. Con instalaciones actualizadas, en las dos ediciones: traza `critical on poisoned target` y «¡Un golpe crítico!». Con el rival sin Ensañamiento no hay crítico.
+
