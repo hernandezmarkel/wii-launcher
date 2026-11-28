@@ -48,6 +48,8 @@ Habilidades al debilitar, verificadas con un Magikarp de nivel 1. 45 verificadas
 
 Campos, Gen5 capacidad 50. 46 verificadas, 18 parciales, 5 implementadas sin verificación jugable, 19 provisionales y 62 pendientes. De las pendientes, 18 se sortean sin efecto y 44 siguen fuera del sorteo.
 
+Cola Surf, Gen5 capacidad 51. 47 verificadas, 18 parciales, 5 implementadas sin verificación jugable, 19 provisionales y 61 pendientes. De las pendientes, 17 se sortean sin efecto y 44 siguen fuera del sorteo.
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -107,7 +109,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 204 | Voz Fluida | Sí | Convierte sus movimientos sonoros elegibles a Agua. | Propia · manejador de Normalidad; los sonoros pasan a Agua | T tipo | Eco Voz convertido a Agua | Eco Voz convertido a Agua |
 | 205 | Primer Auxilio | Sí | Añade +3 de prioridad a los movimientos con la propiedad de curación. | Propia · +3 de prioridad en movimientos con bandera de curación | S | Gigadrenado actúa antes que el rival más rápido; Placaje como control | Gigadrenado actúa antes que el rival más rápido; Placaje como control |
 | 206 | Piel Eléctrica | Sí | Convierte los movimientos Normal elegibles a Eléctrico y potencia en un 20 % los convertidos. | Propia · manejador de Normalidad con tipo Eléctrico y 1,2 sobre la potencia | T tipo | Placaje convertido a Eléctrico con 1,2 | Placaje convertido a Eléctrico con 1,2 |
-| 207 | Cola Surf | Sí | Duplica la Velocidad bajo campo eléctrico. | Ausente | S | — | — |
+| 207 | Cola Surf | Sí | Duplica la Velocidad bajo campo eléctrico. | Propia · manejador de Nado Rápido; el runtime responde «lluvia» a su consulta de clima mientras hay Campo Eléctrico | S | Blanco 2 y Negro 2: traza `ability 207 weather 0->2` con el Campo Eléctrico del rival; sin campo, `0->255` | Blanco 2 y Negro 2: traza `ability 207 weather 0->2` con el Campo Eléctrico del rival; sin campo, `0->255` |
 | 208 | Banco | Sí | Wishiwashi a partir del nivel 20 adopta la forma Banco por encima de un cuarto de PS. Revierte en el umbral inferior. | Provisional · Nado Rápido (33) | F Wishiwashi | — | — |
 | 209 | Disfraz | Sí | El primer golpe que alcanza al Mimikyu disfrazado rompe el disfraz. La referencia moderna le resta además un octavo de sus PS máximos. | Provisional · Robustez (5) | F Mimikyu y rotura | — | — |
 | 210 | Fuerte Afecto | Sí | Greninja recibe una mejora tras debilitar a un objetivo. La referencia actual sube Ataque, Ataque Especial y Velocidad una vez. La transformación histórica requiere decisión aparte. | Ausente | R subida o forma según regla aprobada | — | — |

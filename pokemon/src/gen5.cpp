@@ -837,7 +837,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 48: Coránima, Relincho Blanco y Relincho Negro.
             // 49: Cerco Dimensión, Golpe Fantasma y Cuchilla Solar.
             // 50: campos de Gen IX (movimientos de campo, potencias y textos) y Cólera Ardiente.
-            s->expanded_ability_effects = expansion >= 50;
+            // 51: Cola Surf.
+            s->expanded_ability_effects = expansion >= 51;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

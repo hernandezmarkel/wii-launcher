@@ -760,3 +760,7 @@ Los cuatro movimientos de campo usan los manejadores de Salpicadura. El gancho `
 Regresión: `lote-pasivas.ps1` completo dio 338 replays en PASS. Cinco replays sin trazas se repitieron solos. Cuatro dieron su traza. Láser Veleidoso no muestra traza si no sale el doble.
 
 Limitaciones: los campos no protegen de problemas de estado ni curan. El Campo Psíquico no bloquea la prioridad. Pulso Campo no cambia de tipo. Los movimientos de campo no tienen animación. Las génesis no muestran aviso ni texto.
+
+### Cola Surf · capacidad 51
+
+Donante: Nado Rápido, como Quitanieves. Un Blastoise con Cola Surf se enfrenta a un Magikarp que usa Campo Eléctrico. Cuando el campo está activo, la consulta de clima de Nado Rápido recibe lluvia: traza `ability 207 mon 0 weather 0->2`. Sin campo, la respuesta es `0->255`. Mismo resultado en Blanco 2 y Negro 2.

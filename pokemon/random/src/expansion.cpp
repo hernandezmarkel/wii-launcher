@@ -833,6 +833,7 @@ static const std::map<std::string, int>& similar_abilities() {
         // Más (57) solo registra en el campo las auras y Alma Acerada; el efecto lo calcula el runtime (capacidad 29).
         {"steely-spirit", 57},
         {"slush-rush", 33},  // Nado Rápido; el runtime (capacidad 36) le hace pedir nieve
+        {"surge-surfer", 33},  // Nado Rápido; el runtime (capacidad 51) le hace pedir Campo Eléctrico
         // Capacidad 37: reacciones con Justiciero y bloqueo de prioridad con Insonorizar.
         {"gooey", 154}, {"tangling-hair", 154}, {"berserk", 154}, {"queenly-majesty", 43}, {"dazzling", 43},
         // Capacidad 38: climas primigenios (Llovizna, Sequía y Más para Ráfaga Delta).
