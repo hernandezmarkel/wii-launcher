@@ -667,3 +667,7 @@ En las dos ediciones (`*-abl-primal-*`):
 
 `pasivas-qa/estados.py` crea el estado `envenenado`: el código de condición 5 va en +0x88 del bloque de combate del equipo, como en `habilidad-byte-qa`. Un primer intento con el bit 3 no envenenó a Charizard. El rival Magikarp tiene Ensañamiento y Placaje. Con instalaciones actualizadas, en las dos ediciones: traza `critical on poisoned target` y «¡Un golpe crítico!». Con el rival sin Ensañamiento no hay crítico.
 
+### Revés · capacidad 40
+
+Charizard con 2 PS (estados `reves` y `detonacion`) y el rival con Pistola Agua, supereficaz y sin contacto. En las dos ediciones, Revés da la traza `damage 4 -> 2`: deja la cuarta parte de los PS del atacante y devuelve los 2 PS perdidos. En pantalla salen el aviso «Revés de Ferroseed» y «¡El Magikarp salvaje ha sido herido!». Con Detonación y Pistola Agua no hay reacción. Con Placaje, Detonación sí reacciona (control nativo).
+

@@ -34,6 +34,8 @@ Climas primigenios, Gen5 capacidad 38. 36 verificadas, 13 parciales, 4 implement
 
 Ensañamiento, Gen5 capacidad 39. 37 verificadas, 13 parciales, 4 implementadas sin verificación jugable, 24 provisionales y 72 pendientes. De las pendientes, 26 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#ensañamiento--capacidad-39)
 
+Revés, Gen5 capacidad 40. 38 verificadas, 13 parciales, 4 implementadas sin verificación jugable, 24 provisionales y 71 pendientes. De las pendientes, 25 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#revés--capacidad-40)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -101,7 +103,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 212 | Corrosión | Sí | Permite al portador envenenar a objetivos Acero o Veneno. Conserva las demás inmunidades de movimiento y estado. | Provisional · Toque Tóxico (143) | S | — | — |
 | 213 | Letargo Perenne | Sí | Cuenta como dormido para efectos que consultan ese estado, puede actuar y no recibe estados principales. | Provisional · Insomnio (15) | A inmunidad | — | — |
 | 214 | Regia Presencia | Sí | Bloquea movimientos de prioridad aumentada del rival dirigidos al bando que protege. | Parcial · manejador de Insonorizar: bloquea los movimientos rivales con prioridad aumentada que van contra el portador; falta proteger a los aliados | A bloqueo | Ataque Rápido bloqueado con aviso; Placaje no | Ataque Rápido bloqueado con aviso; Placaje no |
-| 215 | Revés | Sí | Al caer por un ataque, resta al atacante tantos PS como perdió el portador en el golpe que lo debilitó. | Ausente | R daño | — | — |
+| 215 | Revés | Sí | Al caer por un ataque, resta al atacante tantos PS como perdió el portador en el golpe que lo debilitó. | Propia · manejador de Detonación sin exigir contacto; el daño devuelto son los PS que perdió el portador | R daño | Pistola Agua lo debilita con 2 PS: aviso y «el Magikarp salvaje ha sido herido» por 2; Detonación con Pistola Agua no reacciona | Pistola Agua lo debilita con 2 PS: aviso y «el Magikarp salvaje ha sido herido» por 2; Detonación con Pistola Agua no reacciona |
 | 216 | Pareja de Baile | Sí | Tras un movimiento de baile ajeno que se ejecuta, intenta repetirlo de inmediato sin gastar sus PP. | Provisional · Ritmo Propio (20) | A y animación del movimiento repetido | — | — |
 | 217 | Batería | Sí | Aumenta un 30 % la potencia de los ataques especiales de los aliados. | Implementada sin verificación jugable · ×1,3 a los ataques especiales de un aliado en el campo; donante Más solo para la presencia | S | Prueba unitaria; requiere combate doble | Prueba unitaria; requiere combate doble |
 | 218 | Peluche | Sí | Reduce a la mitad el daño de golpes de contacto y duplica el daño de Fuego recibido. Los factores se combinan. | Propia | S | Contacto, Fuego, ambas condiciones, guardado y recarga | Contacto, Fuego, ambas condiciones, guardado y recarga |
