@@ -855,3 +855,15 @@ En las dos ediciones, Blastoise con Psicogénesis contra el Ataque Rápido de Ma
 - Dracoenergía (Estallido): con los PS llenos, Magikarp queda en rojo. Con 3/19 PS (`pasivas-qa/campos.py`), apenas pierde vida.
 - Marcha Espectral y Chulería: la traza de entrada no cambia (4096). Marcha Espectral no llegó a ver a Magikarp envenenado. Chulería con Impulso aplica su potencia antes del gancho, así que sigue sin medirse.
 
+### Fallo por condición y pérdida de tipo · capacidad 62
+
+El gancho `BattleNoEffectCheck` comprueba además la condición propia de varios movimientos (r7 = parámetro del movimiento):
+- Poltergeist falla si el objetivo no lleva objeto.
+- Rodillo de Acero falla si no hay campo.
+- Llama Final y Electropalmas fallan si el usuario no tiene el tipo Fuego o Eléctrico. Si lo tiene, lo pierde en `BattleTurnEnd`, y un usuario con ese único tipo pasa a Normal, porque el motor no tiene tipo «???».
+
+Trazas en las dos ediciones:
+- Charizard con Llama Final: `condition fails false`, luego `type loss 9/2->2/2`, y el segundo uso falla.
+- Electropalmas y Poltergeist contra Magikarp salvaje fallan siempre.
+- Rodillo de Acero sin campo falla. Con Campo Eléctrico, `fails false` y quita el campo.
+

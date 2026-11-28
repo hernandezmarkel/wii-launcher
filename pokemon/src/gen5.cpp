@@ -848,7 +848,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 59: Mimetismo.
             // 60: tipo de Danza Despertar y Pulso Campo.
             // 61: Campo Psíquico frente a movimientos con prioridad.
-            s->expanded_ability_effects = expansion >= 61;
+            // 62: Poltergeist, Rodillo de Acero sin campo, Llama Final y Electropalmas.
+            s->expanded_ability_effects = expansion >= 62;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
