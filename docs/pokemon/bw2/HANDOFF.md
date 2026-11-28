@@ -441,3 +441,15 @@ Runtime en capacidad 50 y launcher sin push. Desde el checkpoint anterior:
 Recuento de habilidades: 46 verificadas, 18 parciales, 5 implementadas sin verificación jugable, 19 provisionales y 62 pendientes. Recuento de movimientos: 17 con lógica propia verificada, 7 sin verificación suficiente, 19 con donante verificado, 16 con donante sin verificar, 8 no aplicables, 125 con plantilla y 83 pendientes.
 
 Siguiente: Cola Surf y Mimetismo, que necesitan un gancho de velocidad o de tipo. También los efectos de estado de los campos, los cambios de forma de especie y los efectos de varios turnos.
+
+### Checkpoint · 28/11/2026, noche (Claude)
+
+Runtime confirmado en la capacidad 56 (`64eb566`) y launcher en `048f59d`, sin push. Desde el checkpoint de los campos:
+- Cola Surf (51).
+- Donantes nativos (52–53): Trueno Súbito, Palma Rauda, Limpieza General, Bálsamo Osado, Rayo Meteórico, Electrorrayo, Recogearena, Cambiapoder, Decalcomanía, Escaramuza, Cura Selvática y Plegaria Lunar.
+- Homenaje Póstumo (54), Puño Furia (55) y Desahogo (56).
+
+Sin confirmar (capacidad 57): el gancho `BattleConditionCheckFail` (ov167 + 0x0cd7e) impide los problemas de estado con Campo de Niebla y el sueño con Campo Eléctrico. Afecta a `abilities.rs`, `hle.rs`, `threads.rs`, `main.rs` y `gen5.cpp`. Falta compilar (`cargo build`), ejecutar `gen5 update` en las dos cachés y lanzar `lote-pasivas.ps1 -Filter 'nebulogenesis|electrogenesis-hipnosis|manto-frondoso-no-hipnosis'`. Antes, ejecutar `py -3 modern-abilities-qa/lote-pasivas.py` y `py -3 pasivas-qa/campos.py`. Cuando termine, comprobar en `regresion-c56.log` y en `runs/` la regresión completa de la capacidad 56, que estaba en marcha.
+
+Pendiente: Líbero y Mutatipo (posible gancho en `HandlerTruant`, ov167 + 0x26c94, con `BTL_HANDLER_CHANGE_TYPE`) y Mimetismo. También la curación del Campo de Hierba, el bloqueo de prioridad del Campo Psíquico, los cambios de forma y los efectos de varios turnos.
+
