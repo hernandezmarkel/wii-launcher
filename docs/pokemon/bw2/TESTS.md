@@ -694,3 +694,15 @@ El trabajo de cambio de estadística de Justiciero recibe `count` (+0xf) y los i
 
 En las dos ediciones, Fuerza G pasa de 4096 a 6144 después de que el rival use Gravedad (`IsFieldEffectActive`, ov167 + 0x3c1b4) y no cambia sin ella. Láser Veleidoso tira `BattleRandom` (+ 0x23800) solo en el flujo real. En esta prueba no salió el doble, así que queda sin verificación suficiente.
 
+### Movimientos con donante nativo: lote de verificación
+
+21 casos `don-*` en las dos ediciones (`*-abl-don-*`, capturas cada 100 fotogramas). Los 42 replays registran `move N handlers of D`. En pantalla:
+- Escudo Real, Barrera Espinosa, Búnker, Obstrucción, Telatrampa y Muralla Ardiente: «se ha protegido» ante Placaje.
+- Explosión Bruma: el usuario se debilita.
+- Voltioplancha: «¡Es muy eficaz!» y Magikarp se debilita.
+- Cura Floral: «los PS del Magikarp salvaje están al máximo».
+- Fría Acogida: «¡Ha empezado a nevar!».
+- Vendaval Gélido y Simún de Arena fallaron por precisión (80 %).
+- Viraje golpea, pero el guardado no tiene otro Pokémon con el que cambiar, así que el cambio no se probó.
+- El resto golpea sin un efecto distinguible en un solo turno.
+

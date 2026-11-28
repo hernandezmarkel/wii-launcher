@@ -5,8 +5,8 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 5.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 5.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 5.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 6.
-- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 24.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 15.
+- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 15.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 136.
 - **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 94.
 
@@ -48,7 +48,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 593 | 634 | Paso Dimensional | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 594 | 635 | Shuriken de Agua | Lógica de Showdown no aplicable | su función solo cambia a Greninja Ash, que no existe aquí |
 | 595 | 636 | Llama Embrujada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 596 | 637 | Barrera Espinosa | Donante nativo sin verificar | manejadores del movimiento 182; sin el daño al contacto |
+| 596 | 637 | Barrera Espinosa | Donante nativo verificado | manejadores del movimiento 182; sin el daño al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «se está protegiendo» y «se ha protegido» ante Placaje |
 | 597 | 638 | Niebla Aromática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 598 | 639 | Onda Anómala | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 599 | 640 | Trampa Venenosa | Lógica propia pendiente | onHit |
@@ -76,12 +76,12 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 621 | 662 | Cerco Dimensión | Lógica propia pendiente | onTry |
 | 659 | 700 | Recogearena | Lógica propia pendiente | onHit |
 | 660 | 701 | Escaramuza | Lógica propia pendiente | onTry |
-| 661 | 702 | Búnker | Donante nativo sin verificar | manejadores del movimiento 182; sin el veneno al contacto |
+| 661 | 702 | Búnker | Donante nativo verificado | manejadores del movimiento 182; sin el veneno al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «se ha protegido» ante Placaje |
 | 662 | 703 | Puntada Sombría | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 663 | 704 | Lariat Oscuro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 664 | 705 | Aria Burbuja | Lógica propia pendiente | onAfterMove |
 | 665 | 706 | Martillo Hielo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 666 | 707 | Cura Floral | Donante nativo sin verificar | manejadores del movimiento 505; sin el aumento en campo de hierba |
+| 666 | 707 | Cura Floral | Donante nativo verificado | manejadores del movimiento 505; sin el aumento en campo de hierba; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «los PS del Magikarp salvaje están al máximo» |
 | 667 | 708 | Fuerza Equina | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 668 | 709 | Absorbefuerza | Lógica propia pendiente | onHit |
 | 669 | 710 | Cuchilla Solar | Lógica propia pendiente | onBasePower, onTryMove |
@@ -159,7 +159,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 789 | 830 | Choque Anímico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 790 | 831 | Cautivapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 791 | 832 | Gota Vital | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 792 | 833 | Obstrucción | Donante nativo sin verificar | manejadores del movimiento 182; sin la bajada de Defensa al contacto |
+| 792 | 833 | Obstrucción | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Defensa al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
 | 793 | 834 | Irreverencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 794 | 835 | Asalto Estelar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 795 | 836 | Rayo Infinito | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -169,7 +169,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 799 | 840 | Ráfaga Escamas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 800 | 841 | Rayo Meteórico | Lógica propia pendiente | onTryMove |
 | 801 | 842 | Moluscañón | Lógica propia pendiente | onAfterSubDamage, onHit, onModifyMove, onPrepareHit |
-| 802 | 843 | Bruma Explosiva | Donante nativo sin verificar | manejadores del movimiento 153 |
+| 802 | 843 | Bruma Explosiva | Donante nativo verificado | manejadores del movimiento 153; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, el usuario se debilita tras el golpe |
 | 803 | 844 | Fitoimpulso | Lógica propia pendiente | onModifyPriority |
 | 804 | 845 | Alto Voltaje | Lógica propia pendiente | basePowerCallback |
 | 805 | 846 | Pulso de Campo | Lógica propia pendiente | onModifyMove, onModifyType |
@@ -219,7 +219,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 849 | 890 | Plegaria Lunar | Lógica propia pendiente | onHit |
 | 850 | 891 | Bálsamo Osado | Lógica propia pendiente | onHit |
 | 851 | 892 | Teraexplosión | Lógica de Showdown no aplicable | sin teracristalización, siempre Normal |
-| 852 | 893 | Telatrampa | Donante nativo sin verificar | manejadores del movimiento 182; sin la bajada de Velocidad al contacto |
+| 852 | 893 | Telatrampa | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Velocidad al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
 | 853 | 894 | Patada Hacha | Donante nativo sin verificar | manejadores del movimiento 136; sin el 30 % de confusión |
 | 854 | 895 | Homenaje Póstumo | Lógica propia pendiente | basePowerCallback |
 | 855 | 896 | Fotocolisión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -248,7 +248,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 878 | 919 | Nitrochoque | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: neutro contra Magikarp, sin cambio |
 | 879 | 920 | Electroderrape | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: 4096 → 5461 contra Magikarp |
 | 880 | 921 | Autotomía | Lógica propia pendiente | onHit, onTryHit |
-| 881 | 922 | Fría Acogida | Donante nativo sin verificar | manejadores del movimiento 258; invoca la nieve; sin el cambio de Pokémon |
+| 881 | 922 | Fría Acogida | Donante nativo verificado | manejadores del movimiento 258; invoca la nieve; sin el cambio de Pokémon; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «¡Ha empezado a nevar!» |
 | 882 | 923 | Limpieza General | Lógica propia pendiente | onHit |
 | 883 | 924 | Paisaje Nevado | Donante nativo verificado | manejadores del movimiento 258; Blanco 2 y Negro 2: «¡Ha empezado a nevar!» y sin daño por clima |
 | 884 | 925 | Brinco | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -275,7 +275,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 905 | 946 | Electrorrayo | Lógica propia pendiente | onTryMove |
 | 906 | 947 | Teraclúster | Lógica propia pendiente | onModifyMove, onModifyType |
 | 907 | 948 | Láser Veleidoso | Lógica propia sin verificación suficiente | runtime: 30 % de doble potencia con BattleRandom, solo fuera de la simulación de la IA; en la prueba no salió el doble |
-| 908 | 949 | Llama Protectora | Donante nativo sin verificar | manejadores del movimiento 182; sin la quemadura al contacto |
+| 908 | 949 | Llama Protectora | Donante nativo verificado | manejadores del movimiento 182; sin la quemadura al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
 | 909 | 950 | Relámpago Súbito | Lógica propia pendiente | onTry |
 | 910 | 951 | Filo Potente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 911 | 952 | Tajo Taquión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -283,7 +283,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 913 | 954 | Bramido Dragón | Lógica propia pendiente |  + condición |
 | 914 | 955 | Canto Encantador | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 915 | 956 | Cólera Ardiente | Lógica propia pendiente | basePowerCallback |
-| 916 | 957 | Plancha Voltaica | Donante nativo sin verificar | manejadores del movimiento 136; sin la parálisis del 30 % |
+| 916 | 957 | Plancha Voltaica | Donante nativo verificado | manejadores del movimiento 136; sin la parálisis del 30 %; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «¡Es muy eficaz!» y Magikarp se debilita |
 | 917 | 958 | Psicorruido | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 918 | 959 | Palma Rauda | Lógica propia pendiente | onTry |
 | 919 | 960 | Cadena Virulenta | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
