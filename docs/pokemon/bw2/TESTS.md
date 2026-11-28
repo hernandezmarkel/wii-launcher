@@ -1015,4 +1015,4 @@ Las pruebas usan Charizard con 8/19 PS y Baya Aranja (`pasivas-qa/campos.py`). C
 
 Trazas de Gas Reactivo y Títere Tóxico en las dos ediciones. Receptor y Reacción Química necesitan un combate doble.
 
-Limitación conocida: Mutatipo y Líbero se reinician por puntero en `BattleMonAppeared`, que puede ser otra copia, así que en la práctica pueden actuar una vez por combate.
+Mutatipo y Líbero también guardan ahora el ID de combate en lugar del puntero. Así se reinician bien al volver a entrar. Repetidas las pruebas en las dos ediciones, sale una traza por entrada.
