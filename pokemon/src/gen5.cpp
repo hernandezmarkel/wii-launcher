@@ -818,7 +818,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 29: auras, Rompeaura y el aliado de Alma Acerada, con Más como donante para estar en el campo.
             // 30: Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (donantes con tipo propio).
             // 31: Tesoros del Desastre, Batería y Fuente Energía.
-            s->expanded_ability_effects = expansion >= 31;
+            // 32: 18 movimientos nuevos usan los manejadores de un movimiento de Gen V con su mecánica.
+            s->expanded_ability_effects = expansion >= 32;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

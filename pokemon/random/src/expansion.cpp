@@ -306,6 +306,17 @@ int move_target(const std::string& t) {
 
 // Datos de Gen V para un movimiento de Showdown: una plantilla del mismo tipo de efecto con tipo, categoría,
 // potencia, precisión, PP, prioridad, efecto secundario, cambios de características y banderas propios.
+// Movimientos (número de Showdown) con la mecánica de un movimiento de Gen V: se copian sus datos como
+// plantilla, y el runtime (capacidad 32) les da sus manejadores de combate. Misma lista que MOVE_DONORS.
+static int native_move_template(int num) {
+    static const std::map<int, int> donors{
+        {681, 500}, {717, 162}, {802, 153}, {812, 369}, {813, 167}, {820, 284}, {839, 474}, {844, 506},
+        {853, 136}, {877, 162}, {894, 368}, {916, 136}, {588, 182}, {596, 182}, {661, 182}, {792, 182},
+        {852, 182}, {908, 182}};
+    const auto it = donors.find(num);
+    return it == donors.end() ? 0 : it->second;
+}
+
 Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     const std::string category = m["category"].str();
     const bool status = category == "Status";
@@ -334,6 +345,7 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     else if (!status && drain) templ = kGigaDrain;
     else if (!status && condition && !flinch) templ = kThunderbolt;
     else if (!status && !boosts.empty()) templ = boosts_self ? kChargeBeam : kPsychic;
+    if (const int native = native_move_template(static_cast<int>(m["num"].num()))) templ = native;
     Bytes d = moves.files.at(static_cast<std::size_t>(templ));
     d.resize(36, 0);
     d[0] = static_cast<std::uint8_t>(engine_type);

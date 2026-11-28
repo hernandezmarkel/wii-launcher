@@ -602,3 +602,12 @@ Bases regeneradas (`pasivas-qa/<ed>-base.g5rp`, 284–287 → 57 y Fuente Energ�
 - Caldero Debacle en Charizard: la Pistola Agua de Magikarp pasa a 3072.
 - Espada Debacle en Magikarp: su Placaje contra Charizard pasa a 5461. Abalorio Debacle en Magikarp: su Pistola Agua pasa a 5461. Los ataques de Charizard contra el portador no cambian.
 - Batería y Fuente Energía: solo prueba unitaria (`auras_and_ally_steel`). Necesitan un combate doble.
+
+### Movimientos con donante nativo · capacidad 32
+
+Bases regeneradas e instalaciones actualizadas con `gen5 update`. Charizard usa el movimiento ampliado contra Magikarp, con Placaje (`*-abl-mov-*`, capturas cada 100 fotogramas). En las dos ediciones, la traza `move N handlers of D` aparece en los cuatro casos:
+
+- Calamidad (918 → Superdiente): Magikarp queda con la mitad de su barra de PS.
+- Escudo Real (629 → Protección): «¡Ferroseed se está protegiendo!» y después «¡Ferroseed se ha protegido!» ante el Placaje.
+- Triple Axel (854 → Triple Patada): «N.º de golpes: 3».
+- Dracoenergía (861 → Estallido): el manejador queda conectado. No se ha medido la potencia.

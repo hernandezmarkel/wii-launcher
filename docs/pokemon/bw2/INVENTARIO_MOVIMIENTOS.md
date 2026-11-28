@@ -1,0 +1,286 @@
+# Inventario de movimientos nuevos
+
+Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Esta tabla describe su lógica de combate.
+
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 3.
+- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 15.
+- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 138.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 119.
+
+| N.º | Índice | Movimiento | Estado | Detalle |
+| ---: | ---: | --- | --- | --- |
+| 560 | 601 | Plancha Voladora | Lógica propia pendiente | onEffectiveness |
+| 561 | 602 | Escudo Tatami | Lógica propia pendiente | onTry + condición |
+| 562 | 603 | Eructo | Lógica propia pendiente | onDisableMove, onTry |
+| 563 | 604 | Fertilizante | Lógica propia pendiente | onHitField |
+| 564 | 605 | Red Viscosa | Lógica propia pendiente |  + condición |
+| 565 | 606 | Aguijón Letal | Lógica propia pendiente | onAfterMoveSecondarySelf |
+| 566 | 607 | Golpe Fantasma | Lógica propia pendiente | onTryMove + condición |
+| 567 | 608 | Halloween | Lógica propia pendiente | onHit |
+| 568 | 609 | Rugido de Guerra | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 569 | 610 | Cortina Plasma | Lógica propia pendiente |  + condición |
+| 570 | 611 | Carga Parábola | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 571 | 612 | Condena Silvana | Lógica propia pendiente | onHit |
+| 572 | 613 | Tormenta Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 573 | 614 | Liofilización | Lógica propia pendiente | onEffectiveness |
+| 574 | 615 | Voz Cautivadora | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 575 | 616 | Última Palabra | Lógica propia pendiente | onHit |
+| 576 | 617 | Reversión | Lógica propia pendiente | onHit |
+| 577 | 618 | Beso Drenaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 578 | 619 | Truco Defensa | Lógica propia pendiente | onTry + condición |
+| 579 | 620 | Defensa Floral | Lógica propia pendiente | onHitField |
+| 580 | 621 | Campo de Hierba | Lógica propia pendiente |  + condición |
+| 581 | 622 | Campo de Niebla | Lógica propia pendiente |  + condición |
+| 582 | 623 | Electrificación | Lógica propia pendiente | onTryHit + condición |
+| 583 | 624 | Carantoña | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 584 | 625 | Viento Feérico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 585 | 626 | Fuerza Lunar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 586 | 627 | Estruendo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 587 | 628 | Cerrojo Feérico | Lógica propia pendiente |  + condición |
+| 588 | 629 | Escudo Real | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Ataque al contacto; Blanco 2 y Negro 2: «se ha protegido» ante Placaje |
+| 589 | 630 | Camaradería | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 590 | 631 | Confidencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 591 | 632 | Tormenta de Diamantes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 592 | 633 | Chorro de Vapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 593 | 634 | Paso Dimensional | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 594 | 635 | Shuriken de Agua | Lógica propia pendiente | basePowerCallback |
+| 595 | 636 | Llama Embrujada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 596 | 637 | Barrera Espinosa | Donante nativo sin verificar | manejadores del movimiento 182; sin el daño al contacto |
+| 597 | 638 | Niebla Aromática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 598 | 639 | Onda Anómala | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 599 | 640 | Trampa Venenosa | Lógica propia pendiente | onHit |
+| 600 | 641 | Polvo Explosivo | Lógica propia pendiente |  + condición |
+| 601 | 642 | Geocontrol | Lógica propia pendiente | onTryMove |
+| 602 | 643 | Aura Magnética | Lógica propia pendiente | onHitSide |
+| 603 | 644 | Paga Extra | Lógica propia pendiente | onTryHit |
+| 604 | 645 | Campo Eléctrico | Lógica propia pendiente |  + condición |
+| 605 | 646 | Brillo Mágico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 606 | 647 | Celebración | Lógica propia pendiente | onTryHit |
+| 607 | 648 | Manos Juntas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 608 | 649 | Ojitos Tiernos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 609 | 650 | Moflete Estático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 610 | 651 | Clemencia | Lógica propia pendiente | onDamage |
+| 611 | 652 | Acoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 612 | 653 | Puño Incremento | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 613 | 654 | Ala Mortífera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 614 | 655 | Mil Flechas | Lógica propia pendiente | onEffectiveness |
+| 615 | 656 | Mil Temblores | Lógica propia pendiente | onHit |
+| 616 | 657 | Fuerza Telúrica | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 617 | 658 | Luz Aniquiladora | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 618 | 659 | Pulso Primigenio | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 619 | 660 | Filo del Abismo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 620 | 661 | Ascenso Draco | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 621 | 662 | Cerco Dimensión | Lógica propia pendiente | onTry |
+| 659 | 700 | Recogearena | Lógica propia pendiente | onHit |
+| 660 | 701 | Escaramuza | Lógica propia pendiente | onTry |
+| 661 | 702 | Búnker | Donante nativo sin verificar | manejadores del movimiento 182; sin el veneno al contacto |
+| 662 | 703 | Puntada Sombría | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 663 | 704 | Lariat Oscuro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 664 | 705 | Aria Burbuja | Lógica propia pendiente | onAfterMove |
+| 665 | 706 | Martillo Hielo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 666 | 707 | Cura Floral | Lógica propia pendiente | onHit |
+| 667 | 708 | Fuerza Equina | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 668 | 709 | Absorbefuerza | Lógica propia pendiente | onHit |
+| 669 | 710 | Cuchilla Solar | Lógica propia pendiente | onBasePower, onTryMove |
+| 670 | 711 | Follaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 671 | 712 | Foco | Lógica propia pendiente | onTryHit + condición |
+| 672 | 713 | Hilo Venenoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 673 | 714 | Aguzar | Lógica propia pendiente |  + condición |
+| 674 | 715 | Piñón Auxiliar | Lógica propia pendiente | onHitSide |
+| 675 | 716 | Golpe Mordaza | Lógica propia pendiente |  + condición |
+| 676 | 717 | Bola de Polen | Lógica propia pendiente | onHit, onTryHit, onTryMove |
+| 677 | 718 | Anclaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 678 | 719 | Campo Psíquico | Lógica propia pendiente |  + condición |
+| 679 | 720 | Plancha | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 680 | 721 | Látigo Ígneo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 681 | 722 | Chulería | Donante nativo sin verificar | manejadores del movimiento 500 |
+| 682 | 723 | Llama Final | Lógica propia pendiente | onTryMove |
+| 683 | 724 | Cambiavelocidad | Lógica propia pendiente | onHit |
+| 684 | 725 | Cuerno Certero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 685 | 726 | Purificación | Lógica propia pendiente | onHit |
+| 686 | 727 | Danza Despertar | Lógica propia pendiente | onModifyType |
+| 687 | 728 | Núcleo Castigo | Lógica propia pendiente | onAfterSubDamage, onHit |
+| 688 | 729 | Patada Tropical | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 689 | 730 | Mandato | Lógica propia pendiente | onHit |
+| 690 | 731 | Pico Cañón | Lógica propia pendiente | onAfterMove, priorityChargeCallback + condición |
+| 691 | 732 | Fragor Escamas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 692 | 733 | Martillo Dragón | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 693 | 734 | Giro Vil | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 694 | 735 | Velo Aurora | Lógica propia pendiente | onTry + condición |
+| 704 | 745 | Coraza Trampa | Lógica propia pendiente | onTryMove, priorityChargeCallback + condición |
+| 705 | 746 | Cañón Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 706 | 747 | Psicocolmillo | Lógica propia pendiente | onTryHit |
+| 707 | 748 | Pataleta | Lógica propia pendiente | basePowerCallback |
+| 708 | 749 | Hueso Sombrío | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 709 | 750 | Roca Veloz | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 710 | 751 | Hidroariete | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 711 | 752 | Láser Prisma | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 712 | 753 | Robasombra | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 713 | 754 | Meteoimpacto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 714 | 755 | Rayo Umbrío | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 717 | 758 | Furia Natural | Donante nativo sin verificar | manejadores del movimiento 162 |
+| 718 | 759 | Multiataque | Lógica propia pendiente | onModifyType |
+| 720 | 761 | Cabeza Sorpresa | Lógica propia pendiente | onMoveFail |
+| 721 | 762 | Puños Plasma | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 722 | 763 | Géiser Fotónico | Lógica propia pendiente | onModifyMove |
+| 742 | 783 | Ferropuño Doble | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 744 | 785 | Cañón Dinamax | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 745 | 786 | Disparo Certero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 746 | 787 | Presa Maxilar | Lógica propia pendiente | onHit |
+| 747 | 788 | Atiborramiento | Lógica propia pendiente | onDisableMove, onHit, onTry |
+| 748 | 789 | Bastión Final | Lógica propia pendiente | onTry + condición |
+| 749 | 790 | Alquitranazo | Lógica propia pendiente |  + condición |
+| 750 | 791 | Polvo Mágico | Lógica propia pendiente | onHit |
+| 751 | 792 | Dracoflechas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 752 | 793 | Hora del Té | Lógica propia pendiente | onHitField |
+| 753 | 794 | Octopresa | Lógica propia pendiente | onTryImmunity + condición |
+| 754 | 795 | Electropico | Lógica propia pendiente | basePowerCallback |
+| 755 | 796 | Branquibocado | Lógica propia pendiente | basePowerCallback |
+| 756 | 797 | Cambio de Cancha | Lógica propia pendiente | onHitField |
+| 775 | 816 | Estruendo Escama | Lógica propia pendiente | onHit, onTry, onTryHit |
+| 776 | 817 | Plancha Corporal | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 777 | 818 | Decoración | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 778 | 819 | Batería Asalto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 779 | 820 | Cepo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 780 | 821 | Balón Ígneo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 781 | 822 | Tajo Supremo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 782 | 823 | Embate Supremo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 783 | 824 | Rueda Aural | Lógica propia pendiente | onModifyType, onTry |
+| 784 | 825 | Vasto Impacto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 785 | 826 | Punzada Rama | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 786 | 827 | Amplificador | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 787 | 828 | Ácido Málico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 788 | 829 | Fuerza G | Lógica propia pendiente | onBasePower |
+| 789 | 830 | Choque Anímico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 790 | 831 | Cautivapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 791 | 832 | Gota Vital | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 792 | 833 | Obstrucción | Donante nativo sin verificar | manejadores del movimiento 182; sin la bajada de Defensa al contacto |
+| 793 | 834 | Irreverencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 794 | 835 | Asalto Estelar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 795 | 836 | Rayo Infinito | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 796 | 837 | Metaláser | Lógica propia pendiente | onMoveFail |
+| 797 | 838 | Vasta Fuerza | Lógica propia pendiente | onBasePower, onModifyMove |
+| 798 | 839 | Allanador Férreo | Lógica propia pendiente | onAfterSubDamage, onHit, onTry |
+| 799 | 840 | Ráfaga Escamas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 800 | 841 | Rayo Meteórico | Lógica propia pendiente | onTryMove |
+| 801 | 842 | Moluscañón | Lógica propia pendiente | onAfterSubDamage, onHit, onModifyMove, onPrepareHit |
+| 802 | 843 | Bruma Explosiva | Donante nativo sin verificar | manejadores del movimiento 153 |
+| 803 | 844 | Fitoimpulso | Lógica propia pendiente | onModifyPriority |
+| 804 | 845 | Alto Voltaje | Lógica propia pendiente | basePowerCallback |
+| 805 | 846 | Pulso de Campo | Lógica propia pendiente | onModifyMove, onModifyType |
+| 806 | 847 | Golpe Rastrero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 807 | 848 | Envidia Ardiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 808 | 849 | Desahogo | Lógica propia pendiente | onBasePower |
+| 809 | 850 | Poltergeist | Lógica propia pendiente | onTry, onTryHit |
+| 810 | 851 | Gas Corrosivo | Lógica propia pendiente | onHit |
+| 811 | 852 | Motivación | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 812 | 853 | Viraje | Donante nativo sin verificar | manejadores del movimiento 369 |
+| 813 | 854 | Triple Axel | Donante nativo verificado | manejadores del movimiento 167; Blanco 2 y Negro 2: «N.º de golpes: 3» |
+| 814 | 855 | Ala Bis | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 815 | 856 | Arenas Ardientes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 816 | 857 | Cura Selvática | Lógica propia pendiente | onHit |
+| 817 | 858 | Golpe Oscuro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 818 | 859 | Azote Torrencial | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 819 | 860 | Electrojaula | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 820 | 861 | Dracoenergía | Donante nativo sin verificar | manejadores del movimiento 284; manejador conectado (traza); potencia no medida |
+| 821 | 862 | Mirada Heladora | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 822 | 863 | Furia Candente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 823 | 864 | Patada Relámpago | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 824 | 865 | Lanza Glacial | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 825 | 866 | Orbes Espectro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 826 | 867 | Conjuro Funesto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 827 | 868 | Garra Nociva | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 828 | 869 | Asalto Barrera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 829 | 870 | Cambiapoder | Lógica propia pendiente |  + condición |
+| 830 | 871 | Hachazo Pétreo | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
+| 831 | 872 | Ciclón Primavera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 832 | 873 | Poder Místico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 833 | 874 | Erupción de Ira | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 834 | 875 | Envite Acuático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 835 | 876 | Clorofiláser | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 836 | 877 | Viento Carámbano | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 837 | 878 | Danza Triunfal | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 838 | 879 | Arremetida | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 839 | 880 | Mil Púas Tóxicas | Donante nativo sin verificar | manejadores del movimiento 474; sin el 50 % de veneno |
+| 840 | 881 | Ala Aural | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 841 | 882 | Rencor Reprimido | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 842 | 883 | Retracción | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 843 | 884 | Triple Flecha | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 844 | 885 | Marcha Espectral | Donante nativo sin verificar | manejadores del movimiento 506; sin el 30 % de quemadura |
+| 845 | 886 | Tajo Metralla | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
+| 846 | 887 | Vendaval Gélido | Lógica propia pendiente | onModifyMove |
+| 847 | 888 | Electormenta | Lógica propia pendiente | onModifyMove |
+| 848 | 889 | Simún de Arena | Lógica propia pendiente | onModifyMove |
+| 849 | 890 | Plegaria Lunar | Lógica propia pendiente | onHit |
+| 850 | 891 | Bálsamo Osado | Lógica propia pendiente | onHit |
+| 851 | 892 | Teraexplosión | Lógica propia pendiente | basePowerCallback, onModifyMove, onModifyType, onPrepareHit |
+| 852 | 893 | Telatrampa | Donante nativo sin verificar | manejadores del movimiento 182; sin la bajada de Velocidad al contacto |
+| 853 | 894 | Patada Hacha | Donante nativo sin verificar | manejadores del movimiento 136; sin el 30 % de confusión |
+| 854 | 895 | Homenaje Póstumo | Lógica propia pendiente | basePowerCallback |
+| 855 | 896 | Fotocolisión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 856 | 897 | Oído Cocina | Lógica propia pendiente | onAfterMoveSecondarySelf |
+| 857 | 898 | Puño Jet | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 858 | 899 | Extracto Picante | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 859 | 900 | Quemarrueda | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 860 | 901 | Proliferación | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 861 | 902 | Pirueta Helada | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
+| 862 | 903 | Asalto Espadón | Lógica propia pendiente |  + condición |
+| 863 | 904 | Plegaria Vital | Lógica propia pendiente | onTryHit + condición |
+| 864 | 905 | Salazón | Lógica propia pendiente |  + condición |
+| 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 866 | 907 | Giro Mortífero | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
+| 867 | 908 | Decalcomanía | Lógica propia pendiente | onHit |
+| 868 | 909 | Deslome | Lógica propia pendiente | onHit, onTry, onTryHit |
+| 869 | 910 | Genufendiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 870 | 911 | Truco Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 871 | 912 | Canto Ardiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 872 | 913 | Danza Acuática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 873 | 914 | Furia Taurina | Lógica propia pendiente | onModifyType, onTryHit |
+| 874 | 915 | Fiebre Dorada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 875 | 916 | Psicohojas | Lógica propia pendiente | onBasePower |
+| 876 | 917 | Hidrovapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 877 | 918 | Calamidad | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: Magikarp a la mitad de PS |
+| 878 | 919 | Nitrochoque | Lógica propia pendiente | onBasePower |
+| 879 | 920 | Electroderrape | Lógica propia pendiente | onBasePower |
+| 880 | 921 | Autotomía | Lógica propia pendiente | onHit, onTryHit |
+| 881 | 922 | Fría Acogida | Lógica propia pendiente | priorityChargeCallback + condición |
+| 882 | 923 | Limpieza General | Lógica propia pendiente | onHit |
+| 883 | 924 | Paisaje Nevado | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 884 | 925 | Brinco | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 885 | 926 | Abrecaminos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 886 | 927 | Agua Fría | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 887 | 928 | Hipertaladro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 888 | 929 | Láser Doble | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 889 | 930 | Puño Furia | Lógica propia pendiente | basePowerCallback |
+| 890 | 931 | Cañón Armadura | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 891 | 932 | Espada Lamento | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 892 | 933 | Electropalmas | Lógica propia pendiente | onTryMove |
+| 893 | 934 | Martillo Colosal | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 894 | 935 | Resarcimiento | Donante nativo sin verificar | manejadores del movimiento 368 |
+| 895 | 936 | Tajo Acuático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 896 | 937 | Pirochoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 897 | 938 | Ominochoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 898 | 939 | Ponzochoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 899 | 940 | Pugnachoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 900 | 941 | Feerichoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 901 | 942 | Luna Roja | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 902 | 943 | Cañón Batidor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 903 | 944 | Bomba Caramelo | Lógica propia pendiente |  + condición |
+| 904 | 945 | Garrote Liana | Lógica propia pendiente | onModifyType, onPrepareHit |
+| 905 | 946 | Electrorrayo | Lógica propia pendiente | onTryMove |
+| 906 | 947 | Teraclúster | Lógica propia pendiente | onModifyMove, onModifyType |
+| 907 | 948 | Láser Veleidoso | Lógica propia pendiente | onBasePower |
+| 908 | 949 | Llama Protectora | Donante nativo sin verificar | manejadores del movimiento 182; sin la quemadura al contacto |
+| 909 | 950 | Relámpago Súbito | Lógica propia pendiente | onTry |
+| 910 | 951 | Filo Potente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 911 | 952 | Tajo Taquión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 912 | 953 | Prensa Metálica | Lógica propia pendiente | basePowerCallback |
+| 913 | 954 | Bramido Dragón | Lógica propia pendiente |  + condición |
+| 914 | 955 | Canto Encantador | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 915 | 956 | Cólera Ardiente | Lógica propia pendiente | basePowerCallback |
+| 916 | 957 | Plancha Voltaica | Donante nativo sin verificar | manejadores del movimiento 136; sin la parálisis del 30 % |
+| 917 | 958 | Psicorruido | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 918 | 959 | Palma Rauda | Lógica propia pendiente | onTry |
+| 919 | 960 | Cadena Virulenta | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
