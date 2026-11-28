@@ -2,13 +2,13 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
-- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 8.
+- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 9.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 21.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 7.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 30.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 17.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 67.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 66.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -150,7 +150,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 780 | 821 | Balón Ígneo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 781 | 822 | Tajo Supremo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 782 | 823 | Embate Supremo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 783 | 824 | Rueda Aural | Lógica propia pendiente | onModifyType, onTry |
+| 783 | 824 | Rueda Aural | Lógica de Showdown no aplicable | Mutapetito no se sortea, así que Morpeko siempre está en forma Saciada y Rueda Aural es de tipo Eléctrico como en la plantilla |
 | 784 | 825 | Vasto Impacto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 785 | 826 | Punzada Rama | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 786 | 827 | Amplificador | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
