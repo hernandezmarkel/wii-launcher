@@ -366,4 +366,6 @@ Firmeza, Hidrorrefuerzo y Combustible, capacidad 27. Toman a Justiciero (154) co
 
 Pulso Cura con Megadisparador, capacidad 28. `BattleSimpleRecover` (ov167 + 0xd464) guarda el movimiento y el usuario. `BattleMoveHealEntry` y `BattleMoveHealRatio` (ov167 + 0x11c38 y + 0x11c48) cambian el porcentaje de 50 a 75.
 
-Siguiente: el aliado de Alma Acerada y las auras, que necesitan saber qué Pokémon están en el campo. El patrón de donante y gancho sirve para otras habilidades de la lista ausente.
+Auras, capacidad 29. `field_abilities` busca con `BattleEvent_SeekItem` (ov167 + 0x2327c, factor 4) los objetos de evento de habilidad de los 24 Pokémon. Así se sabe quién está en el campo, descartando los rotados (bit 30). Las auras, Rompeaura y Alma Acerada toman a Más (57) como donante solo para tener ese objeto. Más solo actúa con un aliado Más o Menos. En la fase de potencia, los ataques Siniestro, Hada y Acero consultan el campo.
+
+Pendiente: el aviso de entrada de las auras y una prueba en dobles del aliado de Alma Acerada.

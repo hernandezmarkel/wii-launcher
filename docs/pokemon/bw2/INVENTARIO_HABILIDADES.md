@@ -20,6 +20,8 @@ Subidas al recibir golpe, Gen5 capacidad 27. 26 verificadas, 3 parciales, 29 pro
 
 Pulso Cura de Megadisparador, Gen5 capacidad 28. 27 verificadas, 2 parciales, 29 provisionales y 92 pendientes. De las pendientes, 38 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#pulso-cura-con-megadisparador--capacidad-28)
 
+Auras, Gen5 capacidad 29. 27 verificadas, 5 parciales, 26 provisionales y 92 pendientes. De las pendientes, 38 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#auras-y-rompeaura--capacidad-29)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -58,9 +60,9 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 183 | Baba | Sí | Baja un nivel la Velocidad del atacante cuando un golpe suyo hace contacto. | Ausente | R bajada | — | — |
 | 184 | Piel Celeste | Sí | Convierte los movimientos Normal elegibles a Volador y potencia en un 20 % los convertidos según la referencia moderna. | Propia · manejador de Normalidad con tipo Volador y 1,2 sobre la potencia | T tipo | Placaje convertido a Volador con 1,2 | Placaje convertido a Volador con 1,2 |
 | 185 | Amor Filial | Sí | Los ataques elegibles golpean dos veces. El segundo golpe tiene un cuarto del daño según la referencia moderna y sus propias interacciones por impacto. | Ausente | A segundo golpe y repetición del impacto | — | — |
-| 186 | Aura Oscura | Sí | Aumenta en aproximadamente un tercio la potencia de los ataques Siniestro de todos los combatientes mientras el aura está activa. | Provisional · Presión (46) | A entrada | — | — |
-| 187 | Aura Feérica | Sí | Aumenta en aproximadamente un tercio la potencia de los ataques Hada de todos los combatientes mientras el aura está activa. | Provisional · Presión (46) | A entrada | — | — |
-| 188 | Rompeaura | Sí | Invierte Aura Oscura y Aura Feérica. Los ataques afectados pasan de recibir un aumento a multiplicarse por 0,75. | Provisional · Presión (46) | A entrada | — | — |
+| 186 | Aura Oscura | Sí | Aumenta en aproximadamente un tercio la potencia de los ataques Siniestro de todos los combatientes mientras el aura está activa. | Parcial · efecto propio (×1,33, ×0,75 con Rompeaura); donante Más solo para estar en el campo; falta el aviso de entrada | A entrada | Mordisco de ambos bandos ×1,33 con el aura propia o rival, ×0,75 con Rompeaura | Mordisco de ambos bandos ×1,33 con el aura propia o rival, ×0,75 con Rompeaura |
+| 187 | Aura Feérica | Sí | Aumenta en aproximadamente un tercio la potencia de los ataques Hada de todos los combatientes mientras el aura está activa. | Parcial · efecto propio como Aura Oscura para Hada; falta el aviso de entrada | A entrada | Prueba unitaria; sin combate con un ataque Hada | Prueba unitaria; sin combate con un ataque Hada |
+| 188 | Rompeaura | Sí | Invierte Aura Oscura y Aura Feérica. Los ataques afectados pasan de recibir un aumento a multiplicarse por 0,75. | Parcial · invierte las auras; falta el aviso de entrada | A entrada | Mordisco con Aura Oscura rival ×0,75 | Mordisco con Aura Oscura rival ×0,75 |
 | 189 | Mar del Albor | Sí | Activa lluvia intensa que impide los ataques Fuego y limita los cambios de clima mientras se mantenga su fuente. | Ausente | C lluvia intensa | — | — |
 | 190 | Tierra del Ocaso | Sí | Activa sol abrasador que impide los ataques Agua y limita los cambios de clima mientras se mantenga su fuente. | Ausente | C sol abrasador | — | — |
 | 191 | Ráfaga Delta | Sí | Activa corrientes que neutralizan debilidades debidas al tipo Volador y limitan los cambios de clima mientras se mantenga su fuente. | Ausente | C corrientes | — | — |
@@ -124,7 +126,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 249 | Fuente Energía | Sí | Aumenta un 30 % la potencia de los ataques de aliados adyacentes. | Provisional · Compiescolta (132) | S | — | — |
 | 250 | Mimetismo | Sí | Cambia el tipo del usuario al del campo y recupera su tipo al acabarse el campo. | Ausente | T tipo y retorno | — | — |
 | 251 | Antibarrera | Sí | Al entrar elimina Reflejo, Pantalla Luz y Velo Aurora de los dos bandos. | Ausente | A retirada de barreras | — | — |
-| 252 | Alma Acerada | Sí | Aumenta un 50 % la potencia de ataques Acero del portador y de sus aliados. | Parcial · propia para el portador; falta el aumento a aliados | S | Cabeza de Hierro del portador | Cabeza de Hierro del portador |
+| 252 | Alma Acerada | Sí | Aumenta un 50 % la potencia de ataques Acero del portador y de sus aliados. | Parcial · portador y aliado en campo ×1,5 en Acero; el aliado no se ha probado en dobles | S | Cabeza de Hierro del portador | Cabeza de Hierro del portador |
 | 253 | Cuerpo Mortal | Sí | Al recibir contacto, aplica el contador de Canto Mortal al atacante y al portador si son elegibles. | Ausente | A cuenta mortal | — | — |
 | 254 | Alma Errante | Sí | Intercambia la habilidad con el atacante de contacto si ambas pueden intercambiarse. | Provisional · Cuerpo Maldito (130) | A intercambio | — | — |
 | 255 | Monotema | Sí | Aumenta el Ataque en un 50 % y bloquea al usuario en el primer movimiento elegido mientras se mantenga en campo. | Ausente | S | — | — |

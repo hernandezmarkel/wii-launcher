@@ -806,16 +806,18 @@ int expansion_ability_format(const Bytes& table) {
 // Equivalente provisional de Gen V de cada habilidad posterior sin efecto propio (por identificador de PokeAPI).
 static const std::map<std::string, int>& similar_abilities() {
     static const std::map<std::string, int> similar{
-        {"aroma-veil", 12}, {"aura-break", 46}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
+        {"aroma-veil", 12}, {"aura-break", 57}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
         {"bulletproof", 43},
         {"water-bubble", 41},
         // Normalidad: el runtime (capacidad 26) elige el tipo de las pieles y de Voz Fluida.
         {"refrigerate", 96}, {"pixilate", 96}, {"aerilate", 96}, {"galvanize", 96}, {"liquid-voice", 96},
         // Justiciero: el runtime (capacidad 27) decide el tipo y la subida de Firmeza, Hidrorrefuerzo y Combustible.
-        {"stamina", 154}, {"water-compaction", 154}, {"steam-engine", 154},  // Velo Agua: la inmunidad a quemadura; el daño lo calcula el runtime  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
+        {"stamina", 154}, {"water-compaction", 154}, {"steam-engine", 154},
+        // Más (57) solo registra en el campo las auras y Alma Acerada; el efecto lo calcula el runtime (capacidad 29).
+        {"steely-spirit", 57},  // Velo Agua: la inmunidad a quemadura; el daño lo calcula el runtime  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
-        {"dark-aura", 46}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
-        {"fairy-aura", 46}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
+        {"dark-aura", 57}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
+        {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
         {"grim-neigh", 153}, {"guard-dog", 22}, {"gulp-missile", 33}, {"hadron-engine", 164}, {"hunger-switch", 95},
         {"ice-face", 115}, {"intrepid-sword", 153}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
         {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 132}, {"prism-armor", 111},

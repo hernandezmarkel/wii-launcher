@@ -815,7 +815,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 26: las pieles y Voz Fluida usan el manejador de Normalidad; Primer Auxilio, la prioridad.
             // 27: Firmeza, Hidrorrefuerzo y Combustible usan el manejador de Justiciero.
             // 28: Pulso Cura con Megadisparador cura tres cuartos.
-            s->expanded_ability_effects = expansion >= 28;
+            // 29: auras, Rompeaura y el aliado de Alma Acerada, con Más como donante para estar en el campo.
+            s->expanded_ability_effects = expansion >= 29;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

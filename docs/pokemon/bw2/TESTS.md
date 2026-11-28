@@ -575,3 +575,11 @@ Rivales con 154 en el mapa para 192, 195 y 243 e instalaciones actualizadas. Res
 ### Pulso Cura con Megadisparador · capacidad 28
 
 `pasivas-qa/estados.py` crea el estado `cura-herido`: Charizard con 5 de 19 PS. La vida actual está en el bloque de combate del equipo, cifrado con el PID. El rival Magikarp solo conoce Pulso Cura, con Megadisparador o sin ella. En las dos ediciones, la traza da `ratio 50->75` con Megadisparador y `50->50` con Nado Rápido. En el fotograma 14 100, Charizard tiene 19/19 PS en el primer caso y 15/19 en el control.
+
+### Auras y Rompeaura · capacidad 29
+
+Rivales con 57 en el mapa para 186, 187, 188 y 252. Resultados en las dos ediciones (`*-abl-aura-*`, `*-abl-rompeaura-*`):
+
+- Charizard con Aura Oscura contra Magikarp con Mordisco: la traza da `field [(0, 186), (12, 33)]` y la potencia de Mordisco pasa de 4096 a 5448. En Negro 2, el Mordisco de Charizard también pasa a 5448. En Blanco 2, el Mordisco del rival hizo retroceder a Charizard.
+- Con Rompeaura en el rival, la potencia pasa a 3072 para los dos.
+- Con el aura en el rival y Rompeaura en Charizard: 3072. Con el aura solo en el rival y Charizard con Mandíbula Fuerte: 5448 para el Mordisco rival.
