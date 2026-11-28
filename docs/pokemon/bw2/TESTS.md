@@ -653,3 +653,13 @@ Bases regeneradas. En las dos ediciones:
 - Vigilante (198): 4096 → 8192 contra el Magikarp recién salido. Monotema (255): 4096 → 6144 con Placaje.
 - La primera ejecución de Regia Presencia no bloqueó nada. El bando se calculaba como `(id / 6) & 1`, pero el juego usa `id < 12` (`GetSideFromMonID`). Eso también corrige los aliados de Alma Acerada, Batería y Fuente Energía, que antes contaban como aliado al rival salvaje (id 12).
 
+### Climas primigenios y donantes del mapa · capacidad 38
+
+Error del generador: el mapa G5AB solo recibía el donante de una habilidad de 165 a 255 cuando alguna especie normal de la expansión la tenía. Comparado con el mapa anterior, ahora ganan donante Piel Celeste (184 → 96), Piel Eléctrica (206 → 96), Rizos Rebeldes (221 → 154) y los tres climas primigenios. Las pruebas anteriores de Piel Celeste y Piel Eléctrica usaban rivales con el mapa retocado a mano, así que en una partida generada no habrían funcionado.
+
+En las dos ediciones (`*-abl-primal-*`):
+
+- Mar del Albor: llueve desde el principio y Ascuas contra Charizard da «No afecta a Ferroseed…» (traza `2->0` y `3->0`).
+- Tierra del Ocaso: hace sol y Pistola Agua da «No afecta a Ferroseed…».
+- Ráfaga Delta: Lanzarrocas contra Charizard pasa de 4 a 3 en la parte Volador y sigue siendo «muy eficaz» por la parte Fuego.
+

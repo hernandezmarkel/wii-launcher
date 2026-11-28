@@ -835,6 +835,8 @@ static const std::map<std::string, int>& similar_abilities() {
         {"slush-rush", 33},  // Nado Rápido; el runtime (capacidad 36) le hace pedir nieve
         // Capacidad 37: reacciones con Justiciero y bloqueo de prioridad con Insonorizar.
         {"gooey", 154}, {"tangling-hair", 154}, {"berserk", 154}, {"queenly-majesty", 43}, {"dazzling", 43},
+        // Capacidad 38: climas primigenios (Llovizna, Sequía y Más para Ráfaga Delta).
+        {"primordial-sea", 2}, {"desolate-land", 70}, {"delta-stream", 57},
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
         {"dark-aura", 57}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
         {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
@@ -873,6 +875,11 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         out.ability_map.resize(kAbilityMapHeader + kLastOwnWideAbility + 1);
         for (int id : kOwnWideAbilities)
             out.ability_map.at(kAbilityMapHeader + static_cast<std::size_t>(id)) = static_cast<std::uint8_t>(own_wide_donor(id));
+        // Todas las habilidades sorteables con donante, también las que ninguna especie de la expansión tiene
+        // (por ejemplo, las de las formas primigenias): el sorteo puede dárselas a cualquiera.
+        for (const auto& [id, name] : ability_names)
+            if (id > kGen5Abilities && id <= 255 && similar_abilities().count(name))
+                out.ability_map.at(kAbilityMapHeader + static_cast<std::size_t>(id)) = static_cast<std::uint8_t>(similar_abilities().at(name));
     }
     std::map<std::string, int> move_num;
     for (const auto& m : sources.catalog.moves) move_num[m.id] = m.num;

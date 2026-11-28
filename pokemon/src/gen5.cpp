@@ -824,7 +824,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 35: el granizo actúa como la nieve de Gen IX; Paisaje Nevado y Fría Acogida la invocan.
             // 36: Quitanieves usa Nado Rápido con la nieve.
             // 37: Baba, Rizos Rebeldes, Cólera, Vigilante, Monotema, Regia Presencia y Cuerpo Vívido.
-            s->expanded_ability_effects = expansion >= 37;
+            // 38: Mar del Albor, Tierra del Ocaso y Ráfaga Delta.
+            s->expanded_ability_effects = expansion >= 38;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
