@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 36.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 38.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 30.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 22.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 20.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -142,7 +142,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 754 | 795 | Electropico | Lógica propia verificada | runtime ×2 si el objetivo no ha actuado: Blanco 2 contra Magikarp de nivel 1 que aún no ha actuado, 4096 → 8192; Negro 2, con Magikarp actuando antes, ×1 |
 | 755 | 796 | Branquibocado | Lógica propia sin verificación suficiente | runtime ×2 si el objetivo no ha actuado; sin prueba en combate |
 | 756 | 797 | Cambio de Cancha | Lógica propia pendiente | onHitField |
-| 775 | 816 | Estruendo Escama | Lógica propia pendiente | onHit, onTry, onTryHit |
+| 775 | 816 | Estruendo Escama | Lógica propia verificada | manejadores de Tambor reescritos por el runtime: cuesta 1/3 de los PS máximos y sube +1 todo; Charizard 19 → 13 en Blanco 2, trazas `rewrites work 8/14` en las dos ediciones; sin texto propio |
 | 776 | 817 | Plancha Corporal | Lógica propia verificada | runtime: la estadística de ataque se escala por Defensa/Ataque del usuario con sus niveles; traza 4096 → 5585 (Negro 2) y 6144 (Blanco 2) según las estadísticas de cada guardado |
 | 777 | 818 | Decoración | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 778 | 819 | Batería Asalto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -235,7 +235,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 866 | 907 | Giro Mortífero | Donante nativo sin verificar | manejadores del movimiento 229; quita trampas; sin el veneno |
 | 867 | 908 | Decalcomanía | Donante nativo verificado | manejadores del movimiento 272; Blanco 2 y Negro 2: aviso «Herbogénesis de Ferroseed» y «¡Ferroseed ha copiado Herbogénesis!»; al repetirlo, «¡Pero ha fallado!» |
-| 868 | 909 | Deslome | Lógica propia pendiente | onHit, onTry, onTryHit |
+| 868 | 909 | Deslome | Lógica propia verificada | manejadores de Tambor reescritos: cuesta la mitad de PS y sube +2 Ataque, At. Esp. y Velocidad; trazas `rewrites work 14/4` en las dos ediciones; sin texto propio |
 | 869 | 910 | Genufendiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 870 | 911 | Truco Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 871 | 912 | Canto Ardiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |

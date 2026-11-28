@@ -860,7 +860,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 71: Cuerpo Mortal, Puño Invisible, Capa Tóxica y Turbotaladro.
             // 72: Golpe Mordaza, Polvo Explosivo y Truco Defensa.
             // 73: Fertilizante, Defensa Floral, Aura Magnética y Piñón Auxiliar.
-            s->expanded_ability_effects = expansion >= 73;
+            // 74: Estruendo Escama y Deslome con el manejador de Tambor.
+            s->expanded_ability_effects = expansion >= 74;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

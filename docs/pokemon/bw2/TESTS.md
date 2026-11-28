@@ -968,3 +968,16 @@ En las dos ediciones fallan, respectivamente, el Gruñido, las Ascuas y la Onda 
 
 `move_side_effect` sube los niveles de los Pokémon que alcanza el movimiento. Fertilizante y Defensa Floral actúan sobre los de tipo Planta. Aura Magnética y Piñón Auxiliar actúan sobre el usuario si tiene Más o Menos. Dan su traza en las dos ediciones. Última Palabra solo usa la plantilla, sin el cambio de Pokémon.
 
+### Regresión de la capacidad 73
+
+`lote-pasivas.ps1` completo: 564 replays, todos en PASS.
+
+### Estruendo Escama y Deslome · capacidad 74
+
+Los dos usan los manejadores de Tambor. `pop_work` reescribe sus trabajos cuando el dueño es quien usó el movimiento (`BattleMoveParamEntry` guarda ahora el movimiento y el usuario):
+- El coste en PS de Estruendo Escama baja a 1/3.
+- La subida pasa a +1 en Estruendo Escama y a +2 en Deslome. El runtime añade el resto de estadísticas.
+- El texto de «Ataque al máximo» se desactiva.
+
+En Blanco 2, Charizard pasa de 19 a 13 PS con Estruendo Escama. Las trazas salen en las dos ediciones.
+
