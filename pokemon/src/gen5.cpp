@@ -843,7 +843,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 54: Homenaje Póstumo.
             // 55: Puño Furia.
             // 56: Desahogo.
-            s->expanded_ability_effects = expansion >= 56;
+            // 57: Campos de Niebla y Eléctrico impiden problemas de estado.
+            s->expanded_ability_effects = expansion >= 57;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

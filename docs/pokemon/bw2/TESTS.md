@@ -797,3 +797,20 @@ El runtime cuenta los golpes que recibe cada Pokémon, según su puntero de `Bat
 
 `BattleTurnEnd` guarda los niveles de características de cada Pokémon. Desahogo duplica su potencia si alguno está más bajo que al acabar el turno anterior. Si el Pokémon no estaba en el campo, se compara con el nivel neutro. Prueba con Blastoise, más lento que Magikarp. Cuando Magikarp usa Gruñido, cada turno da `stages ...->[5..]`, luego `[4..]` y `[3..]`, siempre con `lowered true 4096->8192`. Con Placaje, `lowered false 4096->4096`. Mismo resultado en Blanco 2 y Negro 2.
 
+### Regresión de la capacidad 56
+
+`lote-pasivas.ps1` completo: 390 replays, todos en PASS. Los replays sin trazas son controles negativos y coinciden en las dos ediciones.
+
+### Campos contra problemas de estado · capacidad 57
+
+El gancho `BattleConditionCheckFail` está en ov167 + 0x0cd7e, en `ServerEvent_MoveConditionCheckFail` justo después de leer el indicador de fallo. Fuerza el fallo en dos casos, siempre que el objetivo toque el suelo:
+- Campo de Niebla: estados 1–5, confusión y Bostezo.
+- Campo Eléctrico: sueño y Bostezo.
+
+Resultados en Blanco 2 y Negro 2:
+- Blastoise con Nebulogénesis contra Onda Trueno: traza `terrain 3 blocks condition 1` y no queda paralizado.
+- Charizard con Nebulogénesis: por ser volador no toca el suelo y queda paralizado («¡Ferroseed ya está paralizado!»).
+- Blastoise con Electrogénesis contra Hipnosis: traza `terrain 1 blocks condition 2`.
+- Control sin campo: Hipnosis no da traza. En la captura, la Hipnosis falló por precisión.
+
+Limitación: se muestra el texto genérico de fallo, no el del campo.
