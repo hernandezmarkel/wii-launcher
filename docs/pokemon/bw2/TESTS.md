@@ -689,3 +689,8 @@ Psicocolmillo toma los manejadores de Demolición. El rival Magikarp usa Reflejo
 ### Pelusa · capacidad 43
 
 El trabajo de cambio de estadística de Justiciero recibe `count` (+0xf) y los ids (+0x10) de todos los demás Pokémon en el campo. En las dos ediciones salen el aviso «Pelusa de Ferroseed» y «¡La Velocidad del Magikarp salvaje ha bajado!» tras el Placaje rival. El primer intento en Negro 2 no llegó al combate y se repitió.
+
+### Fuerza G y Láser Veleidoso · capacidad 44
+
+En las dos ediciones, Fuerza G pasa de 4096 a 6144 después de que el rival use Gravedad (`IsFieldEffectActive`, ov167 + 0x3c1b4) y no cambia sin ella. Láser Veleidoso tira `BattleRandom` (+ 0x23800) solo en el flujo real. En esta prueba no salió el doble, así que queda sin verificación suficiente.
+

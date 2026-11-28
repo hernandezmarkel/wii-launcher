@@ -830,7 +830,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 41: Psicocolmillo rompe pantallas como Demolición.
             // 42: Electropico, Branquibocado, Prensa Metálica e Hidrovapor.
             // 43: Pelusa.
-            s->expanded_ability_effects = expansion >= 43;
+            // 44: Fuerza G con Gravedad y Láser Veleidoso.
+            s->expanded_ability_effects = expansion >= 44;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
