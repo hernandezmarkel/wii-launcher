@@ -24,8 +24,8 @@ inline constexpr int kDragonsMaw = 263;
 // sortean: Transistor, Mandíbula Dragón, Sal Purificadora, Carga Rocosa y Cortante (capacidad 23);
 // Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (capacidad 30); los cuatro Tesoros del
 // Desastre (capacidad 31).
-inline constexpr int kOwnWideAbilities[] = {257, 262, 263, 264, 265, 266, 267, 270, 272, 273, 274, 276, 283, 284, 285, 286, 287, 288, 289,
-                                            292, 293, 296, 297, 299, 300, 302, 311, 313, 314};
+inline constexpr int kOwnWideAbilities[] = {257, 262, 263, 264, 265, 266, 267, 269, 270, 271, 272, 273, 274, 275, 276, 277, 280, 281, 282,
+                                            283, 284, 285, 286, 287, 288, 289, 292, 293, 296, 297, 299, 300, 302, 309, 311, 313, 314};
 inline constexpr int kLastOwnWideAbility = 314;
 // Donante nativo que conserva una habilidad ancha con efecto propio: Sal Purificadora usa Defensa
 // Hoja (102), cuyo requisito de sol responde el runtime (capacidad 25).
@@ -51,6 +51,10 @@ inline int own_wide_donor(int id) {
     case 300: return 22;
     case 302: return 143;
     case 311: return 49;
+    // Capacidad 69: Disemillar, Dinamo, Energía Eólica y Coraza Ira (Justiciero, reescrito por el runtime);
+    // Piel Dragontina (Normalidad, como las -ate).
+    case 269: case 271: case 277: case 280: return 154;
+    case 309: return 96;
     default: return 0;
     }
 }

@@ -924,3 +924,9 @@ Bola de Polen, Bramido Dragón y Oído Cocina se marcan como no aplicables en co
 - General Supremo da 4506 con un aliado debilitado y no cambia sin él.
 
 Velo Pastel, Unidad Ecuestre, Ojo Mental, Cadena Tóxica y Salpicante usan donantes de Gen V y no tienen prueba propia.
+
+### Capacidad 69
+
+Piel Dragontina se añade a las -ate. Disemillar, Dinamo y Energía Eólica usan Justiciero: su trabajo pasa a `CHANGE_WEATHER` sin clima, es decir, sin efecto, y el runtime pone el campo o la carga. Coraza Ira suma a la regla de Enfado los niveles que faltan. Perro Guardián cambia a +1 el trabajo de Intimidación cuando todos sus objetivos tienen esa habilidad. Paleosíntesis y Carga Cuark multiplican por la estadística más alta.
+
+Todas dan su traza en las dos ediciones: ver INVENTARIO_HABILIDADES, filas 269, 271, 275, 277, 280, 281, 282 y 309. Para los casos de Blastoise y de PS reducidos se usa `pasivas-qa/campos.py`.
