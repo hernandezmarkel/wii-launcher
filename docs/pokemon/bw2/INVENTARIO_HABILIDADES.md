@@ -36,6 +36,8 @@ Ensañamiento, Gen5 capacidad 39. 37 verificadas, 13 parciales, 4 implementadas 
 
 Revés, Gen5 capacidad 40. 38 verificadas, 13 parciales, 4 implementadas sin verificación jugable, 24 provisionales y 71 pendientes. De las pendientes, 25 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#revés--capacidad-40)
 
+Pelusa, Gen5 capacidad 43. 39 verificadas, 13 parciales, 4 implementadas sin verificación jugable, 24 provisionales y 70 pendientes. De las pendientes, 24 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#pelusa--capacidad-43)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -126,7 +128,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 235 | Escudo Recio | Sí | Al entrar, sube un nivel la Defensa. La referencia moderna limita la activación a una vez por combate. | Provisional · Armadura Batalla (4) | R subida | — | — |
 | 236 | Líbero | Sí | Cambia al tipo del movimiento antes de usarlo. La referencia moderna limita el cambio a una vez por entrada al campo. | Ausente | T tipo | — | — |
 | 237 | Recogebolas | Sí | Recoge la primera Poké Ball que falla una captura si el usuario puede sostenerla. Requiere el evento de captura fallida, incluso si después cambia el estado del combate. | Ausente | A objeto recuperado | — | — |
-| 238 | Pelusa | Sí | Al recibir un ataque, baja un nivel la Velocidad de los demás combatientes afectados. | Ausente | R bajada | — | — |
+| 238 | Pelusa | Sí | Al recibir un ataque, baja un nivel la Velocidad de los demás combatientes afectados. | Propia · manejador de Justiciero: −1 Velocidad a todos los demás Pokémon en el campo | R bajada | Placaje rival: aviso y «la Velocidad del Magikarp salvaje ha bajado» | Placaje rival: aviso y «la Velocidad del Magikarp salvaje ha bajado» |
 | 239 | Hélice Caudal | Sí | Sus movimientos ignoran la redirección de objetivos por movimientos y habilidades. | Ausente | S | — | — |
 | 240 | Coraza Reflejo | Sí | Refleja al causante las reducciones de estadísticas dirigidas al portador, cuando es posible devolverlas. | Ausente | R reflejo y bajada | — | — |
 | 241 | Tragamisil | Sí | Cramorant adopta una forma con presa mediante Surf o Buceo y la lanza al recibir un golpe. Daño y efecto adicional dependen de la presa. | Provisional · Nado Rápido (33) | F Cramorant y disparo de presa | — | — |

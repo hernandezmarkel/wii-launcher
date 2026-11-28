@@ -682,3 +682,10 @@ Psicocolmillo toma los manejadores de Demolición. El rival Magikarp usa Reflejo
 - Hidrovapor, con Sequía, pasa de 4096 a 12288: ×1,5 con sol sobre el ×0,5 del motor.
 - Electropico, con Magikarp actuando antes, queda en ×1, que es el caso negativo correcto. El doble queda sin prueba en combate.
 
+### Regresión de la capacidad 42
+
+`lote-pasivas.ps1` completo: 226 replays, todos en PASS. Los que no tienen traza son, por diseño, controles nativos o casos negativos. Cuatro casos no entraron en combate con seis replays en paralelo (`w2-mov-triple-axel`, `b2-pas-transistor`, `b2-pas-transistor-no` y `b2-pas-carga`). Repetidos solos, dieron la traza esperada.
+
+### Pelusa · capacidad 43
+
+El trabajo de cambio de estadística de Justiciero recibe `count` (+0xf) y los ids (+0x10) de todos los demás Pokémon en el campo. En las dos ediciones salen el aviso «Pelusa de Ferroseed» y «¡La Velocidad del Magikarp salvaje ha bajado!» tras el Placaje rival. El primer intento en Negro 2 no llegó al combate y se repitió.
