@@ -2,10 +2,11 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Esta tabla describe su lógica de combate.
 
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 2.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 3.
-- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 15.
+- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 23.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 138.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 119.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 109.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -59,7 +60,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 607 | 648 | Manos Juntas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 608 | 649 | Ojitos Tiernos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 609 | 650 | Moflete Estático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 610 | 651 | Clemencia | Lógica propia pendiente | onDamage |
+| 610 | 651 | Clemencia | Donante nativo sin verificar | manejadores del movimiento 206; manejador conectado (traza) |
 | 611 | 652 | Acoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 612 | 653 | Puño Incremento | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 613 | 654 | Ala Mortífera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -78,12 +79,12 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 663 | 704 | Lariat Oscuro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 664 | 705 | Aria Burbuja | Lógica propia pendiente | onAfterMove |
 | 665 | 706 | Martillo Hielo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 666 | 707 | Cura Floral | Lógica propia pendiente | onHit |
+| 666 | 707 | Cura Floral | Donante nativo sin verificar | manejadores del movimiento 505; sin el aumento en campo de hierba |
 | 667 | 708 | Fuerza Equina | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 668 | 709 | Absorbefuerza | Lógica propia pendiente | onHit |
 | 669 | 710 | Cuchilla Solar | Lógica propia pendiente | onBasePower, onTryMove |
 | 670 | 711 | Follaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 671 | 712 | Foco | Lógica propia pendiente | onTryHit + condición |
+| 671 | 712 | Foco | Donante nativo sin verificar | manejadores del movimiento 266; atrae como Señuelo, sin elegir objetivo |
 | 672 | 713 | Hilo Venenoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 673 | 714 | Aguzar | Lógica propia pendiente |  + condición |
 | 674 | 715 | Piñón Auxiliar | Lógica propia pendiente | onHitSide |
@@ -210,9 +211,9 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 843 | 884 | Triple Flecha | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 844 | 885 | Marcha Espectral | Donante nativo sin verificar | manejadores del movimiento 506; sin el 30 % de quemadura |
 | 845 | 886 | Tajo Metralla | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
-| 846 | 887 | Vendaval Gélido | Lógica propia pendiente | onModifyMove |
-| 847 | 888 | Electormenta | Lógica propia pendiente | onModifyMove |
-| 848 | 889 | Simún de Arena | Lógica propia pendiente | onModifyMove |
+| 846 | 887 | Vendaval Gélido | Donante nativo sin verificar | manejadores del movimiento 542 |
+| 847 | 888 | Electormenta | Donante nativo sin verificar | manejadores del movimiento 87; manejador conectado (traza) |
+| 848 | 889 | Simún de Arena | Donante nativo sin verificar | manejadores del movimiento 542 |
 | 849 | 890 | Plegaria Lunar | Lógica propia pendiente | onHit |
 | 850 | 891 | Bálsamo Osado | Lógica propia pendiente | onHit |
 | 851 | 892 | Teraexplosión | Lógica propia pendiente | basePowerCallback, onModifyMove, onModifyType, onPrepareHit |
@@ -230,20 +231,20 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 863 | 904 | Plegaria Vital | Lógica propia pendiente | onTryHit + condición |
 | 864 | 905 | Salazón | Lógica propia pendiente |  + condición |
 | 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 866 | 907 | Giro Mortífero | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
+| 866 | 907 | Giro Mortífero | Donante nativo sin verificar | manejadores del movimiento 229; quita trampas; sin el veneno |
 | 867 | 908 | Decalcomanía | Lógica propia pendiente | onHit |
 | 868 | 909 | Deslome | Lógica propia pendiente | onHit, onTry, onTryHit |
 | 869 | 910 | Genufendiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 870 | 911 | Truco Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 871 | 912 | Canto Ardiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 872 | 913 | Danza Acuática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 873 | 914 | Furia Taurina | Lógica propia pendiente | onModifyType, onTryHit |
+| 873 | 914 | Furia Taurina | Donante nativo sin verificar | manejadores del movimiento 280; rompe pantallas como Demolición; sin el tipo por forma |
 | 874 | 915 | Fiebre Dorada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 875 | 916 | Psicohojas | Lógica propia pendiente | onBasePower |
 | 876 | 917 | Hidrovapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 877 | 918 | Calamidad | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: Magikarp a la mitad de PS |
-| 878 | 919 | Nitrochoque | Lógica propia pendiente | onBasePower |
-| 879 | 920 | Electroderrape | Lógica propia pendiente | onBasePower |
+| 878 | 919 | Nitrochoque | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: neutro contra Magikarp, sin cambio |
+| 879 | 920 | Electroderrape | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: 4096 → 5461 contra Magikarp |
 | 880 | 921 | Autotomía | Lógica propia pendiente | onHit, onTryHit |
 | 881 | 922 | Fría Acogida | Lógica propia pendiente | priorityChargeCallback + condición |
 | 882 | 923 | Limpieza General | Lógica propia pendiente | onHit |

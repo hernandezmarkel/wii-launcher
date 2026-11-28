@@ -611,3 +611,8 @@ Bases regeneradas e instalaciones actualizadas con `gen5 update`. Charizard usa 
 - Escudo Real (629 → Protección): «¡Ferroseed se está protegiendo!» y después «¡Ferroseed se ha protegido!» ante el Placaje.
 - Triple Axel (854 → Triple Patada): «N.º de golpes: 3».
 - Dracoenergía (861 → Estallido): el manejador queda conectado. No se ha medido la potencia.
+
+### Segundo lote de movimientos · capacidad 33
+
+Nuevos donantes nativos: Clemencia → Falso Tortazo, Cura Floral → Pulso Cura, Foco → Señuelo, Vendaval Gélido y Simún de Arena → Vendaval, Electormenta → Trueno, Giro Mortífero → Giro Rápido y Furia Taurina → Demolición. En las dos ediciones, Clemencia y Electormenta registran la traza de sus manejadores. En la fase de daño, Electroderrape pasa de 4096 a 5461 contra Magikarp (supereficaz), y Nitrochoque (neutro) se queda en 4096.
+
