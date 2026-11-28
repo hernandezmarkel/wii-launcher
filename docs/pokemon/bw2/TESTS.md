@@ -989,3 +989,8 @@ Los dos usan los manejadores de Divide Dolor:
 
 En Blanco 2, Absorbefuerza cura a Charizard de 17 a 19 PS. Purificación, tras el envenenamiento de Punto Tóxico, muestra «¡El Magikarp salvaje se ha curado del envenenamiento!» y cura a Charizard de 15 a 19 PS. Las trazas salen en las dos ediciones.
 
+### Megasol, Medicina Extraña, Unísono y Cerrojo Feérico · capacidad 76
+
+- Megasol: Ascuas 4096 → 6144 en las dos ediciones.
+- Cerrojo Feérico pone la condición de Mal de Ojo de 2 turnos a usuario y objetivo; traza en las dos ediciones.
+- Medicina Extraña y Unísono actúan al entrar sobre los aliados del bando (`BattleMonAppeared`) y necesitan un combate doble para probarse.
