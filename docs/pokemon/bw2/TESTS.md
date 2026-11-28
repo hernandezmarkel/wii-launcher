@@ -717,3 +717,10 @@ En el gancho de la estadística de ataque (`attack_ratio`), Plancha Corporal mul
 ### Coraza Reflejo
 
 El generador le da como donante Cuerpo Puro (29). En las dos ediciones, el Gruñido rival da el aviso «Coraza Reflejo de Ferroseed» y «¡Las características de Ferroseed no bajan!». Insonorizar, como control nativo, bloquea el mismo Gruñido con «No afecta a Ferroseed…».
+
+### Tenacidad, Espada Indómita, Escudo Recio y Ultraimpulso · capacidad 47
+
+`BattlePopWork` (ov167 + 0x12b48, entrada de `BattleHandler_PopWork`) ajusta los trabajos de cambio de estadística (tipo 14) según la habilidad real de quien los empuja. Espada Indómita y Escudo Recio usan ahora Descarga como donante. Antes usaban Autoestima y Armadura Batalla, que no tenían nada que ver. El registro de una vez por combate se vacía en `BattleFlowReset`. En las dos ediciones:
+- Tenacidad: el Gruñido rival da el aviso y «¡El Ataque Especial de Ferroseed ha subido mucho!».
+- Espada Indómita: traza `stat 3->1`. En Negro 2, el aviso y «¡El Ataque de Ferroseed ha subido!» al entrar (fotogramas 6 600–6 800).
+- Escudo Recio: traza `stat 3->2`.

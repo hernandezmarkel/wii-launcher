@@ -841,10 +841,10 @@ static const std::map<std::string, int>& similar_abilities() {
         {"cotton-down", 154},
         {"mirror-armor", 29},  // Cuerpo Puro: bloquea las bajadas; devolverlas queda pendiente  // Justiciero; el runtime (capacidad 43) baja la Velocidad de los demás  // Detonación; el runtime (capacidad 40) quita el contacto y usa el daño recibido
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
-        {"dark-aura", 57}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
+        {"dark-aura", 57}, {"dauntless-shield", 88}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
         {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
         {"grim-neigh", 153}, {"guard-dog", 22}, {"gulp-missile", 33}, {"hadron-engine", 164}, {"hunger-switch", 95},
-        {"ice-face", 115}, {"intrepid-sword", 153}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
+        {"ice-face", 115}, {"intrepid-sword", 88}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
         {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 57}, {"prism-armor", 111},
         {"protosynthesis", 94}, {"quark-drive", 88}, {"rks-system", 91}, {"schooling", 33}, {"shadow-shield", 136},
         {"shields-down", 75}, {"soul-heart", 153}, {"stance-change", 4}, {"steelworker", 101}, {"strong-jaw", 89},
