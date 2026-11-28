@@ -827,7 +827,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 38: Mar del Albor, Tierra del Ocaso y Ráfaga Delta.
             // 39: Ensañamiento.
             // 40: Revés.
-            s->expanded_ability_effects = expansion >= 40;
+            // 41: Psicocolmillo rompe pantallas como Demolición.
+            s->expanded_ability_effects = expansion >= 41;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

@@ -671,3 +671,7 @@ En las dos ediciones (`*-abl-primal-*`):
 
 Charizard con 2 PS (estados `reves` y `detonacion`) y el rival con Pistola Agua, supereficaz y sin contacto. En las dos ediciones, Revés da la traza `damage 4 -> 2`: deja la cuarta parte de los PS del atacante y devuelve los 2 PS perdidos. En pantalla salen el aviso «Revés de Ferroseed» y «¡El Magikarp salvaje ha sido herido!». Con Detonación y Pistola Agua no hay reacción. Con Placaje, Detonación sí reacciona (control nativo).
 
+### Psicocolmillo · capacidad 41
+
+Psicocolmillo toma los manejadores de Demolición. El rival Magikarp usa Reflejo y después Charizard usa Psicocolmillo. En las dos ediciones sale «¡El efecto de Reflejo en el equipo enemigo se ha disipado!» (`*-abl-anim-psicocolmillo-reflejo`).
+

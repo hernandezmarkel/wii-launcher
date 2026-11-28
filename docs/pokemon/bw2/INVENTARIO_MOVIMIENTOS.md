@@ -2,12 +2,13 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
+- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 5.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 3.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 2.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 4.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 5.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 24.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 137.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 105.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 99.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -45,7 +46,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 591 | 632 | Tormenta de Diamantes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 592 | 633 | Chorro de Vapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 593 | 634 | Paso Dimensional | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 594 | 635 | Shuriken de Agua | Lógica propia pendiente | basePowerCallback |
+| 594 | 635 | Shuriken de Agua | Lógica de Showdown no aplicable | su función solo cambia a Greninja Ash, que no existe aquí |
 | 595 | 636 | Llama Embrujada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 596 | 637 | Barrera Espinosa | Donante nativo sin verificar | manejadores del movimiento 182; sin el daño al contacto |
 | 597 | 638 | Niebla Aromática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -54,10 +55,10 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 600 | 641 | Polvo Explosivo | Lógica propia pendiente |  + condición |
 | 601 | 642 | Geocontrol | Lógica propia pendiente | onTryMove |
 | 602 | 643 | Aura Magnética | Lógica propia pendiente | onHitSide |
-| 603 | 644 | Paga Extra | Lógica propia pendiente | onTryHit |
+| 603 | 644 | Paga Extra | Lógica de Showdown no aplicable | su efecto es dinero tras el combate |
 | 604 | 645 | Campo Eléctrico | Lógica propia pendiente |  + condición |
 | 605 | 646 | Brillo Mágico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 606 | 647 | Celebración | Lógica propia pendiente | onTryHit |
+| 606 | 647 | Celebración | Lógica de Showdown no aplicable | sin efecto en combate |
 | 607 | 648 | Manos Juntas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 608 | 649 | Ojitos Tiernos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 609 | 650 | Moflete Estático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -111,7 +112,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 694 | 735 | Velo Aurora | Lógica propia pendiente | onTry + condición |
 | 704 | 745 | Coraza Trampa | Lógica propia pendiente | onTryMove, priorityChargeCallback + condición |
 | 705 | 746 | Cañón Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 706 | 747 | Psicocolmillo | Lógica propia pendiente | onTryHit |
+| 706 | 747 | Psicocolmillo | Donante nativo verificado | manejadores del movimiento 280; Blanco 2 y Negro 2: «El efecto de Reflejo en el equipo enemigo se ha disipado» |
 | 707 | 748 | Pataleta | Lógica propia pendiente | basePowerCallback |
 | 708 | 749 | Hueso Sombrío | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 709 | 750 | Roca Veloz | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -123,7 +124,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 717 | 758 | Furia Natural | Donante nativo sin verificar | manejadores del movimiento 162 |
-| 718 | 759 | Multiataque | Lógica propia pendiente | onModifyType |
+| 718 | 759 | Multiataque | Lógica de Showdown no aplicable | sin Discos de memoria, siempre Normal |
 | 720 | 761 | Cabeza Sorpresa | Lógica propia pendiente | onMoveFail |
 | 721 | 762 | Puños Plasma | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 722 | 763 | Géiser Fotónico | Lógica propia pendiente | onModifyMove |
@@ -217,7 +218,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 848 | 889 | Simún de Arena | Donante nativo sin verificar | manejadores del movimiento 542 |
 | 849 | 890 | Plegaria Lunar | Lógica propia pendiente | onHit |
 | 850 | 891 | Bálsamo Osado | Lógica propia pendiente | onHit |
-| 851 | 892 | Teraexplosión | Lógica propia pendiente | basePowerCallback, onModifyMove, onModifyType, onPrepareHit |
+| 851 | 892 | Teraexplosión | Lógica de Showdown no aplicable | sin teracristalización, siempre Normal |
 | 852 | 893 | Telatrampa | Donante nativo sin verificar | manejadores del movimiento 182; sin la bajada de Velocidad al contacto |
 | 853 | 894 | Patada Hacha | Donante nativo sin verificar | manejadores del movimiento 136; sin el 30 % de confusión |
 | 854 | 895 | Homenaje Póstumo | Lógica propia pendiente | basePowerCallback |
