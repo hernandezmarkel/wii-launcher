@@ -468,3 +468,7 @@ Recuento de habilidades: 47 verificadas, 22 parciales, 4 sin verificación jugab
 
 Pendiente: curación del Campo de Hierba; tipos por forma (Rueda Aural, Garrote Liana, Furia Taurina); cambios de forma; Expulsarena, Antibarrera, Cuerpo Mortal, Carrillo, Maduración, Remoto y Amor Filial; efectos de varios turnos.
 
+### Intento descartado · curación del Campo de Hierba
+
+Se probó un gancho en `ServerEvent_TurnCheck`, en ov167 + 0x0eb20, justo después de los manejadores con `TURN_CHECK_END`. El gancho llamaba a `BattleHandler_PushWork(flow, RECOVER_HP, id)`, y `PushWork` devolvía bien el parámetro. Pero al ejecutarlo, con `BattleHandler_PopWork` o con `Execute` (+ 0x12b98) seguido de `PopWork` del estado (+ 0x17128, `flow + 0x1d78`), el combate se cuelga en las dos ediciones con `undefined instruction ... at 0x3E`. Se revirtió el cambio. El parche está en `pasivas-qa/grassy-heal-intento.patch`. Hay que averiguar por qué falla llamar a `Execute` desde un gancho a mitad de función. Una opción es hacerlo desde un manejador de evento real, como el de Restos con un donante.
+
