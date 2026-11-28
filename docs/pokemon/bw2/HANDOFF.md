@@ -377,8 +377,18 @@ Rama del runtime `claude-markel/parche-rom` y rama del launcher `claude-markel/p
 Bloque de campo cerrado (capacidad 31). `battle_has` comprueba en memoria si alguna habilidad de `FIELD_ABILITIES` está en el combate; solo entonces se llama a `BattleEvent_SeekItem`. `field_power_modifier` añade Batería y Fuente Energía para un aliado del mismo bando. `ruin_modifier` aplica los cuatro Tesoros del Desastre en la fase de daño. Las cuatro habilidades Debacle (284–287) se sortean, con Más como donante de presencia. Fuente Energía deja de usar Compiescolta. Batería y Fuente Energía necesitan un combate doble para verificarse en el juego. Movimientos, capacidad 32. [Inventario de movimientos](INVENTARIO_MOVIMIENTOS.md), generado con `pasivas-qa/moves_ts.py` y `pasivas-qa/movedoc.py` (copias locales de QA). Sus fuentes son `moves.json` y `data/moves.ts` de Showdown. De los 275 movimientos nuevos, 138 usan la plantilla de datos sin lógica especial, 18 tienen donante nativo y 119 tienen lógica propia pendiente. `BattleMoveHandlers` (ov167 + 0x2c244, entrada de `MoveEvent_AddItem`) sustituye el movimiento por su donante de `MOVE_DONORS`. `native_move_template` (en `expansion.cpp`) copia los datos del mismo donante. Las capturas confirman Calamidad, Escudo Real y Triple Axel en las dos ediciones. Capacidad 33: ocho donantes más, y Nitrochoque y Electroderrape (`move_damage_modifier`). Recuento: 2 movimientos con lógica propia verificada, 3 con donante verificado, 23 con donante sin verificar, 138 con plantilla de datos y 109 pendientes. Capacidad 34: `BattleEffectivenessMove` (ov167 + 0x11094) y `BattleTypeEffectiveness` (+ 0x1131a, tras `GetTypeEffectiveness`) aplican `effectiveness_rule`. Liofilización está verificada; Plancha Voladora y Mil Flechas, sin verificación suficiente. Animaciones: `animation_donor` prefiere a los donantes de la misma forma (`kShapeFlags`). Sprites: según el informe de `expand`, solo Mega-Zygarde no tiene sprite convertido en la fuente fijada (PokeAPI/sprites `c0542f7c`) y usa el de la especie. Cambiar esa fuente es una decisión del usuario, porque está fijada.
 
 Decisiones pendientes del usuario:
-- Granizo o nieve para Quitanieves, Fría Acogida, Paisaje Nevado y Velo Aurora.
+- ~~Granizo o nieve~~: resuelto el 28/11 con la regla de la Gen 9. Es nieve (capacidad 35).
 - Fuente del sprite de Mega-Zygarde.
 - Permiso de los autores para animaciones o sprites de Essentials, que no tienen licencia.
 
 Cierre de la noche (28/11/2026). Runtime `claude-markel/parche-rom`, capacidad 34. Launcher `claude-markel/pokemon-bw2-randomizer`. Árboles limpios, sin push y sin procesos activos. Regresión final en TESTS. Para jugar con estos cambios hay que compilar el runtime y el launcher, actualizar el port de cada edición y volver a preparar la expansión con `tools/pokemon-preparar-expansion.ps1`. El launcher exige la capacidad 34. Los Randomlocke ya creados conservan su parche, y uno nuevo usa la base nueva. Siguiente: más lógica de movimientos de la lista pendiente (106) y habilidades sorteables sin efecto (38).
+
+### Nieve de Gen IX · 28/11/2026 (Claude)
+
+Markel dio autonomía total y fijó una regla: ante una duda de diseño, aplicar la Gen 9 o Champions. Runtime capacidad 35:
+- `BattleWeatherDamage` (ov167 + 0xf038) quita el daño del granizo.
+- La fase de daño aplica ×2/3 a los ataques que usan Defensa contra un Pokémon de tipo Hielo con granizo, mediante `GetWeather` (+ 0x12508) y `DoesMonHaveType` (+ 0x21754).
+- `MoveWeather` (arm9, patrón de `GetMoveWeather`) hace que Paisaje Nevado y Fría Acogida invoquen el clima de Granizo.
+
+El generador cambia los textos de combate a «nevar». Gélido, Manto Níveo y Ventisca conservan su regla de granizo, igual que con la nieve en Gen 9. Pendiente: Quitanieves (Velocidad ×2 con nieve), Velo Aurora y el cambio de Pokémon de Fría Acogida.
+

@@ -313,7 +313,7 @@ static int native_move_template(int num) {
         {681, 500}, {717, 162}, {802, 153}, {812, 369}, {813, 167}, {820, 284}, {839, 474}, {844, 506},
         {853, 136}, {877, 162}, {894, 368}, {916, 136}, {588, 182}, {596, 182}, {661, 182}, {792, 182},
         {852, 182}, {908, 182}, {610, 206}, {666, 505}, {671, 266}, {846, 542}, {847, 87}, {848, 542},
-        {866, 229}, {873, 280}};
+        {866, 229}, {873, 280}, {883, 258}, {881, 258}};
     const auto it = donors.find(num);
     return it == donors.end() ? 0 : it->second;
 }
@@ -1319,6 +1319,22 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         text.files.at(374) = encode_gen5_raw(names_bank, text.files.at(374));
         text.files.at(375) = encode_gen5_raw(short_bank, text.files.at(375));
         text.files.at(396) = encode_gen5_raw(info_bank, text.files.at(396));
+    }
+    // Gen IX: el granizo pasa a ser nieve (el runtime, capacidad 35, quita el daño y sube la Defensa de los de tipo
+    // Hielo). Los textos de combate solo cambian si coinciden con los originales en español.
+    for (const std::size_t file : {std::size_t{17}, std::size_t{19}}) {
+        auto bank = decode_gen5_raw(text.files.at(file));
+        bool changed = false;
+        static const std::pair<std::size_t, std::pair<const char*, const char*>> kSnow[] = {
+            {87, {"¡Ha empezado a granizar!", "¡Ha empezado a nevar!"}},
+            {92, {"¡Ha dejado de granizar!", "¡Ha dejado de nevar!"}},
+            {96, {"¡El granizo cae con violencia!", "Sigue nevando."}}};
+        for (const auto& [i, texts] : kSnow)
+            if (i < bank.size() && plain_name(bank[i]) == plain_name(to_gen5_chars(texts.first))) {
+                bank[i] = to_gen5_chars(texts.second);
+                changed = true;
+            }
+        if (changed) text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
     }
     RomPatch patch(rom);
     bool moves_changed = add_moves;

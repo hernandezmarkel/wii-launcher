@@ -628,3 +628,10 @@ El generador elige ahora la animación entre los movimientos de Gen V con la mis
 
 Con el runtime y las bases finales, los 176 replays de `lote-pasivas.ps1` (88 casos por edición) llegaron al fotograma final. 22 no tienen traza por diseño: controles nativos, Insonorizar, Rompemoldes, animaciones y Rayo Hielo. Otros 3 no la tuvieron porque, con seis replays en paralelo, no saltó el encuentro (`w2-pas-carga`, `w2-abs-geofagia-barro` y `b2-pas-mandibula-no-mordisco-aura`). Repetidos solos, dieron la traza esperada. Las dos generaciones de Randomlocke con la semilla `noche-final` son deterministas, con un catálogo de 268 habilidades (255 más las 13 anchas con efecto propio) y sin movimientos OHKO.
 
+### Nieve de Gen IX en lugar de granizo · capacidad 35
+
+Decisión de Markel del 28/11: ante una duda de diseño, se aplica la regla de la Gen 9 o de Champions. Instalaciones actualizadas y bases regeneradas. Resultados en las dos ediciones:
+
+- Snorunt con Alerta Nieve (`nieve-alerta`): el Placaje de Magikarp pasa de 4096 a 2731 en la fase de daño, el equivalente a Defensa ×1,5, y al final del turno no hay daño por clima.
+- Charizard con Paisaje Nevado (`nieve-paisaje`): sale «¡Ha empezado a nevar!» (los textos 87, 92 y 96 de los archivos 17 y 19 de `a/0/0/2`) y nadie recibe daño al final del turno. Antes de enganchar `GetMoveWeather` (arm9) el movimiento fallaba con «¡Pero ha fallado!».
+
