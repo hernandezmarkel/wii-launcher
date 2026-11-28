@@ -392,3 +392,21 @@ Markel dio autonomía total y fijó una regla: ante una duda de diseño, aplicar
 
 El generador cambia los textos de combate a «nevar». Gélido, Manto Níveo y Ventisca conservan su regla de granizo, igual que con la nieve en Gen 9. Quitanieves usa como donante Nado Rápido, que pide nieve (capacidad 36). Capacidad 37: Baba, Rizos Rebeldes y Cólera usan el manejador de Justiciero (`reaction_raise`). Regia Presencia y Cuerpo Vívido usan el de Insonorizar (`priority_blocked`). Vigilante y Monotema van en la fase de potencia (`attack_modifier`). Se corrige el bando (`battle_side`: id < 12). Capacidad 38: `primal_effectiveness` en el gancho de eficacia, con el flujo guardado en `effectiveness_move`. El generador escribe en el mapa G5AB el donante de todas las habilidades de `similar_abilities`, aunque ninguna especie las tenga. Capacidad 39: Ensañamiento usa `BattleCriticalEntry` y `BattleCriticalRoll` (ov167 + 0x10e50 y + 0x10ee2) y lee el veneno en BattleMon + 0x30. Capacidad 40: Revés usa el manejador de Detonación (106) con `BattleAftermathContact` y `BattleAftermathAmount` (ov167 + 0x25eb4 y + 0x25eec). Pendiente: Velo Aurora y el cambio de Pokémon de Fría Acogida.
 
+### Checkpoint · 28/11/2026, trabajo continuo (Claude)
+
+Runtime en capacidad 42 (`6bcc352`) y launcher en `09d1c1e`, sin push. Bloques cerrados desde la noche:
+- Nieve (35).
+- Quitanieves (36).
+- Reacciones y prioridad (37), con la corrección del bando.
+- Climas primigenios y donantes de todo el mapa G5AB (38).
+- Ensañamiento (39).
+- Revés (40).
+- Psicocolmillo (41).
+- Electropico, Branquibocado, Prensa Metálica e Hidrovapor (42).
+
+Recuentos de habilidades: 38 verificadas, 13 parciales, 4 implementadas sin verificación jugable, 24 provisionales y 71 pendientes. De las pendientes, 25 se sortean sin efecto y 46 están fuera del sorteo.
+
+Recuentos de movimientos: 4 con lógica propia verificada, 4 sin verificación suficiente, 6 con donante verificado, 24 con donante sin verificar, 5 no aplicables, 136 con plantilla y 96 pendientes.
+
+En marcha: la regresión completa de `lote-pasivas.ps1`. Siguiente: los campos (Electrogénesis y similares) exigen una mecánica nueva. Antes van las sorteables que pueden usar donantes nativos (Pelusa, Coraza Reflejo, Expulsarena, Cuerpo Mortal y Antibarrera) y la lógica de movimientos pendiente.
+
