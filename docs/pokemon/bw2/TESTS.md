@@ -583,3 +583,13 @@ Rivales con 57 en el mapa para 186, 187, 188 y 252. Resultados en las dos edicio
 - Charizard con Aura Oscura contra Magikarp con Mordisco: la traza da `field [(0, 186), (12, 33)]` y la potencia de Mordisco pasa de 4096 a 5448. En Negro 2, el Mordisco de Charizard también pasa a 5448. En Blanco 2, el Mordisco del rival hizo retroceder a Charizard.
 - Con Rompeaura en el rival, la potencia pasa a 3072 para los dos.
 - Con el aura en el rival y Rompeaura en Charizard: 3072. Con el aura solo en el rival y Charizard con Mandíbula Fuerte: 5448 para el Mordisco rival.
+
+### Geofagia, Cuerpo Horneado, Surcavientos y Termoconversión · capacidad 30
+
+`pasivas-qa/estados.py` prepara los estados `abs-*` (Blastoise con 5 PS para Geofagia y Cuerpo Horneado, y Charizard para las otras). Los rivales llevan en el mapa 270 → 154, 273 → 78, 274 → 157 y 297 → 10. Resultado en las dos ediciones:
+
+- Geofagia contra Bofetón Lodo: traza `check 4`, sin daño y cura de 5 a 9 PS. Con Placaje recibe daño (3/19).
+- Cuerpo Horneado contra Ascuas: sin daño. Salen el aviso y «¡La Defensa de Ferroseed ha subido mucho!» (capturas cada 100 fotogramas en `*-b2-abl-abs-horneado-fuego`). Con Rompemoldes en el rival y con Torrente como control: daño y quemadura.
+- Surcavientos contra Tornado: sin daño. Salen el aviso y «¡El Ataque de Ferroseed ha subido!». Con Placaje recibe daño.
+- Termoconversión con Ascuas: `raise Some((1, 1))`. Con Placaje: `None`.
+- En estos parches de QA el aviso no muestra el nombre de la habilidad (ver HANDOFF).

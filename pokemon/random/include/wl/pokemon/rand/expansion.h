@@ -20,13 +20,25 @@ inline constexpr int kExpansionLastNational = 1025;
 inline constexpr int kPersonalFormFile = 28, kPersonalFormCount = 32;
 inline constexpr int kMaxStoredForms = 32;  // cinco bits, incluida la forma base
 inline constexpr int kDragonsMaw = 263;
-// Habilidades por encima de 255 con efecto propio en el motor (Transistor, Mandíbula Dragón, Sal
-// Purificadora, Carga Rocosa y Cortante; capacidad 23). Son las únicas mayores de 255 que se sortean.
-inline constexpr int kOwnWideAbilities[] = {262, 263, 272, 276, 292};
-inline constexpr int kLastOwnWideAbility = 292;
+// Habilidades por encima de 255 con efecto propio en el motor. Son las únicas mayores de 255 que se
+// sortean: Transistor, Mandíbula Dragón, Sal Purificadora, Carga Rocosa y Cortante (capacidad 23);
+// Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (capacidad 30).
+inline constexpr int kOwnWideAbilities[] = {262, 263, 270, 272, 273, 274, 276, 292, 297};
+inline constexpr int kLastOwnWideAbility = 297;
 // Donante nativo que conserva una habilidad ancha con efecto propio: Sal Purificadora usa Defensa
 // Hoja (102), cuyo requisito de sol responde el runtime (capacidad 25).
-inline int own_wide_donor(int id) { return id == 272 ? 102 : 0; }
+// Termoconversión usa Justiciero (154); Cuerpo Horneado, Electromotor (78); Surcavientos, Herbívoro
+// (157), y Geofagia, Absorbe Elec (10). El runtime cambia el tipo y la subida de cada donante.
+inline int own_wide_donor(int id) {
+    switch (id) {
+    case 270: return 154;
+    case 272: return 102;
+    case 273: return 78;
+    case 274: return 157;
+    case 297: return 10;
+    default: return 0;
+    }
+}
 inline bool own_wide_ability(int id) {
     for (int a : kOwnWideAbilities)
         if (a == id) return true;

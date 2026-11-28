@@ -22,6 +22,8 @@ Pulso Cura de Megadisparador, Gen5 capacidad 28. 27 verificadas, 2 parciales, 29
 
 Auras, Gen5 capacidad 29. 27 verificadas, 5 parciales, 26 provisionales y 92 pendientes. De las pendientes, 38 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#auras-y-rompeaura--capacidad-29)
 
+Absorciones anchas, Gen5 capacidad 30. 29 verificadas, 7 parciales, 26 provisionales y 88 pendientes. De las pendientes, 38 se sortean sin efecto y 50 siguen fuera del sorteo. [Pruebas](TESTS.md#geofagia-cuerpo-horneado-surcavientos-y-termoconversión--capacidad-30)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -144,11 +146,11 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 267 | Unidad Ecuestre (Spectrier) | No | Impide a los rivales comer bayas y sube el Ataque Especial tras un KO causado por un ataque propio. | Ausente | A entrada y subida | — | — |
 | 268 | Olor Persistente | No | Un atacante de contacto adquiere Olor Persistente si su habilidad puede sustituirse. | Ausente | A habilidad adquirida | — | — |
 | 269 | Disemillar | No | Activa campo de hierba después de recibir un ataque que le alcance. | Ausente | C campo de hierba | — | — |
-| 270 | Termoconversión | No | Impide la quemadura y sube un nivel el Ataque al recibir un ataque Fuego. | Ausente | R inmunidad y subida | — | — |
+| 270 | Termoconversión | Sí | Impide la quemadura y sube un nivel el Ataque al recibir un ataque Fuego. | Parcial · +1 Ataque con golpes Fuego (manejador de Justiciero); falta la inmunidad a quemadura | R inmunidad y subida | Ascuas sube el Ataque; Placaje como control | Ascuas sube el Ataque; Placaje como control |
 | 271 | Coraza Ira | No | Al cruzar la mitad de PS por un ataque, suben Ataque, Ataque Especial y Velocidad y bajan Defensa y Defensa Especial. | Ausente | R cambios de niveles | — | — |
 | 272 | Sal Purificadora | Sí | Impide estados principales y reduce a la mitad el daño de los ataques Fantasma. | Propia · daño propio; estados con los manejadores de Defensa Hoja sin requerir sol | A inmunidad a estado | Fantasma, Onda Trueno y Toxisfera bloqueadas, Rompemoldes atraviesa, controles y llegada de la habilidad sorteada | Fantasma, Onda Trueno y Toxisfera bloqueadas, Rompemoldes atraviesa, controles y llegada de la habilidad sorteada |
-| 273 | Cuerpo Horneado | No | Da inmunidad a ataques Fuego y sube dos niveles la Defensa al bloquearlos. | Ausente | R inmunidad y subida | — | — |
-| 274 | Surcavientos | No | Da inmunidad a ataques de viento y sube el Ataque al bloquear uno o al recibir Viento Afín del propio bando. | Ausente | R inmunidad y subida | — | — |
+| 273 | Cuerpo Horneado | Sí | Da inmunidad a ataques Fuego y sube dos niveles la Defensa al bloquearlos. | Propia · manejador de Electromotor con tipo Fuego y +2 Defensa | R inmunidad y subida | Ascuas bloqueada con aviso y «la Defensa ha subido mucho»; Rompemoldes la atraviesa; control con Torrente | Ascuas bloqueada con aviso y «la Defensa ha subido mucho»; Rompemoldes la atraviesa; control con Torrente |
+| 274 | Surcavientos | Sí | Da inmunidad a ataques de viento y sube el Ataque al bloquear uno o al recibir Viento Afín del propio bando. | Parcial · manejador de Herbívoro con los movimientos de viento; falta la subida con Viento Afín | R inmunidad y subida | Tornado bloqueado con aviso y +1 Ataque; Placaje como control | Tornado bloqueado con aviso y +1 Ataque; Placaje como control |
 | 275 | Perro Guardián | No | Impide cambios forzados por el rival y convierte la bajada de Ataque de Intimidación en una subida. | Ausente | R bloqueo y subida | — | — |
 | 276 | Transportarrocas | Sí | Potencia en un 50 % sus ataques Roca a través de la estadística ofensiva. | Propia | S | Lanzarrocas, control sin tipo Roca y sorteo | Lanzarrocas, control sin tipo Roca y sorteo |
 | 277 | Energía Eólica | No | Carga al Pokémon cuando recibe un movimiento de viento o cuando se establece Viento Afín en su bando. La carga potencia su siguiente ataque Eléctrico elegible. | Ausente | A carga | — | — |
@@ -171,7 +173,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 294 | Unísono | No | Al entrar en presencia de un aliado, copia los niveles de estadísticas de ese aliado según las reglas de elección. | Ausente | R copia | — | — |
 | 295 | Capa Tóxica | No | Coloca Púas Tóxicas en el lado rival al recibir un ataque físico que alcance al portador. | Ausente | R peligro de campo | — | — |
 | 296 | Cola Armadura | No | Bloquea movimientos de prioridad aumentada del rival dirigidos al bando que protege. | Ausente | A bloqueo | — | — |
-| 297 | Geofagia | No | Da inmunidad a ataques Tierra elegibles y cura un cuarto de los PS máximos al bloquearlos. | Ausente | R inmunidad y curación | — | — |
+| 297 | Geofagia | Sí | Da inmunidad a ataques Tierra elegibles y cura un cuarto de los PS máximos al bloquearlos. | Propia · manejador de Absorbe Elec con tipo Tierra | R inmunidad y curación | Bofetón Lodo bloqueado y cura un cuarto (5 → 9 PS); Placaje como control | Bofetón Lodo bloqueado y cura un cuarto (5 → 9 PS); Placaje como control |
 | 298 | Poder Fúngico | No | Sus movimientos de estado actúan más tarde dentro de su prioridad e ignoran las habilidades pertinentes del objetivo. | Ausente | S | — | — |
 | 299 | Ojo Mental | No | Normal y Lucha pueden alcanzar a Fantasma. Impide bajar su Precisión e ignora los niveles de Evasión del objetivo. | Ausente | S | — | — |
 | 300 | Néctar Dulce | No | Al entrar por primera vez, reduce un nivel la Evasión de los rivales afectados. | Ausente | R bajada | — | — |
