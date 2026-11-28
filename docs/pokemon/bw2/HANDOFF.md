@@ -453,3 +453,18 @@ Sin confirmar (capacidad 57): el gancho `BattleConditionCheckFail` (ov167 + 0x0c
 
 Pendiente: Líbero y Mutatipo (posible gancho en `HandlerTruant`, ov167 + 0x26c94, con `BTL_HANDLER_CHANGE_TYPE`) y Mimetismo. También la curación del Campo de Hierba, el bloqueo de prioridad del Campo Psíquico, los cambios de forma y los efectos de varios turnos.
 
+### Checkpoint · 28/11/2026, capacidad 61 (Claude)
+
+Runtime en `17e2d93` y launcher en `0feb7dc`, sin push. Desde el checkpoint anterior:
+- 57: Campos de Niebla y Eléctrico impiden problemas de estado (`BattleConditionCheckFail`, ov167 + 0x0cd7e).
+- 58: Mutatipo y Líbero. Cambio de tipo silencioso, una vez por entrada.
+- 59: Mimetismo.
+- 60: tipo de Danza Despertar y Pulso Campo (`BattleMoveParamType`, ov167 + 0x10780). Este gancho sirve para otros movimientos que cambian de tipo.
+- 61: Campo Psíquico frente a movimientos con prioridad (`BattleNoEffectCheck`, ov167 + 0x0990a).
+
+Regresión de la capacidad 61: 412 replays en PASS. Cinco replays de Negro 2 salieron sin traza porque no saltó el encuentro. Repetidos solos, todos dieron su traza.
+
+Recuento de habilidades: 47 verificadas, 22 parciales, 4 sin verificación jugable, 19 provisionales y 58 pendientes (14 sorteables sin efecto). Recuento de movimientos: 21 con lógica propia verificada, 30 con donante verificado y 67 pendientes.
+
+Pendiente: curación del Campo de Hierba; tipos por forma (Rueda Aural, Garrote Liana, Furia Taurina); cambios de forma; Expulsarena, Antibarrera, Cuerpo Mortal, Carrillo, Maduración, Remoto y Amor Filial; efectos de varios turnos.
+

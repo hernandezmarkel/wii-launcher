@@ -837,3 +837,7 @@ El gancho `BattleNoEffectCheck` está en ov167 + 0x0990a, en `ServerControl_Chec
 
 En las dos ediciones, Blastoise con Psicogénesis contra el Ataque Rápido de Magikarp da `psychic terrain blocks priority 8`. En Blanco 2 no pierde PS. Con Charizard (volador) no hay traza.
 
+### Regresión de la capacidad 61
+
+`lote-pasivas.ps1` completo: 412 replays en PASS. En Negro 2, Clemencia, Dracoenergía, Electroderrape, Nitrochoque y Telatrampa salieron sin traza porque no saltó el encuentro. Repetidos solos, todos dieron su traza.
+
