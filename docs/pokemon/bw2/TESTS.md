@@ -938,3 +938,15 @@ Todas dan su traza en las dos ediciones: ver INVENTARIO_HABILIDADES, filas 269, 
 - Olor Persistente (Justiciero con contacto): `reacts to the hit` en las dos ediciones.
 - Oportunista copia el Rizo Defensa del rival al final del turno, en las dos ediciones.
 - Impulso Anguila usa Levitación y no tiene prueba propia.
+
+### Regresión de la capacidad 70
+
+`lote-pasivas.ps1` completo: 532 replays, todos en PASS.
+
+### Capacidad 71
+
+- `BattleProtectBreak` (ov167 + 0x108f2, después de leer `FLAG` en `ServerEvent_CheckProtectBreak`) deja pasar los ataques de contacto de Puño Invisible y Turbotaladro. Se usa el movimiento de `BattleMoveParamEntry`.
+- Capa Tóxica convierte el trabajo de Justiciero en `ADD_SIDE_EFFECT` (comando 25: Púas Tóxicas, permanente, cadena 0x98 con el bando).
+- Cuerpo Mortal escribe la condición de Canto Mortal (`conditions[20]`, tipo «turnos», 3) en los dos Pokémon. El motor cuenta los turnos y debilita a Charizard.
+
+Todo comprobado en Blanco 2, con trazas en Negro 2.
