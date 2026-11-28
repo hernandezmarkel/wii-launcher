@@ -592,4 +592,4 @@ Rivales con 57 en el mapa para 186, 187, 188 y 252. Resultados en las dos edicio
 - Cuerpo Horneado contra Ascuas: sin daño. Salen el aviso y «¡La Defensa de Ferroseed ha subido mucho!» (capturas cada 100 fotogramas en `*-b2-abl-abs-horneado-fuego`). Con Rompemoldes en el rival y con Torrente como control: daño y quemadura.
 - Surcavientos contra Tornado: sin daño. Salen el aviso y «¡El Ataque de Ferroseed ha subido!». Con Placaje recibe daño.
 - Termoconversión con Ascuas: `raise Some((1, 1))`. Con Placaje: `None`.
-- En estos parches de QA el aviso no muestra el nombre de la habilidad (ver HANDOFF).
+- Con la base generada (`pasivas-qa/<ed>-base.g5rp`) y su mapa sin retoques, el aviso muestra «Cuerpo Horneado de Ferroseed» en las dos ediciones (fotogramas 12 100–12 300 de `*-abl-abs-horneado-fuego`). El generador escribió 171 → 43, 174 → 96, 186 → 57, 192 → 154, 199 → 41, 252 → 57, 270 → 154, 272 → 102, 273 → 78, 274 → 157 y 297 → 10.
