@@ -3,8 +3,8 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 5.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 6.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 5.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 7.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 4.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 16.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 16.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
@@ -139,7 +139,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 751 | 792 | Dracoflechas | Lógica propia pendiente | clave de Showdown: smartTarget |
 | 752 | 793 | Hora del Té | Lógica propia pendiente | onHitField |
 | 753 | 794 | Octopresa | Lógica propia pendiente | onTryImmunity + condición |
-| 754 | 795 | Electropico | Lógica propia sin verificación suficiente | runtime ×2 si el objetivo no ha actuado; solo probado el caso negativo (Magikarp actúa antes) |
+| 754 | 795 | Electropico | Lógica propia verificada | runtime ×2 si el objetivo no ha actuado: Blanco 2 contra Magikarp de nivel 1 que aún no ha actuado, 4096 → 8192; Negro 2, con Magikarp actuando antes, ×1 |
 | 755 | 796 | Branquibocado | Lógica propia sin verificación suficiente | runtime ×2 si el objetivo no ha actuado; sin prueba en combate |
 | 756 | 797 | Cambio de Cancha | Lógica propia pendiente | onHitField |
 | 775 | 816 | Estruendo Escama | Lógica propia pendiente | onHit, onTry, onTryHit |
