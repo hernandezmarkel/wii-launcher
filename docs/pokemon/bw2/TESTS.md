@@ -785,3 +785,7 @@ Mismo método que en la capacidad 52. Capturas de Blanco 2 y trazas en las dos e
 - Cura Selvática (Recuperación, 25 % y objetivo propio desde el generador): «¡Ferroseed ha recuperado PS!».
 - Plegaria Lunar: solo se ha comprobado la traza.
 
+### Homenaje Póstumo · capacidad 54
+
+`pasivas-qa/campos.py` copia el primer Pokémon del guardado en el segundo puesto del equipo, con 0 PS. Con ese aliado debilitado, la traza es `move 895 fainted 1 power ratio 4096->8192` (potencia 100). Con un solo Pokémon, `fainted 0` y 4096. Mismo resultado en Blanco 2 y Negro 2. El recuento usa los Pokémon con 0 PS del mismo bando en `POKE_CON`.
+
