@@ -472,3 +472,7 @@ Pendiente: curación del Campo de Hierba; tipos por forma (Rueda Aural, Garrote 
 
 Se probó un gancho en `ServerEvent_TurnCheck`, en ov167 + 0x0eb20, justo después de los manejadores con `TURN_CHECK_END`. El gancho llamaba a `BattleHandler_PushWork(flow, RECOVER_HP, id)`, y `PushWork` devolvía bien el parámetro. Pero al ejecutarlo, con `BattleHandler_PopWork` o con `Execute` (+ 0x12b98) seguido de `PopWork` del estado (+ 0x17128, `flow + 0x1d78`), el combate se cuelga en las dos ediciones con `undefined instruction ... at 0x3E`. Se revirtió el cambio. El parche está en `pasivas-qa/grassy-heal-intento.patch`. Hay que averiguar por qué falla llamar a `Execute` desde un gancho a mitad de función. Una opción es hacerlo desde un manejador de evento real, como el de Restos con un donante.
 
+### Checkpoint · 28/11/2026, verificación de donantes (Claude)
+
+Comprobados en pantalla: Furia Taurina, Clemencia, Furia Natural, Patada Hacha, Plegaria Lunar y Resarcimiento. Foco falla en combates individuales, como Señuelo, y Rueda Aural pasa a «no aplicable». Movimientos: 21 con lógica propia verificada, 36 con donante verificado, 11 con donante sin verificar y 66 pendientes. Los once restantes (Lariat Oscuro, Chulería, Viraje, Dracoenergía, Mil Púas Tóxicas, Marcha Espectral, Vendaval Gélido, Electormenta, Simún de Arena, Giro Mortífero y Foco) necesitan casos con estado o clima en el rival, o con una segunda criatura en el equipo.
+
