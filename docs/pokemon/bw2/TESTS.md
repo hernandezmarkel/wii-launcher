@@ -867,3 +867,14 @@ Trazas en las dos ediciones:
 - Electropalmas y Poltergeist contra Magikarp salvaje fallan siempre.
 - Rodillo de Acero sin campo falla. Con Campo Eléctrico, `fails false` y quita el campo.
 
+### Efectos sin manejador nativo · capacidad 63
+
+`BattleNoEffectCheck` aplica en el flujo real (no en la simulación de la IA), justo antes de que el movimiento alcance al objetivo:
+- Cambiavelocidad: intercambia la Velocidad.
+- Reversión: invierte los niveles.
+- Polvo Mágico: convierte al objetivo en tipo Psíquico.
+- Gas Corrosivo: quita el objeto.
+- Trampa Venenosa: −1 a Ataque, At. Esp. y Velocidad si el objetivo está envenenado.
+
+Robasombra toma los niveles subidos del objetivo en el gancho de potencia. Todos dan su traza en las dos ediciones. Trampa Venenosa solo la da después de que Punto Tóxico envenene a Magikarp. Robasombra y Reversión se probaron contra Rizo Defensa. No muestran texto propio ni se ha medido su efecto en combate, así que figuran como «sin verificación suficiente».
+
