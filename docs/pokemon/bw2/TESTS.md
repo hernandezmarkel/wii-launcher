@@ -675,3 +675,10 @@ Charizard con 2 PS (estados `reves` y `detonacion`) y el rival con Pistola Agua,
 
 Psicocolmillo toma los manejadores de Demolición. El rival Magikarp usa Reflejo y después Charizard usa Psicocolmillo. En las dos ediciones sale «¡El efecto de Reflejo en el equipo enemigo se ha disipado!» (`*-abl-anim-psicocolmillo-reflejo`).
 
+### Electropico, Branquibocado, Prensa Metálica e Hidrovapor · capacidad 42
+
+`move_power_modifier` en la fase de potencia. En las dos ediciones:
+- Prensa Metálica toma los manejadores de Estrujón y su potencia se escala a 100 (traza 4096 → 3413).
+- Hidrovapor, con Sequía, pasa de 4096 a 12288: ×1,5 con sol sobre el ×0,5 del motor.
+- Electropico, con Magikarp actuando antes, queda en ×1, que es el caso negativo correcto. El doble queda sin prueba en combate.
+

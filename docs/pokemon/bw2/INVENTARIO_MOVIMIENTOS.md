@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 5.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 3.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 2.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 5.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 4.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 4.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 6.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 24.
-- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 137.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 99.
+- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 136.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 96.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -139,8 +139,8 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 751 | 792 | Dracoflechas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 752 | 793 | Hora del Té | Lógica propia pendiente | onHitField |
 | 753 | 794 | Octopresa | Lógica propia pendiente | onTryImmunity + condición |
-| 754 | 795 | Electropico | Lógica propia pendiente | basePowerCallback |
-| 755 | 796 | Branquibocado | Lógica propia pendiente | basePowerCallback |
+| 754 | 795 | Electropico | Lógica propia sin verificación suficiente | runtime ×2 si el objetivo no ha actuado; solo probado el caso negativo (Magikarp actúa antes) |
+| 755 | 796 | Branquibocado | Lógica propia sin verificación suficiente | runtime ×2 si el objetivo no ha actuado; sin prueba en combate |
 | 756 | 797 | Cambio de Cancha | Lógica propia pendiente | onHitField |
 | 775 | 816 | Estruendo Escama | Lógica propia pendiente | onHit, onTry, onTryHit |
 | 776 | 817 | Plancha Corporal | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -243,7 +243,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 873 | 914 | Furia Taurina | Donante nativo sin verificar | manejadores del movimiento 280; rompe pantallas como Demolición; sin el tipo por forma |
 | 874 | 915 | Fiebre Dorada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 875 | 916 | Psicohojas | Lógica propia pendiente | onBasePower |
-| 876 | 917 | Hidrovapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 876 | 917 | Hidrovapor | Lógica propia verificada | runtime ×1,5 con sol en lugar de ×0,5; traza 4096 → 12288 con Sequía en las dos ediciones |
 | 877 | 918 | Calamidad | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: Magikarp a la mitad de PS |
 | 878 | 919 | Nitrochoque | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: neutro contra Magikarp, sin cambio |
 | 879 | 920 | Electroderrape | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: 4096 → 5461 contra Magikarp |
@@ -279,7 +279,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 909 | 950 | Relámpago Súbito | Lógica propia pendiente | onTry |
 | 910 | 951 | Filo Potente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 911 | 952 | Tajo Taquión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 912 | 953 | Prensa Metálica | Lógica propia pendiente | basePowerCallback |
+| 912 | 953 | Prensa Metálica | Donante nativo verificado | manejadores del movimiento 378; Blanco 2 y Negro 2: traza: manejador de Estrujón y potencia × 100/120 (4096 → 3413) |
 | 913 | 954 | Bramido Dragón | Lógica propia pendiente |  + condición |
 | 914 | 955 | Canto Encantador | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 915 | 956 | Cólera Ardiente | Lógica propia pendiente | basePowerCallback |

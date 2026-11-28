@@ -828,7 +828,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 39: Ensañamiento.
             // 40: Revés.
             // 41: Psicocolmillo rompe pantallas como Demolición.
-            s->expanded_ability_effects = expansion >= 41;
+            // 42: Electropico, Branquibocado, Prensa Metálica e Hidrovapor.
+            s->expanded_ability_effects = expansion >= 42;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
