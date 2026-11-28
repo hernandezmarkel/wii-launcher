@@ -850,7 +850,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 61: Campo Psíquico frente a movimientos con prioridad.
             // 62: Poltergeist, Rodillo de Acero sin campo, Llama Final y Electropalmas.
             // 63: Cambiavelocidad, Reversión, Polvo Mágico, Gas Corrosivo, Trampa Venenosa y Robasombra.
-            s->expanded_ability_effects = expansion >= 63;
+            // 64: Alquitranazo, Electrificación, Cortina Plasma, Puños Plasma, Bomba Caramelo y Bastión Final.
+            s->expanded_ability_effects = expansion >= 64;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

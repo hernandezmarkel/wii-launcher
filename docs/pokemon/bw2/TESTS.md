@@ -878,3 +878,9 @@ Trazas en las dos ediciones:
 
 Robasombra toma los niveles subidos del objetivo en el gancho de potencia. Todos dan su traza en las dos ediciones. Trampa Venenosa solo la da después de que Punto Tóxico envenene a Magikarp. Robasombra y Reversión se probaron contra Rizo Defensa. No muestran texto propio ni se ha medido su efecto en combate, así que figuran como «sin verificación suficiente».
 
+### Electrificación, Cortina Plasma, Puños Plasma, Alquitranazo, Bomba Caramelo y Bastión Final · capacidad 64
+
+Las marcas por Pokémon se guardan por combate y las de turno se limpian en `BattleTurnEnd`. El tipo se cambia en `BattleMoveParamType`. Como Magikarp es más rápido que Charizard, Electrificación y Puños Plasma se probaron usados por el rival. En ese caso, el Placaje de Charizard da `move 33 type 0->12`. Con Cortina Plasma de Charizard, el Placaje de Magikarp da lo mismo.
+
+Bastión Final sube cinco características y falla al repetirlo. Bomba Caramelo da `speed 6->5` al final del turno. Alquitranazo marca al objetivo, pero no se ha probado su debilidad al Fuego. Todas las trazas son iguales en Blanco 2 y Negro 2.
+

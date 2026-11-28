@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 9.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 24.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 13.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 28.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 15.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 9.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 57.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 51.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -21,7 +21,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 566 | 607 | Golpe Fantasma | Donante nativo verificado | manejadores del movimiento 467; Blanco 2 y Negro 2: Blanco 2 y Negro 2: «ha desaparecido en un abrir y cerrar de ojos» y el Placaje rival falla; el turno de carga usa la animación del ataque |
 | 567 | 608 | Halloween | Lógica propia pendiente | onHit |
 | 568 | 609 | Rugido de Guerra | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 569 | 610 | Cortina Plasma | Lógica propia pendiente | clave de Showdown: pseudoWeather |
+| 569 | 610 | Cortina Plasma | Lógica propia verificada | runtime: los movimientos Normales pasan a Eléctricos el resto del turno; el Placaje de Magikarp tras la Cortina Plasma da `type 0->12`, en las dos ediciones |
 | 570 | 611 | Carga Parábola | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 571 | 612 | Condena Silvana | Lógica propia pendiente | onHit |
 | 572 | 613 | Tormenta Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -34,7 +34,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 579 | 620 | Defensa Floral | Lógica propia pendiente | onHitField |
 | 580 | 621 | Campo de Hierba | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos, «¡El terreno de combate se ha cubierto de hierba!» en las dos ediciones; Terratemblor contra Magikarp 4096 → 2048 y Fitoimpulso de Blastoise 4096 → 5325; sin la curación al final del turno |
 | 581 | 622 | Campo de Niebla | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos; Dragoaliento contra Magikarp en el suelo 4096 → 2048 en las dos ediciones; sin la protección contra problemas de estado |
-| 582 | 623 | Electrificación | Lógica propia pendiente | onTryHit + condición |
+| 582 | 623 | Electrificación | Lógica propia verificada | runtime: el objetivo electrificado usa sus movimientos como Eléctricos ese turno (BattleMoveParamType); Magikarp electrifica a Charizard y su Placaje da `move 33 type 0->12`, en las dos ediciones |
 | 583 | 624 | Carantoña | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 584 | 625 | Viento Feérico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 585 | 626 | Fuerza Lunar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -126,15 +126,15 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 717 | 758 | Furia Natural | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: deja a Magikarp a la mitad de PS y luego a un cuarto |
 | 718 | 759 | Multiataque | Lógica de Showdown no aplicable | sin Discos de memoria, siempre Normal |
 | 720 | 761 | Cabeza Sorpresa | Lógica propia pendiente | clave de Showdown: mindBlownRecoil |
-| 721 | 762 | Puños Plasma | Lógica propia pendiente | clave de Showdown: pseudoWeather |
+| 721 | 762 | Puños Plasma | Lógica propia verificada | runtime: tras el golpe, los movimientos Normales pasan a Eléctricos el resto del turno; el Placaje de Charizard tras los Puños Plasma de Magikarp da `type 0->12`, en las dos ediciones |
 | 722 | 763 | Géiser Fotónico | Lógica propia pendiente | clave de Showdown: ignoreAbility |
 | 742 | 783 | Ferropuño Doble | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 744 | 785 | Cañón Dinamax | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 745 | 786 | Disparo Certero | Lógica de Showdown no aplicable | solo ignora redirecciones, que no existen en combates individuales |
 | 746 | 787 | Presa Maxilar | Lógica propia pendiente | onHit |
 | 747 | 788 | Atiborramiento | Lógica propia pendiente | onDisableMove, onHit, onTry |
-| 748 | 789 | Bastión Final | Lógica propia pendiente | onTry + condición |
-| 749 | 790 | Alquitranazo | Lógica propia pendiente |  + condición |
+| 748 | 789 | Bastión Final | Lógica propia verificada | runtime: +1 a Ataque, Defensa, At. Esp., Def. Esp. y Velocidad; el segundo uso falla (`condition fails true`), en las dos ediciones; sin impedir el cambio y sin texto propio |
+| 749 | 790 | Alquitranazo | Lógica propia sin verificación suficiente | runtime: marca al objetivo y su debilidad al Fuego duplica el daño de esos movimientos; la marca da traza en las dos ediciones, la debilidad no se ha probado; la bajada de Velocidad viene de los datos |
 | 750 | 791 | Polvo Mágico | Lógica propia sin verificación suficiente | runtime: el objetivo pasa a tipo Psíquico; traza en las dos ediciones; sin texto propio |
 | 751 | 792 | Dracoflechas | Lógica de Showdown no aplicable | en combates individuales golpea dos veces al objetivo, como la plantilla |
 | 752 | 793 | Hora del Té | Lógica propia pendiente | onHitField |
@@ -270,7 +270,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 900 | 941 | Feerichoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 901 | 942 | Luna Roja | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 902 | 943 | Cañón Batidor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla; no descongela al objetivo |
-| 903 | 944 | Bomba Caramelo | Lógica propia pendiente |  + condición |
+| 903 | 944 | Bomba Caramelo | Lógica propia sin verificación suficiente | runtime: −1 Velocidad al objetivo al final de tres turnos; traza `speed 6->5` en las dos ediciones; sin texto propio |
 | 904 | 945 | Garrote Liana | Lógica propia pendiente | onModifyType, onPrepareHit |
 | 905 | 946 | Electrorrayo | Donante nativo verificado | manejadores del movimiento 13; carga como Viento Cortante; sin la subida de At. Esp. ni el ataque inmediato con lluvia; Blanco 2 y Negro 2: carga un turno y golpea en el siguiente |
 | 906 | 947 | Teraclúster | Lógica de Showdown no aplicable | sin Terapagos teracristalizado, siempre Normal |
