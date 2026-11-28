@@ -410,3 +410,22 @@ Recuentos de movimientos: 4 con lógica propia verificada, 4 sin verificación s
 
 En marcha: la regresión completa de `lote-pasivas.ps1`. Siguiente: los campos (Electrogénesis y similares) exigen una mecánica nueva. Antes van las sorteables que pueden usar donantes nativos (Pelusa, Coraza Reflejo, Expulsarena, Cuerpo Mortal y Antibarrera) y la lógica de movimientos pendiente.
 
+### Checkpoint · 28/11/2026, tarde (Claude)
+
+Runtime en capacidad 48 (`ecf97f8`) y launcher en `e467f18`, sin push. Desde el checkpoint anterior:
+- Pelusa (43).
+- Fuerza G y Láser Veleidoso (44).
+- Lariat Oscuro y Paso Dimensional (45).
+- Plancha Corporal (46).
+- Coraza Reflejo (parcial).
+- `BattlePopWork` para Tenacidad, Espada Indómita, Escudo Recio y Ultraimpulso (47).
+- Coránima y relinchos (48).
+- Verificaciones con Magikarp de nivel 1 (`pasivas-qa/<ed>-nivel1.g5rp`, `ko.py`).
+- La regresión de la capacidad 47 pasó: 294 replays.
+
+Recuento de habilidades: 45 verificadas, 15 parciales, 4 implementadas sin verificación jugable, 19 provisionales y 67 pendientes. De las pendientes, 23 se sortean sin efecto y 44 están fuera del sorteo.
+
+Recuento de movimientos: 7 con lógica propia verificada, 4 sin verificación suficiente, 16 con donante verificado, 16 con donante sin verificar, 5 no aplicables, 125 con plantilla y 102 pendientes.
+
+Lo que falta depende sobre todo de mecánicas nuevas: campos (siete habilidades y unos doce movimientos), cambios de forma de especie (Cambio Táctico, Banco, Disfraz, Cara de Hielo, Tragamisil, Agrupamiento) y efectos de varios turnos.
+
