@@ -620,3 +620,7 @@ Nuevos donantes nativos: Clemencia → Falso Tortazo, Cura Floral → Pulso Cura
 
 Instalaciones actualizadas con `gen5 update`. En las dos ediciones, Liofilización contra Magikarp da la traza `effectiveness 2->4` y en pantalla «¡Es muy eficaz!». Rayo Hielo, como control, da «No es muy eficaz…» (fotogramas 12 000–12 900 de `*-abl-mov-liofilizacion-*` y `*-abl-mov-rayo-hielo-*`). Plancha Voladora contra Agua da `3->3`, que es correcto (Lucha y Volador neutros), pero no distingue el efecto. Mil Flechas solo tiene prueba unitaria: hace falta un defensor Volador.
 
+### Animaciones por forma del movimiento
+
+El generador elige ahora la animación entre los movimientos de Gen V con la misma bandera de forma de Showdown. 47 de 48 encuentran donante de su forma; la lista está en el informe de `expand` (`pasivas-qa/<ed>-base.g5rp.txt`, regenerado con `pasivas-qa/bases.ps1`). En las dos ediciones, Psicocolmillo usa la animación de Hipercolmillo y se ven los colmillos sobre Magikarp. Puño Jet usa la de Puño Sombra, y por su prioridad Charizard actúa antes que Magikarp (capturas cada 25 fotogramas en `*-abl-anim-*`).
+

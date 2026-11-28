@@ -395,14 +395,18 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
 
 // Una sola variante evita secuencias de carga que esperan una segunda invocación.
 // Entre los donantes utilizables se priorizan el tipo, la categoría y la potencia.
-std::size_t animation_donor(const Narc& moves, const Narc& anims, int engine_type, int category, int power) {
+// Con `preferred` (movimientos de Gen V con la misma forma de ataque según las banderas de Showdown: mordisco,
+// puño, corte, sonido, pulso, bomba o viento), la animación sale de uno de ellos si hay alguno utilizable.
+std::size_t animation_donor(const Narc& moves, const Narc& anims, int engine_type, int category, int power,
+                            const std::set<int>& preferred = {}) {
     std::size_t best = 0;
     int best_score = 1 << 30;
     for (std::size_t i = 1; i < moves.files.size() && i <= 559; ++i) {
         const auto& d = moves.files[i];
         const auto& script = anims.files[i];
         if (d.size() < 6 || d[2] != category || script.size() < 60 || script[0] != 1) continue;
-        const int score = (d[0] == engine_type ? 0 : 1000) + std::abs(d[3] - power);
+        const int score = (preferred.count(static_cast<int>(i)) ? 0 : 2000) + (d[0] == engine_type ? 0 : 1000) +
+                          std::abs(d[3] - power);
         if (score < best_score) { best_score = score; best = i; }
     }
     return best;
@@ -1225,6 +1229,15 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             wanted.push_back({num, &m});
         }
         std::sort(wanted.begin(), wanted.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        // Movimientos de Gen V por bandera de forma, para elegir animaciones parecidas.
+        static const char* const kShapeFlags[] = {"bite", "punch", "slicing", "sound", "pulse", "bullet", "wind"};
+        std::map<std::string, std::set<int>> by_shape;
+        for (const auto& [id, old] : all.items()) {
+            const int n = static_cast<int>(old["num"].num());
+            if (n < 1 || n >= kExpansionFirstMoveNumber || old["isZ"].is_string() || old["isMax"].is_bool()) continue;
+            for (const char* flag : kShapeFlags)
+                if (old["flags"][flag].num() > 0) by_shape[flag].insert(n);
+        }
         wanted.erase(std::unique(wanted.begin(), wanted.end(), [](const auto& a, const auto& b) { return a.first == b.first; }), wanted.end());
         for (const auto& [num, m] : wanted) {
             const auto index = static_cast<std::size_t>(expansion_move_index(num));
@@ -1234,12 +1247,18 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (type == 17) type = sources.fairy ? kGen5FairyType : 0;
             if (type < 0) type = 0;
             moves.files.at(index) = gen5_move_data(*m, moves, type);
-            const auto donor = animation_donor(moves, anims, type, moves.files.at(index)[2], moves.files.at(index)[3]);
+            std::set<int> preferred;
+            for (const char* flag : kShapeFlags)
+                if ((*m)["flags"][flag].num() > 0) preferred.insert(by_shape[flag].begin(), by_shape[flag].end());
+            const auto donor = animation_donor(moves, anims, type, moves.files.at(index)[2], moves.files.at(index)[3], preferred);
             if (!donor) {
                 error = "No se encontró una animación de una fase para el movimiento " + std::to_string(num) + ".";
                 return false;
             }
             anims.files.at(index) = anims.files.at(donor);
+            if (!preferred.empty())
+                out.warnings.push_back("animación " + std::to_string(num) + " ← " + std::to_string(donor) +
+                                       (preferred.count(static_cast<int>(donor)) ? " (misma forma)" : " (sin donante de su forma)"));
             // Textos: nombre (hasta 16 caracteres), en mayúsculas, descripción y los tres «¡X ha usado …!».
             std::string name = names_es.count(num) ? names_es[num] : (*m)["name"].str();
             if (utf8_length(name) > 16) name = utf8_prefix(name, 16);
