@@ -843,6 +843,8 @@ static const std::map<std::string, int>& similar_abilities() {
         {"refrigerate", 96}, {"pixilate", 96}, {"aerilate", 96}, {"galvanize", 96}, {"liquid-voice", 96},
         // Justiciero: el runtime (capacidad 27) decide el tipo y la subida de Firmeza, Hidrorrefuerzo y Combustible.
         {"stamina", 154}, {"water-compaction", 154}, {"steam-engine", 154},
+        {"sand-spit", 154},  // Justiciero; el runtime (capacidad 67) lo convierte en tormenta de arena
+        {"screen-cleaner", 22},  // Intimidación; el runtime (capacidad 67) quita Reflejo y Pantalla de Luz del rival
         // Más (57) solo registra en el campo las auras y Alma Acerada; el efecto lo calcula el runtime (capacidad 29).
         {"steely-spirit", 57},
         {"slush-rush", 33},  // Nado Rápido; el runtime (capacidad 36) le hace pedir nieve

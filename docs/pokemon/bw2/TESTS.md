@@ -906,3 +906,7 @@ Todas las trazas salen en Blanco 2 y Negro 2. Escudo Tatami usa los manejadores 
 
 Bola de Polen, Bramido Dragón y Oído Cocina se marcan como no aplicables en combates individuales.
 
+### Expulsarena y Antibarrera · capacidad 67
+
+- Expulsarena toma el manejador de Justiciero. `justified_type` responde «Siniestro» a cualquier golpe, y `justified_stat` convierte el trabajo de subida en `CHANGE_WEATHER` (comando 29: arena, 5 turnos, cadena vacía). En Blanco 2 aparecen el aviso, la arena y el daño de la tormenta. En Negro 2 hay traza con Placaje y con Pistola Agua.
+- Antibarrera toma Intimidación. `pop_work` convierte su trabajo en `REMOVE_SIDE_EFFECT` (comando 26: efectos Reflejo y Pantalla de Luz, bando rival). La traza sale al entrar en las dos ediciones.
