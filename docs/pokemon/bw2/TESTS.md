@@ -776,3 +776,12 @@ Probado con Charizard, `megas-qa/turnos.touches` y `QA_FRAMES=18000`, en las dos
 
 El generador añade los datos que Showdown aplica en `onHit`: las subidas de Limpieza General y Bálsamo Osado, y el 50 % de Recogearena.
 
+### Donantes nativos · capacidad 53
+
+Mismo método que en la capacidad 52. Capturas de Blanco 2 y trazas en las dos ediciones:
+- Cambiapoder (Truco Fuerza): «¡Ferroseed ha cambiado su Ataque por su Defensa!».
+- Decalcomanía (Imitación), contra Magikarp con Herbogénesis: aparece el aviso de la habilidad y el texto «ha copiado Herbogénesis». Al repetirlo, falla.
+- Escaramuza (Sorpresa): golpea en el primer turno y falla en el segundo.
+- Cura Selvática (Recuperación, 25 % y objetivo propio desde el generador): «¡Ferroseed ha recuperado PS!».
+- Plegaria Lunar: solo se ha comprobado la traza.
+

@@ -839,7 +839,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 50: campos de Gen IX (movimientos de campo, potencias y textos) y Cólera Ardiente.
             // 51: Cola Surf.
             // 52: donantes de Trueno Súbito, Palma Rauda, Limpieza General, Bálsamo Osado, Rayo Meteórico, Electrorrayo y Recogearena.
-            s->expanded_ability_effects = expansion >= 52;
+            // 53: Cambiapoder, Decalcomanía, Escaramuza, Cura Selvática y Plegaria Lunar.
+            s->expanded_ability_effects = expansion >= 53;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

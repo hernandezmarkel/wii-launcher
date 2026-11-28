@@ -5,10 +5,10 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 8.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 17.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 7.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 26.
-- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 16.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 30.
+- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 17.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 76.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 71.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -75,7 +75,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 620 | 661 | Ascenso Draco | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 621 | 662 | Cerco Dimensión | Donante nativo verificado | manejadores del movimiento 364; Blanco 2 y Negro 2: contra Protección: «se ha dejado engañar por Amago» (el texto nombra al donante) |
 | 659 | 700 | Recogearena | Donante nativo verificado | manejadores del movimiento 105; cura la mitad (dato añadido por el generador); sin el extra con tormenta de arena; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje |
-| 660 | 701 | Escaramuza | Lógica propia pendiente | onTry |
+| 660 | 701 | Escaramuza | Donante nativo verificado | manejadores del movimiento 252; Blanco 2 y Negro 2: golpea en el primer turno (PS de Magikarp bajan antes del Placaje); en el segundo, «¡Pero ha fallado!» |
 | 661 | 702 | Búnker | Donante nativo verificado | manejadores del movimiento 182; sin el veneno al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «se ha protegido» ante Placaje |
 | 662 | 703 | Puntada Sombría | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 663 | 704 | Lariat Oscuro | Donante nativo sin verificar | manejadores del movimiento 498; ignora los niveles de Defensa y Evasión del objetivo |
@@ -183,7 +183,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 813 | 854 | Triple Axel | Donante nativo verificado | manejadores del movimiento 167; Blanco 2 y Negro 2: «N.º de golpes: 3» |
 | 814 | 855 | Ala Bis | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 815 | 856 | Arenas Ardientes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla; no descongela al objetivo |
-| 816 | 857 | Cura Selvática | Lógica propia pendiente | onHit |
+| 816 | 857 | Cura Selvática | Donante nativo verificado | manejadores del movimiento 105; cura un cuarto al usuario (datos del generador); no cura problemas de estado ni a los aliados; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje |
 | 817 | 858 | Golpe Oscuro | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 818 | 859 | Azote Torrencial | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 819 | 860 | Electrojaula | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -196,7 +196,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 826 | 867 | Conjuro Funesto | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 827 | 868 | Garra Nociva | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 828 | 869 | Asalto Barrera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 829 | 870 | Cambiapoder | Lógica propia pendiente |  + condición |
+| 829 | 870 | Cambiapoder | Donante nativo verificado | manejadores del movimiento 379; intercambia Ataque y Defensa como Truco Fuerza, sin el intercambio especial; Blanco 2 y Negro 2: «¡Ferroseed ha cambiado su Ataque por su Defensa!» |
 | 830 | 871 | Hachazo Pétreo | Lógica propia pendiente | onAfterHit, onAfterSubDamage |
 | 831 | 872 | Ciclón Primavera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 832 | 873 | Poder Místico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -216,7 +216,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 846 | 887 | Vendaval Gélido | Donante nativo sin verificar | manejadores del movimiento 542 |
 | 847 | 888 | Electormenta | Donante nativo sin verificar | manejadores del movimiento 87; manejador conectado (traza) |
 | 848 | 889 | Simún de Arena | Donante nativo sin verificar | manejadores del movimiento 542 |
-| 849 | 890 | Plegaria Lunar | Lógica propia pendiente | onHit |
+| 849 | 890 | Plegaria Lunar | Donante nativo sin verificar | manejadores del movimiento 105; cura un cuarto al usuario (datos del generador); no cura problemas de estado ni a los aliados; manejador conectado (traza); mismos datos y donante que Cura Selvática |
 | 850 | 891 | Bálsamo Osado | Donante nativo verificado | manejadores del movimiento 347; sube At. Esp. y Def. Esp. (datos añadidos por el generador); no cura el problema de estado; Blanco 2 y Negro 2: «¡El Ataque Especial de Ferroseed ha subido!» y «¡La Defensa Especial de Ferroseed ha subido!» |
 | 851 | 892 | Teraexplosión | Lógica de Showdown no aplicable | sin teracristalización, siempre Normal |
 | 852 | 893 | Telatrampa | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Velocidad al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
@@ -234,7 +234,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 864 | 905 | Salazón | Lógica propia pendiente |  + condición |
 | 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 866 | 907 | Giro Mortífero | Donante nativo sin verificar | manejadores del movimiento 229; quita trampas; sin el veneno |
-| 867 | 908 | Decalcomanía | Lógica propia pendiente | onHit |
+| 867 | 908 | Decalcomanía | Donante nativo verificado | manejadores del movimiento 272; Blanco 2 y Negro 2: aviso «Herbogénesis de Ferroseed» y «¡Ferroseed ha copiado Herbogénesis!»; al repetirlo, «¡Pero ha fallado!» |
 | 868 | 909 | Deslome | Lógica propia pendiente | onHit, onTry, onTryHit |
 | 869 | 910 | Genufendiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 870 | 911 | Truco Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |

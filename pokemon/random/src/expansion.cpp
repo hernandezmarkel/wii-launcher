@@ -314,7 +314,8 @@ static int native_move_template(int num) {
         {853, 136}, {877, 162}, {894, 368}, {916, 136}, {588, 182}, {596, 182}, {661, 182}, {792, 182},
         {852, 182}, {908, 182}, {610, 206}, {666, 505}, {671, 266}, {846, 542}, {847, 87}, {848, 542},
         {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {621, 364}, {566, 467}, {669, 76}, {604, 150}, {580, 150}, {581, 150}, {678, 150},
-        {909, 389}, {918, 389}, {882, 349}, {850, 347}, {800, 13}, {905, 13}, {659, 105}};
+        {909, 389}, {918, 389}, {882, 349}, {850, 347}, {800, 13}, {905, 13}, {659, 105},
+        {829, 379}, {867, 272}, {660, 252}, {816, 105}, {849, 105}};
     const auto it = donors.find(num);
     return it == donors.end() ? 0 : it->second;
 }
@@ -374,8 +375,11 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     if (drain) d[18] = static_cast<std::uint8_t>(100 * static_cast<int>(m["drain"][0].num()) / std::max(1, static_cast<int>(m["drain"][1].num())));
     else if (recoil) d[18] = static_cast<std::uint8_t>(-100 * static_cast<int>(m["recoil"][0].num()) / std::max(1, static_cast<int>(m["recoil"][1].num())));
     if (heal) d[19] = static_cast<std::uint8_t>(100 * static_cast<int>(m["heal"][0].num()) / std::max(1, static_cast<int>(m["heal"][1].num())));
-    if (static_cast<int>(m["num"].num()) == 659) d[19] = 50;  // Recogearena: la mitad (Showdown lo calcula en onHit)
+    // Curación que Showdown calcula en onHit: Recogearena la mitad; Cura Selvática y Plegaria Lunar un cuarto, al usuario.
+    static const std::map<int, int> kHitHeal{{659, 50}, {816, 25}, {849, 25}};
+    if (const auto hh = kHitHeal.find(static_cast<int>(m["num"].num())); hh != kHitHeal.end()) d[19] = static_cast<std::uint8_t>(hh->second);
     d[20] = static_cast<std::uint8_t>(move_target(m["target"].str()));
+    if (static_cast<int>(m["num"].num()) == 816 || static_cast<int>(m["num"].num()) == 849) d[20] = 7;
     std::size_t slot = 0;
     for (std::size_t k = 21; k < 30; ++k) d[k] = 0;
     for (const auto& [stat, amount] : boosts) {
