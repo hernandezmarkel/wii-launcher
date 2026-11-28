@@ -814,3 +814,7 @@ Resultados en Blanco 2 y Negro 2:
 - Control sin campo: Hipnosis no da traza. En la captura, la Hipnosis falló por precisión.
 
 Limitación: se muestra el texto genérico de fallo, no el del campo.
+
+### Mutatipo y Líbero · capacidad 58
+
+En el cálculo de potencia del flujo real (no en la simulación de la IA), el runtime escribe el tipo del movimiento en `type1` y `type2` del `BattleMon` (+0xf8). Solo lo hace una vez por entrada al campo: `BattleMonAppeared` borra la marca. Charizard con Mutatipo e Impactrueno da `type 9/2->12`. Con Líbero y Pistola Agua da `9/2->10`. En las dos ediciones, la traza sale una sola vez a lo largo de tres turnos. No se ha medido si el STAB ya se aplica en el primer golpe. El cambio no muestra aviso ni texto, y los movimientos de estado no lo activan.
