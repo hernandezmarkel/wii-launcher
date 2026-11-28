@@ -893,3 +893,16 @@ Bastión Final sube cinco características y falla al repetirlo. Bomba Caramelo 
 
 Todas las trazas salen en Blanco 2 y Negro 2. Escudo Tatami usa los manejadores de Protección. Como Magikarp es más rápido, su Placaje llega antes y la protección falla por ser la última acción. La comprobación de primer turno no se ejecuta en los movimientos de protección.
 
+### Regresión de la capacidad 65
+
+`lote-pasivas.ps1` completo: 474 replays, todos en PASS.
+
+### Categoría variable, Asalto Espadón, Aguijón Letal y Velo Aurora · capacidad 66
+
+- `BattleMoveParamCategory` (ov167 + 0x10790) cambia la categoría de Géiser Fotónico y Moluscañón a física cuando el Ataque supera al At. Esp. Con Charizard, la traza es `category 2->1 (atk 10 spa 7)` en las dos ediciones.
+- Asalto Espadón deja al usuario recibiendo el doble de daño hasta el final del turno siguiente: `target takes double ratio 4096->8192`.
+- Velo Aurora usa los manejadores de Reflejo.
+- Aguijón Letal da +3 Ataque al final del turno si el objetivo quedó debilitado. Contra Magikarp salvaje de nivel 1, el combate termina antes y no hay traza.
+
+Bola de Polen, Bramido Dragón y Oído Cocina se marcan como no aplicables en combates individuales.
+

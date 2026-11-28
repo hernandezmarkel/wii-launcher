@@ -852,7 +852,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 63: Cambiavelocidad, Reversión, Polvo Mágico, Gas Corrosivo, Trampa Venenosa y Robasombra.
             // 64: Alquitranazo, Electrificación, Cortina Plasma, Puños Plasma, Bomba Caramelo y Bastión Final.
             // 65: Núcleo Castigo, Mil Temblores, Presa Maxilar, Octopresa, Eructo y Escudo Tatami.
-            s->expanded_ability_effects = expansion >= 65;
+            // 66: categoría de Géiser Fotónico y Moluscañón, Aguijón Letal, Asalto Espadón y Velo Aurora.
+            s->expanded_ability_effects = expansion >= 66;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
