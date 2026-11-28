@@ -24,8 +24,9 @@ inline constexpr int kDragonsMaw = 263;
 // sortean: Transistor, Mandíbula Dragón, Sal Purificadora, Carga Rocosa y Cortante (capacidad 23);
 // Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (capacidad 30); los cuatro Tesoros del
 // Desastre (capacidad 31).
-inline constexpr int kOwnWideAbilities[] = {262, 263, 264, 265, 270, 272, 273, 274, 276, 284, 285, 286, 287, 292, 297};
-inline constexpr int kLastOwnWideAbility = 297;
+inline constexpr int kOwnWideAbilities[] = {257, 262, 263, 264, 265, 266, 267, 270, 272, 273, 274, 276, 283, 284, 285, 286, 287, 288, 289,
+                                            292, 293, 296, 297, 299, 300, 302, 311, 313, 314};
+inline constexpr int kLastOwnWideAbility = 314;
 // Donante nativo que conserva una habilidad ancha con efecto propio: Sal Purificadora usa Defensa
 // Hoja (102), cuyo requisito de sol responde el runtime (capacidad 25).
 // Termoconversión usa Justiciero (154); Cuerpo Horneado, Electromotor (78); Surcavientos, Herbívoro
@@ -39,6 +40,17 @@ inline int own_wide_donor(int id) {
     case 274: return 157;
     case 284: case 285: case 286: case 287: return 57;  // Más: presencia en el campo
     case 297: return 10;
+    // Capacidad 68: Velo Pastel (Inmunidad), Unidad Ecuestre (Autoestima), Latido Oricalco (Sequía),
+    // Ojo Mental (Intrépido), Néctar Dulce (Intimidación), Cadena Tóxica (Toque Tóxico), Salpicante
+    // (Cuerpo Llama) y Cola Armadura (Insonorizar, con la regla de Regia Presencia).
+    case 257: return 17;
+    case 266: case 267: return 153;
+    case 288: return 70;
+    case 296: return 43;
+    case 299: return 113;
+    case 300: return 22;
+    case 302: return 143;
+    case 311: return 49;
     default: return 0;
     }
 }

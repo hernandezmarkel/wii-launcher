@@ -910,3 +910,17 @@ Bola de Polen, Bramido Dragón y Oído Cocina se marcan como no aplicables en co
 
 - Expulsarena toma el manejador de Justiciero. `justified_type` responde «Siniestro» a cualquier golpe, y `justified_stat` convierte el trabajo de subida en `CHANGE_WEATHER` (comando 29: arena, 5 turnos, cadena vacía). En Blanco 2 aparecen el aviso, la arena y el daño de la tormenta. En Negro 2 hay traza con Placaje y con Pistola Agua.
 - Antibarrera toma Intimidación. `pop_work` convierte su trabajo en `REMOVE_SIDE_EFFECT` (comando 26: efectos Reflejo y Pantalla de Luz, bando rival). La traza sale al entrar en las dos ediciones.
+
+### Habilidades más allá de la 255 · capacidad 68
+
+`kOwnWideAbilities` añade 257, 266, 267, 283, 288, 289, 293, 296, 299, 300, 302, 311, 313 y 314. El mapa G5AB llega hasta la 314. En las dos ediciones dan su traza:
+- Cuerpo Áureo bloquea Onda Trueno.
+- Cola Armadura bloquea Ataque Rápido.
+- Latido Oricalco da Placaje 5461 con sol.
+- Motor Hadrónico pone el campo al entrar y da Ascuas 5461.
+- Crin de Fuego da Ascuas 6144.
+- Aura Protectora deja el Placaje rival en 2048.
+- Néctar Dulce da `stat 1->7`.
+- General Supremo da 4506 con un aliado debilitado y no cambia sin él.
+
+Velo Pastel, Unidad Ecuestre, Ojo Mental, Cadena Tóxica y Salpicante usan donantes de Gen V y no tienen prueba propia.

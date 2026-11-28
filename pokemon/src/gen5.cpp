@@ -854,7 +854,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 65: Núcleo Castigo, Mil Temblores, Presa Maxilar, Octopresa, Eructo y Escudo Tatami.
             // 66: categoría de Géiser Fotónico y Moluscañón, Aguijón Letal, Asalto Espadón y Velo Aurora.
             // 67: Expulsarena y Antibarrera.
-            s->expanded_ability_effects = expansion >= 67;
+            // 68: catorce habilidades más allá de la 255 entran en el sorteo.
+            s->expanded_ability_effects = expansion >= 68;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
