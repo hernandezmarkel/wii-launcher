@@ -884,3 +884,12 @@ Las marcas por Pokémon se guardan por combate y las de turno se limpian en `Bat
 
 Bastión Final sube cinco características y falla al repetirlo. Bomba Caramelo da `speed 6->5` al final del turno. Alquitranazo marca al objetivo, pero no se ha probado su debilidad al Fuego. Todas las trazas son iguales en Blanco 2 y Negro 2.
 
+### Atrapar, suprimir y fallar · capacidad 65
+
+- Mil Temblores y Presa Maxilar escriben la condición de Mal de Ojo (`conditions[22]`, tipo «depende de un Pokémon») al golpear.
+- Octopresa atrapa, baja Defensa y Def. Esp. en cada `BattleTurnEnd` y falla si el objetivo ya está atrapado.
+- Núcleo Castigo pone Bilis permanente si el objetivo ya actuó.
+- Eructo falla sin una baya consumida.
+
+Todas las trazas salen en Blanco 2 y Negro 2. Escudo Tatami usa los manejadores de Protección. Como Magikarp es más rápido, su Placaje llega antes y la protección falla por ser la última acción. La comprobación de primer turno no se ejecuta en los movimientos de protección.
+
