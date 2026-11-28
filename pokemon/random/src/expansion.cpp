@@ -313,7 +313,8 @@ static int native_move_template(int num) {
         {681, 500}, {717, 162}, {802, 153}, {812, 369}, {813, 167}, {820, 284}, {839, 474}, {844, 506},
         {853, 136}, {877, 162}, {894, 368}, {916, 136}, {588, 182}, {596, 182}, {661, 182}, {792, 182},
         {852, 182}, {908, 182}, {610, 206}, {666, 505}, {671, 266}, {846, 542}, {847, 87}, {848, 542},
-        {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {621, 364}, {566, 467}, {669, 76}, {604, 150}, {580, 150}, {581, 150}, {678, 150}};
+        {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {621, 364}, {566, 467}, {669, 76}, {604, 150}, {580, 150}, {581, 150}, {678, 150},
+        {909, 389}, {918, 389}, {882, 349}, {850, 347}, {800, 13}, {905, 13}, {659, 105}};
     const auto it = donors.find(num);
     return it == donors.end() ? 0 : it->second;
 }
@@ -337,6 +338,13 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
         if (secondary["volatileStatus"].str() == "flinch") flinch = chance;
     }
     if (status) condition = condition_id(m["status"].str(m["volatileStatus"].str()));
+    // Subidas que Showdown aplica en onHit y que el donante nativo lee de los datos.
+    static const std::map<int, std::vector<std::pair<std::string, int>>> kHitBoosts{
+        {882, {{"atk", 1}, {"spe", 1}}}, {850, {{"spa", 1}, {"spd", 1}}}};
+    if (const auto hb = kHitBoosts.find(static_cast<int>(m["num"].num())); hb != kHitBoosts.end() && boosts.empty()) {
+        for (const auto& [stat, amount] : hb->second) boosts[stat] = amount;
+        boosts_self = true;
+    }
     const bool drain = m["drain"].is_array(), recoil = m["recoil"].is_array();
     const bool heal = m["heal"].is_array();
     int templ = status ? kGrowl : (category == "Physical" ? kTackle : kSurf);
@@ -366,6 +374,7 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     if (drain) d[18] = static_cast<std::uint8_t>(100 * static_cast<int>(m["drain"][0].num()) / std::max(1, static_cast<int>(m["drain"][1].num())));
     else if (recoil) d[18] = static_cast<std::uint8_t>(-100 * static_cast<int>(m["recoil"][0].num()) / std::max(1, static_cast<int>(m["recoil"][1].num())));
     if (heal) d[19] = static_cast<std::uint8_t>(100 * static_cast<int>(m["heal"][0].num()) / std::max(1, static_cast<int>(m["heal"][1].num())));
+    if (static_cast<int>(m["num"].num()) == 659) d[19] = 50;  // Recogearena: la mitad (Showdown lo calcula en onHit)
     d[20] = static_cast<std::uint8_t>(move_target(m["target"].str()));
     std::size_t slot = 0;
     for (std::size_t k = 21; k < 30; ++k) d[k] = 0;

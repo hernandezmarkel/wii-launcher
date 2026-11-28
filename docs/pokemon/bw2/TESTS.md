@@ -764,3 +764,15 @@ Limitaciones: los campos no protegen de problemas de estado ni curan. El Campo P
 ### Cola Surf · capacidad 51
 
 Donante: Nado Rápido, como Quitanieves. Un Blastoise con Cola Surf se enfrenta a un Magikarp que usa Campo Eléctrico. Cuando el campo está activo, la consulta de clima de Nado Rápido recibe lluvia: traza `ability 207 mon 0 weather 0->2`. Sin campo, la respuesta es `0->255`. Mismo resultado en Blanco 2 y Negro 2.
+
+### Donantes nativos · capacidad 52
+
+Probado con Charizard, `megas-qa/turnos.touches` y `QA_FRAMES=18000`, en las dos ediciones. Son las trazas `handlers of`. Capturas de Blanco 2:
+- Trueno Súbito y Palma Rauda (Golpe Bajo): «¡Pero ha fallado!» contra Salpicadura. Trueno Súbito golpea primero contra Placaje.
+- Limpieza General (Danza Dragón): «¡El Ataque de Ferroseed ha subido!».
+- Bálsamo Osado (Paz Mental): suben el Ataque Especial y la Defensa Especial.
+- Rayo Meteórico y Electrorrayo (Viento Cortante): cargan un turno y golpean en el siguiente.
+- Recogearena (Recuperación): «¡Ferroseed ha recuperado PS!».
+
+El generador añade los datos que Showdown aplica en `onHit`: las subidas de Limpieza General y Bálsamo Osado, y el 50 % de Recogearena.
+
