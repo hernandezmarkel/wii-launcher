@@ -378,6 +378,10 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     // Curación que Showdown calcula en onHit: Recogearena la mitad; Cura Selvática y Plegaria Lunar un cuarto, al usuario.
     static const std::map<int, int> kHitHeal{{659, 50}, {816, 25}, {849, 25}};
     if (const auto hh = kHitHeal.find(static_cast<int>(m["num"].num())); hh != kHitHeal.end()) d[19] = static_cast<std::uint8_t>(hh->second);
+    // Cabeza Sorpresa, Metaláser y Clorofiláser: el byte de curación negativo es el coste en PS máximos (MOVE_PARAM_HP_COST),
+    // que el motor cobra tras el golpe.
+    if (m["mindBlownRecoil"].boolean() || m["chloroblastRecoil"].boolean())
+        d[19] = static_cast<std::uint8_t>(static_cast<std::int8_t>(-50));
     d[20] = static_cast<std::uint8_t>(move_target(m["target"].str()));
     if (static_cast<int>(m["num"].num()) == 816 || static_cast<int>(m["num"].num()) == 849) d[20] = 7;
     std::size_t slot = 0;

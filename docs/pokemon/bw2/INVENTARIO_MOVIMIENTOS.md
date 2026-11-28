@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 12.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 32.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 20.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 33.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 22.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 37.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 34.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -125,7 +125,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 717 | 758 | Furia Natural | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: deja a Magikarp a la mitad de PS y luego a un cuarto |
 | 718 | 759 | Multiataque | Lógica de Showdown no aplicable | sin Discos de memoria, siempre Normal |
-| 720 | 761 | Cabeza Sorpresa | Lógica propia pendiente | clave de Showdown: mindBlownRecoil |
+| 720 | 761 | Cabeza Sorpresa | Lógica propia sin verificación suficiente | datos del generador: coste del 50 % de los PS máximos tras el golpe, como Metaláser; sin el daño a todos ni el coste al fallar |
 | 721 | 762 | Puños Plasma | Lógica propia verificada | runtime: tras el golpe, los movimientos Normales pasan a Eléctricos el resto del turno; el Placaje de Charizard tras los Puños Plasma de Magikarp da `type 0->12`, en las dos ediciones |
 | 722 | 763 | Géiser Fotónico | Lógica propia verificada | runtime: categoría física si el Ataque (con su nivel) supera al At. Esp. (gancho BattleMoveParamCategory, ov167 + 0x10790); Charizard, traza `category 2->1` en las dos ediciones; sin ignorar habilidades |
 | 742 | 783 | Ferropuño Doble | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -163,7 +163,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 793 | 834 | Irreverencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 794 | 835 | Asalto Estelar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 795 | 836 | Rayo Infinito | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 796 | 837 | Metaláser | Lógica propia pendiente | clave de Showdown: mindBlownRecoil |
+| 796 | 837 | Metaláser | Lógica propia verificada | datos del generador: coste del 50 % de los PS máximos (byte de curación negativo, MOVE_PARAM_HP_COST) tras el golpe; Charizard 19 → 9 en Blanco 2; si falla no cobra el coste |
 | 797 | 838 | Vasta Fuerza | Lógica propia verificada | runtime ×1,5 con Campo Psíquico y usuario en el suelo (con el ×1,3 del campo, 4096 → 7987) en las dos ediciones; sin el golpe a todos en dobles |
 | 798 | 839 | Allanador Férreo | Lógica propia verificada | runtime: quita el campo al golpear (traza «clears terrain 1») y falla sin campo (`condition fails true`), en las dos ediciones |
 | 799 | 840 | Ráfaga Escamas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -202,7 +202,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 832 | 873 | Poder Místico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 833 | 874 | Erupción de Ira | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 834 | 875 | Envite Acuático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 835 | 876 | Clorofiláser | Lógica propia pendiente | clave de Showdown: chloroblastRecoil |
+| 835 | 876 | Clorofiláser | Lógica propia sin verificación suficiente | datos del generador: coste del 50 % de los PS máximos tras el golpe, como Metaláser |
 | 836 | 877 | Viento Carámbano | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 837 | 878 | Danza Triunfal | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 838 | 879 | Arremetida | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |

@@ -950,3 +950,8 @@ Todas dan su traza en las dos ediciones: ver INVENTARIO_HABILIDADES, filas 269, 
 - Cuerpo Mortal escribe la condición de Canto Mortal (`conditions[20]`, tipo «turnos», 3) en los dos Pokémon. El motor cuenta los turnos y debilita a Charizard.
 
 Todo comprobado en Blanco 2, con trazas en Negro 2.
+
+### Coste en PS de Cabeza Sorpresa, Metaláser y Clorofiláser
+
+El generador pone el byte de curación de estos movimientos a −50. Con un valor negativo, el motor lo lee como `MOVE_PARAM_HP_COST` y, tras el golpe, cobra al usuario ese porcentaje de sus PS máximos como retroceso. En Blanco 2, Metaláser de Charizard contra Magikarp lo deja en 9/19.
+
