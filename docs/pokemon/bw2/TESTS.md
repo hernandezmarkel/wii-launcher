@@ -1006,3 +1006,13 @@ En Blanco 2, Absorbefuerza cura a Charizard de 17 a 19 PS. Purificación, tras e
 - `STAT_CHANGE`: Maduración duplica la subida de las bayas de apuro (objetos 201–207).
 
 Las pruebas usan Charizard con 8/19 PS y Baya Aranja (`pasivas-qa/campos.py`). Con Maduración o Carrillo, la barra queda llena en las dos ediciones. Sin ellas, queda en 18/19. La Baya Lichi con Maduración dio traza en Blanco 2.
+
+### Gas Reactivo, Títere Tóxico, Receptor y Reacción Química · capacidad 78
+
+- Gas Reactivo marca a los demás con Bilis al entrar y al final de cada turno. El portador se identifica por su ID de combate: `BattleMonAppeared` puede recibir otra copia del `BattleMon`, con un puntero distinto al de `POKE_CON`. Unísono y Medicina Extraña también comparan por ID.
+- Títere Tóxico confunde al envenenar, desde `BattleConditionCheckFail`, con r4 como atacante.
+- Receptor y Reacción Química comparan los PS del final del turno anterior.
+
+Trazas de Gas Reactivo y Títere Tóxico en las dos ediciones. Receptor y Reacción Química necesitan un combate doble.
+
+Limitación conocida: Mutatipo y Líbero se reinician por puntero en `BattleMonAppeared`, que puede ser otra copia, así que en la práctica pueden actuar una vez por combate.

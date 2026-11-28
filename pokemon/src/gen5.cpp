@@ -864,7 +864,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 75: Absorbefuerza y Purificación con el manejador de Divide Dolor.
             // 76: Megasol, Medicina Extraña, Unísono y Cerrojo Feérico.
             // 77: Carrillo y Maduración sobre los trabajos de las bayas.
-            s->expanded_ability_effects = expansion >= 77;
+            // 78: Gas Reactivo, Títere Tóxico, Receptor y Reacción Química.
+            s->expanded_ability_effects = expansion >= 78;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
