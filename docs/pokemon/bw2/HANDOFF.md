@@ -380,3 +380,5 @@ Decisiones pendientes del usuario:
 - Granizo o nieve para Quitanieves, Fría Acogida, Paisaje Nevado y Velo Aurora.
 - Fuente del sprite de Mega-Zygarde.
 - Permiso de los autores para animaciones o sprites de Essentials, que no tienen licencia.
+
+Cierre de la noche (28/11/2026). Runtime `claude-markel/parche-rom`, capacidad 34. Launcher `claude-markel/pokemon-bw2-randomizer`. Árboles limpios, sin push y sin procesos activos. Regresión final en TESTS. Para jugar con estos cambios hay que compilar el runtime y el launcher, actualizar el port de cada edición y volver a preparar la expansión con `tools/pokemon-preparar-expansion.ps1`. El launcher exige la capacidad 34. Los Randomlocke ya creados conservan su parche, y uno nuevo usa la base nueva. Siguiente: más lógica de movimientos de la lista pendiente (106) y habilidades sorteables sin efecto (38).

@@ -624,3 +624,7 @@ Instalaciones actualizadas con `gen5 update`. En las dos ediciones, Liofilizaci�
 
 El generador elige ahora la animación entre los movimientos de Gen V con la misma bandera de forma de Showdown. 47 de 48 encuentran donante de su forma; la lista está en el informe de `expand` (`pasivas-qa/<ed>-base.g5rp.txt`, regenerado con `pasivas-qa/bases.ps1`). En las dos ediciones, Psicocolmillo usa la animación de Hipercolmillo y se ven los colmillos sobre Magikarp. Puño Jet usa la de Puño Sombra, y por su prioridad Charizard actúa antes que Magikarp (capturas cada 25 fotogramas en `*-abl-anim-*`).
 
+### Regresión final de la noche · capacidad 34
+
+Con el runtime y las bases finales, los 176 replays de `lote-pasivas.ps1` (88 casos por edición) llegaron al fotograma final. 22 no tienen traza por diseño: controles nativos, Insonorizar, Rompemoldes, animaciones y Rayo Hielo. Otros 3 no la tuvieron porque, con seis replays en paralelo, no saltó el encuentro (`w2-pas-carga`, `w2-abs-geofagia-barro` y `b2-pas-mandibula-no-mordisco-aura`). Repetidos solos, dieron la traza esperada. Las dos generaciones de Randomlocke con la semilla `noche-final` son deterministas, con un catálogo de 268 habilidades (255 más las 13 anchas con efecto propio) y sin movimientos OHKO.
+
