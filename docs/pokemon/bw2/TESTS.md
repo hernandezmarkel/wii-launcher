@@ -746,3 +746,17 @@ En las dos ediciones:
 
 Limitación visual: el turno de carga reproduce la animación de una fase del movimiento.
 
+### Campos · capacidad 50
+
+Los cuatro movimientos de campo usan los manejadores de Salpicadura. El gancho `BattleSplashMessage` (ov167 + 0x2cd56) pone el campo durante 5 turnos y cambia el texto por los índices 1000–1003 de los bancos 17 y 19, que añade el generador. El runtime guarda el campo y lo descuenta en `BattleTurnEnd`. Los casos usan Blastoise (`pasivas-qa/campos.py`) como atacante que toca el suelo, porque Charizard es de tipo Volador. Resultados en Blanco 2 y Negro 2:
+- Campo Eléctrico, Psíquico y de Hierba: ×1,3 al tipo del campo (4096 → 5325). Con Charizard como atacante no cambia.
+- Campo de Niebla: Dragoaliento contra Magikarp, 4096 → 2048.
+- Campo de Hierba: Terratemblor contra Magikarp, 4096 → 2048. Fitoimpulso sube de prioridad (`priority 7->8`) y golpea primero en el segundo turno, con `megas-qa/turnos.touches` y `QA_FRAMES=18000`.
+- Voltiocambio ×2 y Pulso Campo ×2. Vasta Fuerza ×1,5, que con el campo queda en 4096 → 7987.
+- Rodillo de Acero quita el campo.
+- En pantalla, «¡El terreno de combate se ha cubierto de hierba!».
+- Electrogénesis, Psicogénesis y Herbogénesis ponen su campo al entrar. Manto Frondoso reduce el Placaje a 2730/4096.
+
+Regresión: `lote-pasivas.ps1` completo dio 338 replays en PASS. Cinco replays sin trazas se repitieron solos. Cuatro dieron su traza. Láser Veleidoso no muestra traza si no sale el doble.
+
+Limitaciones: los campos no protegen de problemas de estado ni curan. El Campo Psíquico no bloquea la prioridad. Pulso Campo no cambia de tipo. Los movimientos de campo no tienen animación. Las génesis no muestran aviso ni texto.

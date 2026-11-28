@@ -313,7 +313,7 @@ static int native_move_template(int num) {
         {681, 500}, {717, 162}, {802, 153}, {812, 369}, {813, 167}, {820, 284}, {839, 474}, {844, 506},
         {853, 136}, {877, 162}, {894, 368}, {916, 136}, {588, 182}, {596, 182}, {661, 182}, {792, 182},
         {852, 182}, {908, 182}, {610, 206}, {666, 505}, {671, 266}, {846, 542}, {847, 87}, {848, 542},
-        {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {621, 364}, {566, 467}, {669, 76}};
+        {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {621, 364}, {566, 467}, {669, 76}, {604, 150}, {580, 150}, {581, 150}, {678, 150}};
     const auto it = donors.find(num);
     return it == donors.end() ? 0 : it->second;
 }
@@ -1352,6 +1352,17 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 bank[i] = to_gen5_chars(texts.second);
                 changed = true;
             }
+        // Campos de Gen IX: textos al formarse en los índices 1000–1003 (el runtime, capacidad 50, los usa).
+        static const char* const kTerrainTexts[] = {
+            "¡Se ha formado un campo\nde electricidad!", "¡El terreno de combate\nse ha cubierto de hierba!",
+            "¡Una niebla ha envuelto\nel terreno de combate!", "¡El terreno de combate\nse ha vuelto muy extraño!"};
+        if (bank.size() <= 1000) {
+            while (bank.size() < 1000) bank.push_back(to_gen5_chars("-"));
+            for (const char* t : kTerrainTexts) bank.push_back(to_gen5_chars(t));
+            changed = true;
+        } else {
+            out.warnings.push_back("campos: el banco de textos " + std::to_string(file) + " ya pasa de 1000 entradas");
+        }
         if (changed) text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
     }
     RomPatch patch(rom);

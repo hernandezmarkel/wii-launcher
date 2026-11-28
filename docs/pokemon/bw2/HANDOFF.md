@@ -429,3 +429,15 @@ Recuento de movimientos: 7 con lógica propia verificada, 4 sin verificación su
 
 Lo que falta depende sobre todo de mecánicas nuevas: campos (siete habilidades y unos doce movimientos), cambios de forma de especie (Cambio Táctico, Banco, Disfraz, Cara de Hielo, Tragamisil, Agrupamiento) y efectos de varios turnos.
 
+### Checkpoint · 28/11/2026, campos (Claude)
+
+Runtime en capacidad 50 y launcher sin push. Desde el checkpoint anterior:
+- Golpe Fantasma, Cuchilla Solar y Cerco Dimensión (49).
+- Campos (50): estado propio en el runtime (`TERRAIN`), textos 1000–1003, potencias y daños.
+- Movimientos de campo: Voltiocambio, Vasta Fuerza, Psicohojas, Explosión Bruma, Pulso Campo, Fitoimpulso, Rodillo de Acero y Giro Helado.
+- Electrogénesis, Psicogénesis, Nebulogénesis, Herbogénesis y Manto Frondoso.
+- Cólera Ardiente con la regla de Pataleta.
+
+Recuento de habilidades: 46 verificadas, 18 parciales, 5 implementadas sin verificación jugable, 19 provisionales y 62 pendientes. Recuento de movimientos: 17 con lógica propia verificada, 7 sin verificación suficiente, 19 con donante verificado, 16 con donante sin verificar, 8 no aplicables, 125 con plantilla y 83 pendientes.
+
+Siguiente: Cola Surf y Mimetismo, que necesitan un gancho de velocidad o de tipo. También los efectos de estado de los campos, los cambios de forma de especie y los efectos de varios turnos.
