@@ -994,3 +994,15 @@ En Blanco 2, Absorbefuerza cura a Charizard de 17 a 19 PS. Purificación, tras e
 - Megasol: Ascuas 4096 → 6144 en las dos ediciones.
 - Cerrojo Feérico pone la condición de Mal de Ojo de 2 turnos a usuario y objetivo; traza en las dos ediciones.
 - Medicina Extraña y Unísono actúan al entrar sobre los aliados del bando (`BattleMonAppeared`) y necesitan un combate doble para probarse.
+
+### Regresión de la capacidad 76
+
+`lote-pasivas.ps1` completo: 576 replays, todos en PASS.
+
+### Maduración y Carrillo · capacidad 77
+
+`berry_work` (en `pop_work`) actúa cuando el dueño del trabajo lleva una baya (objetos 149–212):
+- `RECOVER_HP`: Maduración duplica la cantidad y Carrillo suma 1/3 de los PS máximos.
+- `STAT_CHANGE`: Maduración duplica la subida de las bayas de apuro (objetos 201–207).
+
+Las pruebas usan Charizard con 8/19 PS y Baya Aranja (`pasivas-qa/campos.py`). Con Maduración o Carrillo, la barra queda llena en las dos ediciones. Sin ellas, queda en 18/19. La Baya Lichi con Maduración dio traza en Blanco 2.

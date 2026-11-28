@@ -863,7 +863,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 74: Estruendo Escama y Deslome con el manejador de Tambor.
             // 75: Absorbefuerza y Purificación con el manejador de Divide Dolor.
             // 76: Megasol, Medicina Extraña, Unísono y Cerrojo Feérico.
-            s->expanded_ability_effects = expansion >= 76;
+            // 77: Carrillo y Maduración sobre los trabajos de las bayas.
+            s->expanded_ability_effects = expansion >= 77;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
