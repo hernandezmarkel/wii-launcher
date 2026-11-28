@@ -1016,3 +1016,9 @@ Las pruebas usan Charizard con 8/19 PS y Baya Aranja (`pasivas-qa/campos.py`). C
 Trazas de Gas Reactivo y Títere Tóxico en las dos ediciones. Receptor y Reacción Química necesitan un combate doble.
 
 Mutatipo y Líbero también guardan ahora el ID de combate en lugar del puntero. Así se reinician bien al volver a entrar. Repetidas las pruebas en las dos ediciones, sale una traza por entrada.
+
+### Amor Filial · capacidad 79
+
+`BattleMultihitMax` está en ov167 + 0x11448, en `ServerEvent_CheckMultihitHits`, justo cuando vuelve `PML_MoveGetParam(HIT_MAX)`. Un ataque de un solo golpe devuelve 0 en ese punto. Si el usuario tiene Amor Filial y el ataque es de daño, el máximo pasa a 2. En el gancho de potencia, el segundo golpe se multiplica por 1/4. En las dos ediciones, el Placaje de Charizard da `hits twice` y `second hit ratio 4096->1024`.
+
+Nota: los ganchos solo actúan al principio de un bloque, es decir, al volver de una llamada. Cada vez que se cambia su dirección hay que ejecutar `gen5 update`.

@@ -865,7 +865,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 76: Megasol, Medicina Extraña, Unísono y Cerrojo Feérico.
             // 77: Carrillo y Maduración sobre los trabajos de las bayas.
             // 78: Gas Reactivo, Títere Tóxico, Receptor y Reacción Química.
-            s->expanded_ability_effects = expansion >= 78;
+            // 79: Amor Filial.
+            s->expanded_ability_effects = expansion >= 79;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
