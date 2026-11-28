@@ -834,7 +834,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 45: Lariat Oscuro (Guardia Baja) y Paso Dimensional (Amago).
             // 46: Plancha Corporal ataca con la Defensa.
             // 47: Tenacidad, Ultraimpulso, Espada Indómita y Escudo Recio.
-            s->expanded_ability_effects = expansion >= 47;
+            // 48: Coránima, Relincho Blanco y Relincho Negro.
+            s->expanded_ability_effects = expansion >= 48;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

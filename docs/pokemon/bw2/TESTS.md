@@ -724,3 +724,11 @@ El generador le da como donante Cuerpo Puro (29). En las dos ediciones, el Gruñ
 - Tenacidad: el Gruñido rival da el aviso y «¡El Ataque Especial de Ferroseed ha subido mucho!».
 - Espada Indómita: traza `stat 3->1`. En Negro 2, el aviso y «¡El Ataque de Ferroseed ha subido!» al entrar (fotogramas 6 600–6 800).
 - Escudo Recio: traza `stat 3->2`.
+
+### Regresión de la capacidad 47
+
+`lote-pasivas.ps1` completo: 294 replays, todos en PASS. Solo `b2-pas-mandibula-no-mordisco` se quedó sin traza fuera de los casos previstos: el encuentro no saltó. Repetido solo, dio la traza esperada.
+
+### Coránima, Relincho Blanco y Relincho Negro · capacidad 48
+
+Usan Autoestima como donante. `pop_work` cambia la estadística a Ataque Especial para Coránima y Relincho Negro. Relincho Blanco y Relincho Negro (264 y 265) pasan a `kOwnWideAbilities` y se sortean, y el generador escribe 153 en el mapa. Ultraimpulso, Coránima y los relinchos solo actúan al debilitar a un rival. Con el Charizard de prueba (nivel 5) no se ha logrado un debilitamiento en un turno, así que quedan sin verificación jugable.

@@ -42,6 +42,8 @@ Coraza Reflejo, launcher. 39 verificadas, 14 parciales, 4 implementadas sin veri
 
 Cambios de estadística sobre donantes, Gen5 capacidad 47. 42 verificadas, 14 parciales, 5 implementadas sin verificación jugable, 20 provisionales y 69 pendientes. De las pendientes, 23 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#tenacidad-espada-indómita-escudo-recio-y-ultraimpulso--capacidad-47)
 
+Coránima y relinchos, Gen5 capacidad 48. 42 verificadas, 15 parciales, 7 implementadas sin verificación jugable, 19 provisionales y 67 pendientes. De las pendientes, 23 se sortean sin efecto y 44 siguen fuera del sorteo.
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -114,11 +116,11 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 217 | Batería | Sí | Aumenta un 30 % la potencia de los ataques especiales de los aliados. | Implementada sin verificación jugable · ×1,3 a los ataques especiales de un aliado en el campo; donante Más solo para la presencia | S | Prueba unitaria; requiere combate doble | Prueba unitaria; requiere combate doble |
 | 218 | Peluche | Sí | Reduce a la mitad el daño de golpes de contacto y duplica el daño de Fuego recibido. Los factores se combinan. | Propia | S | Contacto, Fuego, ambas condiciones, guardado y recarga | Contacto, Fuego, ambas condiciones, guardado y recarga |
 | 219 | Cuerpo Vívido | Sí | Bloquea movimientos de prioridad aumentada del rival dirigidos al bando que protege. | Parcial · misma rama que Regia Presencia; sin prueba propia | A bloqueo | Sin prueba propia | Sin prueba propia |
-| 220 | Coránima | Sí | Sube un nivel su Ataque Especial cuando otro Pokémon se debilita. | Provisional · Autoestima (153) | R subida | — | — |
+| 220 | Coránima | Sí | Sube un nivel su Ataque Especial cuando otro Pokémon se debilita. | Parcial · manejador de Autoestima con Ataque Especial; solo sube cuando el portador debilita a otro, no con cualquier debilitamiento | R subida | Sin prueba en combate | Sin prueba en combate |
 | 221 | Rizos Rebeldes | Sí | Baja un nivel la Velocidad del atacante cuando un golpe suyo hace contacto. | Implementada sin verificación jugable · misma rama que Baba | R bajada | Sin prueba propia | Sin prueba propia |
 | 222 | Receptor | Sí | Adopta una habilidad transferible del aliado que se debilita. | Ausente | A habilidad adquirida | — | — |
 | 223 | Reacción Química | Sí | Adopta una habilidad transferible del aliado que se debilita. | Ausente | A habilidad adquirida | — | — |
-| 224 | Ultraimpulso | Sí | Después de debilitar a un Pokémon con un ataque propio, sube un nivel su estadística más alta, sin contar PS ni niveles de combate. | Implementada sin verificación jugable · manejador de Autoestima con la estadística más alta | R subida | Prueba unitaria `highest_stats`; falta un combate con un KO | Prueba unitaria `highest_stats`; falta un combate con un KO |
+| 224 | Ultraimpulso | Sí | Después de debilitar a un Pokémon con un ataque propio, sube un nivel su estadística más alta, sin contar PS ni niveles de combate. | Implementada sin verificación jugable · manejador de Autoestima con la estadística más alta | R subida | Prueba unitaria; con Voltioplancha el Pokémon de prueba no llega a debilitar a Magikarp | Prueba unitaria; con Voltioplancha el Pokémon de prueba no llega a debilitar a Magikarp |
 | 225 | Sistema Alfa | Sí | Silvally toma el tipo del disco compatible que lleva equipado. | Provisional · Adaptable (91) | T Silvally y recurso de forma si cambia su aspecto | — | — |
 | 226 | Electrogénesis | Sí | Activa campo eléctrico al entrar. | Ausente | C campo eléctrico | — | — |
 | 227 | Psicogénesis | Sí | Activa campo psíquico al entrar. | Ausente | C campo psíquico | — | — |
@@ -158,8 +160,8 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 261 | Medicina Extraña | No | Al entrar, pone a cero los cambios de niveles de estadísticas de los aliados afectados. | Ausente | R reinicio | — | — |
 | 262 | Transistor | Sí | Potencia el uso de ataques Eléctrico a través de la estadística ofensiva. La referencia moderna aplica un 30 %, frente al 50 % histórico. | Propia · 1,3 sobre la potencia | S | Impactrueno, control sin tipo Eléctrico y sorteo | Impactrueno, control sin tipo Eléctrico y sorteo |
 | 263 | Mandíbula Dragón | Sí | Multiplica por 1,5 la estadística ofensiva usada por sus ataques Dragón mientras la habilidad esté activa. | Propia | S | Efecto, sorteo y persistencia | Efecto, sorteo y persistencia |
-| 264 | Relincho Blanco | No | Sube un nivel el Ataque después de debilitar a un objetivo con un ataque propio. | Ausente | R subida | — | — |
-| 265 | Relincho Negro | No | Sube un nivel el Ataque Especial después de debilitar a un objetivo con un ataque propio. | Ausente | R subida | — | — |
+| 264 | Relincho Blanco | Sí | Sube un nivel el Ataque después de debilitar a un objetivo con un ataque propio. | Implementada sin verificación jugable · manejador de Autoestima (+1 Ataque al debilitar), igual que la referencia | R subida | Sin prueba en combate: el Pokémon de prueba no debilita a Magikarp en un turno | Sin prueba en combate: el Pokémon de prueba no debilita a Magikarp en un turno |
+| 265 | Relincho Negro | Sí | Sube un nivel el Ataque Especial después de debilitar a un objetivo con un ataque propio. | Implementada sin verificación jugable · manejador de Autoestima con Ataque Especial | R subida | Sin prueba en combate | Sin prueba en combate |
 | 266 | Unidad Ecuestre (Glastrier) | No | Impide a los rivales comer bayas y sube el Ataque tras un KO causado por un ataque propio. | Ausente | A entrada y subida | — | — |
 | 267 | Unidad Ecuestre (Spectrier) | No | Impide a los rivales comer bayas y sube el Ataque Especial tras un KO causado por un ataque propio. | Ausente | A entrada y subida | — | — |
 | 268 | Olor Persistente | No | Un atacante de contacto adquiere Olor Persistente si su habilidad puede sustituirse. | Ausente | A habilidad adquirida | — | — |

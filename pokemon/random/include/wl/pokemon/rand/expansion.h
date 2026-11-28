@@ -24,7 +24,7 @@ inline constexpr int kDragonsMaw = 263;
 // sortean: Transistor, Mandíbula Dragón, Sal Purificadora, Carga Rocosa y Cortante (capacidad 23);
 // Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (capacidad 30); los cuatro Tesoros del
 // Desastre (capacidad 31).
-inline constexpr int kOwnWideAbilities[] = {262, 263, 270, 272, 273, 274, 276, 284, 285, 286, 287, 292, 297};
+inline constexpr int kOwnWideAbilities[] = {262, 263, 264, 265, 270, 272, 273, 274, 276, 284, 285, 286, 287, 292, 297};
 inline constexpr int kLastOwnWideAbility = 297;
 // Donante nativo que conserva una habilidad ancha con efecto propio: Sal Purificadora usa Defensa
 // Hoja (102), cuyo requisito de sol responde el runtime (capacidad 25).
@@ -32,6 +32,7 @@ inline constexpr int kLastOwnWideAbility = 297;
 // (157), y Geofagia, Absorbe Elec (10). El runtime cambia el tipo y la subida de cada donante.
 inline int own_wide_donor(int id) {
     switch (id) {
+    case 264: case 265: return 153;  // Autoestima (Relincho Blanco igual; Relincho Negro con Ataque Especial)
     case 270: return 154;
     case 272: return 102;
     case 273: return 78;
