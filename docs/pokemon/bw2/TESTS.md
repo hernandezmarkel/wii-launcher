@@ -571,3 +571,7 @@ Rivales con 154 en el mapa para 192, 195 y 243 e instalaciones actualizadas. Res
 - Firmeza con Placaje: `raise Some((2, 1))`.
 - Hidrorrefuerzo con Pistola Agua: `Some((2, 2))`. En pantalla salen el aviso «Hidrorrefuerzo de Ferroseed» y «¡La Defensa de Ferroseed ha subido mucho!» (capturas cada 100 fotogramas en `*-b2-abl-golpe-hidro-especial`). Con Placaje: `None`.
 - Combustible con Ascuas: `Some((5, 6))`. En pantalla salen el aviso y «¡La Velocidad de Ferroseed ha subido muchísimo!». Con Placaje: `None`.
+
+### Pulso Cura con Megadisparador · capacidad 28
+
+`pasivas-qa/estados.py` crea el estado `cura-herido`: Charizard con 5 de 19 PS. La vida actual está en el bloque de combate del equipo, cifrado con el PID. El rival Magikarp solo conoce Pulso Cura, con Megadisparador o sin ella. En las dos ediciones, la traza da `ratio 50->75` con Megadisparador y `50->50` con Nado Rápido. En el fotograma 14 100, Charizard tiene 19/19 PS en el primer caso y 15/19 en el control.

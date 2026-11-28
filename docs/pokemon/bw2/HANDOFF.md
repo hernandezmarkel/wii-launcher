@@ -364,4 +364,6 @@ Pieles, Voz Fluida y Primer Auxilio, capacidad 26. Piel Helada, Piel Feérica, P
 
 Firmeza, Hidrorrefuerzo y Combustible, capacidad 27. Toman a Justiciero (154) como donante. `BattleJustifiedType` (ov167 + 0x28892) responde «Siniestro» cuando se cumple su condición. `BattleJustifiedStat` (ov167 + 0x288b4) escribe la estadística en el trabajo +4 y los niveles en +0xc antes de `PopWork`. El aviso y el mensaje son los nativos.
 
-Siguiente: Pulso Cura de Megadisparador, el aliado de Alma Acerada y las auras. El mismo patrón de donante y gancho sirve para otras habilidades de la lista ausente.
+Pulso Cura con Megadisparador, capacidad 28. `BattleSimpleRecover` (ov167 + 0xd464) guarda el movimiento y el usuario. `BattleMoveHealEntry` y `BattleMoveHealRatio` (ov167 + 0x11c38 y + 0x11c48) cambian el porcentaje de 50 a 75.
+
+Siguiente: el aliado de Alma Acerada y las auras, que necesitan saber qué Pokémon están en el campo. El patrón de donante y gancho sirve para otras habilidades de la lista ausente.

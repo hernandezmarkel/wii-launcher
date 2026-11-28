@@ -18,6 +18,8 @@ Pieles, Voz Fluida y Primer Auxilio, Gen5 capacidad 26. 23 verificadas, 3 parcia
 
 Subidas al recibir golpe, Gen5 capacidad 27. 26 verificadas, 3 parciales, 29 provisionales y 92 pendientes. De las pendientes, 38 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#firmeza-hidrorrefuerzo-y-combustible--capacidad-27)
 
+Pulso Cura de Megadisparador, Gen5 capacidad 28. 27 verificadas, 2 parciales, 29 provisionales y 92 pendientes. De las pendientes, 38 se sortean sin efecto y 54 siguen fuera del sorteo. [Pruebas](TESTS.md#pulso-cura-con-megadisparador--capacidad-28)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -48,7 +50,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 175 | Velo Dulce | Sí | Impide que el portador y sus aliados se duerman, incluso con Descanso o Bostezo. El sueño anterior se conserva. | Provisional · Insomnio (15) | A inmunidad | — | — |
 | 176 | Cambio Táctico | Sí | Aegislash adopta Filo al atacar o Escudo con Escudo Real. Respeta las condiciones de la acción. | Provisional · Armadura Batalla (4) | F Aegislash | — | — |
 | 177 | Alas Vendaval | Sí | Añade +1 de prioridad a movimientos Volador con PS completos según la referencia moderna. | Parcial · cálculo propio, se usa la forma activa al ordenar | S | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. | Orden efectivo, dos controles, sorteo, guardado y recarga. En mega temporal aplica desde el turno siguiente. |
-| 178 | Megadisparador | Sí | Aumenta un 50 % la potencia de pulsos y auras. Pulso Cura recupera tres cuartos de los PS máximos. | Parcial · propia para pulsos; falta la curación de Pulso Cura | S | Hidropulso y control sin pulso | Hidropulso y control sin pulso |
+| 178 | Megadisparador | Sí | Aumenta un 50 % la potencia de pulsos y auras. Pulso Cura recupera tres cuartos de los PS máximos. | Propia · pulsos ×1,5 y Pulso Cura al 75 % | S | Hidropulso y control sin pulso; Pulso Cura de un rival con Megadisparador cura de 5 a 19 PS, sin ella hasta 15 | Hidropulso y control sin pulso; Pulso Cura de un rival con Megadisparador cura de 5 a 19 PS, sin ella hasta 15 |
 | 179 | Manto Frondoso | Sí | Multiplica por 1,5 la Defensa mientras haya campo de hierba. | Ausente | S | — | — |
 | 180 | Simbiosis | Sí | Tras el consumo del objeto de un aliado elegible, le transfiere el propio. | Provisional · Alma Cura (131) | A transferencia | — | — |
 | 181 | Garra Dura | Sí | Aumenta un 30 % la potencia de los movimientos que tengan la bandera de contacto. | Propia | S | Contacto, control sin contacto, dos tipos de mega, guardado y recarga | Contacto, control sin contacto, dos tipos de mega, guardado y recarga |
