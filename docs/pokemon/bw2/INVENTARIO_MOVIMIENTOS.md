@@ -5,8 +5,8 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 9.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 21.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 7.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 32.
-- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 15.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 36.
+- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
 - **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 66.
 
@@ -123,7 +123,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 714 | 755 | Rayo Umbrío | Lógica propia pendiente | clave de Showdown: ignoreAbility |
 | 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 717 | 758 | Furia Natural | Donante nativo sin verificar | manejadores del movimiento 162 |
+| 717 | 758 | Furia Natural | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: deja a Magikarp a la mitad de PS y luego a un cuarto |
 | 718 | 759 | Multiataque | Lógica de Showdown no aplicable | sin Discos de memoria, siempre Normal |
 | 720 | 761 | Cabeza Sorpresa | Lógica propia pendiente | clave de Showdown: mindBlownRecoil |
 | 721 | 762 | Puños Plasma | Lógica propia pendiente | clave de Showdown: pseudoWeather |
@@ -216,11 +216,11 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 846 | 887 | Vendaval Gélido | Donante nativo sin verificar | manejadores del movimiento 542 |
 | 847 | 888 | Electormenta | Donante nativo sin verificar | manejadores del movimiento 87; manejador conectado (traza) |
 | 848 | 889 | Simún de Arena | Donante nativo sin verificar | manejadores del movimiento 542 |
-| 849 | 890 | Plegaria Lunar | Donante nativo sin verificar | manejadores del movimiento 105; cura un cuarto al usuario (datos del generador); no cura problemas de estado ni a los aliados; manejador conectado (traza); mismos datos y donante que Cura Selvática |
+| 849 | 890 | Plegaria Lunar | Donante nativo verificado | manejadores del movimiento 105; cura un cuarto al usuario (datos del generador); no cura problemas de estado ni a los aliados; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje; manejador conectado (traza); mismos datos y donante que Cura Selvática |
 | 850 | 891 | Bálsamo Osado | Donante nativo verificado | manejadores del movimiento 347; sube At. Esp. y Def. Esp. (datos añadidos por el generador); no cura el problema de estado; Blanco 2 y Negro 2: «¡El Ataque Especial de Ferroseed ha subido!» y «¡La Defensa Especial de Ferroseed ha subido!» |
 | 851 | 892 | Teraexplosión | Lógica de Showdown no aplicable | sin teracristalización, siempre Normal |
 | 852 | 893 | Telatrampa | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Velocidad al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
-| 853 | 894 | Patada Hacha | Donante nativo sin verificar | manejadores del movimiento 136; sin el 30 % de confusión |
+| 853 | 894 | Patada Hacha | Donante nativo verificado | manejadores del movimiento 136; sin el 30 % de confusión; Blanco 2 y Negro 2: contra Protección, «se ha protegido» y Charizard pierde PS (19 → 10); al fallar, «¡Ferroseed ha fallado y se ha caído!» |
 | 854 | 895 | Homenaje Póstumo | Lógica propia verificada | runtime: ×(1 + debilitados del bando del usuario); con un aliado debilitado en el equipo, traza 4096 → 8192, y sin él 4096 → 4096, en las dos ediciones |
 | 855 | 896 | Fotocolisión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 856 | 897 | Oído Cocina | Lógica propia pendiente | onAfterMoveSecondarySelf |
@@ -261,7 +261,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 891 | 932 | Espada Lamento | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 892 | 933 | Electropalmas | Lógica propia pendiente | onTryMove |
 | 893 | 934 | Martillo Colosal | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 894 | 935 | Resarcimiento | Donante nativo sin verificar | manejadores del movimiento 368 |
+| 894 | 935 | Resarcimiento | Donante nativo verificado | manejadores del movimiento 368; Blanco 2 y Negro 2: Blastoise, más lento, recibe el Placaje (19 → 17) y devuelve daño a Magikarp |
 | 895 | 936 | Tajo Acuático | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 896 | 937 | Pirochoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 897 | 938 | Ominochoque | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
