@@ -818,3 +818,7 @@ Limitación: se muestra el texto genérico de fallo, no el del campo.
 ### Mutatipo y Líbero · capacidad 58
 
 En el cálculo de potencia del flujo real (no en la simulación de la IA), el runtime escribe el tipo del movimiento en `type1` y `type2` del `BattleMon` (+0xf8). Solo lo hace una vez por entrada al campo: `BattleMonAppeared` borra la marca. Charizard con Mutatipo e Impactrueno da `type 9/2->12`. Con Líbero y Pistola Agua da `9/2->10`. En las dos ediciones, la traza sale una sola vez a lo largo de tres turnos. No se ha medido si el STAB ya se aplica en el primer golpe. El cambio no muestra aviso ni texto, y los movimientos de estado no lo activan.
+
+### Mimetismo · capacidad 59
+
+Al calcular el daño, el runtime pone al atacante y al defensor con Mimetismo el tipo del campo activo y guarda sus tipos originales. Cuando ya no hay campo, se los devuelve. Charizard con Mimetismo y Placaje contra un Magikarp que usa Campo Eléctrico da `ability 250 type 9/2->12/12`. Sin campo no da traza. Mismo resultado en las dos ediciones. La vuelta al tipo original no se ha visto: el rival renueva el campo cada turno. Mutatipo y Líbero también aceptan ahora movimientos de tipo Hada (18).

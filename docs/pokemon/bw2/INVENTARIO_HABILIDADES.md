@@ -54,6 +54,8 @@ Campos contra problemas de estado, Gen5 capacidad 57. 47 verificadas, 19 parcial
 
 Mutatipo y Líbero, Gen5 capacidad 58. 47 verificadas, 21 parciales, 4 implementadas sin verificación jugable, 19 provisionales y 59 pendientes. De las pendientes, 15 se sortean sin efecto y 44 siguen fuera del sorteo.
 
+Mimetismo, Gen5 capacidad 59. 47 verificadas, 22 parciales, 4 implementadas sin verificación jugable, 19 provisionales y 58 pendientes. De las pendientes, 14 se sortean sin efecto y 44 siguen fuera del sorteo.
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -156,7 +158,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 247 | Maduración | Sí | Duplica los efectos cuantitativos compatibles de las bayas que come. | Ausente | R consumo de baya cuando cambia su efecto visible | — | — |
 | 248 | Cara de Hielo | Sí | Eiscue absorbe el primer golpe físico con su Cara de Hielo y cambia de forma. Puede recuperar la protección con clima invernal según las reglas aprobadas. | Provisional · Gélido (115) | F Eiscue y rotura/restauración | — | — |
 | 249 | Fuente Energía | Sí | Aumenta un 30 % la potencia de los ataques de aliados adyacentes. | Implementada sin verificación jugable · ×1,3 a los ataques de un aliado en el campo; donante Más (antes Compiescolta, que protegía a los aliados) | S | Prueba unitaria; requiere combate doble | Prueba unitaria; requiere combate doble |
-| 250 | Mimetismo | Sí | Cambia el tipo del usuario al del campo y recupera su tipo al acabarse el campo. | Ausente | T tipo y retorno | — | — |
+| 250 | Mimetismo | Sí | Cambia el tipo del usuario al del campo y recupera su tipo al acabarse el campo. | Parcial · el runtime pone el tipo del campo (Eléctrico, Planta, Hada o Psíquico) al portador cuando entra en un cálculo de daño y recupera sus tipos cuando ya no hay campo; sin aviso ni texto | T tipo y retorno | Blanco 2 y Negro 2: con el Campo Eléctrico del rival, traza `ability 250 type 9/2->12/12`; sin campo, sin cambio. La vuelta al tipo original no se ha visto en combate | Blanco 2 y Negro 2: con el Campo Eléctrico del rival, traza `ability 250 type 9/2->12/12`; sin campo, sin cambio. La vuelta al tipo original no se ha visto en combate |
 | 251 | Antibarrera | Sí | Al entrar elimina Reflejo, Pantalla Luz y Velo Aurora de los dos bandos. | Ausente | A retirada de barreras | — | — |
 | 252 | Alma Acerada | Sí | Aumenta un 50 % la potencia de ataques Acero del portador y de sus aliados. | Parcial · portador y aliado en campo ×1,5 en Acero; el aliado no se ha probado en dobles | S | Cabeza de Hierro del portador | Cabeza de Hierro del portador |
 | 253 | Cuerpo Mortal | Sí | Al recibir contacto, aplica el contador de Canto Mortal al atacante y al portador si son elegibles. | Ausente | A cuenta mortal | — | — |

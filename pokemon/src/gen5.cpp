@@ -845,7 +845,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 56: Desahogo.
             // 57: Campos de Niebla y Eléctrico impiden problemas de estado.
             // 58: Mutatipo y Líbero.
-            s->expanded_ability_effects = expansion >= 58;
+            // 59: Mimetismo.
+            s->expanded_ability_effects = expansion >= 59;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
