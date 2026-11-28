@@ -955,3 +955,12 @@ Todo comprobado en Blanco 2, con trazas en Negro 2.
 
 El generador pone el byte de curación de estos movimientos a −50. Con un valor negativo, el motor lo lee como `MOVE_PARAM_HP_COST` y, tras el golpe, cobra al usuario ese porcentaje de sus PS máximos como retroceso. En Blanco 2, Metaláser de Charizard contra Magikarp lo deja en 9/19.
 
+### Golpe Mordaza, Polvo Explosivo, Truco Defensa y Proliferación · capacidad 72
+
+`BattleNoEffectCheck` añade tres condiciones de fallo:
+- Golpe Mordaza: el objetivo no puede usar movimientos de sonido durante dos turnos.
+- Polvo Explosivo: los movimientos de Fuego del objetivo fallan ese turno.
+- Truco Defensa: los movimientos de estado del bando rival fallan ese turno.
+
+En las dos ediciones fallan, respectivamente, el Gruñido, las Ascuas y la Onda Trueno de Magikarp. Proliferación pasa a tener de 1 a 10 golpes en los datos.
+

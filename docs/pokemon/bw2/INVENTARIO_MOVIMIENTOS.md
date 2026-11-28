@@ -2,13 +2,13 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
-- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 12.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 33.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 22.
+- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 36.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 23.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 34.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 29.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -30,7 +30,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 575 | 616 | Última Palabra | Lógica propia pendiente | clave de Showdown: selfSwitch |
 | 576 | 617 | Reversión | Lógica propia sin verificación suficiente | runtime: invierte los niveles del objetivo; contra Rizo Defensa de Magikarp, traza en las dos ediciones; sin texto propio |
 | 577 | 618 | Beso Drenaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 578 | 619 | Truco Defensa | Lógica propia pendiente | clave de Showdown: sideCondition |
+| 578 | 619 | Truco Defensa | Lógica propia verificada | runtime: protege su bando de los movimientos de estado rivales ese turno; Onda Trueno de Magikarp da `move 86 condition fails true` en las dos ediciones |
 | 579 | 620 | Defensa Floral | Lógica propia pendiente | onHitField |
 | 580 | 621 | Campo de Hierba | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos, «¡El terreno de combate se ha cubierto de hierba!» en las dos ediciones; Terratemblor contra Magikarp 4096 → 2048 y Fitoimpulso de Blastoise 4096 → 5325; sin la curación al final del turno |
 | 581 | 622 | Campo de Niebla | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos; Dragoaliento contra Magikarp en el suelo 4096 → 2048 en las dos ediciones; sin la protección contra problemas de estado |
@@ -52,7 +52,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 597 | 638 | Niebla Aromática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 598 | 639 | Onda Anómala | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 599 | 640 | Trampa Venenosa | Lógica propia sin verificación suficiente | runtime: con el objetivo envenenado (Punto Tóxico), −1 a Ataque, At. Esp. y Velocidad; traza solo tras el envenenamiento, en las dos ediciones; sin texto propio |
-| 600 | 641 | Polvo Explosivo | Lógica propia pendiente |  + condición |
+| 600 | 641 | Polvo Explosivo | Lógica propia verificada | runtime: si el objetivo usa un movimiento de Fuego ese turno, falla; Ascuas de Magikarp da `move 52 condition fails true` en las dos ediciones; sin el daño de la explosión |
 | 601 | 642 | Geocontrol | Lógica propia pendiente | onTryMove |
 | 602 | 643 | Aura Magnética | Lógica propia pendiente | onHitSide |
 | 603 | 644 | Paga Extra | Lógica de Showdown no aplicable | su efecto es dinero tras el combate |
@@ -90,7 +90,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 672 | 713 | Hilo Venenoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 673 | 714 | Aguzar | Lógica propia pendiente |  + condición |
 | 674 | 715 | Piñón Auxiliar | Lógica propia pendiente | onHitSide |
-| 675 | 716 | Golpe Mordaza | Lógica propia pendiente |  + condición |
+| 675 | 716 | Golpe Mordaza | Lógica propia verificada | runtime: el objetivo no puede usar movimientos de sonido durante dos turnos; tras el golpe, Gruñido de Magikarp da `move 45 condition fails true`, en las dos ediciones |
 | 676 | 717 | Bola de Polen | Lógica de Showdown no aplicable | en combates individuales solo ataca al rival, como la plantilla; curar a un aliado solo existe en dobles |
 | 677 | 718 | Anclaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 678 | 719 | Campo Psíquico | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos; Confusión de Blastoise 4096 → 5325 en las dos ediciones; sin el bloqueo de movimientos con prioridad |
@@ -227,7 +227,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 857 | 898 | Puño Jet | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 858 | 899 | Extracto Picante | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 859 | 900 | Quemarrueda | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 860 | 901 | Proliferación | Lógica propia pendiente | clave de Showdown: multiaccuracy |
+| 860 | 901 | Proliferación | Lógica propia sin verificación suficiente | datos del generador: de 1 a 10 golpes al azar; contra Magikarp lo debilita sin que se viera el recuento de golpes |
 | 861 | 902 | Pirueta Helada | Lógica propia sin verificación suficiente | runtime: quita el campo al golpear, con el mismo código que Rodillo de Acero; sin prueba propia |
 | 862 | 903 | Asalto Espadón | Lógica propia verificada | runtime: el usuario recibe el doble de daño hasta el final del turno siguiente; el Placaje de Magikarp da `target takes double ratio 4096->8192` en las dos ediciones; sin el fallo seguro de precisión |
 | 863 | 904 | Plegaria Vital | Lógica propia pendiente | clave de Showdown: selfSwitch, slotCondition |
@@ -271,7 +271,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 901 | 942 | Luna Roja | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 902 | 943 | Cañón Batidor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla; no descongela al objetivo |
 | 903 | 944 | Bomba Caramelo | Lógica propia sin verificación suficiente | runtime: −1 Velocidad al objetivo al final de tres turnos; traza `speed 6->5` en las dos ediciones; sin texto propio |
-| 904 | 945 | Garrote Liana | Lógica propia pendiente | onModifyType, onPrepareHit |
+| 904 | 945 | Garrote Liana | Lógica de Showdown no aplicable | sin las máscaras de Ogerpon en la expansión, siempre es de tipo Planta, como la plantilla (con su índice de golpe crítico) |
 | 905 | 946 | Electrorrayo | Donante nativo verificado | manejadores del movimiento 13; carga como Viento Cortante; sin la subida de At. Esp. ni el ataque inmediato con lluvia; Blanco 2 y Negro 2: carga un turno y golpea en el siguiente |
 | 906 | 947 | Teraclúster | Lógica de Showdown no aplicable | sin Terapagos teracristalizado, siempre Normal |
 | 907 | 948 | Láser Veleidoso | Lógica propia sin verificación suficiente | runtime: 30 % de doble potencia con BattleRandom, solo fuera de la simulación de la IA; en la prueba no salió el doble |

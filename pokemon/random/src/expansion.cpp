@@ -380,6 +380,8 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     if (const auto hh = kHitHeal.find(static_cast<int>(m["num"].num())); hh != kHitHeal.end()) d[19] = static_cast<std::uint8_t>(hh->second);
     // Cabeza Sorpresa, Metaláser y Clorofiláser: el byte de curación negativo es el coste en PS máximos (MOVE_PARAM_HP_COST),
     // que el motor cobra tras el golpe.
+    // Proliferación: de 1 a 10 golpes (Showdown repite la precisión en cada golpe).
+    if (static_cast<int>(m["num"].num()) == 860) d[7] = static_cast<std::uint8_t>(1 | 10 << 4);
     if (m["mindBlownRecoil"].boolean() || m["chloroblastRecoil"].boolean())
         d[19] = static_cast<std::uint8_t>(static_cast<std::int8_t>(-50));
     d[20] = static_cast<std::uint8_t>(move_target(m["target"].str()));
