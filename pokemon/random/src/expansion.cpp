@@ -838,7 +838,8 @@ static const std::map<std::string, int>& similar_abilities() {
         // Capacidad 38: climas primigenios (Llovizna, Sequía y Más para Ráfaga Delta).
         {"primordial-sea", 2}, {"desolate-land", 70}, {"delta-stream", 57},
         {"innards-out", 106},
-        {"cotton-down", 154},  // Justiciero; el runtime (capacidad 43) baja la Velocidad de los demás  // Detonación; el runtime (capacidad 40) quita el contacto y usa el daño recibido
+        {"cotton-down", 154},
+        {"mirror-armor", 29},  // Cuerpo Puro: bloquea las bajadas; devolverlas queda pendiente  // Justiciero; el runtime (capacidad 43) baja la Velocidad de los demás  // Detonación; el runtime (capacidad 40) quita el contacto y usa el daño recibido
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
         {"dark-aura", 57}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
         {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},

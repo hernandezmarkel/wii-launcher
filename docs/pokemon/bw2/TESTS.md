@@ -714,3 +714,6 @@ En las dos ediciones, Fuerza G pasa de 4096 a 6144 después de que el rival use 
 
 En el gancho de la estadística de ataque (`attack_ratio`), Plancha Corporal multiplica la proporción por la Defensa entre el Ataque del usuario, cada uno con sus niveles. En Negro 2 da Ataque 11, Defensa 15 y 4096 → 5585. En Blanco 2, Ataque 10, Defensa 15 y 4096 → 6144.
 
+### Coraza Reflejo
+
+El generador le da como donante Cuerpo Puro (29). En las dos ediciones, el Gruñido rival da el aviso «Coraza Reflejo de Ferroseed» y «¡Las características de Ferroseed no bajan!». Insonorizar, como control nativo, bloquea el mismo Gruñido con «No afecta a Ferroseed…».
