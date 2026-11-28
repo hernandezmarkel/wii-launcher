@@ -835,7 +835,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 46: Plancha Corporal ataca con la Defensa.
             // 47: Tenacidad, Ultraimpulso, Espada Indómita y Escudo Recio.
             // 48: Coránima, Relincho Blanco y Relincho Negro.
-            s->expanded_ability_effects = expansion >= 48;
+            // 49: Cerco Dimensión, Golpe Fantasma y Cuchilla Solar.
+            s->expanded_ability_effects = expansion >= 49;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

@@ -736,3 +736,13 @@ Usan Autoestima como donante. `pop_work` cambia la estadística a Ataque Especia
 ### Habilidades al debilitar
 
 La base `pasivas-qa/<ed>-nivel1.g5rp` (`WL_EXPAND_QA_WILD=129,0,1`) pone a Magikarp de nivel 1, y `pasivas-qa/ko.py` da a Charizard Dracoenergía. En las dos ediciones lo debilita en un turno: Ultraimpulso da `stat 1->2`, Relincho Negro y Coránima dan `stat 1->3`, y Relincho Blanco muestra su aviso tras «¡El Magikarp salvaje se ha debilitado!».
+
+### Golpe Fantasma, Cuchilla Solar y Cerco Dimensión · capacidad 49
+
+En las dos ediciones:
+- Golpe Fantasma (manejadores de Golpe Umbrío): «Ferroseed ha desaparecido en un abrir y cerrar de ojos» y «¡Ferroseed ha evitado el ataque!» ante el Placaje rival.
+- Cuchilla Solar (Rayo Solar): sin sol, «ha absorbido luz solar» y carga. Con Sequía ataca en el mismo turno.
+- Cerco Dimensión (Amago): contra Protección, «se ha dejado engañar por Amago». El texto nombra al donante.
+
+Limitación visual: el turno de carga reproduce la animación de una fase del movimiento.
+
