@@ -824,15 +824,17 @@ int expansion_ability_format(const Bytes& table) {
 static const std::map<std::string, int>& similar_abilities() {
     static const std::map<std::string, int> similar{
         {"aroma-veil", 12}, {"aura-break", 57}, {"battery", 57}, {"beads-of-ruin", 46}, {"beast-boost", 153},
-        {"bulletproof", 43},
-        {"water-bubble", 41},
+        {"bulletproof", 43},  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
+        {"water-bubble", 41},  // Velo Agua: la inmunidad a quemadura; el daño lo calcula el runtime
         // Normalidad: el runtime (capacidad 26) elige el tipo de las pieles y de Voz Fluida.
         {"refrigerate", 96}, {"pixilate", 96}, {"aerilate", 96}, {"galvanize", 96}, {"liquid-voice", 96},
         // Justiciero: el runtime (capacidad 27) decide el tipo y la subida de Firmeza, Hidrorrefuerzo y Combustible.
         {"stamina", 154}, {"water-compaction", 154}, {"steam-engine", 154},
         // Más (57) solo registra en el campo las auras y Alma Acerada; el efecto lo calcula el runtime (capacidad 29).
         {"steely-spirit", 57},
-        {"slush-rush", 33},  // Nado Rápido; el runtime (capacidad 36) le hace pedir nieve  // Velo Agua: la inmunidad a quemadura; el daño lo calcula el runtime  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
+        {"slush-rush", 33},  // Nado Rápido; el runtime (capacidad 36) le hace pedir nieve
+        // Capacidad 37: reacciones con Justiciero y bloqueo de prioridad con Insonorizar.
+        {"gooey", 154}, {"tangling-hair", 154}, {"berserk", 154}, {"queenly-majesty", 43}, {"dazzling", 43},
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
         {"dark-aura", 57}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
         {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},

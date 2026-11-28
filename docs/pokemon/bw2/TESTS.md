@@ -643,3 +643,13 @@ Decisión de Markel del 28/11: ante una duda de diseño, se aplica la regla de l
 
 El rival tiene Alerta Nieve y Placaje, y Charizard tiene Quitanieves (el control usa Nado Rápido). En las dos ediciones, el gancho `BattleSwiftSwimWeather` (ov167 + 0x246e0) responde lluvia cuando nieva: la traza pasa de `weather 3->2`, y sin nieve de `0->255`. Magikarp actúa primero en los dos casos. El Charizard del guardado tiene la Velocidad de Ferroseed y sigue siendo más lento aunque la duplique, así que el orden no distingue el efecto. Queda como implementada sin verificación jugable.
 
+### Reacciones y prioridad · capacidad 37
+
+Bases regeneradas. En las dos ediciones:
+
+- Baba (183) con el Placaje rival: traza `Some((5, 255))`, aviso y «¡La Velocidad del Magikarp salvaje ha bajado!». Con Ascuas: `None`.
+- Cólera (201) con 11 de 19 PS y el Placaje rival: aviso y «¡El Ataque Especial de Ferroseed ha subido!».
+- Regia Presencia (214) contra Ataque Rápido: `blocked true`, aviso y «No afecta a Ferroseed…». Con Placaje: `false`.
+- Vigilante (198): 4096 → 8192 contra el Magikarp recién salido. Monotema (255): 4096 → 6144 con Placaje.
+- La primera ejecución de Regia Presencia no bloqueó nada. El bando se calculaba como `(id / 6) & 1`, pero el juego usa `id < 12` (`GetSideFromMonID`). Eso también corrige los aliados de Alma Acerada, Batería y Fuente Energía, que antes contaban como aliado al rival salvaje (id 12).
+

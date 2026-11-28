@@ -823,7 +823,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 34: Plancha Voladora, Liofilización y Mil Flechas cambian la eficacia de tipos.
             // 35: el granizo actúa como la nieve de Gen IX; Paisaje Nevado y Fría Acogida la invocan.
             // 36: Quitanieves usa Nado Rápido con la nieve.
-            s->expanded_ability_effects = expansion >= 36;
+            // 37: Baba, Rizos Rebeldes, Cólera, Vigilante, Monotema, Regia Presencia y Cuerpo Vívido.
+            s->expanded_ability_effects = expansion >= 37;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
