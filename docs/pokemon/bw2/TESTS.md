@@ -635,3 +635,7 @@ Decisión de Markel del 28/11: ante una duda de diseño, se aplica la regla de l
 - Snorunt con Alerta Nieve (`nieve-alerta`): el Placaje de Magikarp pasa de 4096 a 2731 en la fase de daño, el equivalente a Defensa ×1,5, y al final del turno no hay daño por clima.
 - Charizard con Paisaje Nevado (`nieve-paisaje`): sale «¡Ha empezado a nevar!» (los textos 87, 92 y 96 de los archivos 17 y 19 de `a/0/0/2`) y nadie recibe daño al final del turno. Antes de enganchar `GetMoveWeather` (arm9) el movimiento fallaba con «¡Pero ha fallado!».
 
+### Sprite de Mega-Zygarde
+
+`pokemon-preparar-expansion.ps1` descarga también el id 10120 (Zygarde Completo) del commit fijado, y `expand` lo usa para `zygarde-mega` con el aviso «usa el sprite de Zygarde Completo (10120)». La base `pasivas-qa/<ed>-zygarde.g5rp` (`WL_EXPAND_QA_WILD=718,1,5`) pone un Mega-Zygarde salvaje. En las dos ediciones el combate muestra ese sprite (`*-abl-mega-zygarde`, fotograma 14 100).
+

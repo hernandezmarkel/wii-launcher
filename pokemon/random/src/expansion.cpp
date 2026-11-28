@@ -1170,7 +1170,12 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 icons.files.at(8 + v * 2) = icons.files.at(8 + base_index * 2);
                 icons.files.at(9 + v * 2).clear();
                 int icon_palette = 0;
-                const auto sprite_path = sources.sprites / (std::to_string(id) + ".g5sp");
+                auto sprite_path = sources.sprites / (std::to_string(id) + ".g5sp");
+                // Sin sprite de la mega en la fuente fijada: la forma más parecida que sí tiene (Mega-Zygarde ← Completo).
+                if (!std::filesystem::exists(sprite_path) && identifier == "zygarde-mega") {
+                    sprite_path = sources.sprites / "10120.g5sp";
+                    if (std::filesystem::exists(sprite_path)) out.warnings.push_back(identifier + ": usa el sprite de Zygarde Completo (10120)");
+                }
                 const std::string g5sp_text = std::filesystem::exists(sprite_path) ? read_file_text(sprite_path) : std::string();
                 if (!g5sp_text.empty()) {
                     const Bytes g5sp(g5sp_text.begin(), g5sp_text.end());

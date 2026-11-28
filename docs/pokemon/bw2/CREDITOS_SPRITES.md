@@ -10,6 +10,8 @@ Uso en el launcher:
 - Estos créditos se mostrarán también dentro del launcher, en la pantalla de la expansión.
 - El repositorio PokeAPI/sprites no declara una licencia (`NOASSERTION` en GitHub); los sprites oficiales siguen siendo de Nintendo/Game Freak/The Pokémon Company.
 
+Mega-Zygarde no tiene sprite en la fuente fijada ni en la rama principal de PokeAPI/sprites (comprobado el 28/11/2026). Usa el de Zygarde Completo (id 10120) del mismo commit, que es la forma más parecida.
+
 Revisión local del 26/11/2026: los números 650–1025 tienen entrada frontal, trasera, frontal variocolor y trasera variocolor en la fuente fijada. Se comprobó la firma de los 1504 PNG y la estructura de los 376 G5SP generados. El recuento acredita las cuatro variantes de sprites base. Las animaciones, gritos y variantes de forma se verifican por separado.
 
 ## Icono del tipo Hada
