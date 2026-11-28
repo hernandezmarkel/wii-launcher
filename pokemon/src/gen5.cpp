@@ -820,7 +820,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 31: Tesoros del Desastre, Batería y Fuente Energía.
             // 32: 18 movimientos nuevos usan los manejadores de un movimiento de Gen V con su mecánica.
             // 33: ocho donantes de movimiento más; Nitrochoque y Electroderrape potencian lo supereficaz.
-            s->expanded_ability_effects = expansion >= 33;
+            // 34: Plancha Voladora, Liofilización y Mil Flechas cambian la eficacia de tipos.
+            s->expanded_ability_effects = expansion >= 34;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

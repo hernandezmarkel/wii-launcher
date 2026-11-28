@@ -616,3 +616,7 @@ Bases regeneradas e instalaciones actualizadas con `gen5 update`. Charizard usa 
 
 Nuevos donantes nativos: Clemencia → Falso Tortazo, Cura Floral → Pulso Cura, Foco → Señuelo, Vendaval Gélido y Simún de Arena → Vendaval, Electormenta → Trueno, Giro Mortífero → Giro Rápido y Furia Taurina → Demolición. En las dos ediciones, Clemencia y Electormenta registran la traza de sus manejadores. En la fase de daño, Electroderrape pasa de 4096 a 5461 contra Magikarp (supereficaz), y Nitrochoque (neutro) se queda en 4096.
 
+### Eficacias especiales · capacidad 34
+
+Instalaciones actualizadas con `gen5 update`. En las dos ediciones, Liofilización contra Magikarp da la traza `effectiveness 2->4` y en pantalla «¡Es muy eficaz!». Rayo Hielo, como control, da «No es muy eficaz…» (fotogramas 12 000–12 900 de `*-abl-mov-liofilizacion-*` y `*-abl-mov-rayo-hielo-*`). Plancha Voladora contra Agua da `3->3`, que es correcto (Lucha y Volador neutros), pero no distingue el efecto. Mil Flechas solo tiene prueba unitaria: hace falta un defensor Volador.
+

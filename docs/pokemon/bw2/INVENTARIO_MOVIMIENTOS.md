@@ -2,15 +2,16 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Esta tabla describe su lógica de combate.
 
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 2.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 3.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 2.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 3.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 23.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 138.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 109.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 106.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
-| 560 | 601 | Plancha Voladora | Lógica propia pendiente | onEffectiveness |
+| 560 | 601 | Plancha Voladora | Lógica propia sin verificación suficiente | runtime: eficacia de Lucha × Volador; traza 3 → 3 contra Agua (neutra, correcta), sin prueba contra un tipo donde difiera |
 | 561 | 602 | Escudo Tatami | Lógica propia pendiente | onTry + condición |
 | 562 | 603 | Eructo | Lógica propia pendiente | onDisableMove, onTry |
 | 563 | 604 | Fertilizante | Lógica propia pendiente | onHitField |
@@ -23,7 +24,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 570 | 611 | Carga Parábola | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 571 | 612 | Condena Silvana | Lógica propia pendiente | onHit |
 | 572 | 613 | Tormenta Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 573 | 614 | Liofilización | Lógica propia pendiente | onEffectiveness |
+| 573 | 614 | Liofilización | Lógica propia verificada | runtime: supereficaz contra Agua; Blanco 2 y Negro 2: «¡Es muy eficaz!» contra Magikarp, Rayo Hielo como control «No es muy eficaz» |
 | 574 | 615 | Voz Cautivadora | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 575 | 616 | Última Palabra | Lógica propia pendiente | onHit |
 | 576 | 617 | Reversión | Lógica propia pendiente | onHit |
@@ -64,7 +65,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 611 | 652 | Acoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 612 | 653 | Puño Incremento | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 613 | 654 | Ala Mortífera | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 614 | 655 | Mil Flechas | Lógica propia pendiente | onEffectiveness |
+| 614 | 655 | Mil Flechas | Lógica propia sin verificación suficiente | runtime: Tierra neutra contra Volador; sin prueba en combate y sin derribar a Levitación |
 | 615 | 656 | Mil Temblores | Lógica propia pendiente | onHit |
 | 616 | 657 | Fuerza Telúrica | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 617 | 658 | Luz Aniquiladora | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
