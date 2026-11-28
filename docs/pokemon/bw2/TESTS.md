@@ -827,3 +827,13 @@ Al calcular el daño, el runtime pone al atacante y al defensor con Mimetismo el
 
 El gancho `BattleMoveParamType` está en ov167 + 0x10780, en `ServerEvent_GetMoveParam` justo después de leer `MOVE_TYPE`. Cambia el tipo que guarda el parámetro del movimiento. Como r6 ya está a cero en ese punto, el usuario se obtiene del valor `MON` del evento. Danza Despertar de Charizard da `move 727 type 0->9` (Fuego). Pulso Campo de Blastoise con Campo de Niebla da `move 846 type 0->18`, y el cálculo de daño ya lo ve como tipo 18 con ×2. Mismo resultado en Blanco 2 y Negro 2.
 
+### Campo Psíquico frente a la prioridad · capacidad 61
+
+El gancho `BattleNoEffectCheck` está en ov167 + 0x0990a, en `ServerControl_CheckNoEffect`, después de `ServerEvent_CheckNoEffect`. Solo actúa en la tercera comprobación (evento 0x2d). Fuerza «sin efecto» cuando se cumplen cuatro condiciones:
+- Hay Campo Psíquico.
+- El objetivo toca el suelo.
+- El usuario es del bando contrario.
+- La prioridad que el motor calculó para la acción del usuario supera la neutra (7). El gancho `BattleAbilityPriority` la guarda por Pokémon.
+
+En las dos ediciones, Blastoise con Psicogénesis contra el Ataque Rápido de Magikarp da `psychic terrain blocks priority 8`. En Blanco 2 no pierde PS. Con Charizard (volador) no hay traza.
+
