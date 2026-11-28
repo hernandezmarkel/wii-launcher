@@ -706,3 +706,7 @@ En las dos ediciones, Fuerza G pasa de 4096 a 6144 después de que el rival use 
 - Viraje golpea, pero el guardado no tiene otro Pokémon con el que cambiar, así que el cambio no se probó.
 - El resto golpea sin un efecto distinguible en un solo turno.
 
+### Lariat Oscuro, Paso Dimensional y claves de Showdown · capacidad 45
+
+`INVENTARIO_MOVIMIENTOS.md` ahora también trata como lógica pendiente las claves de datos de Showdown que exigen código: `overrideOffensiveStat`, `ignoreDefensive`, `smartTarget`, `stealsBoosts`, etcétera. Antes, Plancha Corporal o Dardos Dragón contaban como plantilla. Lariat Oscuro toma los manejadores de Guardia Baja y Paso Dimensional los de Amago. En las dos ediciones, Paso Dimensional contra la Protección del rival da «el Magikarp salvaje se ha dejado engañar». Calamidad, como control, queda bloqueada. De Lariat Oscuro solo se comprobó la traza del manejador.
+
