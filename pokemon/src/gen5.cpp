@@ -841,7 +841,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 52: donantes de Trueno Súbito, Palma Rauda, Limpieza General, Bálsamo Osado, Rayo Meteórico, Electrorrayo y Recogearena.
             // 53: Cambiapoder, Decalcomanía, Escaramuza, Cura Selvática y Plegaria Lunar.
             // 54: Homenaje Póstumo.
-            s->expanded_ability_effects = expansion >= 54;
+            // 55: Puño Furia.
+            s->expanded_ability_effects = expansion >= 55;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

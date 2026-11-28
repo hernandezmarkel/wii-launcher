@@ -789,3 +789,7 @@ Mismo método que en la capacidad 52. Capturas de Blanco 2 y trazas en las dos e
 
 `pasivas-qa/campos.py` copia el primer Pokémon del guardado en el segundo puesto del equipo, con 0 PS. Con ese aliado debilitado, la traza es `move 895 fainted 1 power ratio 4096->8192` (potencia 100). Con un solo Pokémon, `fainted 0` y 4096. Mismo resultado en Blanco 2 y Negro 2. El recuento usa los Pokémon con 0 PS del mismo bando en `POKE_CON`.
 
+### Puño Furia · capacidad 55
+
+El runtime cuenta los golpes que recibe cada Pokémon, según su puntero de `BattleMon`. Solo cuenta el flujo real, no la simulación de la IA, y el recuento se reinicia con cada combate. Contra el Placaje de Magikarp, la traza pasa de `hits 1 ... 4096->8192` a `hits 2 ... 4096->12288` (Negro 2). Contra Salpicadura siempre es `hits 0`, en las dos ediciones. El recuento de Magikarp (`defender hit`) es independiente del de Charizard. Limitación: un golpe absorbido por un sustituto también cuenta.
+
