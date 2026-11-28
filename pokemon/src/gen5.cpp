@@ -856,7 +856,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 67: Expulsarena y Antibarrera.
             // 68: catorce habilidades más allá de la 255 entran en el sorteo.
             // 69: Piel Dragontina, Disemillar, Coraza Ira, Perro Guardián, Energía Eólica, Dinamo, Paleosíntesis y Carga Cuark.
-            s->expanded_ability_effects = expansion >= 69;
+            // 70: Fuerte Afecto, Mano Rápida, Olor Persistente, Oportunista e Impulso Anguila.
+            s->expanded_ability_effects = expansion >= 70;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
