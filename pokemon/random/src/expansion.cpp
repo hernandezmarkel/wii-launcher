@@ -831,7 +831,8 @@ static const std::map<std::string, int>& similar_abilities() {
         // Justiciero: el runtime (capacidad 27) decide el tipo y la subida de Firmeza, Hidrorrefuerzo y Combustible.
         {"stamina", 154}, {"water-compaction", 154}, {"steam-engine", 154},
         // Más (57) solo registra en el campo las auras y Alma Acerada; el efecto lo calcula el runtime (capacidad 29).
-        {"steely-spirit", 57},  // Velo Agua: la inmunidad a quemadura; el daño lo calcula el runtime  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
+        {"steely-spirit", 57},
+        {"slush-rush", 33},  // Nado Rápido; el runtime (capacidad 36) le hace pedir nieve  // Velo Agua: la inmunidad a quemadura; el daño lo calcula el runtime  // Insonorizar; el runtime (capacidad 24) cambia su bandera por la de bombas
         {"chilling-neigh", 153}, {"comatose", 15}, {"competitive", 128}, {"corrosion", 143}, {"dancer", 20},
         {"dark-aura", 57}, {"dauntless-shield", 4}, {"disguise", 5}, {"dragons-maw", 125}, {"emergency-exit", 50},
         {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},

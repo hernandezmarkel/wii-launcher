@@ -26,6 +26,8 @@ Absorciones anchas, Gen5 capacidad 30. 29 verificadas, 7 parciales, 26 provision
 
 Habilidades de campo, Gen5 capacidad 31. Categorías sin solapamiento: 33 verificadas, 7 parciales, 2 implementadas sin verificación jugable (Batería y Fuente Energía, de dobles), 24 provisionales y 84 pendientes. De las pendientes, 38 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#tesoros-del-desastre-batería-y-fuente-energía--capacidad-31)
 
+Nieve y Quitanieves, Gen5 capacidad 36. 33 verificadas, 7 parciales, 3 implementadas sin verificación jugable, 24 provisionales y 83 pendientes. De las pendientes, 37 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#quitanieves--capacidad-36)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -80,7 +82,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 199 | Pompa | Sí | Duplica la estadística ofensiva usada para ataques Agua propios, reduce a la mitad la del rival al recibir ataques Fuego e impide o cura la quemadura. | Propia · daño propio; quemadura con los manejadores de Velo Agua | R inmunidad y cura | Agua emitido, Fuego recibido, Llamasfera bloqueada en Blastoise y control con Torrente | Agua emitido, Fuego recibido, Llamasfera bloqueada en Blastoise y control con Torrente |
 | 200 | Acero Templado | Sí | Aumenta un 50 % el daño de sus movimientos Acero mediante el modificador ofensivo. | Propia | S | Cabeza de Hierro | Cabeza de Hierro |
 | 201 | Cólera | Sí | Al cruzar la mitad de PS desde arriba por daño de un ataque, sube un nivel el Ataque Especial. | Ausente | R subida | — | — |
-| 202 | Quitanieves | Sí | Duplica la Velocidad durante el clima invernal pertinente. Adaptación de granizo y nieve pendiente de decisión. | Ausente | S | — | — |
+| 202 | Quitanieves | Sí | Duplica la Velocidad mientras nieva (nieve de Gen IX en lugar del granizo). | Implementada sin verificación jugable · manejador de Nado Rápido; el runtime le hace pedir nieve en vez de lluvia | S | Traza `weather 3->2` con nieve; el orden no cambia porque el Charizard de prueba sigue siendo más lento al doble | Traza `weather 3->2` con nieve; el orden no cambia porque el Charizard de prueba sigue siendo más lento al doble |
 | 203 | Remoto | Sí | Sus ataques dejan de establecer contacto efectivo para las reacciones por contacto. | Ausente | S | — | — |
 | 204 | Voz Fluida | Sí | Convierte sus movimientos sonoros elegibles a Agua. | Propia · manejador de Normalidad; los sonoros pasan a Agua | T tipo | Eco Voz convertido a Agua | Eco Voz convertido a Agua |
 | 205 | Primer Auxilio | Sí | Añade +3 de prioridad a los movimientos con la propiedad de curación. | Propia · +3 de prioridad en movimientos con bandera de curación | S | Gigadrenado actúa antes que el rival más rápido; Placaje como control | Gigadrenado actúa antes que el rival más rápido; Placaje como control |

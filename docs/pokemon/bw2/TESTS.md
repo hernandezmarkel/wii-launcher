@@ -639,3 +639,7 @@ Decisión de Markel del 28/11: ante una duda de diseño, se aplica la regla de l
 
 `pokemon-preparar-expansion.ps1` descarga también el id 10120 (Zygarde Completo) del commit fijado, y `expand` lo usa para `zygarde-mega` con el aviso «usa el sprite de Zygarde Completo (10120)». La base `pasivas-qa/<ed>-zygarde.g5rp` (`WL_EXPAND_QA_WILD=718,1,5`) pone un Mega-Zygarde salvaje. En las dos ediciones el combate muestra ese sprite (`*-abl-mega-zygarde`, fotograma 14 100).
 
+### Quitanieves · capacidad 36
+
+El rival tiene Alerta Nieve y Placaje, y Charizard tiene Quitanieves (el control usa Nado Rápido). En las dos ediciones, el gancho `BattleSwiftSwimWeather` (ov167 + 0x246e0) responde lluvia cuando nieva: la traza pasa de `weather 3->2`, y sin nieve de `0->255`. Magikarp actúa primero en los dos casos. El Charizard del guardado tiene la Velocidad de Ferroseed y sigue siendo más lento aunque la duplique, así que el orden no distingue el efecto. Queda como implementada sin verificación jugable.
+
