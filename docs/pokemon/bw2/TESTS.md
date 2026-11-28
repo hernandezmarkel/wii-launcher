@@ -981,3 +981,11 @@ Los dos usan los manejadores de Tambor. `pop_work` reescribe sus trabajos cuando
 
 En Blanco 2, Charizard pasa de 19 a 13 PS con Estruendo Escama. Las trazas salen en las dos ediciones.
 
+### Absorbefuerza y Purificación · capacidad 75
+
+Los dos usan los manejadores de Divide Dolor:
+- `CHANGE_HP` (+0x10 usuario, +0x14 objetivo) pasa a curar al usuario: el Ataque del objetivo en Absorbefuerza, la mitad de PS en Purificación.
+- En Purificación, el trabajo de mensaje se convierte en `CURE_CONDITION` (comando 11) para el problema de estado del objetivo. En Absorbefuerza, el mensaje se desactiva.
+
+En Blanco 2, Absorbefuerza cura a Charizard de 17 a 19 PS. Purificación, tras el envenenamiento de Punto Tóxico, muestra «¡El Magikarp salvaje se ha curado del envenenamiento!» y cura a Charizard de 15 a 19 PS. Las trazas salen en las dos ediciones.
+

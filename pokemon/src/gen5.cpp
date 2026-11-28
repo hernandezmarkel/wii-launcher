@@ -861,7 +861,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 72: Golpe Mordaza, Polvo Explosivo y Truco Defensa.
             // 73: Fertilizante, Defensa Floral, Aura Magnética y Piñón Auxiliar.
             // 74: Estruendo Escama y Deslome con el manejador de Tambor.
-            s->expanded_ability_effects = expansion >= 74;
+            // 75: Absorbefuerza y Purificación con el manejador de Divide Dolor.
+            s->expanded_ability_effects = expansion >= 75;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

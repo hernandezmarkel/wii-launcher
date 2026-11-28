@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 38.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 40.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 30.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 20.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 18.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -83,7 +83,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 665 | 706 | Martillo Hielo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 666 | 707 | Cura Floral | Donante nativo verificado | manejadores del movimiento 505; sin el aumento en campo de hierba; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «los PS del Magikarp salvaje están al máximo» |
 | 667 | 708 | Fuerza Equina | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 668 | 709 | Absorbefuerza | Lógica propia pendiente | onHit |
+| 668 | 709 | Absorbefuerza | Lógica propia verificada | manejadores de Divide Dolor reescritos: cura tanto como el Ataque del objetivo (con su nivel) y le baja un nivel; Charizard 17 → 19 en Blanco 2, trazas en las dos ediciones; sin texto propio |
 | 669 | 710 | Cuchilla Solar | Donante nativo verificado | manejadores del movimiento 76; Blanco 2 y Negro 2: sin sol carga («ha absorbido luz solar»); con sol ataca en el mismo turno; el turno de carga usa la animación del ataque |
 | 670 | 711 | Follaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 671 | 712 | Foco | Donante nativo sin verificar | manejadores del movimiento 266; atrae como Señuelo, sin elegir objetivo; en combates individuales muestra «¡Pero ha fallado!», como Señuelo |
@@ -100,7 +100,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 682 | 723 | Llama Final | Lógica propia verificada | runtime: falla si el usuario no es de tipo Fuego; al acabar el turno pierde ese tipo (si era el único pasa a Normal); Charizard 9/2 → 2/2 y el segundo uso falla, en las dos ediciones |
 | 683 | 724 | Cambiavelocidad | Lógica propia sin verificación suficiente | runtime (BattleNoEffectCheck, flujo real): intercambia la Velocidad de usuario y objetivo; traza en las dos ediciones; sin texto propio |
 | 684 | 725 | Cuerno Certero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 685 | 726 | Purificación | Lógica propia pendiente | onHit |
+| 685 | 726 | Purificación | Lógica propia verificada | manejadores de Divide Dolor reescritos: con el objetivo con problema de estado, cura la mitad de PS y el mensaje pasa a CURE_CONDITION; Blanco 2: «¡El Magikarp salvaje se ha curado del envenenamiento!» y Charizard 15 → 19; trazas en las dos ediciones |
 | 686 | 727 | Danza Despertar | Lógica propia verificada | runtime: toma el primer tipo del usuario (gancho BattleMoveParamType, ov167 + 0x10780); Charizard, traza `move 727 type 0->9` en las dos ediciones |
 | 687 | 728 | Núcleo Castigo | Lógica propia sin verificación suficiente | runtime: si el objetivo ya actuó este turno, suprime su habilidad (Bilis permanente); traza en las dos ediciones; sin probar con una habilidad visible |
 | 688 | 729 | Patada Tropical | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
