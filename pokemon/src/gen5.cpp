@@ -832,7 +832,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 43: Pelusa.
             // 44: Fuerza G con Gravedad y Láser Veleidoso.
             // 45: Lariat Oscuro (Guardia Baja) y Paso Dimensional (Amago).
-            s->expanded_ability_effects = expansion >= 45;
+            // 46: Plancha Corporal ataca con la Defensa.
+            s->expanded_ability_effects = expansion >= 46;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

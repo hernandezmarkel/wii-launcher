@@ -710,3 +710,7 @@ En las dos ediciones, Fuerza G pasa de 4096 a 6144 después de que el rival use 
 
 `INVENTARIO_MOVIMIENTOS.md` ahora también trata como lógica pendiente las claves de datos de Showdown que exigen código: `overrideOffensiveStat`, `ignoreDefensive`, `smartTarget`, `stealsBoosts`, etcétera. Antes, Plancha Corporal o Dardos Dragón contaban como plantilla. Lariat Oscuro toma los manejadores de Guardia Baja y Paso Dimensional los de Amago. En las dos ediciones, Paso Dimensional contra la Protección del rival da «el Magikarp salvaje se ha dejado engañar». Calamidad, como control, queda bloqueada. De Lariat Oscuro solo se comprobó la traza del manejador.
 
+### Plancha Corporal · capacidad 46
+
+En el gancho de la estadística de ataque (`attack_ratio`), Plancha Corporal multiplica la proporción por la Defensa entre el Ataque del usuario, cada uno con sus niveles. En Negro 2 da Ataque 11, Defensa 15 y 4096 → 5585. En Blanco 2, Ataque 10, Defensa 15 y 4096 → 6144.
+
