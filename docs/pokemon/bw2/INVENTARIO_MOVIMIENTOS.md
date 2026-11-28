@@ -4,18 +4,18 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 36.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 23.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 30.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 29.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 22.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
 | 560 | 601 | Plancha Voladora | Lógica propia sin verificación suficiente | runtime: eficacia de Lucha × Volador; traza 3 → 3 contra Agua (neutra, correcta), sin prueba contra un tipo donde difiera |
 | 561 | 602 | Escudo Tatami | Donante nativo sin verificar | manejadores del movimiento 182; protege como Protección; la regla de solo el primer turno está en el runtime, pero su comprobación no se ejecuta con los movimientos de protección, así que funciona en cualquier turno |
 | 562 | 603 | Eructo | Lógica propia verificada | runtime: falla si el usuario no ha consumido una baya (`consumedItem`); sin baya, `condition fails true` en las dos ediciones |
-| 563 | 604 | Fertilizante | Lógica propia pendiente | onHitField |
+| 563 | 604 | Fertilizante | Lógica propia sin verificación suficiente | runtime: +1 Ataque y At. Esp. a los Pokémon de tipo Planta que alcanza; traza en las dos ediciones (Charizard no es Planta y no sube); sin texto propio |
 | 564 | 605 | Red Viscosa | Lógica propia pendiente | clave de Showdown: sideCondition |
 | 565 | 606 | Aguijón Letal | Lógica propia sin verificación suficiente | runtime: si el objetivo queda debilitado, +3 Ataque al final del turno; contra Magikarp salvaje el combate acaba antes del final del turno y no se pudo comprobar |
 | 566 | 607 | Golpe Fantasma | Donante nativo verificado | manejadores del movimiento 467; Blanco 2 y Negro 2: Blanco 2 y Negro 2: «ha desaparecido en un abrir y cerrar de ojos» y el Placaje rival falla; el turno de carga usa la animación del ataque |
@@ -27,11 +27,11 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 572 | 613 | Tormenta Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 573 | 614 | Liofilización | Lógica propia verificada | runtime: supereficaz contra Agua; Blanco 2 y Negro 2: «¡Es muy eficaz!» contra Magikarp, Rayo Hielo como control «No es muy eficaz» |
 | 574 | 615 | Voz Cautivadora | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 575 | 616 | Última Palabra | Lógica propia pendiente | clave de Showdown: selfSwitch |
+| 575 | 616 | Última Palabra | Lógica propia sin verificación suficiente | plantilla: baja Ataque y At. Esp. del objetivo; sin el cambio de Pokémon; la bajada no se vio en las capturas |
 | 576 | 617 | Reversión | Lógica propia sin verificación suficiente | runtime: invierte los niveles del objetivo; contra Rizo Defensa de Magikarp, traza en las dos ediciones; sin texto propio |
 | 577 | 618 | Beso Drenaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 578 | 619 | Truco Defensa | Lógica propia verificada | runtime: protege su bando de los movimientos de estado rivales ese turno; Onda Trueno de Magikarp da `move 86 condition fails true` en las dos ediciones |
-| 579 | 620 | Defensa Floral | Lógica propia pendiente | onHitField |
+| 579 | 620 | Defensa Floral | Lógica propia sin verificación suficiente | runtime: +1 Defensa a los de tipo Planta que alcanza; traza en las dos ediciones; sin texto propio |
 | 580 | 621 | Campo de Hierba | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos, «¡El terreno de combate se ha cubierto de hierba!» en las dos ediciones; Terratemblor contra Magikarp 4096 → 2048 y Fitoimpulso de Blastoise 4096 → 5325; sin la curación al final del turno |
 | 581 | 622 | Campo de Niebla | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos; Dragoaliento contra Magikarp en el suelo 4096 → 2048 en las dos ediciones; sin la protección contra problemas de estado |
 | 582 | 623 | Electrificación | Lógica propia verificada | runtime: el objetivo electrificado usa sus movimientos como Eléctricos ese turno (BattleMoveParamType); Magikarp electrifica a Charizard y su Placaje da `move 33 type 0->12`, en las dos ediciones |
@@ -54,7 +54,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 599 | 640 | Trampa Venenosa | Lógica propia sin verificación suficiente | runtime: con el objetivo envenenado (Punto Tóxico), −1 a Ataque, At. Esp. y Velocidad; traza solo tras el envenenamiento, en las dos ediciones; sin texto propio |
 | 600 | 641 | Polvo Explosivo | Lógica propia verificada | runtime: si el objetivo usa un movimiento de Fuego ese turno, falla; Ascuas de Magikarp da `move 52 condition fails true` en las dos ediciones; sin el daño de la explosión |
 | 601 | 642 | Geocontrol | Lógica propia pendiente | onTryMove |
-| 602 | 643 | Aura Magnética | Lógica propia pendiente | onHitSide |
+| 602 | 643 | Aura Magnética | Lógica propia sin verificación suficiente | runtime: +1 Defensa y Def. Esp. al usuario con Más o Menos; traza en las dos ediciones; sin texto propio ni aliados |
 | 603 | 644 | Paga Extra | Lógica de Showdown no aplicable | su efecto es dinero tras el combate |
 | 604 | 645 | Campo Eléctrico | Lógica propia verificada | manejadores de Salpicadura; el runtime pone el campo 5 turnos y muestra «¡Se ha formado un campo de electricidad!»; Blanco 2 y Negro 2: Impactrueno de Blastoise 4096 → 5325 |
 | 605 | 646 | Brillo Mágico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -89,7 +89,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 671 | 712 | Foco | Donante nativo sin verificar | manejadores del movimiento 266; atrae como Señuelo, sin elegir objetivo; en combates individuales muestra «¡Pero ha fallado!», como Señuelo |
 | 672 | 713 | Hilo Venenoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 673 | 714 | Aguzar | Lógica propia pendiente |  + condición |
-| 674 | 715 | Piñón Auxiliar | Lógica propia pendiente | onHitSide |
+| 674 | 715 | Piñón Auxiliar | Lógica propia sin verificación suficiente | runtime: +1 Ataque y At. Esp. al usuario con Más o Menos; traza en las dos ediciones; sin texto propio ni aliados |
 | 675 | 716 | Golpe Mordaza | Lógica propia verificada | runtime: el objetivo no puede usar movimientos de sonido durante dos turnos; tras el golpe, Gruñido de Magikarp da `move 45 condition fails true`, en las dos ediciones |
 | 676 | 717 | Bola de Polen | Lógica de Showdown no aplicable | en combates individuales solo ataca al rival, como la plantilla; curar a un aliado solo existe en dobles |
 | 677 | 718 | Anclaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -119,8 +119,8 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 710 | 751 | Hidroariete | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 711 | 752 | Láser Prisma | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 712 | 753 | Robasombra | Lógica propia sin verificación suficiente | runtime: antes del daño, el usuario toma los niveles subidos del objetivo; contra Rizo Defensa, traza «steals stages» en las dos ediciones; sin texto propio |
-| 713 | 754 | Meteoimpacto | Lógica propia pendiente | clave de Showdown: ignoreAbility |
-| 714 | 755 | Rayo Umbrío | Lógica propia pendiente | clave de Showdown: ignoreAbility |
+| 713 | 754 | Meteoimpacto | Lógica propia sin verificación suficiente | runtime: ignora solo las habilidades defensivas que implementa el runtime (Pelaje Recio, Peluche, Escamas de Hielo…), no las nativas de Gen V |
+| 714 | 755 | Rayo Umbrío | Lógica propia sin verificación suficiente | runtime: ignora solo las habilidades defensivas que implementa el runtime, no las nativas de Gen V |
 | 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 717 | 758 | Furia Natural | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: deja a Magikarp a la mitad de PS y luego a un cuarto |

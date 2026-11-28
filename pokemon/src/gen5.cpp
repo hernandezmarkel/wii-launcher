@@ -859,7 +859,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 70: Fuerte Afecto, Mano Rápida, Olor Persistente, Oportunista e Impulso Anguila.
             // 71: Cuerpo Mortal, Puño Invisible, Capa Tóxica y Turbotaladro.
             // 72: Golpe Mordaza, Polvo Explosivo y Truco Defensa.
-            s->expanded_ability_effects = expansion >= 72;
+            // 73: Fertilizante, Defensa Floral, Aura Magnética y Piñón Auxiliar.
+            s->expanded_ability_effects = expansion >= 73;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

@@ -964,3 +964,7 @@ El generador pone el byte de curación de estos movimientos a −50. Con un valo
 
 En las dos ediciones fallan, respectivamente, el Gruñido, las Ascuas y la Onda Trueno de Magikarp. Proliferación pasa a tener de 1 a 10 golpes en los datos.
 
+### Fertilizante, Defensa Floral, Aura Magnética y Piñón Auxiliar · capacidad 73
+
+`move_side_effect` sube los niveles de los Pokémon que alcanza el movimiento. Fertilizante y Defensa Floral actúan sobre los de tipo Planta. Aura Magnética y Piñón Auxiliar actúan sobre el usuario si tiene Más o Menos. Dan su traza en las dos ediciones. Última Palabra solo usa la plantilla, sin el cambio de Pokémon.
+
