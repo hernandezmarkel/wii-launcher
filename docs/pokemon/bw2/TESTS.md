@@ -850,4 +850,8 @@ En las dos ediciones, Blastoise con Psicogénesis contra el Ataque Rápido de Ma
 - Patada Hacha (Patada Salto), contra Protección: Charizard se estrella y pasa de 19 a 10 PS. Al fallar, «¡Ferroseed ha fallado y se ha caído!».
 - Plegaria Lunar: «¡Ferroseed ha recuperado PS!».
 - Resarcimiento (Metal Burst), con Blastoise más lento que Magikarp: recibe el Placaje y devuelve daño.
+- Traza nueva `gen5: entry move <id> power|damage ratio <r>`: muestra el multiplicador de cada movimiento expandido al entrar en el gancho de potencia y daño, en el flujo real.
+- Mil Púas Tóxicas (Carga Tóxica): con Punto Tóxico, el Placaje rival envenena a Magikarp y la potencia pasa a 8192 (Blanco 2). En Negro 2 no salió el veneno.
+- Dracoenergía (Estallido): con los PS llenos, Magikarp queda en rojo. Con 3/19 PS (`pasivas-qa/campos.py`), apenas pierde vida.
+- Marcha Espectral y Chulería: la traza de entrada no cambia (4096). Marcha Espectral no llegó a ver a Magikarp envenenado. Chulería con Impulso aplica su potencia antes del gancho, así que sigue sin medirse.
 
