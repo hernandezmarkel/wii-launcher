@@ -732,3 +732,7 @@ El generador le da como donante Cuerpo Puro (29). En las dos ediciones, el Gruñ
 ### Coránima, Relincho Blanco y Relincho Negro · capacidad 48
 
 Usan Autoestima como donante. `pop_work` cambia la estadística a Ataque Especial para Coránima y Relincho Negro. Relincho Blanco y Relincho Negro (264 y 265) pasan a `kOwnWideAbilities` y se sortean, y el generador escribe 153 en el mapa. Ultraimpulso, Coránima y los relinchos solo actúan al debilitar a un rival. Con el Charizard de prueba (nivel 5) no se ha logrado un debilitamiento en un turno, así que quedan sin verificación jugable.
+
+### Habilidades al debilitar
+
+La base `pasivas-qa/<ed>-nivel1.g5rp` (`WL_EXPAND_QA_WILD=129,0,1`) pone a Magikarp de nivel 1, y `pasivas-qa/ko.py` da a Charizard Dracoenergía. En las dos ediciones lo debilita en un turno: Ultraimpulso da `stat 1->2`, Relincho Negro y Coránima dan `stat 1->3`, y Relincho Blanco muestra su aviso tras «¡El Magikarp salvaje se ha debilitado!».
