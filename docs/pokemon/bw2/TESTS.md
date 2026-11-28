@@ -593,3 +593,12 @@ Rivales con 57 en el mapa para 186, 187, 188 y 252. Resultados en las dos edicio
 - Surcavientos contra Tornado: sin daño. Salen el aviso y «¡El Ataque de Ferroseed ha subido!». Con Placaje recibe daño.
 - Termoconversión con Ascuas: `raise Some((1, 1))`. Con Placaje: `None`.
 - Con la base generada (`pasivas-qa/<ed>-base.g5rp`) y su mapa sin retoques, el aviso muestra «Cuerpo Horneado de Ferroseed» en las dos ediciones (fotogramas 12 100–12 300 de `*-abl-abs-horneado-fuego`). El generador escribió 171 → 43, 174 → 96, 186 → 57, 192 → 154, 199 → 41, 252 → 57, 270 → 154, 272 → 102, 273 → 78, 274 → 157 y 297 → 10.
+
+### Tesoros del Desastre, Batería y Fuente Energía · capacidad 31
+
+Bases regeneradas (`pasivas-qa/<ed>-base.g5rp`, 284–287 → 57 y Fuente Energía → 57). Los rivales con habilidad mayor de 255 escriben el byte alto en las casillas 53–55 de la fila personal. Resultados en las dos ediciones (`*-abl-ruina-*`), en la fase de daño:
+
+- Tablilla Debacle en Charizard: el Placaje de Magikarp pasa de 4096 a 3072. Ascuas no cambia, y el Placaje del propio portador tampoco.
+- Caldero Debacle en Charizard: la Pistola Agua de Magikarp pasa a 3072.
+- Espada Debacle en Magikarp: su Placaje contra Charizard pasa a 5461. Abalorio Debacle en Magikarp: su Pistola Agua pasa a 5461. Los ataques de Charizard contra el portador no cambian.
+- Batería y Fuente Energía: solo prueba unitaria (`auras_and_ally_steel`). Necesitan un combate doble.

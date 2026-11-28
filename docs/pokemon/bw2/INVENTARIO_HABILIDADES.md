@@ -24,6 +24,8 @@ Auras, Gen5 capacidad 29. 27 verificadas, 5 parciales, 26 provisionales y 92 pen
 
 Absorciones anchas, Gen5 capacidad 30. 29 verificadas, 7 parciales, 26 provisionales y 88 pendientes. De las pendientes, 38 se sortean sin efecto y 50 siguen fuera del sorteo. [Pruebas](TESTS.md#geofagia-cuerpo-horneado-surcavientos-y-termoconversión--capacidad-30)
 
+Habilidades de campo, Gen5 capacidad 31. Categorías sin solapamiento: 33 verificadas, 7 parciales, 2 implementadas sin verificación jugable (Batería y Fuente Energía, de dobles), 24 provisionales y 84 pendientes. De las pendientes, 38 se sortean sin efecto y 46 siguen fuera del sorteo. [Pruebas](TESTS.md#tesoros-del-desastre-batería-y-fuente-energía--capacidad-31)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.
@@ -93,7 +95,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 214 | Regia Presencia | Sí | Bloquea movimientos de prioridad aumentada del rival dirigidos al bando que protege. | Ausente | A bloqueo | — | — |
 | 215 | Revés | Sí | Al caer por un ataque, resta al atacante tantos PS como perdió el portador en el golpe que lo debilitó. | Ausente | R daño | — | — |
 | 216 | Pareja de Baile | Sí | Tras un movimiento de baile ajeno que se ejecuta, intenta repetirlo de inmediato sin gastar sus PP. | Provisional · Ritmo Propio (20) | A y animación del movimiento repetido | — | — |
-| 217 | Batería | Sí | Aumenta un 30 % la potencia de los ataques especiales de los aliados. | Provisional · Más (57) | S | — | — |
+| 217 | Batería | Sí | Aumenta un 30 % la potencia de los ataques especiales de los aliados. | Implementada sin verificación jugable · ×1,3 a los ataques especiales de un aliado en el campo; donante Más solo para la presencia | S | Prueba unitaria; requiere combate doble | Prueba unitaria; requiere combate doble |
 | 218 | Peluche | Sí | Reduce a la mitad el daño de golpes de contacto y duplica el daño de Fuego recibido. Los factores se combinan. | Propia | S | Contacto, Fuego, ambas condiciones, guardado y recarga | Contacto, Fuego, ambas condiciones, guardado y recarga |
 | 219 | Cuerpo Vívido | Sí | Bloquea movimientos de prioridad aumentada del rival dirigidos al bando que protege. | Ausente | A bloqueo | — | — |
 | 220 | Coránima | Sí | Sube un nivel su Ataque Especial cuando otro Pokémon se debilita. | Provisional · Autoestima (153) | R subida | — | — |
@@ -125,7 +127,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 246 | Escama de Hielo | Sí | Reduce a la mitad el daño recibido de ataques de categoría especial. | Propia | S | Daño especial y físico, guardado y recarga | Daño especial y físico, guardado y recarga |
 | 247 | Maduración | Sí | Duplica los efectos cuantitativos compatibles de las bayas que come. | Ausente | R consumo de baya cuando cambia su efecto visible | — | — |
 | 248 | Cara de Hielo | Sí | Eiscue absorbe el primer golpe físico con su Cara de Hielo y cambia de forma. Puede recuperar la protección con clima invernal según las reglas aprobadas. | Provisional · Gélido (115) | F Eiscue y rotura/restauración | — | — |
-| 249 | Fuente Energía | Sí | Aumenta un 30 % la potencia de los ataques de aliados adyacentes. | Provisional · Compiescolta (132) | S | — | — |
+| 249 | Fuente Energía | Sí | Aumenta un 30 % la potencia de los ataques de aliados adyacentes. | Implementada sin verificación jugable · ×1,3 a los ataques de un aliado en el campo; donante Más (antes Compiescolta, que protegía a los aliados) | S | Prueba unitaria; requiere combate doble | Prueba unitaria; requiere combate doble |
 | 250 | Mimetismo | Sí | Cambia el tipo del usuario al del campo y recupera su tipo al acabarse el campo. | Ausente | T tipo y retorno | — | — |
 | 251 | Antibarrera | Sí | Al entrar elimina Reflejo, Pantalla Luz y Velo Aurora de los dos bandos. | Ausente | A retirada de barreras | — | — |
 | 252 | Alma Acerada | Sí | Aumenta un 50 % la potencia de ataques Acero del portador y de sus aliados. | Parcial · portador y aliado en campo ×1,5 en Acero; el aliado no se ha probado en dobles | S | Cabeza de Hierro del portador | Cabeza de Hierro del portador |
@@ -160,10 +162,10 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 | 281 | Paleosíntesis | No | En sol o con Energía Potenciadora, aumenta la estadística más alta sin contar PS. La Velocidad recibe un aumento distinto. | Ausente | A activación y desactivación | — | — |
 | 282 | Carga Cuark | No | Con campo eléctrico o Energía Potenciadora, aumenta la estadística más alta sin contar PS. La Velocidad recibe un aumento distinto. | Ausente | A activación y desactivación | — | — |
 | 283 | Cuerpo Áureo | No | Bloquea movimientos de estado dirigidos al portador por otros Pokémon. Respeta las excepciones globales y de bando. | Ausente | A bloqueo | — | — |
-| 284 | Caldero Debacle | No | Reduce al 75 % el Ataque Especial de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Ausente | A entrada | — | — |
-| 285 | Espada Debacle | No | Reduce al 75 % la Defensa de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Ausente | A entrada | — | — |
-| 286 | Tablilla Debacle | No | Reduce al 75 % el Ataque de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Ausente | A entrada | ID · sin colisión con Cura Natural | ID · sin colisión con Cura Natural |
-| 287 | Abalorio Debacle | No | Reduce al 75 % la Defensa Especial de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Ausente | A entrada | — | — |
+| 284 | Caldero Debacle | Sí | Reduce al 75 % el Ataque Especial de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Propia · ×0,75 a los ataques especiales de los demás, como factor de daño, igual al cambio de estadística salvo el redondeo del motor | A entrada | Pistola Agua rival ×0,75; el portador no se afecta a sí mismo | Pistola Agua rival ×0,75; el portador no se afecta a sí mismo |
+| 285 | Espada Debacle | Sí | Reduce al 75 % la Defensa de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Propia · ×4/3 al daño que usa la Defensa de los demás, como factor de daño, igual al cambio de estadística salvo el redondeo del motor | A entrada | Placaje del portador ×4/3 contra Charizard | Placaje del portador ×4/3 contra Charizard |
+| 286 | Tablilla Debacle | Sí | Reduce al 75 % el Ataque de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Propia · ×0,75 a los ataques físicos de los demás, como factor de daño, igual al cambio de estadística salvo el redondeo del motor | A entrada | Placaje rival ×0,75; Ascuas sin cambio; el Placaje del portador no se afecta | Placaje rival ×0,75; Ascuas sin cambio; el Placaje del portador no se afecta |
+| 287 | Abalorio Debacle | Sí | Reduce al 75 % la Defensa Especial de los otros Pokémon afectados, sin acumular copias del mismo efecto. | Propia · ×4/3 al daño especial contra los demás, como factor de daño, igual al cambio de estadística salvo el redondeo del motor | A entrada | Pistola Agua del portador ×4/3 contra Charizard | Pistola Agua del portador ×4/3 contra Charizard |
 | 288 | Latido Oricalco | No | Invoca sol al entrar y aumenta el Ataque del portador mientras le afecta el sol. | Ausente | C sol y anuncio | — | — |
 | 289 | Motor Hadrónico | No | Invoca campo eléctrico al entrar y aumenta el Ataque Especial del portador mientras le afecta el campo. | Ausente | C campo eléctrico y anuncio | — | — |
 | 290 | Oportunista | No | Copia las subidas de niveles de estadísticas realizadas por Pokémon rivales elegibles. | Ausente | R subida copiada | — | — |

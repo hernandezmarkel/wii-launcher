@@ -817,7 +817,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 28: Pulso Cura con Megadisparador cura tres cuartos.
             // 29: auras, Rompeaura y el aliado de Alma Acerada, con Más como donante para estar en el campo.
             // 30: Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (donantes con tipo propio).
-            s->expanded_ability_effects = expansion >= 30;
+            // 31: Tesoros del Desastre, Batería y Fuente Energía.
+            s->expanded_ability_effects = expansion >= 31;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

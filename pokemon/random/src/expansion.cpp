@@ -820,7 +820,7 @@ static const std::map<std::string, int>& similar_abilities() {
         {"fairy-aura", 57}, {"flower-veil", 122}, {"full-metal-body", 29}, {"fur-coat", 63}, {"good-as-gold", 156},
         {"grim-neigh", 153}, {"guard-dog", 22}, {"gulp-missile", 33}, {"hadron-engine", 164}, {"hunger-switch", 95},
         {"ice-face", 115}, {"intrepid-sword", 153}, {"magician", 124}, {"mega-launcher", 101}, {"mycelium-might", 100},
-        {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 132}, {"prism-armor", 111},
+        {"orichalcum-pulse", 70}, {"poison-puppeteer", 143}, {"power-spot", 57}, {"prism-armor", 111},
         {"protosynthesis", 94}, {"quark-drive", 88}, {"rks-system", 91}, {"schooling", 33}, {"shadow-shield", 136},
         {"shields-down", 75}, {"soul-heart", 153}, {"stance-change", 4}, {"steelworker", 101}, {"strong-jaw", 89},
         {"sweet-veil", 15}, {"sword-of-ruin", 46}, {"symbiosis", 131}, {"tablets-of-ruin", 46}, {"tera-shift", 46},

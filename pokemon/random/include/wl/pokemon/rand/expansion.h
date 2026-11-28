@@ -22,8 +22,9 @@ inline constexpr int kMaxStoredForms = 32;  // cinco bits, incluida la forma bas
 inline constexpr int kDragonsMaw = 263;
 // Habilidades por encima de 255 con efecto propio en el motor. Son las únicas mayores de 255 que se
 // sortean: Transistor, Mandíbula Dragón, Sal Purificadora, Carga Rocosa y Cortante (capacidad 23);
-// Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (capacidad 30).
-inline constexpr int kOwnWideAbilities[] = {262, 263, 270, 272, 273, 274, 276, 292, 297};
+// Termoconversión, Cuerpo Horneado, Surcavientos y Geofagia (capacidad 30); los cuatro Tesoros del
+// Desastre (capacidad 31).
+inline constexpr int kOwnWideAbilities[] = {262, 263, 270, 272, 273, 274, 276, 284, 285, 286, 287, 292, 297};
 inline constexpr int kLastOwnWideAbility = 297;
 // Donante nativo que conserva una habilidad ancha con efecto propio: Sal Purificadora usa Defensa
 // Hoja (102), cuyo requisito de sol responde el runtime (capacidad 25).
@@ -35,6 +36,7 @@ inline int own_wide_donor(int id) {
     case 272: return 102;
     case 273: return 78;
     case 274: return 157;
+    case 284: case 285: case 286: case 287: return 57;  // Más: presencia en el campo
     case 297: return 10;
     default: return 0;
     }
