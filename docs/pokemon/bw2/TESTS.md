@@ -793,3 +793,7 @@ Mismo método que en la capacidad 52. Capturas de Blanco 2 y trazas en las dos e
 
 El runtime cuenta los golpes que recibe cada Pokémon, según su puntero de `BattleMon`. Solo cuenta el flujo real, no la simulación de la IA, y el recuento se reinicia con cada combate. Contra el Placaje de Magikarp, la traza pasa de `hits 1 ... 4096->8192` a `hits 2 ... 4096->12288` (Negro 2). Contra Salpicadura siempre es `hits 0`, en las dos ediciones. El recuento de Magikarp (`defender hit`) es independiente del de Charizard. Limitación: un golpe absorbido por un sustituto también cuenta.
 
+### Desahogo · capacidad 56
+
+`BattleTurnEnd` guarda los niveles de características de cada Pokémon. Desahogo duplica su potencia si alguno está más bajo que al acabar el turno anterior. Si el Pokémon no estaba en el campo, se compara con el nivel neutro. Prueba con Blastoise, más lento que Magikarp. Cuando Magikarp usa Gruñido, cada turno da `stages ...->[5..]`, luego `[4..]` y `[3..]`, siempre con `lowered true 4096->8192`. Con Placaje, `lowered false 4096->4096`. Mismo resultado en Blanco 2 y Negro 2.
+

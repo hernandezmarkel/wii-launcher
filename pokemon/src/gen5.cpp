@@ -842,7 +842,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 53: Cambiapoder, Decalcomanía, Escaramuza, Cura Selvática y Plegaria Lunar.
             // 54: Homenaje Póstumo.
             // 55: Puño Furia.
-            s->expanded_ability_effects = expansion >= 55;
+            // 56: Desahogo.
+            s->expanded_ability_effects = expansion >= 56;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
