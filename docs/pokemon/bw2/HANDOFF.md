@@ -476,3 +476,19 @@ Se probó un gancho en `ServerEvent_TurnCheck`, en ov167 + 0x0eb20, justo despu�
 
 Comprobados en pantalla: Furia Taurina, Clemencia, Furia Natural, Patada Hacha, Plegaria Lunar y Resarcimiento. Foco falla en combates individuales, como Señuelo, y Rueda Aural pasa a «no aplicable». Movimientos: 21 con lógica propia verificada, 36 con donante verificado, 11 con donante sin verificar y 66 pendientes. Los once restantes (Lariat Oscuro, Chulería, Viraje, Dracoenergía, Mil Púas Tóxicas, Marcha Espectral, Vendaval Gélido, Electormenta, Simún de Arena, Giro Mortífero y Foco) necesitan casos con estado o clima en el rival, o con una segunda criatura en el equipo.
 
+### Checkpoint · 28/11/2026, capacidad 73 (Claude)
+
+Runtime y launcher en commits locales, sin push. La regresión de la capacidad 70 dio 532 PASS.
+
+Técnicas nuevas:
+- `BattleNoEffectCheck` (ov167 + 0x0990a) sirve tanto para hacer fallar un movimiento por su condición como para aplicar efectos de movimientos de estado sin manejador nativo.
+- `BattleMoveParamType` y `BattleMoveParamCategory` cambian el tipo y la categoría.
+- `BattleProtectBreak` deja pasar ataques a través de la protección.
+- Reescritura del trabajo de un donante en `pop_work` o `justified_stat`, a `CHANGE_WEATHER`, `REMOVE_SIDE_EFFECT` o `ADD_SIDE_EFFECT`. Solo es seguro con trabajos de `STAT_CHANGE`, que tienen el tamaño suficiente.
+- Las condiciones se escriben directamente: Mal de Ojo, Bilis y Canto Mortal.
+- El byte de curación negativo de los datos es el coste en PS.
+
+Recuento de habilidades: 62 verificadas, 39 parciales, 5 sin verificación, 19 provisionales y 25 pendientes (10 sorteables sin efecto). Recuento de movimientos: 36 con lógica propia verificada, 30 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 22 pendientes.
+
+Sigue sin resolverse la curación desde ganchos a mitad de función (`Execute` cuelga el combate). Por eso siguen pendientes Absorbefuerza, Purificación, Hora del Té, Atiborramiento, Salazón, Deslome, Estruendo Escama y la curación del Campo de Hierba.
+
