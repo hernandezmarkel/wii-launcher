@@ -822,3 +822,8 @@ En el cálculo de potencia del flujo real (no en la simulación de la IA), el ru
 ### Mimetismo · capacidad 59
 
 Al calcular el daño, el runtime pone al atacante y al defensor con Mimetismo el tipo del campo activo y guarda sus tipos originales. Cuando ya no hay campo, se los devuelve. Charizard con Mimetismo y Placaje contra un Magikarp que usa Campo Eléctrico da `ability 250 type 9/2->12/12`. Sin campo no da traza. Mismo resultado en las dos ediciones. La vuelta al tipo original no se ha visto: el rival renueva el campo cada turno. Mutatipo y Líbero también aceptan ahora movimientos de tipo Hada (18).
+
+### Tipo de Danza Despertar y Pulso Campo · capacidad 60
+
+El gancho `BattleMoveParamType` está en ov167 + 0x10780, en `ServerEvent_GetMoveParam` justo después de leer `MOVE_TYPE`. Cambia el tipo que guarda el parámetro del movimiento. Como r6 ya está a cero en ese punto, el usuario se obtiene del valor `MON` del evento. Danza Despertar de Charizard da `move 727 type 0->9` (Fuego). Pulso Campo de Blastoise con Campo de Niebla da `move 846 type 0->18`, y el cálculo de daño ya lo ve como tipo 18 con ×2. Mismo resultado en Blanco 2 y Negro 2.
+

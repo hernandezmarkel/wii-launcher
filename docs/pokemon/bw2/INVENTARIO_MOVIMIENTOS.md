@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 8.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 20.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 21.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 7.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 30.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 17.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 68.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 67.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -101,7 +101,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 683 | 724 | Cambiavelocidad | Lógica propia pendiente | onHit |
 | 684 | 725 | Cuerno Certero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 685 | 726 | Purificación | Lógica propia pendiente | onHit |
-| 686 | 727 | Danza Despertar | Lógica propia pendiente | onModifyType |
+| 686 | 727 | Danza Despertar | Lógica propia verificada | runtime: toma el primer tipo del usuario (gancho BattleMoveParamType, ov167 + 0x10780); Charizard, traza `move 727 type 0->9` en las dos ediciones |
 | 687 | 728 | Núcleo Castigo | Lógica propia pendiente | onAfterSubDamage, onHit |
 | 688 | 729 | Patada Tropical | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 689 | 730 | Mandato | Lógica propia pendiente | onHit |
@@ -172,7 +172,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 802 | 843 | Bruma Explosiva | Donante nativo verificado | manejadores del movimiento 153; el runtime suma ×1,5 en Campo de Niebla, sin prueba; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, el usuario se debilita tras el golpe |
 | 803 | 844 | Fitoimpulso | Lógica propia verificada | runtime: +1 de prioridad con Campo de Hierba; traza «priority 7->8» y Fitoimpulso golpea antes que Magikarp en el segundo turno, en las dos ediciones |
 | 804 | 845 | Alto Voltaje | Lógica propia verificada | runtime ×2 con Campo Eléctrico y objetivo en el suelo; traza 4096 → 8192 en las dos ediciones |
-| 805 | 846 | Pulso de Campo | Lógica propia verificada | runtime ×2 con campo y usuario en el suelo; traza 4096 → 8192 con Campo de Niebla en las dos ediciones; el tipo sigue siendo Normal |
+| 805 | 846 | Pulso de Campo | Lógica propia verificada | runtime ×2 con campo y usuario en el suelo, y tipo del campo (gancho BattleMoveParamType); con Campo de Niebla, traza `type 0->18` y 4096 → 8192 en las dos ediciones |
 | 806 | 847 | Golpe Rastrero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 807 | 848 | Envidia Ardiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 808 | 849 | Desahogo | Lógica propia verificada | runtime ×2 si alguna característica está por debajo de la del final del turno anterior; Blastoise tras Gruñido 4096 → 8192 cada turno y sin Gruñido 4096, en las dos ediciones |

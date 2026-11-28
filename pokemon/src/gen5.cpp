@@ -846,7 +846,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 57: Campos de Niebla y Eléctrico impiden problemas de estado.
             // 58: Mutatipo y Líbero.
             // 59: Mimetismo.
-            s->expanded_ability_effects = expansion >= 59;
+            // 60: tipo de Danza Despertar y Pulso Campo.
+            s->expanded_ability_effects = expansion >= 60;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
