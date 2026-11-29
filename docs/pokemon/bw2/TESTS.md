@@ -1111,3 +1111,9 @@ Las dos se marcan en `BattleAbilityPriority`, cuando el motor ordena las accione
 
 El runtime alterna el modo en `BattleTurnEnd` (después del primer turno en el campo) y lo borra al entrar. `BattleMoveParamType` da a Rueda Aural (824) el tipo Eléctrico en modo Saciado y Siniestro en modo Voraz. Caso `mutapetito` contra Salpicadura. En Negro 2 salen la traza `ability 258 mon 0 hangry true` y la siguiente Rueda Aural con `move 824 type 12->16`. En Blanco 2, la primera Rueda Aural es Eléctrica («¡Es muy eficaz!») y debilita a Magikarp antes del final del turno.
 
+### Cambio Heroico · capacidad 96
+
+`BattleMonAppeared` puede ejecutarse más de una vez en una misma entrada. Por eso un Palafin cuenta como retirado cuando aparece otro Pokémon de su bando, no cuando él vuelve a aparecer. El primer intento lo contaba al aparecer y se transformaba nada más empezar.
+
+Caso nuevo `cambio-heroico`: dos Palafin (índice 1070) con Cambio Heroico y Autotomía, y los toques `heroico`. El primero se releva con el segundo, y el segundo con el primero. Al volver el primero, sale la traza `ability 278 mon 0 hero attack 25` en Negro 2 y `22` en Blanco 2. El segundo Palafin, que solo ha entrado una vez, no se transforma.
+
