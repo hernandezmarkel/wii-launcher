@@ -697,7 +697,11 @@ Hecho en esta sesión:
 - **Preparación de un solo paso.** `pokemon-preparar-expansion.ps1 -BoundlessRom` deja el parche animado con gritos en la caché del launcher.
 
 Siguientes acciones, por orden:
-1. **Integración en la interfaz del launcher.** El pipeline depende de Python (`pokemon-mapear-boundless.py`) y de PowerShell, que el launcher publicado no incluye. Hay que decidir si se porta el mapeo a C++ dentro de `wl_pokemon_rand` (recomendado: un único ejecutable, sin dependencias) o si se distribuye Python. Después, añadir un selector de la ROM de Boundless y el progreso en «Preparar expansión Gen IX».
+1. **Integración en la interfaz del launcher.** El pipeline depende de Python (`pokemon-mapear-boundless.py`) y de PowerShell, que el launcher publicado no incluye. Diseño elegido:
+   - **Manifiesto fijo de Boundless.** `pokemon-mapear-boundless.py` genera una vez, en desarrollo, un manifiesto de origen versionado para la v1.0.4. Contiene solo índices, identidades canónicas, hashes y secuencias, sin gráficos ni sonido.
+   - **Vínculo con las filas del destino.** `expand` ya conoce la identidad de cada forma que añade, así que puede emitir esa lista en el `.txt` de la base. `wl_pokemon_rand` cruza el manifiesto con la lista en C++ y llama a `boundless-sprite-overlay`.
+   - **Sin Python ni PowerShell** en el ordenador del jugador.
+   - **En la interfaz:** selector de la ROM de Boundless, verificación del SHA-256, progreso y sustitución atómica del parche en «Preparar expansión Gen IX».
 2. **Reproductor B2MA.** Localizar en los overlays de Boundless el manejador del comando 0x0100 y el formato B2MA, y portarlo como gancho del VM de animaciones.
 3. **Comandar en dobles**, con los escenarios de `multi-mega-qa` como base.
 4. **Paleta de los iconos ampliados de Boundless.**
