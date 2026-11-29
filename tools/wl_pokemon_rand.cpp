@@ -4,14 +4,18 @@
 //   wl_pokemon_rand find-text <rom> <narc> <texto>  busca una cadena en un NARC de textos
 //   wl_pokemon_rand text-poc <rom> <narc> <archivo> <índice> <texto> <salida.g5rp>
 #include "wl/pokemon/rand/catalog.h"
+#include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
+#include "wl/mods/json.h"
+#include <zlib.h>
 
 #include <algorithm>
 #include <chrono>
 
 #include <cstdio>
+#include <charconv>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -19,9 +23,285 @@
 #include <string>
 
 using namespace wl::pokemon::rand;
+using wl::mods::Json;
+
+static Json json_row(std::initializer_list<std::pair<const char*, Json>> fields) {
+    auto row = Json::object();
+    for (const auto& [key, value] : fields) row.set(key, value);
+    return row;
+}
+
+static std::optional<std::size_t> numeric_argument(std::string_view arg) {
+    std::size_t value = 0;
+    const auto result = std::from_chars(arg.data(), arg.data() + arg.size(), value);
+    return result.ec == std::errc{} && result.ptr == arg.data() + arg.size()
+        ? std::optional<std::size_t>(value) : std::nullopt;
+}
+
+static std::string nitro_format(const Bytes& data) {
+    if (data.empty()) return "vacío";
+    if (data.size() < 4) return "binario";
+    const std::string_view magic(reinterpret_cast<const char*>(data.data()), 4);
+    static constexpr std::string_view formats[] = {
+        "NARC", "SDAT", "SSEQ", "SWAR", "SBNK", "SSAR", "STRM",
+        "RGCN", "RLCN", "RECN", "RNAN", "RCMN", "RAMN", "RCSN", "BMD0", "BTX0", "BCA0", " SPA"};
+    return std::find(std::begin(formats), std::end(formats), magic) == std::end(formats)
+        ? "binario" : std::string(magic);
+}
+
+static void nitro_metadata(Json& row, const Bytes& bytes) {
+    const auto format = nitro_format(bytes);
+    row.set("bytes", bytes.size());
+    row.set("formato", format);
+    row.set("sha256", sha256_hex(bytes.data(), bytes.size()));
+    if (bytes.size() < 4 || (bytes[0] != 0x10 && bytes[0] != 0x11)) return;
+    const auto unpacked_size = u16(bytes, 1) + (static_cast<unsigned>(bytes[3]) << 16);
+    if (unpacked_size == 0 || unpacked_size > 16 * 1024 * 1024) return;
+    const auto unpacked = lz_decompress(bytes);
+    if (unpacked.size() != unpacked_size) return;
+    const auto unpacked_format = nitro_format(unpacked);
+    if (unpacked_format != "binario") {
+        row.set("compresion", bytes[0] == 0x10 ? "LZ10" : "LZ11");
+        row.set("formato", unpacked_format);
+        row.set("bytes_decodificados", unpacked.size());
+    }
+}
+
+static Bytes inflate_sprite_frame(Bytes& source, const Bytes& dictionary) {
+    Bytes frame(dictionary.size());
+    z_stream decoder{};
+    if (inflateInit2(&decoder, -MAX_WBITS) != Z_OK) return {};
+    decoder.next_in = source.data();
+    decoder.avail_in = static_cast<uInt>(source.size());
+    decoder.next_out = frame.data();
+    decoder.avail_out = static_cast<uInt>(frame.size());
+    const int ready = inflateSetDictionary(&decoder, dictionary.data(), static_cast<uInt>(dictionary.size()));
+    const bool decoded = ready == Z_OK && inflate(&decoder, Z_FINISH) == Z_STREAM_END &&
+                         decoder.total_out == frame.size() && decoder.avail_in == 0;
+    inflateEnd(&decoder);
+    return decoded ? std::move(frame) : Bytes{};
+}
+
+static void boundless_timeline(Json& row, const Bytes& bytes) {
+    // Extensión de geometría del sprite. El prefijo sigue siendo un registro
+    // MCSS normal de 64 bytes. Lo restante lo consume el cargador de Boundless.
+    if (bytes.size() < 104 || u32(bytes, 64) != 0x54533242) return;  // B2ST
+    const int version = u16(bytes, 68);
+    const auto frames = static_cast<std::size_t>(u16(bytes, 70));
+    const auto steps = static_cast<std::size_t>(u32(bytes, 88));
+    const auto timeline = static_cast<std::size_t>(u32(bytes, 96));
+    const auto payload = static_cast<std::size_t>(u32(bytes, 100));
+    const auto stream_end = static_cast<std::size_t>(u32(bytes, 84));
+    const auto frame_bytes = u32(bytes, 72);
+    row.set("extension", "B2ST");
+    row.set("version_b2st", version);
+    row.set("fotogramas_b2st", frames);
+    row.set("pasos_b2st", steps);
+    row.set("bytes_fotograma_b2st", static_cast<std::uint64_t>(frame_bytes));
+    const auto timeline_end = timeline + 4 * steps;
+    const auto initial_dictionary = version == 6 ? frame_bytes : 0;
+    bool valid = (version == 5 || version == 6) && frames > 0 && timeline == 40 + 4 * frames &&
+                 steps <= bytes.size() / 4 && payload == timeline_end + initial_dictionary &&
+                 payload <= stream_end && stream_end <= bytes.size() - 64 &&
+                 frame_bytes > 0 && frame_bytes <= 64 * 1024 &&
+                 u32(bytes, 76) == bytes.size() - 64;
+    auto frame_hashes = Json::array();
+    std::uint64_t ticks = 0;
+    if (valid) {
+        // v6 guarda un plano inicial como diccionario y comprime cada plano
+        // con DEFLATE bruto. El plano anterior es el diccionario del siguiente.
+        Bytes dictionary(bytes.begin() + 64 + timeline_end, bytes.begin() + 64 + payload);
+        std::size_t previous = payload;
+        for (std::size_t frame = 0; frame < frames; ++frame) {
+            const auto end = u32(bytes, 104 + 4 * frame);
+            if (end <= previous || end > stream_end) { valid = false; break; }
+            Bytes compressed(bytes.begin() + 64 + previous, bytes.begin() + 64 + end);
+            auto decoded = version == 5 ? lz_decompress(compressed) : inflate_sprite_frame(compressed, dictionary);
+            if (decoded.size() != frame_bytes) { valid = false; break; }
+            frame_hashes.push(sha256_hex(decoded.data(), decoded.size()));
+            if (version == 6) dictionary = std::move(decoded);
+            previous = end;
+        }
+        for (std::size_t step = 0; step < steps; ++step) {
+            const auto at = 64 + timeline + 4 * step;
+            const auto duration = u16(bytes, at + 2);
+            if (u16(bytes, at) >= frames || duration == 0) valid = false;
+            ticks += duration;
+        }
+    }
+    row.set("estructura_b2st_valida", valid);
+    if (valid) {
+        row.set("duracion_b2st_unidades", ticks);
+        row.set("sha256_fotogramas_b2st", std::move(frame_hashes));
+    }
+}
+
+static bool sdat_inventory(const Bytes& bytes, const std::string& path) {
+    if (bytes.size() < 0x28) return false;
+    const auto info = static_cast<std::size_t>(u32(bytes, 0x18));
+    const auto info_size = static_cast<std::size_t>(u32(bytes, 0x1c));
+    const auto fat = static_cast<std::size_t>(u32(bytes, 0x20));
+    const auto fat_size = static_cast<std::size_t>(u32(bytes, 0x24));
+    if (info_size < 40 || info + info_size > bytes.size() || fat_size < 12 ||
+        fat + fat_size > bytes.size() || u32(bytes, info) != 0x4f464e49 ||
+        u32(bytes, fat) != 0x20544146) return false;  // INFO y FAT
+
+    const auto file_count = u32(bytes, fat + 8);
+    if (file_count > (fat_size - 12) / 16) return false;
+    auto bank = json_row({{"clase", "banco_sdat"}, {"ruta", path},
+        {"archivos", static_cast<std::uint64_t>(file_count)}});
+    static const char* kinds[] = {"secuencias", "archivos_secuencias", "bancos", "archivos_ondas",
+                                 "reproductores", "grupos", "reproductores_stream", "streams"};
+    for (std::size_t i = 0; i < std::size(kinds); ++i) {
+        const auto offset = static_cast<std::size_t>(u32(bytes, info + 8 + i * 4));
+        if (offset && offset + 4 > info_size) return false;
+        const auto count = offset ? u32(bytes, info + offset) : 0;
+        if (offset && count > (info_size - offset - 4) / 4)
+            bank.set(std::string(kinds[i]) + "_contador_fuera_de_limite", true);
+        bank.set(kinds[i], static_cast<std::uint64_t>(count));
+    }
+    std::cout << bank.dump() << '\n';
+    for (std::uint32_t id = 0; id < file_count; ++id) {
+        const auto entry = fat + 12 + 16 * id;
+        const auto offset = static_cast<std::size_t>(u32(bytes, entry));
+        const auto size = static_cast<std::size_t>(u32(bytes, entry + 4));
+        if (offset + size > bytes.size()) return false;
+        auto row = json_row({{"clase", "sonido"}, {"ruta", path},
+            {"id", static_cast<std::uint64_t>(id)}, {"offset_en_archivo", offset}});
+        const Bytes file(bytes.begin() + offset, bytes.begin() + offset + size);
+        nitro_metadata(row, file);
+        std::cout << row.dump() << '\n';
+    }
+    return true;
+}
+
+static int nitro_inventory(const NdsRom& rom, const std::string_view filter) {
+    std::map<std::size_t, std::string> paths;
+    for (const auto& [path, id] : rom.paths()) paths.emplace(id, path);
+    const auto metadata = json_row({
+        {"clase", "rom"}, {"codigo", rom.game_code()}, {"bytes", rom.size()},
+        {"fat_entradas", rom.file_count()}, {"fnt_rutas", rom.paths().size()}});
+    std::cout << metadata.dump() << '\n';
+
+    Bytes header;
+    if (!rom.read(0, 0x60, header)) return 1;
+    if (filter.empty()) {
+        for (const std::size_t table : {0x50, 0x58}) {
+            const std::uint32_t offset = u32(header, table), size = u32(header, table + 4);
+            Bytes overlays;
+            if (size % 32 || !rom.read(offset, size, overlays)) return 1;
+            for (std::size_t at = 0; at < overlays.size(); at += 32) {
+                const auto row = json_row({
+                    {"clase", "overlay"}, {"cpu", table == 0x50 ? "ARM9" : "ARM7"},
+                    {"id", static_cast<std::uint64_t>(u32(overlays, at))},
+                    {"ram", static_cast<std::uint64_t>(u32(overlays, at + 4))},
+                    {"bytes_ram", static_cast<std::uint64_t>(u32(overlays, at + 8))},
+                    {"archivo", static_cast<std::uint64_t>(u32(overlays, at + 24))}});
+                std::cout << row.dump() << '\n';
+            }
+        }
+    }
+
+    Bytes data;
+    for (std::size_t id = 0; id < rom.file_count(); ++id) {
+        const auto name = paths.find(id);
+        const std::string path = name != paths.end() ? name->second : "";
+        if (!filter.empty() && path != filter) continue;
+        if (!rom.read_file(static_cast<std::uint16_t>(id), data)) {
+            std::cerr << "Archivo FAT ilegible: " << id << '\n';
+            return 1;
+        }
+        auto row = json_row({{"clase", "archivo"}, {"ruta", path}, {"id", id},
+            {"offset", static_cast<std::uint64_t>(rom.file_range(static_cast<std::uint16_t>(id)).first)}});
+        nitro_metadata(row, data);
+        Narc archive;
+        if (row["formato"].str() == "NARC") {
+            if (!archive.parse(data)) { std::cerr << "NARC no válido: " << path << '\n'; return 1; }
+            row.set("miembros", archive.files.size());
+        }
+        std::cout << row.dump() << '\n';
+        if (row["formato"].str() == "SDAT" && !sdat_inventory(data, path)) {
+            std::cerr << "SDAT no válido: " << path << '\n';
+            return 1;
+        }
+        for (std::size_t member = 0; member < archive.files.size(); ++member) {
+            auto item = json_row({{"clase", "miembro"}, {"ruta", path}, {"archivo", id},
+                {"id", member}, {"offset_en_archivo", archive.source_offsets.at(member)}});
+            const auto& bytes = archive.files[member];
+            nitro_metadata(item, bytes);
+            if (path == "a/0/0/4") boundless_timeline(item, bytes);
+            if (path == "a/0/1/6" && bytes.size() == 76) {
+                item.set("fila_formas", static_cast<int>(u16(bytes, kPersonalFormFile)));
+                item.set("desplazamiento_sprite", static_cast<int>(u16(bytes, kPersonalFormFile + 2)));
+                item.set("numero_formas", bytes[kPersonalFormCount]);
+                item.set("formas_solo_paleta", (bytes[33] & 0x80) != 0);
+                auto stats = Json::array();
+                for (std::size_t offset = 0; offset < 6; ++offset) stats.push(bytes[offset]);
+                item.set("estadisticas_base", std::move(stats));
+            }
+            std::cout << item.dump() << '\n';
+        }
+    }
+    return std::cout ? 0 : 1;
+}
+
+static bool native_sprite_bundle(const Narc& bundle) {
+    static constexpr std::string_view required[] = {
+        "RGCN", "", "RGCN", "", "RECN", "RNAN", "RCMN", "RAMN", "",
+        "RGCN", "", "RGCN", "", "RECN", "RNAN", "RCMN", "RAMN", "", "RLCN", "RLCN"};
+    if (bundle.files.size() != std::size(required)) return false;
+    for (std::size_t i = 0; i < bundle.files.size(); ++i) {
+        const auto& file = bundle.files[i];
+        if (i == 8 || i == 17) {
+            // Geometría MCSS estándar. Las variantes con otra tabla requieren
+            // un adaptador y se quedan fuera de este primer importador.
+            if (file.size() < 64 || (file.size() - 16) % 48 ||
+                u32(file, 0) != (file.size() - 16) / 48) return false;
+            continue;
+        }
+        if (required[i].empty() && file.empty()) continue;  // variante de sexo opcional
+        auto entry = Json::object();
+        nitro_metadata(entry, file);
+        const auto format = required[i].empty() ? "RGCN" : required[i];
+        if (entry["formato"].str() != format) return false;
+    }
+    return true;
+}
+
+static bool overlay_base_sprite(const NdsRom& rom, int national, const std::string& expected_name,
+                                const Bytes& pack, Bytes& output, std::string& error) {
+    if (national < kExpansionFirstNational || national > kExpansionLastNational || rom.overlay().empty()) {
+        error = "Se necesita una base de expansión con la especie nacional 650–1025.";
+        return false;
+    }
+    const int species = expansion_index(national);
+    const auto text_id = rom.file_id("a/0/0/2"), gfx_id = rom.file_id("a/0/0/4");
+    Narc text, gfx, bundle;
+    Bytes data;
+    if (!text_id || !gfx_id || !rom.read_file(*text_id, data) || !text.parse(data) || text.files.size() <= 90 ||
+        !rom.read_file(*gfx_id, data) || !gfx.parse(data)) {
+        error = "No se pudieron leer el banco de nombres y Pokegra de destino.";
+        return false;
+    }
+    const auto names = decode_gen5_text(text.files[90]);
+    if (expected_name.empty() || static_cast<std::size_t>(species) >= names.size() || names[species] != expected_name) {
+        error = "El nombre de destino no coincide con la especie nacional en la expansión.";
+        return false;
+    }
+    const auto first = static_cast<std::size_t>(species - 2) * 20;
+    if (first + 20 > gfx.files.size() || !bundle.parse(pack) || !native_sprite_bundle(bundle)) {
+        error = "El destino o el paquete Pokegra de 20 miembros no es compatible.";
+        return false;
+    }
+    std::move(bundle.files.begin(), bundle.files.end(), gfx.files.begin() + first);
+    RomPatch patch(rom);
+    if (!patch.replace_file(*gfx_id, gfx.build(), error)) return false;
+    output = patch.serialize();
+    return true;
+}
 
 int main(int argc, char** argv) {
-    if (argc < 3) { std::cerr << "uso: wl_pokemon_rand info|find-text|text-poc <rom> ...\n"; return 2; }
+    if (argc < 3) { std::cerr << "uso: wl_pokemon_rand info|nitro-inventory|narc-text|find-text|text-poc <rom> ...\n"; return 2; }
     const std::string cmd = argv[1];
     std::string error;
     const auto read_text = [](const std::filesystem::path& p) {
@@ -56,6 +336,73 @@ int main(int argc, char** argv) {
         // Parche base (p. ej. la expansión): lo que se genere después se superpone a él y lo incluye.
         const std::string text = read_text(std::filesystem::u8path(base));
         if (!rom.apply_patch(Bytes(text.begin(), text.end()), error)) { std::cerr << error << '\n'; return 1; }
+    }
+    // nitro-inventory <rom> [ruta exacta]: índices y huellas JSONL.
+    if (cmd == "nitro-inventory" && (argc == 3 || argc == 4)) {
+        if (argc == 4 && !rom.file_id(argv[3])) { std::cerr << "Ruta ausente en NitroFS.\n"; return 1; }
+        return nitro_inventory(rom, argc == 4 ? argv[3] : "");
+    }
+    // narc-slice <rom> <ruta> <primer miembro> <cantidad> <salida nueva.narc>.
+    if (cmd == "narc-slice" && argc == 7) {
+        const auto id = rom.file_id(argv[3]);
+        const auto first = numeric_argument(argv[4]), count = numeric_argument(argv[5]);
+        const auto destination = std::filesystem::u8path(argv[6]);
+        Narc archive;
+        Bytes data;
+        if (!first || !count || *count == 0 || destination.extension() != ".narc" ||
+            std::filesystem::exists(destination) || !id || !rom.read_file(*id, data) ||
+            !archive.parse(data) || *first >= archive.files.size() || *count > archive.files.size() - *first) {
+            std::cerr << "Se necesita un intervalo válido y una ruta nueva con extensión .narc.\n";
+            return 1;
+        }
+        Narc subset;
+        subset.names = {'B', 'T', 'N', 'F', 16, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0};
+        subset.files.assign(std::make_move_iterator(archive.files.begin() + *first),
+                            std::make_move_iterator(archive.files.begin() + *first + *count));
+        const auto packed = subset.build();
+        std::ofstream file(destination, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+        file.close();
+        return file ? 0 : 1;
+    }
+    // native-sprite-overlay <rom> <nacional> <nombre en la base> <narc de 20 archivos> <salida nueva.g5rp>.
+    if (cmd == "native-sprite-overlay" && argc == 7) {
+        const std::string_view arg(argv[3]);
+        int national = 0;
+        const auto parsed = std::from_chars(arg.data(), arg.data() + arg.size(), national);
+        const auto destination = std::filesystem::u8path(argv[6]);
+        if (parsed.ec != std::errc{} || parsed.ptr != arg.data() + arg.size() ||
+            destination.extension() != ".g5rp" || std::filesystem::exists(destination)) {
+            std::cerr << "Se necesita un número nacional y una ruta nueva con extensión .g5rp.\n";
+            return 1;
+        }
+        const auto pack = read_text(std::filesystem::u8path(argv[5]));
+        Bytes output;
+        if (!overlay_base_sprite(rom, national, argv[4], Bytes(pack.begin(), pack.end()), output, error)) {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        std::ofstream file(destination, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(output.data()), static_cast<std::streamsize>(output.size()));
+        file.close();
+        return file ? 0 : 1;
+    }
+    // narc-text <rom> <narc> <miembro>: banco de nombres Gen V en JSONL.
+    if (cmd == "narc-text" && argc == 5) {
+        Narc archive;
+        Bytes data;
+        const auto id = rom.file_id(argv[3]);
+        const auto member = numeric_argument(argv[4]);
+        if (!id || !member || !rom.read_file(*id, data) || !archive.parse(data) ||
+            *member >= archive.files.size()) {
+            std::cerr << "Banco de nombres no encontrado.\n";
+            return 1;
+        }
+        const auto names = decode_gen5_text(archive.files[*member]);
+        if (names.empty()) { std::cerr << "Banco de nombres vacío o inválido.\n"; return 1; }
+        for (std::size_t i = 0; i < names.size(); ++i)
+            std::cout << json_row({{"id", i}, {"nombre", names[i]}}).dump() << '\n';
+        return std::cout ? 0 : 1;
     }
     // proto-species <rom> <especie origen> <salida.g5rp>: microprototipo E2. Añade una copia de la especie al
     // final de los archivos indexados por especie (personal, movimientos, evolución, gráficos, nombres) y pone

@@ -57,7 +57,8 @@ bool NdsRom::open(const std::filesystem::path& path, std::string& error) {
     fat_offset_ = u32(header_, 0x48);
     const auto fat_size = u32(header_, 0x4C);
     Bytes table, names;
-    if (!read(fat_offset_, fat_size, table) || !read(fnt, fnt_size, names) || fat_size % 8) {
+    if (fat_size % 8 || fat_size / 8 > 65536 || fnt_size < 8 ||
+        !read(fat_offset_, fat_size, table) || !read(fnt, fnt_size, names)) {
         error = "Tablas de archivos dañadas.";
         return false;
     }
@@ -67,13 +68,18 @@ bool NdsRom::open(const std::filesystem::path& path, std::string& error) {
     if (dirs == 0 || dirs * 8 > names.size()) { error = "Tabla de nombres dañada."; return false; }
     struct Pending { std::uint16_t dir; std::string prefix; };
     std::vector<Pending> stack{{0xF000, ""}};
+    std::vector<bool> visited(dirs);
     while (!stack.empty()) {
         auto [dir, prefix] = stack.back();
         stack.pop_back();
         const std::size_t index = dir & 0x0FFF;
-        if (index >= dirs) { error = "Directorio fuera de rango."; return false; }
+        if ((dir & 0xF000) != 0xF000 || index >= dirs || visited[index]) {
+            error = "Directorio fuera de rango o repetido.";
+            return false;
+        }
+        visited[index] = true;
         std::size_t at = u32(names, index * 8);
-        std::uint16_t file = u16(names, index * 8 + 4);
+        std::size_t file = u16(names, index * 8 + 4);
         while (at < names.size()) {
             const std::uint8_t type = names[at++];
             if (type == 0) break;
@@ -82,10 +88,12 @@ bool NdsRom::open(const std::filesystem::path& path, std::string& error) {
             std::string name(reinterpret_cast<const char*>(&names[at]), len);
             at += len;
             if (type & 0x80) {
+                if (at + 2 > names.size()) { error = "Referencia de directorio truncada."; return false; }
                 stack.push_back({u16(names, at), prefix + name + "/"});
                 at += 2;
             } else {
-                paths_[prefix + name] = file++;
+                if (file >= fat_.size()) { error = "ID de archivo fuera de la FAT."; return false; }
+                paths_[prefix + name] = static_cast<std::uint16_t>(file++);
             }
         }
     }

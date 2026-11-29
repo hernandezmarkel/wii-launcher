@@ -26,6 +26,7 @@ public:
     std::string game_code() const { return code_; }
     std::uint64_t size() const { return size_; }
     std::optional<std::uint16_t> file_id(std::string_view path) const;  // "a/0/1/6"
+    const std::map<std::string, std::uint16_t>& paths() const { return paths_; }
     bool read_file(std::uint16_t id, Bytes& out) const;
     std::uint32_t fat_offset() const { return fat_offset_; }
     std::pair<std::uint32_t, std::uint32_t> file_range(std::uint16_t id) const { return fat_.at(id); }
