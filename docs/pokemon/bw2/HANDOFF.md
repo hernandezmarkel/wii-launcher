@@ -651,3 +651,5 @@ Un segundo escenario triple usa dos megaformas permanentes en el equipo del juga
 ### Compatibilidad de perfiles con recursos audiovisuales
 
 Los manifiestos nuevos de Randomlocke declaran `minimumExpansion` si incorporan gráficos G5AF o gritos G5CR. El adaptador compara la capacidad comunicada por Gen5 antes de iniciar el juego. Si el perfil declara `palettesSha256`, también verifica su `iconos.bin`. Los manifiestos antiguos siguen admitidos. Las cuatro salidas de QA que fijan el contrato están en `build-pokemon/qa-boundless/semillas-auxiliares-verificadas`. [Pruebas](TESTS.md#compatibilidad-del-launcher-con-los-recursos-audiovisuales)
+
+El runtime `eb620cd` permite medir un tramo concreto con `GEN5_PROFILE_FROM`. Se compararon ambas ediciones con seis sprites. El p95 del tramo animado fue inferior a 9,4 ms en las dos ediciones. El aumento de RAM y CPU y los límites de la medida están registrados en [TESTS](TESTS.md#rendimiento-de-seis-sprites-en-triples).

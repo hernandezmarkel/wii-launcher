@@ -1194,3 +1194,14 @@ El generador copiaba del donante (Metapod) el origen de la hoja, que hace de lí
 
 - **Datos reales.** El generador prepara cuatro casos sin variar la semilla `boundless-104`. Blanco 2 y Negro 2 declaran capacidad 103 con la base animada y 104 con el banco G5CR. Cada manifiesto contiene la huella SHA-256 de la paleta de su base.
 - **Automatización del adaptador.** El runtime simulado de capacidad 6 rechaza el manifiesto que pide 104, sin crear un guardado. El adaptador rechaza el perfil con paletas ausentes y abre el que tiene la huella esperada. El caso de manifiestos previos conserva su comportamiento. CTest, 5 de 5 suites.
+
+### Rendimiento de seis sprites en triples
+
+El perfil usa el mismo replay de seis Pokémon por edición con las bases de control y animada de `seis2`. `GEN5_PROFILE_FROM=40400` evita que el renderizado de cada fotograma ralentice el arranque. Ambas variantes alcanzan 41 740 fotogramas. La columna «p95» se calcula sobre los 1 061 fotogramas del intervalo 40 680–41 740. La CPU acumulada y la RAM pico corresponden al proceso de juego durante el recorrido completo. Los dos puertos se midieron en paralelo y se hizo una pasada por variante.
+
+| Edición | p95 de fotograma de control → animado | Fotogramas >16,7 ms de control → animado | RAM pico de control → animado | CPU acumulada de control → animado |
+| --- | ---: | ---: | ---: | ---: |
+| Negro 2 | 8,86 → 9,31 ms | 0 → 2 | 88,7 → 127,3 MiB | 122,7 → 140,1 s |
+| Blanco 2 | 8,88 → 9,18 ms | 0 → 3 | 98,7 → 127,5 MiB | 123,0 → 138,6 s |
+
+El parche de combate pasa de 27 921 548 a 48 276 584 bytes por edición. Se conservan los CSV, informes y `perfil.json` bajo `build-pokemon/qa-boundless/medicion-proceso-*`. Estas cifras corresponden al renderer de QA y al proceso anfitrión. Quedan pendientes los FPS de una ventana real y la medida aislada de carga de sprites.

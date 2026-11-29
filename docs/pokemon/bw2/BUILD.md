@@ -108,3 +108,7 @@ Para reproducir QA de los movimientos ampliados, compilar gen5 `accd17d` y compr
 ### Pasivas y prioridad de habilidades modernas
 
 Compilar Gen5 `6f760bb` con `cargo build --release --locked` y comprobar `"expansion":22` en `gen5 version --json`. Usar «Actualizar port» en cada edición o `gen5 update <caché> --cc=<gcc> --json` para reconstruir los ganchos del overlay 167. Las bases G5AB v2 y los perfiles Randomlocke existentes conservan su formato y son compatibles.
+
+### Perfil reproducible de un tramo de combate
+
+Ejecutar `gen5 boot <instalación> <fotograma-final>` con los parámetros de replay y parche descritos en [TESTS](TESTS.md#rendimiento-de-seis-sprites-en-triples). Definir `GEN5_PROFILE=<frames.csv>` y `GEN5_PROFILE_FROM=40400` para renderizar y medir todos los fotogramas desde ese punto. Definir `GEN5_BOOT_SECONDS=300` para que el replay llegue al combate. Confirmar en el informe el fotograma final y medir RAM y CPU del proceso que ejecuta el juego.
