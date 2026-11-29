@@ -526,3 +526,30 @@ Desde un gancho en `ServerEvent_TurnCheck`, en +0x0eb20 o en el retorno +0x0eb26
 
 Quinto intento, también descartado: llamar a `BattleHandler_RecoverHP` desde el gancho de `BattleTurnEnd`, que ya funcionaba. Sí curó un PS (17 → 18), pero la llamada nunca volvió. Después de eso, el runtime dejó de ejecutar el resto de su lógica de fin de turno. La curación encola órdenes que esperan al cliente, así que no se puede llamar desde un gancho. Se ha revertido.
 
+### Checkpoint · 29/11/2026, capacidad 84 (Claude)
+
+Runtime y launcher en commits locales, sin push.
+
+Desde la capacidad 79:
+- Aguzar y Teracaparazón (80).
+- Remoto, con un gancho en la entrada de getMoveFlag (81).
+- Hachazo Pétreo y Tajo Metralla, con llamada directa a `BattleHandler_AddSideEffect` (82).
+- Red Viscosa (83).
+- Halloween y Condena Silvana (84).
+
+Evocarrecuerdos, Teracambio y Teraformación 0 quedan como no aplicables, porque el encargo excluye la teracristalización.
+
+Recuento de habilidades: 64 verificadas, 45 parciales, 9 sin verificación, 19 provisionales, 3 no aplicables y 10 pendientes. Recuento de movimientos: 43 con lógica propia verificada, 34 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 11 pendientes.
+
+Lo que queda pendiente y por qué:
+- Curar o quitar PS desde un gancho: la llamada a `RecoverHP` o `CureCondition` no vuelve o detiene el emulador. Afecta a la curación del Campo de Hierba, Salazón, Hora del Té, Atiborramiento, Aria Burbuja y Hospitalidad.
+- Cambiar o revivir Pokémon: Plegaria Vital, Autotomía (Shed Tail) y Cambio Heroico.
+- Formas en combate: Agrupamiento, Mutapetito y Comandar.
+- Movimientos con efectos que el motor no tiene:
+  - Pico Cañón y Coraza Trampa: carga con prioridad.
+  - Mandato: repetir el movimiento de otro.
+  - Cambio de Cancha: intercambiar las condiciones de bando.
+  - Geocontrol: el donante de carga hace daño al usuario.
+- Habilidades solo de dobles: Hélice Caudal, Acérrimo y Hospitalidad.
+- Otras: Recogebolas (solo afecta a capturas) y Rumia y Poder Fúngico (por implementar).
+
