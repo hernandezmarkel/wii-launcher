@@ -1244,6 +1244,10 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (national >= 1 && national <= last && (national <= 649 || national >= first))
                 megas[national].push_back({to_int(r[0]), r[1]});
         }
+        // Megas y formas de combate primero, en su orden de siempre; las formas añadidas después, para que
+        // los números de forma ya publicados (megapiedras, formas guardadas) no cambien.
+        for (auto& [national, forms] : megas)
+            std::stable_partition(forms.begin(), forms.end(), [](const auto& f) { return !extra_form(f.second); });
         std::map<int, ApiSpecies> api_megas;
         if (!megas.empty() && !load_pokeapi(sources.pokeapi_csv, 10000, 10999, api_megas, error)) return false;
         constexpr std::size_t kVirtualFirst = 685, kFormFiles = 0x3584;

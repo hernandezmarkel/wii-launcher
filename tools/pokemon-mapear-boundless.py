@@ -310,7 +310,10 @@ def target_forms(catalog, records):
         count = base.get("numero_formas", 0)
         if not first or count <= 1 or base.get("formas_solo_paleta"):
             continue
-        added = [r for r in rows if "-mega" in r["identifier"] or r["identifier"] in battle_forms]
+        extras = extra_forms()
+        # Mismo orden que expand: megas y formas de combate primero, las formas añadidas después.
+        added = [r for r in rows if "-mega" in r["identifier"] or r["identifier"] in battle_forms - extras]
+        added += [r for r in rows if r["identifier"] in extras and "-mega" not in r["identifier"]]
         added_start = base["desplazamiento_sprite"] >= 447  # primera especie virtual de la expansión
         actual = [records.get(first + i, {}) for i in range(count - 1)]
         native = 0
