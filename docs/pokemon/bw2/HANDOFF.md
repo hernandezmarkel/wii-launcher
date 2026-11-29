@@ -676,3 +676,30 @@ Pendientes y siguientes acciones, por orden:
 4. Paleta de los iconos ampliados de Boundless.
 5. Cramorant: contrastar los píxeles de 26525 y 26545.
 
+### Checkpoint del relevo · 30/11/2026 (Claude)
+
+Runtime `79ac93d` (capacidad 104, sin aumentarla). Launcher `d9eac75`. Regresión completa: 652 PASS. Todo en commits locales, sin push.
+
+Hecho en esta sesión:
+- **Formas.**
+  - `extra_form()` añade 130 formas. Van detrás de megas y formas de combate, así que los números de forma ya publicados no cambian.
+  - Las especies con formas nativas de Gen V (Darmanitan) se reubican conservando esos números. La paleta nativa de los iconos se lee del ARM9.
+  - Con Boundless hay **209 formas animadas**. Vistas en pantalla: Raichu y Ninetales de Alola y Darmanitan de Galar y Daruma.
+- **Correcciones de la auditoría.** Agrupamiento, Mutapetito y Cambio Heroico: forma elegida por su fila personal, PS reales, barra localizada por el combatiente y retirada real de Palafin. Mutapetito y Rueda Aural solo actúan con Morpeko.
+- **Documentado.**
+  - Mega-Magearna Color Vetusto no existe en Boundless, y las megas de Meowstic comparten bloque.
+  - La paleta de los iconos ampliados de Boundless sigue sin localizar.
+  - `tools/pokemon-inventario-audiovisual.py` da la cobertura: 583 identidades.
+- **Ataques de Boundless.**
+  - Los modernos son envoltorios con un comando VM propio de 16 bits (`0x0100`) cuyo argumento es el miembro del recurso. Por ejemplo, el 707 apunta al 708, con firma `B2MA` y versión 4.
+  - Los 35 «estándar» del inventario tampoco se decodifican con el VM nativo.
+  - No hay ninguna animación importable sin portar el reproductor B2MA de Boundless. Clasificación: ANIMACIÓN INCOMPATIBLE (requiere ese reproductor). El port sigue con sus donantes.
+- **Preparación de un solo paso.** `pokemon-preparar-expansion.ps1 -BoundlessRom` deja el parche animado con gritos en la caché del launcher.
+
+Siguientes acciones, por orden:
+1. **Integración en la interfaz del launcher.** El pipeline depende de Python (`pokemon-mapear-boundless.py`) y de PowerShell, que el launcher publicado no incluye. Hay que decidir si se porta el mapeo a C++ dentro de `wl_pokemon_rand` (recomendado: un único ejecutable, sin dependencias) o si se distribuye Python. Después, añadir un selector de la ROM de Boundless y el progreso en «Preparar expansión Gen IX».
+2. **Reproductor B2MA.** Localizar en los overlays de Boundless el manejador del comando 0x0100 y el formato B2MA, y portarlo como gancho del VM de animaciones.
+3. **Comandar en dobles**, con los escenarios de `multi-mega-qa` como base.
+4. **Paleta de los iconos ampliados de Boundless.**
+5. **Basculin raya blanca y Cramorant**, que necesitan contraste por píxeles.
+
