@@ -492,3 +492,31 @@ Recuento de habilidades: 62 verificadas, 39 parciales, 5 sin verificación, 19 p
 
 Sigue sin resolverse la curación desde ganchos a mitad de función (`Execute` cuelga el combate). Por eso siguen pendientes Absorbefuerza, Purificación, Hora del Té, Atiborramiento, Salazón, Deslome, Estruendo Escama y la curación del Campo de Hierba.
 
+### Checkpoint · 29/11/2026, capacidad 79 (Claude)
+
+Runtime y launcher en commits locales, sin push. La regresión de la capacidad 79 dio 590 PASS.
+
+Desde la capacidad 73:
+- Estruendo Escama y Deslome (Tambor reescrito).
+- Absorbefuerza y Purificación (Divide Dolor reescrito, con `CURE_CONDITION`).
+- Megasol, Medicina Extraña, Unísono y Cerrojo Feérico.
+- Maduración y Carrillo sobre los trabajos de las bayas.
+- Gas Reactivo, Títere Tóxico, Receptor y Reacción Química.
+- Amor Filial (`BattleMultihitMax`).
+- Mutatipo y Líbero, ahora por ID de combate.
+
+Lecciones:
+- Los ganchos solo actúan al principio de un bloque, al volver de una llamada. Al moverlos hay que ejecutar `gen5 update`.
+- El `BattleMon` que llega a `BattleMonAppeared` puede ser otra copia: hay que comparar por ID de combate (+0x19), no por puntero.
+- Poner condiciones que dependen de un manejador de evento, como Acua Aro, no tiene efecto. Las que el motor procesa por sí solo, como Canto Mortal o Mal de Ojo, sí funcionan.
+
+Tercer intento descartado de curar con el Campo de Hierba: prestar la condición de Acua Aro no cura, porque esa condición necesita su manejador.
+
+Recuento de habilidades: 63 verificadas, 44 parciales, 9 sin verificación jugable, 19 provisionales y 15 pendientes. Las pendientes son:
+- Cambios de forma: Agrupamiento, Mutapetito, Cambio Heroico y Comandar.
+- Teracristal: Evocarrecuerdos, Teracambio, Teracaparazón y Teraformación 0.
+- Solo en dobles: Hélice Caudal, Acérrimo y Hospitalidad.
+- Otras: Remoto, Recogebolas, Rumia y Poder Fúngico.
+
+Recuento de movimientos: 40 con lógica propia verificada, 31 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 17 pendientes. Los pendientes necesitan un tercer tipo, nuevos efectos de bando o de campo, curaciones fuera de un manejador, cambio de Pokémon o revivir.
+
