@@ -667,5 +667,12 @@ Formas de combate, corregidas:
 - **Puntero al flujo de combate.** `BattleMonAppeared` no lo recibe. Se guarda desde el orden de acciones y el final de turno (`battle_flow()`).
 - **Retirada de Palafin.** Solo cuenta si ha dejado su posición. Que entre un aliado a su lado no cuenta. Comprobado en individual con Autotomía en las dos ediciones: Ataque 18, el de la forma Heroica. Los dobles están sin probar.
 
-Siguiente acción: Comandar (estado real de Tatsugiri) y el resto de correcciones del motor de combate. Después, Mega-Magearna Color Vetusto y las megas de Meowstic.
+Mutapetito y Rueda Aural solo actúan con Morpeko, como en Showdown. Mega-Magearna Color Vetusto no existe en Boundless, y las megas de Meowstic comparten bloque en el origen ([inventario](INVENTARIO_ANIMACIONES.md#mega-magearna-color-vetusto-y-megas-de-meowstic--29112026-claude)). La paleta de los iconos ampliados de Boundless aún no se ha localizado ([iconos](INVENTARIO_BOUNDLESS.md#iconos-de-equipo--29112026-claude)).
+
+Pendientes y siguientes acciones, por orden:
+1. Basculin (blanca), Darmanitan de Galar y sus formas. Hay que reubicar el bloque de formas nativas: copiar las filas y los gráficos virtuales nativos a un bloque nuevo con las formas añadidas detrás y conservar los números nativos. El mapeo también tiene que distinguir las filas nativas.
+2. Ataques. Boundless usa un formato B2MA y un comando 0x100 propios. Importar la animación de Pataleta (envoltorio 707 → 708) o de Rueda Aural (783 → 784) exige interpretar ese formato en el runtime o convertirlo a comandos nativos.
+3. Comandar. Falta ocultar a Tatsugiri, saltar su turno e impedir los cambios. Solo puede probarse en dobles.
+4. Paleta de los iconos ampliados de Boundless.
+5. Cramorant: contrastar los píxeles de 26525 y 26545.
 

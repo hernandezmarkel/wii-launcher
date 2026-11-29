@@ -46,3 +46,14 @@ El mismo comando genera `inventario-sprites.jsonl` con 1 330 registros vinculado
 Para aplicar un paquete gráfico compatible al perfil aislado, configurar `WL_BASE_PATCH` con el G5RP de la expansión y ejecutar `wl_pokemon_rand native-sprite-overlay <rom-española-qa> <nacional> <nombre-en-la-base> <narc-pokegra-20-miembros> <salida-nueva.g5rp>`. Conservar los auxiliares de la base de destino. Este importador comprueba el nombre de la especie ampliada, los formatos y la geometría MCSS estándar. [Restricción de los sprites B2ST](INVENTARIO_ANIMACIONES.md)
 
 `wl_pokemon_rand narc-slice <rom> <ruta-nitrofs> <primer-miembro> <cantidad> <salida-nueva.narc>` empaqueta el intervalo elegido en un NARC nuevo y conserva los bytes de cada miembro, incluida su compresión. Solo se necesita para los recursos locales seleccionados. Para cotejar la ruta de datos de un G5RP se puede superponer el parche con `WL_BASE_PATCH`.
+
+## Iconos de equipo · 29/11/2026 (Claude)
+
+`a/0/0/7` de Boundless tiene 2 876 miembros, es decir, 8 + 2 · 1 434. Sigue el mismo esquema que el port (icono en 8 + 2 · bloque y femenino en 9 + 2 · bloque), con un icono por cada uno de los 1 434 bloques de Pokegra. Así, el icono de una especie o forma se localiza con el mismo bloque que ya vincula `inventario-sprites.jsonl`.
+
+La paleta de cada icono no está en el archivo. Hay dos tablas localizadas:
+- La tabla nativa de paletas de icono (un byte por especie con los nibbles de macho y hembra) está en ARM9 + 0x8C51C en Negro 2 español, con 756 entradas.
+- En el ARM9 descomprimido de Boundless (`arm9-analisis.bin`) la misma tabla aparece en + 0x8C54C, también con 756 entradas.
+
+Boundless guarda en otro sitio la paleta de los iconos ampliados, y todavía no se ha encontrado: no está en ARM9 ni en un archivo independiente. Sin esa tabla, importar los iconos obligaría a adivinar la paleta, así que por ahora se mantienen los iconos generados desde PokeAPI. Siguiente paso: buscarla en los overlays descomprimidos que cargan la caja y el equipo.
+
