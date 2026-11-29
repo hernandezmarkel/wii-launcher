@@ -1053,3 +1053,7 @@ Intento descartado: curar la quemadura con Aria Burbuja llamando directamente a 
 
 Intento descartado: Geocontrol con los manejadores de Viento Cortante. Carga bien («ha provocado un remolino»), pero en el turno siguiente el usuario se hace daño a sí mismo (Charizard pasó de 19 a 10 PS) en lugar de subir sus estadísticas. Se ha revertido.
 
+### Regresión de la capacidad 84
+
+`lote-pasivas.ps1` completo: 610 replays, todos en PASS.
+
