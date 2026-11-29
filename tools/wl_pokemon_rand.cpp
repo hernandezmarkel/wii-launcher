@@ -82,10 +82,18 @@ static Bytes inflate_sprite_frame(Bytes& source, const Bytes& dictionary) {
     return decoded ? std::move(frame) : Bytes{};
 }
 
-static void boundless_timeline(Json& row, const Bytes& bytes) {
+struct SpriteTimeline {
+    std::uint16_t width;
+    std::uint16_t height;
+    std::uint16_t count;
+    Bytes planes;
+    std::vector<std::pair<std::uint16_t, std::uint16_t>> steps;
+};
+
+static std::optional<SpriteTimeline> decode_boundless_timeline(const Bytes& bytes) {
     // Extensión de geometría del sprite. El prefijo sigue siendo un registro
     // MCSS normal de 64 bytes. Lo restante lo consume el cargador de Boundless.
-    if (bytes.size() < 104 || u32(bytes, 64) != 0x54533242) return;  // B2ST
+    if (bytes.size() < 104 || u32(bytes, 64) != 0x54533242) return {};  // B2ST
     const int version = u16(bytes, 68);
     const auto frames = static_cast<std::size_t>(u16(bytes, 70));
     const auto steps = static_cast<std::size_t>(u32(bytes, 88));
@@ -95,54 +103,65 @@ static void boundless_timeline(Json& row, const Bytes& bytes) {
     const auto frame_bytes = u32(bytes, 72);
     const auto width = u16(bytes, 4);
     const auto height = u16(bytes, 6);
-    row.set("extension", "B2ST");
-    row.set("version_b2st", version);
-    row.set("fotogramas_b2st", frames);
-    row.set("pasos_b2st", steps);
-    row.set("bytes_fotograma_b2st", static_cast<std::uint64_t>(frame_bytes));
-    row.set("ancho_fotograma_b2st", width);
-    row.set("alto_fotograma_b2st", height);
+    if (frames == 0 || frames > 256 || steps == 0 || steps > 256 ||
+        timeline != 40 + 4 * frames) return {};
     const auto timeline_end = timeline + 4 * steps;
     const auto initial_dictionary = version == 6 ? frame_bytes : 0;
-    bool valid = (version == 5 || version == 6) && frames > 0 && frames <= 256 &&
-                 steps > 0 && steps <= 256 && width >= 8 && width <= 256 && width % 8 == 0 &&
-                 height >= 8 && height <= 128 && frame_bytes == width * height / 2u &&
-                 timeline == 40 + 4 * frames && payload == timeline_end + initial_dictionary &&
-                 payload <= stream_end && stream_end <= bytes.size() - 64 &&
-                 u32(bytes, 76) == bytes.size() - 64;
+    if ((version != 5 && version != 6) || width < 8 || width > 256 || width % 8 != 0 ||
+        height < 8 || height > 128 || frame_bytes != width * height / 2u ||
+        payload != timeline_end + initial_dictionary || payload > stream_end ||
+        stream_end > bytes.size() - 64 || u32(bytes, 76) != bytes.size() - 64) return {};
+    SpriteTimeline result{width, height, static_cast<std::uint16_t>(frames), {}, {}};
+    result.planes.reserve(frames * frame_bytes);
+    // Cada fotograma de v6 puede seleccionarse directamente. El diccionario
+    // de DEFLATE es el plano inicial del bloque para todos los fotogramas.
+    const Bytes dictionary(bytes.begin() + 64 + timeline_end, bytes.begin() + 64 + payload);
+    std::size_t previous = payload;
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        const auto end = u32(bytes, 104 + 4 * frame);
+        if (end <= previous || end > stream_end) return {};
+        Bytes compressed(bytes.begin() + 64 + previous, bytes.begin() + 64 + end);
+        auto decoded = version == 5 ? lz_decompress(compressed) : inflate_sprite_frame(compressed, dictionary);
+        if (decoded.size() != frame_bytes) return {};
+        result.planes.insert(result.planes.end(), decoded.begin(), decoded.end());
+        previous = end;
+    }
+    for (std::size_t step = 0; step < steps; ++step) {
+        const auto at = 64 + timeline + 4 * step;
+        const auto frame = u16(bytes, at);
+        const auto duration = u16(bytes, at + 2);
+        if (frame >= frames || duration == 0) return {};
+        result.steps.emplace_back(frame, duration);
+    }
+    return result;
+}
+
+static void boundless_timeline(Json& row, const Bytes& bytes) {
+    if (bytes.size() < 104 || u32(bytes, 64) != 0x54533242) return;
+    row.set("extension", "B2ST");
+    row.set("version_b2st", u16(bytes, 68));
+    row.set("fotogramas_b2st", u16(bytes, 70));
+    row.set("pasos_b2st", static_cast<std::uint64_t>(u32(bytes, 88)));
+    const auto frame_bytes = static_cast<std::size_t>(u32(bytes, 72));
+    row.set("bytes_fotograma_b2st", frame_bytes);
+    row.set("ancho_fotograma_b2st", u16(bytes, 4));
+    row.set("alto_fotograma_b2st", u16(bytes, 6));
+    const auto clip = decode_boundless_timeline(bytes);
+    row.set("estructura_b2st_valida", clip.has_value());
+    if (!clip) return;
     auto frame_hashes = Json::array();
     auto sequence = Json::array();
     std::uint64_t ticks = 0;
-    if (valid) {
-        // v6 guarda un plano inicial como diccionario y comprime cada plano
-        // con DEFLATE bruto. El plano anterior es el diccionario del siguiente.
-        Bytes dictionary(bytes.begin() + 64 + timeline_end, bytes.begin() + 64 + payload);
-        std::size_t previous = payload;
-        for (std::size_t frame = 0; frame < frames; ++frame) {
-            const auto end = u32(bytes, 104 + 4 * frame);
-            if (end <= previous || end > stream_end) { valid = false; break; }
-            Bytes compressed(bytes.begin() + 64 + previous, bytes.begin() + 64 + end);
-            auto decoded = version == 5 ? lz_decompress(compressed) : inflate_sprite_frame(compressed, dictionary);
-            if (decoded.size() != frame_bytes) { valid = false; break; }
-            frame_hashes.push(sha256_hex(decoded.data(), decoded.size()));
-            if (version == 6) dictionary = std::move(decoded);
-            previous = end;
-        }
-        for (std::size_t step = 0; step < steps; ++step) {
-            const auto at = 64 + timeline + 4 * step;
-            const auto frame = u16(bytes, at);
-            const auto duration = u16(bytes, at + 2);
-            if (frame >= frames || duration == 0) valid = false;
-            sequence.push(json_row({{"fotograma", frame}, {"duracion", duration}}));
-            ticks += duration;
-        }
+    for (std::size_t frame = 0; frame < clip->count; ++frame) {
+        frame_hashes.push(sha256_hex(clip->planes.data() + frame * frame_bytes, frame_bytes));
     }
-    row.set("estructura_b2st_valida", valid);
-    if (valid) {
-        row.set("duracion_b2st_unidades", ticks);
-        row.set("sha256_fotogramas_b2st", std::move(frame_hashes));
-        row.set("secuencia_b2st", std::move(sequence));
+    for (const auto& [frame, duration] : clip->steps) {
+        sequence.push(json_row({{"fotograma", frame}, {"duracion", duration}}));
+        ticks += duration;
     }
+    row.set("duracion_b2st_unidades", ticks);
+    row.set("sha256_fotogramas_b2st", std::move(frame_hashes));
+    row.set("secuencia_b2st", std::move(sequence));
 }
 
 static bool sdat_inventory(const Bytes& bytes, const std::string& path) {
@@ -309,6 +328,117 @@ static bool overlay_base_sprite(const NdsRom& rom, int national, const std::stri
     return true;
 }
 
+static Bytes sprite_clip_payload(const SpriteTimeline& clip) {
+    Bytes data(12 + 4 * clip.steps.size(), 0);
+    std::copy_n("G5AF", 4, data.begin());
+    put16(data, 4, clip.width);
+    put16(data, 6, clip.height);
+    put16(data, 8, clip.count);
+    put16(data, 10, static_cast<std::uint16_t>(clip.steps.size()));
+    std::size_t at = 12;
+    for (const auto& [frame, ticks] : clip.steps) {
+        put16(data, at, frame);
+        put16(data, at + 2, ticks);
+        at += 4;
+    }
+    auto compressed_size = compressBound(static_cast<uLong>(clip.planes.size()));
+    data.resize(at + compressed_size);
+    if (compress2(data.data() + at, &compressed_size, clip.planes.data(),
+                  static_cast<uLong>(clip.planes.size()), Z_DEFAULT_COMPRESSION) != Z_OK) return {};
+    data.resize(at + compressed_size);
+    return data;
+}
+
+static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
+                                      std::optional<std::size_t> only, Bytes& output, std::string& error) {
+    if (source.game_code() != "IMWE" || source.size() != 0x20000000 ||
+        target.overlay().empty() || (target.game_code() != "IRDS" && target.game_code() != "IRES")) {
+        error = "Se necesita Boundless IMWE y una expansión española de Blanco 2 o Negro 2.";
+        return false;
+    }
+    const auto target_id = target.file_id("a/0/0/4"), source_id = source.file_id("a/0/0/4");
+    Narc original, patched;
+    Bytes data;
+    if (!source_id || !target_id || !source.read_file(*source_id, data) || !original.parse(data) ||
+        !target.read_file(*target_id, data) || !patched.parse(data)) {
+        error = "No se pudieron leer los archivos gráficos de origen y destino.";
+        return false;
+    }
+    std::map<int, std::string> staged;
+    for (std::string line; std::getline(identities, line);) {
+        Json row;
+        if (!wl::mods::parse_json(line, row, error)) return false;
+        const auto national = row["nacional"].num();
+        if (national < kExpansionFirstNational || national > kExpansionLastNational ||
+            row["forma_boundless"].num(-1) != 0 || (only && national != static_cast<std::int64_t>(*only))) continue;
+        const auto id = row["id_boundless"].num();
+        const auto start = row["miembro_inicial"].num();
+        const auto name = row["canonico"].str();
+        const auto state = row["estado_identidad"].str();
+        const auto& hashes = row["registrados"];
+        const auto first = static_cast<std::size_t>(expansion_index(static_cast<int>(national)) - 2) * 20;
+        if (id < 710 || id > 1085 || start != 15065 + (id - 710) * 20 || name.empty() ||
+            state.rfind("confirmado", 0) != 0 || hashes.size() != 20 || patched.files.size() < first + 20 ||
+            !staged.emplace(static_cast<int>(national), name).second) {
+            error = "Identidad gráfica inválida o duplicada para el nacional " + std::to_string(national);
+            return false;
+        }
+        const auto offset = static_cast<std::size_t>(start);
+        if (original.files.size() < offset + 20 || patched.files.size() >= 65534) {
+            error = "Los recursos gráficos quedan fuera del archivo.";
+            return false;
+        }
+        Narc bundle;
+        for (std::size_t j = 0; j < 20; ++j) {
+            const auto& member = original.files[offset + j];
+            if (sha256_hex(member.data(), member.size()) != hashes[j].str()) {
+                error = "Una huella del bloque no coincide para " + name;
+                return false;
+            }
+            bundle.files.push_back(member);
+        }
+        std::vector<std::pair<std::size_t, Bytes>> clips;
+        for (std::size_t view : {8u, 17u}) {
+            auto& geometry = bundle.files[view];
+            auto clip = decode_boundless_timeline(geometry);
+            if (!clip) {
+                error = "Secuencia B2ST incompleta para " + name;
+                return false;
+            }
+            auto payload = sprite_clip_payload(*clip);
+            if (payload.empty()) {
+                error = "No se pudo comprimir la secuencia de " + name;
+                return false;
+            }
+            geometry.resize(64);
+            clips.emplace_back(view, std::move(payload));
+        }
+        if (!native_sprite_bundle(bundle)) {
+            error = "Los componentes gráficos no son compatibles para " + name;
+            return false;
+        }
+        for (auto& [view, clip] : clips) {
+            auto& geometry = bundle.files[view];
+            geometry.resize(72);
+            std::copy_n("G5AN", 4, geometry.begin() + 64);
+            put32(geometry, 68, static_cast<std::uint32_t>(patched.files.size()));
+            patched.files.push_back(std::move(clip));
+        }
+        std::move(bundle.files.begin(), bundle.files.end(), patched.files.begin() + first);
+    }
+    const std::size_t count = only ? 1 : kExpansionLastNational - kExpansionFirstNational + 1;
+    if (staged.size() != count) {
+        error = "El mapa no cubre todas las especies solicitadas (" + std::to_string(staged.size()) +
+                "/" + std::to_string(count) + ").";
+        return false;
+    }
+    RomPatch patch(target);
+    if (!patch.replace_file(*target_id, patched.build(), error)) return false;
+    output = patch.serialize();
+    std::cout << staged.size() << " especies y " << 2 * staged.size() << " secuencias preparadas.\n";
+    return true;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) { std::cerr << "uso: wl_pokemon_rand info|nitro-inventory|narc-text|find-text|text-poc <rom> ...\n"; return 2; }
     const std::string cmd = argv[1];
@@ -371,6 +501,28 @@ int main(int argc, char** argv) {
         const auto packed = subset.build();
         std::ofstream file(destination, std::ios::binary);
         file.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
+        file.close();
+        return file ? 0 : 1;
+    }
+    // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario-sprites.jsonl> <salida nueva.g5rp> [nacional].
+    if (cmd == "boundless-sprite-overlay" && (argc == 6 || argc == 7)) {
+        const auto destination = std::filesystem::u8path(argv[5]);
+        const auto only = argc == 7 ? numeric_argument(argv[6]) : std::nullopt;
+        if (destination.extension() != ".g5rp" || std::filesystem::exists(destination) ||
+            (argc == 7 && (!only || *only < kExpansionFirstNational || *only > kExpansionLastNational))) {
+            std::cerr << "Se necesita una ruta nueva .g5rp y, si se indica, un nacional ampliado.\n";
+            return 1;
+        }
+        NdsRom donor;
+        std::ifstream identities(std::filesystem::u8path(argv[4]), std::ios::binary);
+        Bytes output;
+        if (!identities || !donor.open(std::filesystem::u8path(argv[3]), error) ||
+            !overlay_boundless_sprites(rom, donor, identities, only, output, error)) {
+            std::cerr << (error.empty() ? "No se pudo abrir el inventario gráfico." : error) << '\n';
+            return 1;
+        }
+        std::ofstream file(destination, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(output.data()), static_cast<std::streamsize>(output.size()));
         file.close();
         return file ? 0 : 1;
     }

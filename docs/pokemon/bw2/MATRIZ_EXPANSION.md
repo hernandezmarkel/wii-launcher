@@ -8,7 +8,7 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | 01 | Límites del motor | PARCIALMENTE IMPLEMENTADO | Anchos y colisiones principales confirmados. Faltan el mapa de escrituras de habilidad y forma y las dependencias completas de guardados, gráficos y combate. |
 | 02 | Preparación del motor | PARCIALMENTE IMPLEMENTADO | G5RP en memoria, frontera NTR/TWL y gancho de límite de especie operativos. Datos personales y guardado verificados con un ID de habilidad de 16 bits. Formas generales, Pokédex y tablas de objetos ampliadas pendientes. |
 | 02 | Número nacional en la ficha | COMPLETADO Y VERIFICADO | Gen5 capacidad 7. Pecharunt muestra 1025 en ambos ports; el control de Ferroseed conserva el 175 regional. Es un cambio de ficha, el registro de Pokédex sigue pendiente. |
-| 03 | Especies y recursos | PARCIALMENTE IMPLEMENTADO | 376 especies nuevas, nacionales 650–1025, internas 756–1131. Se generaron las dos bases con los 376 sprites estáticos y sus cuatro variantes. Pendientes auditoría por entrada, nombres completos, animaciones, gritos y formas. |
+| 03 | Especies y recursos | PARCIALMENTE IMPLEMENTADO | 376 especies nuevas, nacionales 650–1025, internas 756–1131. La preparación local animada contiene frente y espalda de las 376 especies en ambas ediciones. Pendientes gritos, formas y comprobación visual exhaustiva. |
 | 03 | Encuadre de los sprites ampliados | COMPLETADO Y VERIFICADO | 752 vistas por edición cubren toda la silueta. Nickit se ve completo de frente y de espaldas en ambas ROM. |
 | 04 | Movimientos | PARCIALMENTE IMPLEMENTADO | 275 altas de las fuentes fijadas. Animaciones y efectos heredados requieren revisión individual. Queda por contrastar el inventario con Z-A y su DLC. |
 | 04 | Cierre al atacar con un ID ampliado | COMPLETADO Y VERIFICADO | El runtime con capacidad 10 envía el script visual a la ruta de ataques. La semilla `relevo-sprites` completa en ambas ediciones el combate que antes se detenía tras usar Pataleta. Los 275 scripts de la base nueva son nativos de una fase. |
@@ -38,7 +38,7 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | --- | --- | --- |
 | Identificación, NitroFS y huellas | COMPLETADO Y VERIFICADO | SHA-256 oficial de v1.0.4, 308 NARC y banco SDAT inventariados. [Inventario](INVENTARIO_BOUNDLESS.md) |
 | Especies y formas | PARCIALMENTE IMPLEMENTADO | 376 especies y 307 referencias de forma localizadas. Quedan identidades ambiguas en las formas. [Mapeo](MAPEO_RECURSOS_BOUNDLESS.md) |
-| Sprites animados | PARCIALMENTE IMPLEMENTADO | Lector de B2ST y aplicación de paquetes Pokegra estándar probada con un recurso sintético en ambos ports. Falta reproducir B2ST en el runtime. [Animaciones](INVENTARIO_ANIMACIONES.md) |
+| Sprites animados | PARCIALMENTE IMPLEMENTADO | Gen5 103 y los dos parches locales reproducen secuencias importadas. Se verificaron por huella los fotogramas, tiempos y paletas de las 752 pistas de las 376 especies base. La validación visual cubre los casos de combate documentados. [Animaciones](INVENTARIO_ANIMACIONES.md) · [Pruebas](TESTS.md) |
 | Animaciones de ataques, audio, iconos y MEGA | PARCIALMENTE IMPLEMENTADO | Scripts, bancos y huellas inventariados. Pendientes dependencias, permisos por recurso y prueba audiovisual. [Animaciones](INVENTARIO_ANIMACIONES.md) |
 
 - Catálogo de Showdown fijado por SHA-256 y CSV de PokeAPI por commit. Los hashes descargados coincidieron con los valores del proyecto. [Fuentes del catálogo](../../../pokemon/random/FUENTES_CATALOGO.md)

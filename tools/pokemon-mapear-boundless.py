@@ -295,11 +295,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("analysis", type=Path, help="Carpeta del inventario NitroFS y bancos de nombres")
     parser.add_argument("csv_dir", type=Path, help="CSV fijados de PokeAPI")
-    parser.add_argument("moves_json", type=Path, help="Catálogo fijado de Showdown")
-    parser.add_argument("project_inventory", type=Path, help="Inventario de movimientos del proyecto")
-    parser.add_argument("vanilla_scripts", type=Path, help="Inventario a/0/6/5 de la ROM de referencia")
+    parser.add_argument("moves_json", nargs="?", type=Path, help="Catálogo fijado de Showdown")
+    parser.add_argument("project_inventory", nargs="?", type=Path, help="Inventario de movimientos del proyecto")
+    parser.add_argument("vanilla_scripts", nargs="?", type=Path, help="Inventario a/0/6/5 de la ROM de referencia")
     parser.add_argument("--rom", type=Path, help="Copia v1.0.4 para resolver los bloques de sprites")
     args = parser.parse_args()
+    move_inputs = (args.moves_json, args.project_inventory, args.vanilla_scripts)
+    if any(move_inputs) and not all(move_inputs):
+        parser.error("El inventario de movimientos requiere los tres archivos de referencia.")
     root = args.analysis
     inventory = list(read_jsonl(root / "inventario-nitro.jsonl"))
     if inventory[0].get("codigo") != "IMWE":
@@ -307,16 +310,19 @@ def main():
 
     gfx = archive_members(inventory, "a/0/0/4")
     records = archive_members(inventory, "a/0/1/6")
-    scripts = archive_members(inventory, "a/0/6/5")
-    vanilla = archive_members(read_jsonl(args.vanilla_scripts), "a/0/6/5")
     species_names = by_name(read_jsonl(root / "nombres-90.jsonl"))
-    move_names = by_name(read_jsonl(root / "nombres-403.jsonl"))
-    catalog = json.loads(args.moves_json.read_text(encoding="utf-8-sig"))
 
     blocks = list(sprite_blocks(gfx))
     groups = {block["miembro_inicial"] for block in blocks}
     species = sorted(map_species(args.csv_dir, species_names, records), key=lambda row: row["nacional"])
-    moves = list(map_moves(args.project_inventory, catalog, move_names, scripts, vanilla))
+    moves = []
+    if all(move_inputs):
+        scripts = archive_members(inventory, "a/0/6/5")
+        vanilla = archive_members(read_jsonl(args.vanilla_scripts), "a/0/6/5")
+        move_names = by_name(read_jsonl(root / "nombres-403.jsonl"))
+        catalog = json.loads(args.moves_json.read_text(encoding="utf-8-sig"))
+        moves = list(map_moves(args.project_inventory, catalog, move_names, scripts, vanilla))
+        write_jsonl(root / "mapeo-movimientos.jsonl", moves)
     forms = []
     sprites = []
     if args.rom:
@@ -333,7 +339,6 @@ def main():
         write_jsonl(root / "inventario-sprites.jsonl", sprites)
     write_jsonl(root / "bloques-pokegra.jsonl", blocks)
     write_jsonl(root / "mapeo-especies.jsonl", species)
-    write_jsonl(root / "mapeo-movimientos.jsonl", moves)
     print(json.dumps({
         "bloques_pokegra": len(blocks),
         "formas_en_tabla": len(forms),

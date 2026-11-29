@@ -330,5 +330,5 @@ G5IT v3 conserva cabecera, tamaño de entrada e ID de objeto. Para una megapiedr
 
 ### Sprites de Boundless v1.0.4
 
-El cargador de Boundless amplía el bloque Pokegra con `B2ST` v5/v6. El port actual usa la geometría MCSS y las pistas Nitro estándar. Para mostrar B2ST hace falta cargar el plano correspondiente en cada paso y respetar el diccionario de la versión 6. El importador estándar exige que la geometría termine al acabar sus registros MCSS. Queda pendiente medir cargas de texturas, CPU y memoria del futuro adaptador en combates múltiples. [Formato y evidencia](INVENTARIO_ANIMACIONES.md)
+El cargador de Boundless amplía el bloque Pokegra con `B2ST` v5/v6. El importador local decodifica los dos formatos y empaqueta los planos y los tiempos en `G5AF` dentro del NARC. La geometría MCSS incorpora un puntero de ocho bytes al miembro correspondiente. Gen5 103 actualiza únicamente los slots de textura MCSS que tengan una pista mapeada. Cada slot conserva el límite de 256 × 128 a cuatro bits por pixel. Queda pendiente medir el uso de CPU y memoria en combates múltiples y validar escenas que usan sprites fuera de MCSS. [Formato y evidencia](INVENTARIO_ANIMACIONES.md)
 

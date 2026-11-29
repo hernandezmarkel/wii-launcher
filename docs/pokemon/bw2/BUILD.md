@@ -69,6 +69,21 @@ La versión `wl-rand-gen5-4` añade cinco archivos de equipos fijos a la cobertu
 
 La versión del motor verificada más reciente es `wl-rand-gen5-5`. Para comprobar el guardado, el smoke añade `save_changed` al informe comparando el SHA al iniciar y terminar. `save_written` se conserva como indicador de existencia de archivo. Una prueba de escritura debe corroborar la captura del diálogo, el cambio de SHA y una recarga real. Los dos checkpoints posteriores al combate están identificados en HANDOFF.
 
+## Animaciones locales de Boundless
+
+Compilar Gen5 con `cargo build --release --locked` y comprobar `gen5 version --json` con `expansion` 103 o superior. Ejecutar «Actualizar port» en cada instalación para que su biblioteca recompilada incorpore el gancho gráfico. En la CLI, el equivalente es `gen5 update <instalación> --cc=<gcc> --json`.
+
+Compilar el objetivo `wl_pokemon_rand_tool` del launcher. Desde la raíz del launcher, ejecutar una vez por edición:
+
+```powershell
+.\tools\pokemon-animar-expansion.ps1 -Rom <copia-española.nds> -Expansion <base.g5rp> `
+  -BoundlessRom <copia-de-Boundless-v1.0.4.nds> -Output <salida-nueva.g5rp>
+```
+
+El script usa Python 3.11 o superior y los CSV fijados de la preparación habitual de la expansión. La ROM de Boundless debe ser la copia local cuyo SHA-256 está en [el inventario](INVENTARIO_BOUNDLESS.md). Para activarlo en el launcher, usar el parche y sus auxiliares con el nombre `expansion.g5rp` en `%LOCALAPPDATA%\WiiLauncher\pokemon\cache\expansion\<edición>`. Para QA, las dos salidas completas están bajo `build-pokemon/qa-boundless/expansiones-verificadas`.
+
+Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensayar los gráficos sobre una seed anterior, crear otra copia del parche y su manifiesto mediante el flujo de generación de la misma semilla y configuración con la base animada. Conservar el perfil de partida y sus auxiliares.
+
 ## Runtime con capacidad romPatch
 
 `gen5-recomp` rama `claude-markel/parche-rom` en `8f69258`: `cargo build --release --locked`; `gen5 version --json` debe mostrar `"romPatch":2` (1 = parche de datos; 2 = además la frontera NTR/TWL de la cabecera, necesaria si un archivo se mueve tras la región DSi). El launcher acepta `romPatch >= 1`. Tras recompilar gen5, cada instalación necesita `gen5 update` (unos 20 s cada una) o «Actualizar port» en el launcher.

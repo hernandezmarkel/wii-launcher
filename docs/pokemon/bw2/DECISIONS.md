@@ -139,4 +139,4 @@ El generador usa los scripts nativos de una fase y traslada por separado las int
 
 ### Recursos gráficos de Boundless · 29/11/2026
 
-La fuente se identifica por SHA-256 y las correspondencias usan especie nacional e identidad canónica. El número de forma solo se usa dentro de la tabla a la que pertenece. El importador estándar cambia miembros gráficos en una copia de la expansión de destino. La lectura de B2ST queda separada de la importación hasta validar su reproducción y la atribución de los recursos seleccionados en ambas ediciones.
+La fuente se identifica por SHA-256 y las correspondencias usan especie nacional e identidad canónica. El número de forma solo se usa dentro de la tabla a la que pertenece. Los parches animados se producen localmente. Se almacena una pista de planos 4bpp por vista y el motor actualiza la textura de cada sprite sin cargar los fotogramas en el heap de Nintendo DS. El juego conserva el control de la paleta y las transformaciones. La importación abarca las especies base de la expansión. Las formas requieren confirmar las correspondencias canónicas con la versión de destino.
