@@ -660,8 +660,12 @@ Al retomar: runtime `eb620cd` y launcher `7f9f97f`, con los dos árboles limpios
 
 El generador añade 127 formas (`extra_form()`), con 210 formas en 168 especies. El mapeo de Boundless usa la misma lista. El pipeline anima 207 formas, frente a las 99 de antes. En las dos ediciones se ven Raichu y Ninetales de Alola. [Detalle y pendientes](INVENTARIO_ANIMACIONES.md#formas-regionales-y-alternativas--29112026-claude)
 
-Siguiente acción: Agrupamiento.
-- Elegir la forma por su identidad, no por número: con las formas nuevas, Zygarde Completo ya no es la forma 1.
-- Tomar los PS máximos de la ficha recalculada (`src` + `PKM_PARAM_MAX_HP`).
-- Localizar la barra a través de `sBtlvEffect` (ov169 bss 0x021F4200 en Negro 2) en lugar del escaneo de memoria.
+Formas de combate, corregidas:
+- **Agrupamiento, Cambio Heroico y Mutapetito.** La forma se elige por la fila personal (`megas::form_by_personal`: estadísticas base desde la forma 1), no por número. Con las formas nuevas, Zygarde Completo es la forma 3.
+- **PS de Agrupamiento.** Salen de la ficha que `ChangeForm` recalcula (`src` + `PKM_PARAM_MAX_HP`, 0xA1). Zygarde pasa de 8/19 a 20/31, en lugar de duplicarse.
+- **Barra de PS.** Se localiza por `sBtlvEffect` (primera palabra del bss de ov168, +0x167E0 sobre la base en las dos ediciones) → `gauge` (+0x1A4) → `entries[8]`. Dentro del arreglo se elige por bando, PS y máximo. Ya no hay escaneo de memoria.
+- **Puntero al flujo de combate.** `BattleMonAppeared` no lo recibe. Se guarda desde el orden de acciones y el final de turno (`battle_flow()`).
+- **Retirada de Palafin.** Solo cuenta si ha dejado su posición. Que entre un aliado a su lado no cuenta. Comprobado en individual con Autotomía en las dos ediciones: Ataque 18, el de la forma Heroica. Los dobles están sin probar.
+
+Siguiente acción: Comandar (estado real de Tatsugiri) y el resto de correcciones del motor de combate. Después, Mega-Magearna Color Vetusto y las megas de Meowstic.
 
