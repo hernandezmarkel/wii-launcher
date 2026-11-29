@@ -313,14 +313,17 @@ def target_forms(catalog, records):
         added = [r for r in rows if "-mega" in r["identifier"] or r["identifier"] in battle_forms]
         added_start = base["desplazamiento_sprite"] >= 447  # primera especie virtual de la expansión
         actual = [records.get(first + i, {}) for i in range(count - 1)]
+        native = 0
         if added_start:
-            if len(added) != count - 1 or not all(
+            # Las especies con formas nativas de Gen V conservan esas filas al principio del bloque reubicado.
+            native = count - 1 - len(added)
+            if native < 0 or not all(
                 expected["estadisticas"] == personal.get("estadisticas_base")
                 and [18 if t == 17 else t for t in expected["tipos"]] == personal.get("tipos")
-                for expected, personal in zip(added, actual)
+                for expected, personal in zip(added, actual[native:])
             ):
                 continue
-            matches = [[row] for row in added]
+            matches = [[] for _ in range(native)] + [[row] for row in added]
         else:
             # Las formas antiguas no siguen el orden de exportación de PokeAPI.
             matches = [[r for r in rows if r["estadisticas"] == personal.get("estadisticas_base")

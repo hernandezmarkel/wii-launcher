@@ -34,10 +34,11 @@ El inventario `cobertura-formas-destino.jsonl` indica 99 identidades asignadas, 
 - Descarta las identidades Gigamax y totémicas cuando queda otra candidata, porque Boundless no tiene esos bloques. Así se resuelven Raticate y Marowak de Alola, Mimikyu destapado, Toxtricity Grave y Urshifu Fluido.
 - Identifica los núcleos de Minior y los plumajes de Squawkabilly por el color dominante de su paleta normal, que sigue el orden de PokeAPI.
 
-Con la ROM de Boundless v1.0.4, el pipeline prepara **207 formas animadas**: 96 megas y 111 formas más, con 1 166 pistas por edición. Las bases de QA están en `build-pokemon/qa-boundless/formas-completas/<edición>` y se reconstruyen con `formas-completas.ps1`.
+Con la ROM de Boundless v1.0.4, el pipeline prepara **209 formas animadas**: 96 megas y 113 formas más, con 1 170 pistas por edición. Las bases de QA están en `build-pokemon/qa-boundless/formas-completas/<edición>` y se reconstruyen con `formas-completas.ps1`.
 
 Siguen sin destino:
-- **Basculin (blanca y azul) y Darmanitan de Galar.** Sus especies ya tienen formas nativas de Gen V. El bloque no se amplía sin reubicarlo.
+- **Darmanitan de Galar (normal y Daruma), resuelto el 29/11.** `expand` reubica el bloque de formas de una especie con formas nativas de Gen V. Copia las filas, los gráficos virtuales y los iconos nativos al principio de un bloque nuevo, con los mismos números de forma, y añade las formas nuevas detrás. La paleta de los iconos copiados sale de la tabla nativa del ARM9 (descomprimido con BLZ, `native_icon_palettes()`). Esa misma tabla da a una forma sin sprite propio la paleta de su especie. El mapeo salta las filas nativas. Comprobado en las dos ediciones: Darmanitan de Galar salvaje de frente y Darmanitan Daruma nativo del jugador de espaldas, con la forma 1 intacta.
+- **Basculin raya blanca.** El bloque de forma 2 de Boundless tiene las mismas estadísticas que la raya azul, y su paleta no basta para distinguirlas. Queda sin animación de Boundless. La raya azul sigue siendo la forma nativa 1.
 - **Cramorant Engulletodo y Tragatodo.** Los dos bloques tienen la misma paleta. Hace falta contrastar los píxeles.
 - **Silvally.** Boundless tiene un solo bloque de forma (identificado como Fuego) y el cotejo con las 17 filas del destino no lo asigna.
 - **Terapagos.** Sus formas dependen de la teracristalización, que está excluida.

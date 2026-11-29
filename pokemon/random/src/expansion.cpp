@@ -801,6 +801,52 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
 // los objetos que las activan y los cambios de forma son aparte. Quedan fuera las formas de mecánicas
 // excluidas (Gigamax, totémicas y Terapagos) y las especies con formas nativas de Gen V, cuyo bloque no se
 // puede ampliar sin reubicarlo. tools/pokemon-mapear-boundless.py repite esta misma regla.
+// Descompresión BLZ (compresión «hacia atrás» del ARM9 de los juegos de DS).
+static Bytes blz_decompress(const Bytes& in) {
+    if (in.size() < 8) return in;
+    const std::uint32_t inc = u32(in, in.size() - 4);
+    if (!inc) return in;
+    const std::uint32_t word = u32(in, in.size() - 8);
+    const std::size_t hdr = word >> 24, enc = word & 0xFFFFFF;
+    if (enc > in.size() || hdr > enc) return {};
+    const std::size_t dec = in.size() - enc;
+    Bytes out(in.size() + inc);
+    std::copy(in.begin(), in.end(), out.begin());
+    std::size_t src = in.size() - hdr, dst = out.size();
+    while (dst > dec && src > dec) {
+        const std::uint8_t flags = in[--src];
+        for (int bit = 0; bit < 8 && dst > dec && src > dec; ++bit) {
+            if (flags & (0x80 >> bit)) {
+                if (src < dec + 2) return {};
+                const std::uint32_t a = in[src - 1], b = in[src - 2];
+                src -= 2;
+                const std::uint32_t pos = a << 8 | b, n = (pos >> 12) + 3, disp = (pos & 0xFFF) + 3;
+                for (std::uint32_t k = 0; k < n && dst > dec; ++k) {
+                    --dst;
+                    if (dst + disp >= out.size()) return {};
+                    out[dst] = out[dst + disp];
+                }
+            } else {
+                out[--dst] = in[--src];
+            }
+        }
+    }
+    return out;
+}
+
+// Tabla nativa de paletas de icono del ARM9: un byte por especie o especie virtual de forma (nibble bajo:
+// macho; alto: hembra), 756 entradas. Se localiza por sus primeras entradas (sin especie, Bulbasaur…
+// Blastoise), iguales en todos los idiomas. Vacía si no se encuentra.
+static Bytes native_icon_palettes(const NdsRom& rom) {
+    Bytes header, code;
+    if (!rom.read(0, 0x30, header) || !rom.read(u32(header, 0x20), u32(header, 0x2C), code)) return {};
+    const Bytes arm9 = blz_decompress(code);
+    static const std::uint8_t start[] = {0, 0x11, 0x11, 0x11, 0, 0, 0, 0, 0x22, 0x22};
+    const auto at = std::search(arm9.begin(), arm9.end(), std::begin(start), std::end(start));
+    if (at == arm9.end() || arm9.end() - at < 756) return {};
+    return Bytes(at, at + 756);
+}
+
 static bool extra_form(const std::string& identifier) {
     if (identifier.find("-gmax") != std::string::npos || identifier.find("totem") != std::string::npos ||
         identifier.rfind("terapagos-", 0) == 0)
@@ -835,7 +881,9 @@ static bool extra_form(const std::string& identifier) {
         "ogerpon-cornerstone-mask", "silvally-fighting", "silvally-flying", "silvally-poison", "silvally-ground",
         "silvally-rock", "silvally-bug", "silvally-ghost", "silvally-steel", "silvally-fire", "silvally-water",
         "silvally-grass", "silvally-electric", "silvally-psychic", "silvally-ice", "silvally-dragon",
-        "silvally-dark", "silvally-fairy"};
+        "silvally-dark", "silvally-fairy",
+        // Sobre especies con formas nativas de Gen V (su bloque se reubica conservando los números nativos)
+        "basculin-white-striped", "darmanitan-galar-standard", "darmanitan-galar-zen"};
     return kExtra.count(identifier) != 0;
 }
 
@@ -1201,24 +1249,55 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         constexpr std::size_t kVirtualFirst = 685, kFormFiles = 0x3584;
         std::size_t virtual_species = count;  // primera especie virtual libre (iconos contiguos a la expansión)
         int added = 0;
+        const Bytes native_palettes = native_icon_palettes(rom);
+        const auto palette_of = [&](std::size_t g) -> int {  // índice gráfico (especie nativa o virtual)
+            if (g < native_palettes.size()) return native_palettes[g] & 0x0F;
+            const std::size_t entry = g + 2 - kExpansionFirstIndex;
+            return entry < out.icon_palettes.size() ? out.icon_palettes[entry] : 0;
+        };
         for (const auto& [national, forms] : megas) {
             const auto base_index = static_cast<std::size_t>(national <= 649 ? national : expansion_index(national));
             Bytes& base = personal.files.at(base_index);
-            if (base.size() < kPersonalSize || base[kPersonalFormCount] > 1 || u16(base, kPersonalFormFile) ||
-                forms.size() + 1 > kMaxStoredForms) {
+            // Formas nativas de Gen V: se copian (filas y gráficos) al principio del bloque nuevo, con sus números.
+            const std::size_t native_forms =
+                base.size() >= kPersonalSize && base[kPersonalFormCount] > 1 && u16(base, kPersonalFormFile) ? base[kPersonalFormCount] - 1 : 0;
+            if (base.size() < kPersonalSize || (base[kPersonalFormCount] > 1 && !native_forms) || (base[33] & 0x80) ||
+                (native_forms && native_palettes.empty()) || native_forms + forms.size() + 1 > kMaxStoredForms) {
                 out.warnings.push_back(std::to_string(national) + ": ya tiene formas; sus megas quedan pendientes");
                 continue;
             }
             const std::size_t first_row = personal.files.size();
             const std::size_t sprite_offset = virtual_species - kVirtualFirst;
-            put16(base, kPersonalFormFile, static_cast<std::uint32_t>(first_row));
-            put16(base, kPersonalFormFile + 2, static_cast<std::uint32_t>(sprite_offset));
-            base[kPersonalFormCount] = static_cast<std::uint8_t>(forms.size() + 1);
-            base[33] &= 0x7F;  // sin «solo cambia la paleta»
+            const std::size_t old_row = u16(base, kPersonalFormFile), old_sprite = kVirtualFirst + u16(base, kPersonalFormFile + 2);
+            for (std::size_t k = 0; k < native_forms; ++k) {
+                const Bytes row = personal.files.at(old_row + k), moves = learn.files.at(old_row + k), evolves = evo.files.at(old_row + k);
+                personal.files.push_back(row);
+                learn.files.push_back(moves);
+                evo.files.push_back(evolves);
+                const std::size_t from = old_sprite + k, v = virtual_species + k;
+                while (gfx.files.size() < (v + 1) * 20) gfx.files.push_back(gfx.files.at(0));
+                while (icons.files.size() < 8 + (v + 1) * 2) icons.files.push_back(icons.files.at(8));
+                for (std::size_t m = 0; m < 20; ++m) gfx.files.at(v * 20 + m) = Bytes(gfx.files.at(from * 20 + m));
+                icons.files.at(8 + v * 2) = Bytes(icons.files.at(8 + from * 2));
+                icons.files.at(9 + v * 2) = Bytes(icons.files.at(9 + from * 2));
+                const std::size_t palette_entry = v + 2 - kExpansionFirstIndex;
+                if (out.icon_palettes.size() <= palette_entry) out.icon_palettes.resize(palette_entry + 1, 0);
+                out.icon_palettes.at(palette_entry) = static_cast<std::uint8_t>(palette_of(from));
+            }
+            if (native_forms)
+                out.warnings.push_back(std::to_string(national) + ": " + std::to_string(native_forms) +
+                                       " formas nativas reubicadas para añadir las nuevas detrás");
+            Bytes& base_row = personal.files.at(base_index);
+            put16(base_row, kPersonalFormFile, static_cast<std::uint32_t>(first_row));
+            put16(base_row, kPersonalFormFile + 2, static_cast<std::uint32_t>(sprite_offset));
+            base_row[kPersonalFormCount] = static_cast<std::uint8_t>(native_forms + forms.size() + 1);
+            base_row[33] &= 0x7F;  // sin «solo cambia la paleta»
+            const Bytes base_copy = base_row;
+            const int base_palette = palette_of(base_index <= 649 ? base_index : base_index - 2);
             for (std::size_t f = 0; f < forms.size(); ++f) {
                 const auto& [id, identifier] = forms[f];
                 const auto& a = api_megas[id];
-                Bytes p = base;
+                Bytes p = base_copy;
                 const std::size_t stat_at[6] = {0, 1, 2, 4, 5, 3};
                 for (std::size_t k = 0; k < 6; ++k)
                     if (a.stats[k]) p[stat_at[k]] = static_cast<std::uint8_t>(std::clamp(a.stats[k], 1, 255));
@@ -1235,7 +1314,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 else if (ability_id > kGen5Abilities && ability_id <= 255 && sources.real_abilities) ability = ability_id;
                 else if (ability_id > kGen5Abilities && ability_names.count(ability_id) && similar_abilities().count(ability_names[ability_id]))
                     ability = similar_abilities().at(ability_names[ability_id]);
-                if (!ability) ability = base[24];
+                if (!ability) ability = base_copy[24];
                 for (std::size_t k = 0; k < 3; ++k) set_personal_ability(p, k, ability, wide_abilities);
                 put16(p, kPersonalFormFile, 0);
                 put16(p, kPersonalFormFile + 2, 0);
@@ -1247,7 +1326,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 evo.files.push_back(Bytes(42, 0));
 
                 // Sprite e icono en la especie virtual.
-                const std::size_t v = virtual_species + f;
+                const std::size_t v = virtual_species + native_forms + f;
                 while (gfx.files.size() < (v + 1) * 20) gfx.files.push_back(gfx.files.at(0));
                 while (icons.files.size() < 8 + (v + 1) * 2) icons.files.push_back(icons.files.at(8));
                 std::copy(gfx.files.begin() + static_cast<std::ptrdiff_t>(base_index <= 649 ? (base_index - 0) * 20 : (base_index - 2) * 20),
@@ -1255,7 +1334,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                           gfx.files.begin() + static_cast<std::ptrdiff_t>(v * 20));
                 icons.files.at(8 + v * 2) = icons.files.at(8 + base_index * 2);
                 icons.files.at(9 + v * 2).clear();
-                int icon_palette = 0;
+                int icon_palette = base_palette;  // icono de la especie si la forma no tiene sprite propio
                 auto sprite_path = sources.sprites / (std::to_string(id) + ".g5sp");
                 // Sin sprite de la mega en la fuente fijada: la forma más parecida que sí tiene (Mega-Zygarde ← Completo).
                 if (!std::filesystem::exists(sprite_path) && identifier == "zygarde-mega") {
@@ -1280,10 +1359,11 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 if (out.icon_palettes.size() <= palette_entry) out.icon_palettes.resize(palette_entry + 1, 0);
                 out.icon_palettes.at(palette_entry) = static_cast<std::uint8_t>(icon_palette);
                 if (identifier.find("-mega") != std::string::npos)
-                    out.megas.push_back({national, static_cast<int>(f + 1), id, identifier, static_cast<int>(first_row + f)});
+                    out.megas.push_back({national, static_cast<int>(native_forms + f + 1), id, identifier,
+                                         static_cast<int>(first_row + native_forms + f)});
                 ++added;
             }
-            virtual_species += forms.size();
+            virtual_species += native_forms + forms.size();
         }
         (void)kFormFiles;
         out.warnings.push_back("megas: " + std::to_string(added) + " formas en " + std::to_string(megas.size()) + " especies");
