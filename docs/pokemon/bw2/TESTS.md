@@ -1051,3 +1051,5 @@ Gen V no tiene tercer tipo, así que en un objetivo de un solo tipo el runtime p
 
 Intento descartado: curar la quemadura con Aria Burbuja llamando directamente a `BattleHandler_CureCondition` (ov167 + 0x132e8). Negro 2 se detuvo con «unimplemented BIOS call 0x63». Se ha quitado. Como con la curación de PS, solo es seguro llamar directamente a funciones que no esperan al cliente, como `BattleHandler_AddSideEffect`.
 
+Intento descartado: Geocontrol con los manejadores de Viento Cortante. Carga bien («ha provocado un remolino»), pero en el turno siguiente el usuario se hace daño a sí mismo (Charizard pasó de 19 a 10 PS) en lugar de subir sus estadísticas. Se ha revertido.
+
