@@ -6,6 +6,10 @@
 param(
     [Parameter(Mandatory)][string]$Rom,
     [Parameter(Mandatory)][ValidateSet('pokemon-white-2', 'pokemon-black-2')][string]$Edition,
+    # Opcional: copia local de Boundless Black 2 v1.0.4 para animar especies y formas y añadir sus gritos.
+    [string]$BoundlessRom,
+    # Opcional: otra carpeta de salida (QA); por defecto, la caché que lee el launcher.
+    [string]$OutDir,
     # La compilación más reciente de la herramienta (la carpeta de salida depende de la configuración de CMake).
     [string]$Tool = (Get-ChildItem (Join-Path $PSScriptRoot '..\build-pokemon') -Recurse -Filter 'wl_pokemon_rand.exe' |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName)
@@ -51,8 +55,28 @@ $megaIds += 10256, 10187
 & (Join-Path $PSScriptRoot 'pokemon-icono-hada.ps1')
 $sprites = Join-Path $root 'sprites\c0542f7c51215d9672439012838c99f520596cbd'
 
-$out = Join-Path $env:LOCALAPPDATA "WiiLauncher\pokemon\cache\expansion\$Edition"
+$out = if ($OutDir) { $OutDir } else { Join-Path $env:LOCALAPPDATA "WiiLauncher\pokemon\cache\expansion\$Edition" }
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-& $Tool expand $Rom $sources $pokeapi $sprites (Join-Path $out 'expansion.g5rp')
-if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
-Write-Host "Expansión lista en $out. En el launcher: Randomlocke → «Preparar expansión Gen IX». Los iconos nuevos de megapiedras requieren Gen5 con capacidad 20."
+if ($BoundlessRom) {
+    # Solo la versión cuyo resultado publica magickappy (INVENTARIO_BOUNDLESS.md).
+    $expected = '8b97efdba76c707c024127e64f592efa21400c519dc68a172f8d890cf0227c1f'
+    $hash = (Get-FileHash -LiteralPath $BoundlessRom -Algorithm SHA256).Hash.ToLower()
+    if ($hash -ne $expected) { throw "La ROM de Boundless no es la v1.0.4 compatible ($hash)." }
+    # Base sin animar junto al parche final; el parche anterior se sustituye solo si todo sale bien.
+    $work = Join-Path $out 'preparacion'
+    if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+    $base = Join-Path $work 'base.g5rp'
+    & $Tool expand $Rom $sources $pokeapi $sprites $base
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
+    $animated = Join-Path $work 'expansion.g5rp'
+    & (Join-Path $PSScriptRoot 'pokemon-animar-expansion.ps1') -Rom $Rom -Expansion $base -BoundlessRom $BoundlessRom -Output $animated -IncluirGritos
+    foreach ($suffix in '', '.habilidades', '.objetos', '.paletas', '.txt') {
+        $from = if ($suffix -and -not (Test-Path -LiteralPath "$animated$suffix")) { "$base$suffix" } else { "$animated$suffix" }
+        if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $out "expansion.g5rp$suffix") -Force }
+    }
+    Remove-Item -LiteralPath $work -Recurse -Force
+} else {
+    & $Tool expand $Rom $sources $pokeapi $sprites (Join-Path $out 'expansion.g5rp')
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
+}Write-Host "Expansión lista en $out. En el launcher: Randomlocke → «Preparar expansión Gen IX». Los iconos nuevos de megapiedras requieren Gen5 con capacidad 20."

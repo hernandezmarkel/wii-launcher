@@ -86,6 +86,19 @@ El mismo script prepara las formas verificables de la base indicada. Genera `per
 
 Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensayar los gráficos sobre una seed anterior, crear otra copia del parche y su manifiesto mediante el flujo de generación de la misma semilla y configuración con la base animada. Conservar el perfil de partida y sus auxiliares.
 
+### Preparación de un solo paso (30/11/2026)
+
+`tools/pokemon-preparar-expansion.ps1 -Rom <ROM española> -Edition <edición> -BoundlessRom <copia v1.0.4>` hace todo de una vez:
+
+1. Comprueba el SHA-256 de Boundless y rechaza cualquier otra versión.
+2. Genera la base en una carpeta temporal.
+3. La anima con `pokemon-animar-expansion.ps1 -IncluirGritos`.
+4. Copia el parche y sus auxiliares (`.habilidades`, `.objetos`, `.paletas`) a la caché que lee el launcher: `%LOCALAPPDATA%\WiiLauncher\pokemon\cache\expansion\<edición>`.
+
+El parche anterior solo se sustituye si todo el proceso sale bien. `-OutDir` cambia la carpeta de salida para QA. Sin `-BoundlessRom`, el comportamiento es el de siempre. Comprobado con Blanco 2 en `build-pokemon/qa-boundless/preparacion-launcher`: 376 especies, 209 formas, 1 170 secuencias y 377 gritos.
+
+Falta integrarlo en la interfaz del launcher (selector de la ROM de Boundless, progreso y validación previa).
+
 ### Banco local de gritos
 
 Añadir `-IncluirGritos` al comando anterior para empaquetar los gritos con los gráficos. Esta opción requiere Gen5 capacidad 104 y «Actualizar port» en cada edición para recompilar los puntos de entrada de audio. El parche incluye el banco sonoro en Pokegra. Los archivos auxiliares de habilidades, objetos y paletas son los de la base elegida. Las dos bases probadas están en `build-pokemon/qa-boundless/audio-verificado`.
