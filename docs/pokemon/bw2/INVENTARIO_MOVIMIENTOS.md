@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 43.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 34.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 45.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 36.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 11.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 7.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -79,7 +79,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 661 | 702 | Búnker | Donante nativo verificado | manejadores del movimiento 182; sin el veneno al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «se ha protegido» ante Placaje |
 | 662 | 703 | Puntada Sombría | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 663 | 704 | Lariat Oscuro | Donante nativo sin verificar | manejadores del movimiento 498; ignora los niveles de Defensa y Evasión del objetivo |
-| 664 | 705 | Aria Burbuja | Lógica propia pendiente | onAfterMove |
+| 664 | 705 | Aria Burbuja | Lógica propia sin verificación suficiente | runtime: si el objetivo ya estaba quemado al recibir el golpe, la quemadura se cura al empezar las comprobaciones del turno, antes de su daño (SC_OP_CURE_CONDITION, icono de estado y texto 0x108 escritos en la cola); traza `move 705 cures the burn of mon 12` en las dos ediciones; el texto no se ha capturado en pantalla |
 | 665 | 706 | Martillo Hielo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 666 | 707 | Cura Floral | Donante nativo verificado | manejadores del movimiento 505; sin el aumento en campo de hierba; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «los PS del Magikarp salvaje están al máximo» |
 | 667 | 708 | Fuerza Equina | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -132,7 +132,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 744 | 785 | Cañón Dinamax | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 745 | 786 | Disparo Certero | Lógica de Showdown no aplicable | solo ignora redirecciones, que no existen en combates individuales |
 | 746 | 787 | Presa Maxilar | Lógica propia sin verificación suficiente | runtime: al golpear atrapa a los dos; traza en las dos ediciones; no se ha probado el bloqueo de la huida |
-| 747 | 788 | Atiborramiento | Lógica propia pendiente | onDisableMove, onHit, onTry |
+| 747 | 788 | Atiborramiento | Lógica propia verificada | runtime: toma los manejadores de Tambor (187) y el runtime reescribe sus trabajos: el coste de PS pasa a ser comer la baya propia (FORCE_USE_ITEM, como Picoteo, con la baya consumida) y la subida, +2 de Defensa, sin el texto de Tambor; falla sin baya; como Tambor, también falla con la mitad de los PS o menos; Blanco 2 y Negro 2: traza `move 788 mon 0 eats item 155`; en Negro 2, «¡Ferroseed ha restaurado…!», 12 → 19/19 PS y la animación de subida |
 | 748 | 789 | Bastión Final | Lógica propia verificada | runtime: +1 a Ataque, Defensa, At. Esp., Def. Esp. y Velocidad; el segundo uso falla (`condition fails true`), en las dos ediciones; sin impedir el cambio y sin texto propio |
 | 749 | 790 | Alquitranazo | Lógica propia sin verificación suficiente | runtime: marca al objetivo y su debilidad al Fuego duplica el daño de esos movimientos; la marca da traza en las dos ediciones, la debilidad no se ha probado; la bajada de Velocidad viene de los datos |
 | 750 | 791 | Polvo Mágico | Lógica propia sin verificación suficiente | runtime: el objetivo pasa a tipo Psíquico; traza en las dos ediciones; sin texto propio |
@@ -230,8 +230,8 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 860 | 901 | Proliferación | Lógica propia sin verificación suficiente | datos del generador: de 1 a 10 golpes al azar; contra Magikarp lo debilita sin que se viera el recuento de golpes |
 | 861 | 902 | Pirueta Helada | Lógica propia sin verificación suficiente | runtime: quita el campo al golpear, con el mismo código que Rodillo de Acero; sin prueba propia |
 | 862 | 903 | Asalto Espadón | Lógica propia verificada | runtime: el usuario recibe el doble de daño hasta el final del turno siguiente; el Placaje de Magikarp da `target takes double ratio 4096->8192` en las dos ediciones; sin el fallo seguro de precisión |
-| 863 | 904 | Plegaria Vital | Lógica propia pendiente | clave de Showdown: selfSwitch, slotCondition |
-| 864 | 905 | Salazón | Lógica propia pendiente |  + condición |
+| 863 | 904 | Plegaria Vital | Lógica propia sin verificación suficiente | runtime: revive con la mitad de sus PS al primer Pokémon debilitado del bando del usuario (el jugador no elige); los PS se escriben en el BattleMon del servidor y en la cola (SC_OP_ADD_HP), sin texto; falla sin debilitados; traza `move 904 revives mon 1 with 9 HP` en las dos ediciones, sin comprobar aún en la pantalla del equipo |
+| 864 | 905 | Salazón | Lógica propia verificada | runtime: el objetivo queda salado hasta que sale del campo y pierde 1/8 de sus PS cada turno (1/4 si es Agua o Acero); el daño se escribe en la cola del servidor en `ServerEvent_CheckWeatherDamage`, antes de `ServerControl_CheckFainted`; Blanco 2 y Negro 2: trazas `move 905 hurts mon 12`, la barra de Magikarp baja y el motor lo debilita |
 | 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 866 | 907 | Giro Mortífero | Donante nativo sin verificar | manejadores del movimiento 229; quita trampas; sin el veneno |
 | 867 | 908 | Decalcomanía | Donante nativo verificado | manejadores del movimiento 272; Blanco 2 y Negro 2: aviso «Herbogénesis de Ferroseed» y «¡Ferroseed ha copiado Herbogénesis!»; al repetirlo, «¡Pero ha fallado!» |
