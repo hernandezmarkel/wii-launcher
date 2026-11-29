@@ -1143,7 +1143,10 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
     if (sources.megas) {
         std::map<int, std::vector<std::pair<int, std::string>>> megas;  // especie nacional → (id de PokeAPI, identificador)
         for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "pokemon.csv"))) {
-            if (r.size() < 3 || r[1].find("-mega") == std::string::npos) continue;
+            // Formas de combate de habilidades propias (Agrupamiento, Cambio Heroico, Mutapetito), que el runtime
+            // pone con el mismo cambio de forma que las megas.
+            static const std::set<std::string> kBattleForms{"zygarde-complete", "palafin-hero", "morpeko-hangry"};
+            if (r.size() < 3 || (r[1].find("-mega") == std::string::npos && !kBattleForms.count(r[1]))) continue;
             const int national = to_int(r[2]);
             if (national >= 1 && national <= last && (national <= 649 || national >= first))
                 megas[national].push_back({to_int(r[0]), r[1]});
@@ -1231,7 +1234,8 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 const std::size_t palette_entry = v + 2 - kExpansionFirstIndex;
                 if (out.icon_palettes.size() <= palette_entry) out.icon_palettes.resize(palette_entry + 1, 0);
                 out.icon_palettes.at(palette_entry) = static_cast<std::uint8_t>(icon_palette);
-                out.megas.push_back({national, static_cast<int>(f + 1), id, identifier, static_cast<int>(first_row + f)});
+                if (identifier.find("-mega") != std::string::npos)
+                    out.megas.push_back({national, static_cast<int>(f + 1), id, identifier, static_cast<int>(first_row + f)});
                 ++added;
             }
             virtual_species += forms.size();

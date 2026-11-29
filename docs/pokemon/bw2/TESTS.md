@@ -1133,3 +1133,12 @@ Al entrar, `BattleMonAppeared` cura un cuarto a cada aliado en el campo con las 
 Con esto ya no quedan habilidades pendientes. Mandato sigue pendiente entre los movimientos: el motor no tiene cómo hacer que otro Pokémon repita su movimiento, y llamar a la ejecución desde un gancho se cuelga.
 
 Regresión completa de la capacidad 101 en las dos ediciones: 650 PASS.
+
+### Sprites de las formas de combate · capacidad 102
+
+`tools/pokemon-sprites-expansion.ps1 -Ids 10256,10187` descarga y convierte Palafin Heroico y Morpeko Voraz desde la fuente fijada, con sus cuatro variantes. Zygarde Completo (10120) ya estaba. El generador añade las tres como formas de su especie, igual que las megas y sin tratarlas como megas. El runtime las pone con `megas::battle_form` (`ChangeForm` y `SC_CHANGE_FORM`).
+
+- **Agrupamiento.** En Negro 2 sale el sprite de Zygarde Completo, con 27/38 PS.
+- **Mutapetito.** Caso nuevo `mutapetito-morpeko` (índice 983): las trazas `battle form mon 0 -> 1` y `-> 0` se alternan en las dos ediciones. En Negro 2, el sprite de espaldas cambia de amarillo (Saciado) a morado (Voraz) y vuelve.
+- **Cambio Heroico.** Sale la traza `battle form mon 0 -> 1 changed true`, y el Ataque pasa a ser el de la forma Heroica (18). En la prueba, el Palafin que vuelve lo hace tras el muñeco del sustituto de Autotomía, así que su sprite no se ve.
+

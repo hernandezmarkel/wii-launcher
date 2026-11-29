@@ -12,6 +12,8 @@ Uso en el launcher:
 
 Mega-Zygarde no tiene sprite en la fuente fijada ni en la rama principal de PokeAPI/sprites (comprobado el 28/11/2026). Usa el de Zygarde Completo (id 10120) del mismo commit, que es la forma más parecida.
 
+Formas de combate (29/11/2026): Zygarde Completo (10120), Palafin Heroico (10256) y Morpeko Voraz (10187) salen de la misma fuente y el mismo commit, con sus cuatro variantes. El generador las añade como formas de su especie. El runtime las activa con Agrupamiento, Cambio Heroico y Mutapetito.
+
 Revisión local del 26/11/2026: los números 650–1025 tienen entrada frontal, trasera, frontal variocolor y trasera variocolor en la fuente fijada. Se comprobó la firma de los 1504 PNG y la estructura de los 376 G5SP generados. El recuento acredita las cuatro variantes de sprites base. Las animaciones, gritos y variantes de forma se verifican por separado.
 
 ## Icono del tipo Hada
