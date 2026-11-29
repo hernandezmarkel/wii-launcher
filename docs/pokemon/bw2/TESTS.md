@@ -1117,3 +1117,9 @@ El runtime alterna el modo en `BattleTurnEnd` (después del primer turno en el c
 
 Caso nuevo `cambio-heroico`: dos Palafin (índice 1070) con Cambio Heroico y Autotomía, y los toques `heroico`. El primero se releva con el segundo, y el segundo con el primero. Al volver el primero, sale la traza `ability 278 mon 0 hero attack 25` en Negro 2 y `22` en Blanco 2. El segundo Palafin, que solo ha entrado una vez, no se transforma.
 
+Regresión completa de la capacidad 96 en las dos ediciones: 642 PASS.
+
+### Hospitalidad · capacidad 97
+
+Al entrar, `BattleMonAppeared` cura un cuarto a cada aliado en el campo con las órdenes de PS escritas en la cola. En individual no hay aliados. El caso `hospitalidad` comprueba que el portador entra sin efecto ni errores en las dos ediciones. Los combates dobles no se han probado.
+

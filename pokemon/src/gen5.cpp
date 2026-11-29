@@ -874,8 +874,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 85: curación del Campo de Hierba.
             // 86: Salazón.
             // 87: Aria Burbuja.
-            // 88: Atiborramiento, Plegaria Vital y Poder Fúngico. 89: Cambio de Cancha. 90: Autotomía. 91: Hora del Té. 92: Rumia. 93: Geocontrol. 94: Pico Cañón y Coraza Trampa. 95: Mutapetito. 96: Cambio Heroico.
-            s->expanded_ability_effects = expansion >= 96;
+            // 88: Atiborramiento, Plegaria Vital y Poder Fúngico. 89: Cambio de Cancha. 90: Autotomía. 91: Hora del Té. 92: Rumia. 93: Geocontrol. 94: Pico Cañón y Coraza Trampa. 95: Mutapetito. 96: Cambio Heroico. 97: Hospitalidad.
+            s->expanded_ability_effects = expansion >= 97;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

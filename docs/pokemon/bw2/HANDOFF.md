@@ -575,3 +575,32 @@ Lo que queda pendiente y por qué:
 - Solo de dobles: Hélice Caudal, Acérrimo y Hospitalidad.
 - Recogebolas, que solo afecta a capturas.
 
+### Checkpoint · 29/11/2026, capacidad 97 (Claude)
+
+Runtime y launcher en commits locales, sin push. La regresión completa de la capacidad 96 da 642 PASS.
+
+Desde la capacidad 88:
+- Cambio de Cancha (89).
+- Autotomía (90).
+- Hora del Té (91).
+- Rumia (92).
+- Geocontrol (93).
+- Pico Cañón y Coraza Trampa (94).
+- Mutapetito (95).
+- Cambio Heroico (96).
+- Hospitalidad (97).
+
+Técnicas que funcionan:
+- Escribir órdenes en la cola del servidor.
+- Reescribir en `BattlePopWork` los trabajos del manejador de un donante. Por ejemplo, Tambor se usa para comer bayas, Relevo para Autotomía e Impulso para Rumia.
+- Tocar directamente `sSideEffects` de ov169 (0x0689e960).
+
+Recuento de habilidades: 64 verificadas, 49 parciales, 10 sin verificación, 19 provisionales, 3 no aplicables y 5 pendientes. Recuento de movimientos: 50 con lógica propia verificada, 37 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 1 pendiente.
+
+Lo que queda pendiente y por qué:
+- **Mandato:** el motor no puede hacer que otro Pokémon repita su movimiento, y llamarlo desde un gancho se cuelga.
+- **Agrupamiento:** no hay orden para cambiar los PS máximos del cliente.
+- **Comandar:** solo de dobles; exige ocultar a Tatsugiri y gestionar sus turnos.
+- **Hélice Caudal y Acérrimo:** solo de dobles; en individual no hay redirección, así que actúan igual que sin la habilidad.
+- **Recogebolas:** solo afecta a las capturas.
+
