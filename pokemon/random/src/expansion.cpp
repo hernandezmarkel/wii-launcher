@@ -1362,6 +1362,8 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
                 const std::size_t palette_entry = v + 2 - kExpansionFirstIndex;
                 if (out.icon_palettes.size() <= palette_entry) out.icon_palettes.resize(palette_entry + 1, 0);
                 out.icon_palettes.at(palette_entry) = static_cast<std::uint8_t>(icon_palette);
+                out.forms.push_back({national, static_cast<int>(native_forms + f + 1), id, identifier,
+                                     static_cast<int>(first_row + native_forms + f)});
                 if (identifier.find("-mega") != std::string::npos)
                     out.megas.push_back({national, static_cast<int>(native_forms + f + 1), id, identifier,
                                          static_cast<int>(first_row + native_forms + f)});

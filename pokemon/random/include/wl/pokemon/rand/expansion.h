@@ -124,6 +124,7 @@ struct ExpansionResult {
     Bytes item_table;            // objetos.bin: objetos añadidos para gen5 (GEN5_ITEMS); vacío si no hay
     std::vector<int> items;      // números de los objetos añadidos
     std::vector<ExpansionMega> megas;  // formas mega añadidas
+    std::vector<ExpansionMega> forms;  // todas las formas añadidas (megas, de combate y extra_form), por identidad
     int mega_button_maps = 0;          // primer mapa de a/0/1/1 con el botón MEGA (0 = ninguno)
 };
 

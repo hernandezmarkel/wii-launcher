@@ -744,6 +744,9 @@ int main(int argc, char** argv) {
             report << s.national << '\t' << s.index << '\t' << s.name << '\t' << s.moves << " mov" << (s.sprite ? "" : "\tsin sprite") << '\n';
             sprites += s.sprite;
         }
+        // Identidad de cada forma añadida: nacional, forma, fila personal e identificador de PokeAPI.
+        for (const auto& f : result.forms)
+            report << "forma\t" << f.national << '\t' << f.form << '\t' << f.row << '\t' << f.identifier << '\n';
         for (const auto& w : result.warnings) report << "aviso: " << w << '\n';
         std::cout << "movimientos nuevos " << result.moves_added << " (último índice " << result.last_move << ")\n";
         std::cout << "especies " << result.species.size() << " (con sprite " << sprites << "), avisos " << result.warnings.size()
