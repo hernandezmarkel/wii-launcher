@@ -870,7 +870,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 81: Remoto.
             // 82: Hachazo Pétreo y Tajo Metralla dejan trampas.
             // 83: Red Viscosa.
-            s->expanded_ability_effects = expansion >= 83;
+            // 84: Halloween y Condena Silvana.
+            s->expanded_ability_effects = expansion >= 84;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

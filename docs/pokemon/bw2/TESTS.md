@@ -1045,3 +1045,9 @@ En `move_side_effect`, el runtime pide un trabajo con `BattleHandler_PushWork` (
 
 Gen V no tiene esta condición de bando, así que el runtime guarda qué bandos están cubiertos. Cuando entra un Pokémon que toca el suelo, `BattleMonAppeared` le baja un nivel de Velocidad, sin texto, sobre el `BattleMon` del servidor (se busca por ID). La marca da traza en las dos ediciones. La bajada al entrar requiere un cambio de Pokémon y no se ha probado.
 
+### Halloween y Condena Silvana · capacidad 84
+
+Gen V no tiene tercer tipo, así que en un objetivo de un solo tipo el runtime pone Fantasma o Planta como segundo tipo. Con Magikarp, la traza sale en las dos ediciones.
+
+Intento descartado: curar la quemadura con Aria Burbuja llamando directamente a `BattleHandler_CureCondition` (ov167 + 0x132e8). Negro 2 se detuvo con «unimplemented BIOS call 0x63». Se ha quitado. Como con la curación de PS, solo es seguro llamar directamente a funciones que no esperan al cliente, como `BattleHandler_AddSideEffect`.
+
