@@ -1107,3 +1107,7 @@ Las dos se marcan en `BattleAbilityPriority`, cuando el motor ordena las accione
 - **Pico Cañón.** Un golpe de contacto contra el usuario calentado quema al atacante, con las órdenes de `ServerControl_AddCondition` escritas en la cola: `SC_OP_SET_CONDITION`, el icono, el efecto 0x258 y el texto 0xff. Caso `mov-pico-canon` contra el Placaje de Magikarp: traza `move 731 burns mon 12` en las dos ediciones. En Blanco 2 sale el icono de quemadura y luego «¡El Magikarp salvaje se resiente de la quemadura!».
 - **Coraza Trampa.** Un ataque físico contra el usuario arma la trampa. Al actuar, falla si no se ha armado. Contra Placaje: traza `trap triggered by move 33` y el movimiento no falla. Contra Salpicadura falla siempre, en las dos ediciones.
 
+### Mutapetito · capacidad 95
+
+El runtime alterna el modo en `BattleTurnEnd` (después del primer turno en el campo) y lo borra al entrar. `BattleMoveParamType` da a Rueda Aural (824) el tipo Eléctrico en modo Saciado y Siniestro en modo Voraz. Caso `mutapetito` contra Salpicadura. En Negro 2 salen la traza `ability 258 mon 0 hangry true` y la siguiente Rueda Aural con `move 824 type 12->16`. En Blanco 2, la primera Rueda Aural es Eléctrica («¡Es muy eficaz!») y debilita a Magikarp antes del final del turno.
+
