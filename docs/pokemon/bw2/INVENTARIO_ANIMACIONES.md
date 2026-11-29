@@ -26,6 +26,25 @@ Las dos megas de Meowstic tienen los 20 miembros idénticos entre sí. Las de Ta
 
 El inventario `cobertura-formas-destino.jsonl` indica 99 identidades asignadas, 140 candidatas sin destino identificado y 24 identidades de destino sin bloque adicional identificado, incluidas las de Rotom. Los electrodomésticos de Rotom conservan sus animaciones nativas. Formas regionales, estéticas y de combate sin fila habilitada mantienen sus candidatos en el inventario de origen. Las paletas normal y variocolor de los bloques importados coinciden con sus huellas de origen. Las formas B2ST de este lote carecen de un archivo gráfico femenino separado.
 
+### Formas regionales y alternativas · 29/11/2026 (Claude)
+
+`expand` añade 127 formas nuevas como filas de su especie, en el mismo bloque que las megas y en el orden de `pokemon.csv`. Son las formas de Alola, Galar, Hisui y Paldea y las alternativas, de combate y de objeto, según la lista `extra_form()` de `pokemon/random/src/expansion.cpp`. En total hay 210 formas en 168 especies. Tener la fila no hace obtenible una forma: los encuentros, los objetos que la activan y los cambios de forma son aparte.
+
+`tools/pokemon-mapear-boundless.py` lee esa misma lista para reproducir el orden de destino. Tiene dos cambios:
+- Descarta las identidades Gigamax y totémicas cuando queda otra candidata, porque Boundless no tiene esos bloques. Así se resuelven Raticate y Marowak de Alola, Mimikyu destapado, Toxtricity Grave y Urshifu Fluido.
+- Identifica los núcleos de Minior y los plumajes de Squawkabilly por el color dominante de su paleta normal, que sigue el orden de PokeAPI.
+
+Con la ROM de Boundless v1.0.4, el pipeline prepara **207 formas animadas**: 96 megas y 111 formas más, con 1 166 pistas por edición. Las bases de QA están en `build-pokemon/qa-boundless/formas-completas/<edición>` y se reconstruyen con `formas-completas.ps1`.
+
+Siguen sin destino:
+- **Basculin (blanca y azul) y Darmanitan de Galar.** Sus especies ya tienen formas nativas de Gen V. El bloque no se amplía sin reubicarlo.
+- **Cramorant Engulletodo y Tragatodo.** Los dos bloques tienen la misma paleta. Hace falta contrastar los píxeles.
+- **Silvally.** Boundless tiene un solo bloque de forma (identificado como Fuego) y el cotejo con las 17 filas del destino no lo asigna.
+- **Terapagos.** Sus formas dependen de la teracristalización, que está excluida.
+- **Gigamax y totémicas.** No se añaden.
+
+Comprobado en pantalla en las dos ediciones: Raichu de Alola salvaje de frente y Ninetales de Alola del jugador de espaldas (`formas-regionales.ps1`).
+
 ## Movimientos
 
 Cruce de los 275 movimientos del inventario del port contra los nombres de Boundless, el NARC de scripts `a/0/6/5` y las huellas de Negro 2 español.

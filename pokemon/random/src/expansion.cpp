@@ -796,6 +796,49 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     return true;
 }
 
+// Formas regionales y alternativas que se añaden como filas de su especie (datos y gráficos), en el mismo
+// bloque que las megas y en el orden de pokemon.csv. Tener la fila no las hace obtenibles: los encuentros,
+// los objetos que las activan y los cambios de forma son aparte. Quedan fuera las formas de mecánicas
+// excluidas (Gigamax, totémicas y Terapagos) y las especies con formas nativas de Gen V, cuyo bloque no se
+// puede ampliar sin reubicarlo. tools/pokemon-mapear-boundless.py repite esta misma regla.
+static bool extra_form(const std::string& identifier) {
+    if (identifier.find("-gmax") != std::string::npos || identifier.find("totem") != std::string::npos ||
+        identifier.rfind("terapagos-", 0) == 0)
+        return false;
+    static const std::set<std::string> kExtra{
+        // Alola
+        "rattata-alola", "raticate-alola", "raichu-alola", "sandshrew-alola", "sandslash-alola", "vulpix-alola",
+        "ninetales-alola", "diglett-alola", "dugtrio-alola", "meowth-alola", "persian-alola", "geodude-alola",
+        "graveler-alola", "golem-alola", "grimer-alola", "muk-alola", "exeggutor-alola", "marowak-alola",
+        // Galar
+        "meowth-galar", "ponyta-galar", "rapidash-galar", "slowpoke-galar", "slowbro-galar", "farfetchd-galar",
+        "weezing-galar", "mr-mime-galar", "articuno-galar", "zapdos-galar", "moltres-galar", "slowking-galar",
+        "corsola-galar", "zigzagoon-galar", "linoone-galar", "darumaka-galar", "yamask-galar", "stunfisk-galar",
+        // Hisui
+        "growlithe-hisui", "arcanine-hisui", "voltorb-hisui", "electrode-hisui", "typhlosion-hisui",
+        "qwilfish-hisui", "sneasel-hisui", "samurott-hisui", "lilligant-hisui", "zorua-hisui", "zoroark-hisui",
+        "braviary-hisui", "sliggoo-hisui", "goodra-hisui", "avalugg-hisui", "decidueye-hisui",
+        // Paldea
+        "wooper-paldea", "tauros-paldea-combat-breed", "tauros-paldea-blaze-breed", "tauros-paldea-aqua-breed",
+        // Formas alternativas, de combate y de objeto
+        "pikachu-starter", "aegislash-blade", "greninja-battle-bond", "greninja-ash", "zygarde-10",
+        "zygarde-10-power-construct", "zygarde-50-power-construct", "oricorio-pom-pom", "oricorio-pau",
+        "oricorio-sensu", "lycanroc-midnight", "lycanroc-dusk", "rockruff-own-tempo", "wishiwashi-school",
+        "minior-red", "minior-orange", "minior-yellow", "minior-green", "minior-blue", "minior-indigo",
+        "minior-violet", "mimikyu-busted", "necrozma-dusk", "necrozma-dawn", "necrozma-ultra", "cramorant-gulping",
+        "cramorant-gorging", "toxtricity-low-key", "eiscue-noice", "indeedee-female", "zacian-crowned",
+        "zamazenta-crowned", "urshifu-rapid-strike", "calyrex-ice", "calyrex-shadow", "basculegion-female",
+        "enamorus-therian", "ursaluna-bloodmoon", "oinkologne-female", "meowstic-female", "floette-eternal",
+        "hoopa-unbound", "dialga-origin", "palkia-origin", "groudon-primal", "kyogre-primal",
+        "squawkabilly-blue-plumage", "squawkabilly-yellow-plumage", "squawkabilly-white-plumage",
+        "tatsugiri-droopy", "tatsugiri-stretchy", "ogerpon-wellspring-mask", "ogerpon-hearthflame-mask",
+        "ogerpon-cornerstone-mask", "silvally-fighting", "silvally-flying", "silvally-poison", "silvally-ground",
+        "silvally-rock", "silvally-bug", "silvally-ghost", "silvally-steel", "silvally-fire", "silvally-water",
+        "silvally-grass", "silvally-electric", "silvally-psychic", "silvally-ice", "silvally-dragon",
+        "silvally-dark", "silvally-fairy"};
+    return kExtra.count(identifier) != 0;
+}
+
 static bool materialize_shared_forms(Narc& personal, Narc& learnsets, Narc& evolutions, std::size_t species_end,
                                      std::string& error) {
     // Reserva todo el intervalo de especies de la expansión, incluso en una
@@ -1146,7 +1189,9 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             // Formas de combate de habilidades propias (Agrupamiento, Cambio Heroico, Mutapetito), que el runtime
             // pone con el mismo cambio de forma que las megas.
             static const std::set<std::string> kBattleForms{"zygarde-complete", "palafin-hero", "morpeko-hangry"};
-            if (r.size() < 3 || (r[1].find("-mega") == std::string::npos && !kBattleForms.count(r[1]))) continue;
+            if (r.size() < 3 || (r[1].find("-mega") == std::string::npos && !kBattleForms.count(r[1]) &&
+                                 !extra_form(r[1])))
+                continue;
             const int national = to_int(r[2]);
             if (national >= 1 && national <= last && (national <= 649 || national >= first))
                 megas[national].push_back({to_int(r[0]), r[1]});

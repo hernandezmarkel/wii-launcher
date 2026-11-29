@@ -653,3 +653,15 @@ Un segundo escenario triple usa dos megaformas permanentes en el equipo del juga
 Los manifiestos nuevos de Randomlocke declaran `minimumExpansion` si incorporan gráficos G5AF o gritos G5CR. El adaptador compara la capacidad comunicada por Gen5 antes de iniciar el juego. Si el perfil declara `palettesSha256`, también verifica su `iconos.bin`. Los manifiestos antiguos siguen admitidos. Las cuatro salidas de QA que fijan el contrato están en `build-pokemon/qa-boundless/semillas-auxiliares-verificadas`. [Pruebas](TESTS.md#compatibilidad-del-launcher-con-los-recursos-audiovisuales)
 
 El runtime `eb620cd` permite medir un tramo concreto con `GEN5_PROFILE_FROM`. Se compararon ambas ediciones con seis sprites. El p95 del tramo animado fue inferior a 9,4 ms en las dos ediciones. El aumento de RAM y CPU y los límites de la medida están registrados en [TESTS](TESTS.md#rendimiento-de-seis-sprites-en-triples).
+
+### Relevo de Codex · formas regionales y alternativas (Claude, 29/11/2026)
+
+Al retomar: runtime `eb620cd` y launcher `7f9f97f`, con los dos árboles limpios. Codex no había escrito desde las 22:54.
+
+El generador añade 127 formas (`extra_form()`), con 210 formas en 168 especies. El mapeo de Boundless usa la misma lista. El pipeline anima 207 formas, frente a las 99 de antes. En las dos ediciones se ven Raichu y Ninetales de Alola. [Detalle y pendientes](INVENTARIO_ANIMACIONES.md#formas-regionales-y-alternativas--29112026-claude)
+
+Siguiente acción: Agrupamiento.
+- Elegir la forma por su identidad, no por número: con las formas nuevas, Zygarde Completo ya no es la forma 1.
+- Tomar los PS máximos de la ficha recalculada (`src` + `PKM_PARAM_MAX_HP`).
+- Localizar la barra a través de `sBtlvEffect` (ov169 bss 0x021F4200 en Negro 2) en lugar del escaneo de memoria.
+

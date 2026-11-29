@@ -39,6 +39,14 @@ VISUAL_FORMS = {
     (978, 27645): "tatsugiri-stretchy-mega",
     (1024, 28685): "terapagos-terastal",
     (1024, 28705): "terapagos-stellar",
+    # Núcleos de Minior y plumajes de Squawkabilly: color dominante de la paleta normal (miembro +18)
+    # en el orden de PokeAPI. Contrastado el 29/11/2026: rojo, naranja, amarillo, verde, celeste,
+    # azul y violeta; azul, amarillo y gris claro.
+    (774, 27245): "minior-red", (774, 27265): "minior-orange", (774, 27285): "minior-yellow",
+    (774, 27305): "minior-green", (774, 27325): "minior-blue", (774, 27345): "minior-indigo",
+    (774, 27365): "minior-violet",
+    (931, 27445): "squawkabilly-blue-plumage", (931, 27465): "squawkabilly-yellow-plumage",
+    (931, 27485): "squawkabilly-white-plumage",
 }
 TYPE_NAMES = ("normal", "fighting", "flying", "poison", "ground", "rock",
               "bug", "ghost", "steel", "fire", "water", "grass", "electric",
@@ -251,6 +259,10 @@ def map_forms(catalog, species, records, references, groups):
             matches = by_type
             state = "candidato único por estadísticas y tipos"
         names = [row["identifier"] for row in matches]
+        # Boundless no tiene formas Gigamax ni totémicas: si queda otra identidad, se descartan.
+        kept = [n for n in names if "-gmax" not in n and "totem" not in n]
+        if kept and len(kept) < len(names):
+            names = kept
         if national == 718 and set(names) == {"zygarde-10", "zygarde-10-power-construct"}:
             abilities = details.get("habilidades_byte_bajo")
             if abilities == [188, 188, 188]:
@@ -277,9 +289,18 @@ def map_forms(catalog, species, records, references, groups):
                "estado_identidad": state, "identidades_candidatas": names}
 
 
+def extra_forms():
+    """Formas regionales y alternativas que añade expand, leídas de extra_form() en expansion.cpp."""
+    source = Path(__file__).resolve().parent.parent / "pokemon" / "random" / "src" / "expansion.cpp"
+    text = source.read_text(encoding="utf-8")
+    body = text[text.index("static bool extra_form("):]
+    body = body[body.index("kExtra{"):body.index("};", body.index("kExtra{"))]
+    return set(re.findall(r'"([a-z0-9-]+)"', body))
+
+
 def target_forms(catalog, records):
     """Resuelve las filas del destino con el orden y los datos que usa expand."""
-    battle_forms = {"zygarde-complete", "palafin-hero", "morpeko-hangry"}
+    battle_forms = {"zygarde-complete", "palafin-hero", "morpeko-hangry"} | extra_forms()
     for national, rows in sorted(catalog.items()):
         if not (1 <= national <= 1025):
             continue
