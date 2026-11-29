@@ -1028,3 +1028,7 @@ Nota: los ganchos solo actúan al principio de un bloque, es decir, al volver de
 - `BattleAlwaysCrit` está en ov167 + 0x10ec2, en `ServerEvent_CheckCritical`, justo cuando vuelve `PML_MoveIsAlwaysCrit`. Fuerza el crítico del siguiente ataque de quien usó Aguzar, hasta el final del turno siguiente. Para probarlo, Magikarp conoce Aguzar y Placaje (los rivales de `lote-pasivas.py` admiten ahora un segundo movimiento). En Negro 2 dio `critical hit for mon 12`. En Blanco 2, Magikarp no llegó a usar Aguzar.
 - Teracaparazón reduce a ×1/2 la eficacia de los golpes mientras el portador tiene los PS llenos: Placaje neutro, 4096 → 2048, en las dos ediciones.
 - Evocarrecuerdos, Teracambio y Teraformación 0 quedan como no aplicables, porque el encargo excluye la teracristalización.
+
+### Remoto · capacidad 81
+
+`MoveFlagEntry` es un gancho del módulo principal en la entrada de `getMoveFlag` (0x0202143c o 0x02021410, según la edición). Cuando la pregunta es de contacto (bit 0) sobre el movimiento en curso y su usuario (`BattleMoveParamEntry`) tiene Remoto, la cambia por el bit 31, que nunca está activo. En Blanco 2, el Placaje de Charizard contra un Magikarp con Piel Tosca no le quita PS (19/19). Sin Remoto, Piel Tosca lo deja en 17/19.

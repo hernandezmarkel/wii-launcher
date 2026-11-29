@@ -867,7 +867,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 78: Gas Reactivo, Títere Tóxico, Receptor y Reacción Química.
             // 79: Amor Filial.
             // 80: Aguzar (crítico garantizado) y Teracaparazón.
-            s->expanded_ability_effects = expansion >= 80;
+            // 81: Remoto.
+            s->expanded_ability_effects = expansion >= 81;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
