@@ -868,7 +868,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 79: Amor Filial.
             // 80: Aguzar (crítico garantizado) y Teracaparazón.
             // 81: Remoto.
-            s->expanded_ability_effects = expansion >= 81;
+            // 82: Hachazo Pétreo y Tajo Metralla dejan trampas.
+            s->expanded_ability_effects = expansion >= 82;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

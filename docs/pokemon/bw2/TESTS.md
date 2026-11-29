@@ -1032,3 +1032,8 @@ Nota: los ganchos solo actúan al principio de un bloque, es decir, al volver de
 ### Remoto · capacidad 81
 
 `MoveFlagEntry` es un gancho del módulo principal en la entrada de `getMoveFlag` (0x0202143c o 0x02021410, según la edición). Cuando la pregunta es de contacto (bit 0) sobre el movimiento en curso y su usuario (`BattleMoveParamEntry`) tiene Remoto, la cambia por el bit 31, que nunca está activo. En Blanco 2, el Placaje de Charizard contra un Magikarp con Piel Tosca no le quita PS (19/19). Sin Remoto, Piel Tosca lo deja en 17/19.
+
+### Hachazo Pétreo y Tajo Metralla · capacidad 82
+
+En `move_side_effect`, el runtime pide un trabajo con `BattleHandler_PushWork` (ADD_SIDE_EFFECT), lo rellena y llama directamente a `BattleHandler_AddSideEffect` (ov167 + 0x13a50). Después lo saca con `PopWork` sobre `flow + 0x1d78`. Esta llamada directa funciona, a diferencia de `Execute` o `PopWork` con curación. En Blanco 2, Hachazo Pétreo muestra «¡El equipo enemigo está rodeado de piedras puntiagudas!». Tajo Metralla pone Púas. Las trazas salen en las dos ediciones.
+
