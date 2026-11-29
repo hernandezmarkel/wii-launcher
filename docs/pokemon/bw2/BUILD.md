@@ -90,7 +90,7 @@ Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensay
 
 Añadir `-IncluirGritos` al comando anterior para empaquetar los gritos con los gráficos. Esta opción requiere Gen5 capacidad 104 y «Actualizar port» en cada edición para recompilar los puntos de entrada de audio. El parche incluye el banco sonoro en Pokegra. Los archivos auxiliares de habilidades, objetos y paletas son los de la base elegida. Las dos bases probadas están en `build-pokemon/qa-boundless/audio-verificado`.
 
-El lanzador reutiliza el parche al crear una Randomlocke con la expansión. La semilla Clásico `boundless-104` conserva íntegro el banco de gritos en ambas ediciones. La generación local sigue realizándose con el script. Usar la carpeta y el nombre de parche indicados en la sección anterior para que el lanzador encuentre una base preparada. Para auditar el sonido en un replay, definir `GEN5_TRACE_CRY=1` y `GEN5_AUDIO_WAV=<salida.wav>`.
+El lanzador reutiliza el parche al crear una Randomlocke con la expansión. Los manifiestos nuevos registran capacidad mínima 103 para gráficos y 104 cuando incluyen el banco de gritos. Al abrir una partida, el launcher comprueba la capacidad y el SHA-256 del parche y de las tablas registradas de paletas, habilidades y objetos. La semilla Clásico `boundless-104` conserva íntegro el banco de gritos en ambas ediciones. La generación local sigue realizándose con el script. Usar la carpeta y el nombre de parche indicados en la sección anterior para que el lanzador encuentre una base preparada. Para auditar el sonido en un replay, definir `GEN5_TRACE_CRY=1` y `GEN5_AUDIO_WAV=<salida.wav>`.
 
 ## Runtime con capacidad romPatch
 

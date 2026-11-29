@@ -453,7 +453,7 @@ const MoveEntry* find_move(const Gen5Catalog& c, int id) {
 
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig& cfg,
                     Gen5Result& out, std::string& error, std::string_view rom_crc, const Bytes& expansion_items,
-                    const Bytes& expansion_abilities) {
+                    const Bytes& expansion_abilities, const Bytes& expansion_palettes) {
     out = {};
     const auto validation = validate(cfg);
     if (!validation.empty()) { error = validation.front(); return false; }
@@ -991,12 +991,27 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
+    if (cfg.expansion) {
+        int minimum_expansion = 0;
+        for (const auto& file : d.poke_gfx.files) {
+            if (file.size() < 4) continue;
+            const std::string_view magic(reinterpret_cast<const char*>(file.data()), 4);
+            if (magic == "G5CR") {
+                minimum_expansion = 104;
+                break;
+            }
+            if (magic == "G5AF") minimum_expansion = 103;
+        }
+        if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
+    }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))
         m.set("expandedMoveAnimations", true);
     if (wide_abilities) {
         m.set("abilitiesFormat", ability_format);
         m.set("abilitiesSha256", sha256_hex(expansion_abilities.data(), expansion_abilities.size()));
     }
+    if (!expansion_palettes.empty())
+        m.set("palettesSha256", sha256_hex(expansion_palettes.data(), expansion_palettes.size()));
     if (!expansion_items.empty()) {
         m.set("itemsSha256", sha256_hex(expansion_items.data(), expansion_items.size()));
         m.set("itemsFormat", static_cast<int>(expansion_items[4]));

@@ -209,7 +209,8 @@ static void adapter_flow(const fs::path& exe) {
         std::ofstream(run_dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
         const auto manifest = [&](const std::string& code, const std::string& sha, const std::string& crc = {},
                                   const std::string& items_sha = {}, int items_format = 0, bool expanded_moves = false,
-                                  const std::string& abilities_sha = {}) {
+                                  const std::string& abilities_sha = {}, int minimum_expansion = 0,
+                                  const std::string& palettes_sha = {}) {
             std::ofstream out(run_dir / "run.json");
             out << "{\"kind\":\"wii-launcher.pokemon.randomrun\",\"edition\":\"pokemon-white-2\",\"gameCode\":\"" << code
                 << "\",\"patchSha256\":\"" << sha << "\"";
@@ -217,6 +218,8 @@ static void adapter_flow(const fs::path& exe) {
             if (!items_sha.empty()) out << ",\"itemsSha256\":\"" << items_sha << "\"";
             if (items_format) out << ",\"itemsFormat\":" << items_format;
             if (expanded_moves) out << ",\"expandedMoveAnimations\":true";
+            if (minimum_expansion) out << ",\"minimumExpansion\":" << minimum_expansion;
+            if (!palettes_sha.empty()) out << ",\"palettesSha256\":\"" << palettes_sha << "\"";
             if (!abilities_sha.empty()) out << ",\"abilitiesFormat\":2,\"abilitiesSha256\":\"" << abilities_sha << "\"";
             out << "}";
         };
@@ -230,6 +233,11 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready && h.white.message.find("no coincide") != std::string::npos);
+        CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
+        manifest("IRDO", sha, {}, {}, 0, false, {}, 104);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("capacidad 104") != std::string::npos);
         CHECK(!fs::exists(run_dir.parent_path() / "save.bin"));
         manifest("IRDO", sha, {}, {}, 0, true);
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
@@ -259,6 +267,14 @@ static void adapter_flow(const fs::path& exe) {
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Ready);
         const std::string items_sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        manifest("IRDO", sha, {}, {}, 0, false, {}, 0, items_sha);
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de paletas") != std::string::npos);
+        std::ofstream(run_dir / "iconos.bin", std::ios::binary) << "abc";
+        CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de paletas") == std::string::npos);
         manifest("IRDO", sha, {}, items_sha);
         CHECK(h.send(h.white, PortAction::Play, {}, "random-1"));
         h.pump([&] { return !h.white.operation; });

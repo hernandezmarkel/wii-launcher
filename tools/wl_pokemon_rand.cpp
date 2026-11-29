@@ -1126,7 +1126,7 @@ int main(int argc, char** argv) {
         for (const auto& e : wl::pokemon::validate(config)) { std::cerr << "config: " << e << '\n'; return 1; }
         const auto start = std::chrono::steady_clock::now();
         Gen5Result a, b;
-        Bytes item_table, ability_table;
+        Bytes item_table, ability_table, palette_table;
         if (base && *base && config.expansion) {
             const auto read_side = [&](const char* suffix, Bytes& table) {
                 auto path = std::filesystem::u8path(base);
@@ -1139,13 +1139,14 @@ int main(int argc, char** argv) {
                 }
                 return !ec;
             };
-            if (!read_side(".objetos", item_table) || !read_side(".habilidades", ability_table)) {
-                std::cerr << "No se pudo leer una tabla de habilidades u objetos de la expansión.\n";
+            if (!read_side(".objetos", item_table) || !read_side(".habilidades", ability_table) ||
+                !read_side(".paletas", palette_table)) {
+                std::cerr << "No se pudo leer una tabla de habilidades, objetos o paletas de la expansión.\n";
                 return 1;
             }
         }
-        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table, ability_table) ||
-            !randomize_gen5(rom, catalog, config, b, error, {}, item_table, ability_table)) {
+        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table, ability_table, palette_table) ||
+            !randomize_gen5(rom, catalog, config, b, error, {}, item_table, ability_table, palette_table)) {
             std::cerr << error << '\n';
             return 1;
         }

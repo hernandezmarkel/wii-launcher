@@ -1189,3 +1189,8 @@ El generador copiaba del donante (Metapod) el origen de la hoja, que hace de lí
 ### Dependencias de movimientos de Boundless
 
 - **Datos.** El inventario de 275 filas se generó con el lector del VM de `pokebw2` y los NARC del archivo local v1.0.4, cotejados por SHA-256. Los 24 scripts originales pasan la lectura de referencias alcanzables. Los envoltorios 707 y 783 enlazan miembros B2MA existentes. La relación inversa identifica el caso ambiguo del miembro 706. Los scripts extendidos siguen pendientes de prueba en el motor.
+
+### Compatibilidad del launcher con los recursos audiovisuales
+
+- **Datos reales.** El generador prepara cuatro casos sin variar la semilla `boundless-104`. Blanco 2 y Negro 2 declaran capacidad 103 con la base animada y 104 con el banco G5CR. Cada manifiesto contiene la huella SHA-256 de la paleta de su base.
+- **Automatización del adaptador.** El runtime simulado de capacidad 6 rechaza el manifiesto que pide 104, sin crear un guardado. El adaptador rechaza el perfil con paletas ausentes y abre el que tiene la huella esperada. El caso de manifiestos previos conserva su comportamiento. CTest, 5 de 5 suites.

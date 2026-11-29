@@ -56,7 +56,8 @@ struct Gen5Result {
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,
                     Gen5Result& out, std::string& error, std::string_view rom_crc = {},
-                    const Bytes& expansion_items = {}, const Bytes& expansion_abilities = {});
+                    const Bytes& expansion_items = {}, const Bytes& expansion_abilities = {},
+                    const Bytes& expansion_palettes = {});
 
 // Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
 struct Gen5Scan {

@@ -153,15 +153,17 @@ void PokemonUi::View::start_random_slot() {
                 std::error_code ec;
                 return data.empty() && (fs::exists(file, ec) || ec);
             };
-            if (unreadable(".habilidades", abilities) || unreadable(".objetos", items)) {
-                error = "No se pudo leer una tabla de habilidades u objetos de la expansión.";
+            if (unreadable(".habilidades", abilities) || unreadable(".objetos", items) ||
+                unreadable(".paletas", palettes)) {
+                error = "No se pudo leer una tabla de habilidades, objetos o paletas de la expansión.";
                 ok = false;
             }
         }
         if (ok) {
             const rand::Bytes item_table(items.begin(), items.end());
             const rand::Bytes ability_table(abilities.begin(), abilities.end());
-            ok = rand::randomize_gen5(image, job->catalog, config, result, error, crc, item_table, ability_table);
+            const rand::Bytes palette_table(palettes.begin(), palettes.end());
+            ok = rand::randomize_gen5(image, job->catalog, config, result, error, crc, item_table, ability_table, palette_table);
         }
         if (ok) {
             // Staging y publicación atómica: la carpeta solo aparece completa y verificada.

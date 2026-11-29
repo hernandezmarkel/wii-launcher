@@ -459,6 +459,7 @@ struct Shared {
     std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
     bool rom_patch = false;
+    std::int64_t expansion_capacity = 0;
     int items_format = 0;  // 1: legado, 2: modificadores de menta, 3: iconos de megapiedras
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
@@ -647,6 +648,7 @@ void do_play(Shared& s, PortRequest r) {
     bool runtime_has_expanded_ability_effects;
     bool runtime_has_expanded_forms;
     int runtime_items_format;
+    std::int64_t runtime_expansion_capacity;
     {
         std::lock_guard lock(s.m);
         cache = s.installs[r.edition];
@@ -655,6 +657,7 @@ void do_play(Shared& s, PortRequest r) {
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
         runtime_has_expanded_forms = s.expanded_forms;
         runtime_items_format = s.items_format;
+        runtime_expansion_capacity = s.expansion_capacity;
     }
     auto st = status_of(s, r.edition, cache);
     if (!st || st->state != "ready") {
@@ -693,9 +696,18 @@ void do_play(Shared& s, PortRequest r) {
         if (!parsed || manifest["kind"].str() != "wii-launcher.pokemon.randomrun" ||
             manifest["gameCode"].str() != st->game_code || manifest["edition"].str() != r.edition ||
             (manifest.has("romCrc32") && manifest["romCrc32"].str() != st->rom_crc32) ||
+            (manifest.has("minimumExpansion") && manifest["minimumExpansion"].num() <= 0) ||
             expected.size() != 64 || expected != sha256_file(patch_file)) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation,
                 "El parche de esta Randomlocke falta, no coincide con la instalación o está dañado. La partida se conserva."});
+            finish(s, r.edition);
+            return;
+        }
+        const auto minimum_expansion = manifest["minimumExpansion"].num();
+        if (minimum_expansion > runtime_expansion_capacity) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                "Actualiza Gen5 y el port para usar los recursos de esta Randomlocke. Se necesita la capacidad " +
+                std::to_string(minimum_expansion) + ". La partida se conserva."});
             finish(s, r.edition);
             return;
         }
@@ -716,7 +728,17 @@ void do_play(Shared& s, PortRequest r) {
         }
         // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
         if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
-        if (fs::is_regular_file(random_dir / "iconos.bin", ec)) icon_palettes = (random_dir / "iconos.bin").wstring();
+        const auto palette_table = random_dir / "iconos.bin";
+        if (manifest.has("palettesSha256")) {
+            const auto expected_palettes = manifest["palettesSha256"].str();
+            if (expected_palettes.size() != 64 || expected_palettes != sha256_file(palette_table)) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "La tabla de paletas de iconos falta o está dañada. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+        }
+        if (fs::is_regular_file(palette_table, ec)) icon_palettes = palette_table.wstring();
         const auto ability_table = random_dir / "habilidades.bin";
         const bool wide_abilities = has_wide_ability_header(ability_table);
         if (wide_abilities || manifest.has("abilitiesSha256") || manifest.has("abilitiesFormat")) {
@@ -806,6 +828,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         if (j["romPatch"].num() >= 2) {
             const auto expansion = j["expansion"].num();
+            s->expansion_capacity = expansion;
             s->items_format = expansion >= 20 ? 3 : expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
             s->expanded_move_animations = expansion >= 10;
             // 13: ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
