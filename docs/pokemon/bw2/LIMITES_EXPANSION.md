@@ -328,3 +328,7 @@ A ambas ROM se les añaden 184 miembros en `a/0/2/5` a partir del índice 1025. 
 
 G5IT v3 conserva cabecera, tamaño de entrada e ID de objeto. Para una megapiedra de tipo `0x50`, los bytes 4–5 y 6–7 de la entrada son los índices RGCN y RLCN. El runtime asigna el bolsillo por clase de objeto. Las megapiedras siguen el bolsillo de Piedra Eterna, incluso con arte propio. Las mentas guardadas con modificador siguen funcionando en G5IT v2 y v3. El launcher exige capacidad 20 al detectar G5IT v3 y conserva la compatibilidad con bases y manifiestos v2.
 
+### Sprites de Boundless v1.0.4
+
+El cargador de Boundless amplía el bloque Pokegra con `B2ST` v5/v6. El port actual usa la geometría MCSS y las pistas Nitro estándar. Para mostrar B2ST hace falta cargar el plano correspondiente en cada paso y respetar el diccionario de la versión 6. El importador estándar exige que la geometría termine al acabar sus registros MCSS. Queda pendiente medir cargas de texturas, CPU y memoria del futuro adaptador en combates múltiples. [Formato y evidencia](INVENTARIO_ANIMACIONES.md)
+

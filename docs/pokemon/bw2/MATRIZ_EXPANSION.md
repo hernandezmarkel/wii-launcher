@@ -34,6 +34,13 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 
 ## Fuentes y herramientas
 
+| Recursos de Boundless | Estado | Evidencia |
+| --- | --- | --- |
+| Identificación, NitroFS y huellas | COMPLETADO Y VERIFICADO | SHA-256 oficial de v1.0.4, 308 NARC y banco SDAT inventariados. [Inventario](INVENTARIO_BOUNDLESS.md) |
+| Especies y formas | PARCIALMENTE IMPLEMENTADO | 376 especies y 307 referencias de forma localizadas. Quedan identidades ambiguas en las formas. [Mapeo](MAPEO_RECURSOS_BOUNDLESS.md) |
+| Sprites animados | PARCIALMENTE IMPLEMENTADO | Lector de B2ST y aplicación de paquetes Pokegra estándar probada con un recurso sintético en ambos ports. Falta reproducir B2ST en el runtime. [Animaciones](INVENTARIO_ANIMACIONES.md) |
+| Animaciones de ataques, audio, iconos y MEGA | PARCIALMENTE IMPLEMENTADO | Scripts, bancos y huellas inventariados. Pendientes dependencias, permisos por recurso y prueba audiovisual. [Animaciones](INVENTARIO_ANIMACIONES.md) |
+
 - Catálogo de Showdown fijado por SHA-256 y CSV de PokeAPI por commit. Los hashes descargados coincidieron con los valores del proyecto. [Fuentes del catálogo](../../../pokemon/random/FUENTES_CATALOGO.md)
 - Referencias locales `ref-pokebw2` (`cdfda02c6`, GPL-3.0), `ref-white2upgrade` y `upr-zx-referencia`. Se consultaron estructuras en la primera. [Fuentes previas](PLAN_EXPANSION.md)
 - Sprites e icono Hada de uso local con atribución. Los fixtures de diagnóstico iniciales usaron donantes. Las bases regeneradas bajo `sprites-qa` ya incluyen los 376 recursos estáticos convertidos. [Créditos de sprites](CREDITOS_SPRITES.md)

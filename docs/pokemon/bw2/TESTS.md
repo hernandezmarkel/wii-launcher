@@ -1147,3 +1147,12 @@ Regresión completa de la capacidad 102 en las dos ediciones: 652 PASS.
 ### Línea del suelo de los sprites de frente
 
 El generador copiaba del donante (Metapod) el origen de la hoja, que hace de línea del suelo en la vista de frente. En los sprites altos de la expansión, como Zygarde, la silueta bajaba de esa línea, y en las animaciones de movimiento la parte de abajo quedaba bajo la plataforma. Ahora, en el sprite de frente, la línea del suelo es el pixel más bajo de la silueta cuando este queda por debajo del origen del donante. Los sprites de espalda no cambian. En Negro 2, con capturas cada 30 fotogramas, la Salpicadura de Zygarde lo muestra entero sobre la plataforma.
+
+### Importación gráfica aislada · 29/11/2026
+
+- **Datos.** En ambos parches el comando rechaza la pareja nacional 827 y nombre Charizard. El caso válido con la pareja 827 y Nickit cambia ocho de los 24 640 miembros del archivo Pokegra. Las ocho diferencias caen dentro del mismo bloque de 20 miembros.
+- **Ejecución.** `20261129-210928-{w2,b2}-pak-sintetico` llega al fotograma 14 300 con Gen5 `faa0d7d`. El recurso es una figura sintética de QA empaquetada con los formatos existentes.
+- **Visual.** Las dos capturas del fotograma 14 000 muestran la figura amarilla y magenta en la posición trasera del Pokémon del jugador. La pantalla de acción del combate sigue operativa. Esto valida la aplicación de un paquete Pokegra estándar. Quedan pendientes los replays de B2ST, vista frontal, paletas variocolor, cambios de forma, audio y combates múltiples.
+- **Datos B2ST.** Se validaron 1 366 cabeceras, tablas de reproducción y secuencias comprimidas. La descompresión independiente del motor produjo 27 812 fotogramas con el tamaño esperado.
+- **Extracción.** `narc-slice` reempaquetó los 20 miembros del caso sintético con la misma huella que el paquete preparado para QA. Se extrajo el bloque de Greninja de Boundless para análisis local y se comprobó que la ruta estándar de importación lo rechaza. También se rechazó una extracción que sobrepasaba los límites del NARC.
+- **Evidencia.** Los parches, estados y capturas están en `build-pokemon/qa-boundless`. La ROM original y los guardados de juego del usuario quedan fuera de los replays.
