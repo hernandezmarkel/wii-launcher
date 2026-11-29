@@ -1073,3 +1073,8 @@ Las llamadas directas a `ServerControl_RecoverHPCore` (ov167 + 0xd5d8) tampoco v
 - **Poder Fúngico.** Gancho `BattleSpecialPriority` en `ServerEvent_CheckSpecialPriority`, tras leer el valor (r0 = prioridad especial, r4 = Pokémon). El primer intento puso el gancho a mitad de bloque (0x105dc) y no se disparaba; la dirección buena es 0x105da. Caso `micelio` (Salpicadura): traza `ability 298 move 150 special priority 1->0` en las dos ediciones. Caso `micelio-placaje`: sin cambio.
 
 Regresión completa de la capacidad 88 en las dos ediciones: 624 PASS (la de la capacidad 87 dio 602 PASS).
+
+### Cambio de Cancha · capacidad 89
+
+Los efectos de bando están en `sSideEffects[2][14]` de ov169 (ranuras de 16 bytes: objeto de evento, condición, turnos y capas). Es la primera variable de su bss, en 0x0689e960 en las dos ediciones. El runtime intercambia las ranuras de los dos bandos y pone el otro bando en el objeto de evento (+0x3a). Caso `mov-cambio-cancha` contra `rival-reflejo`, en las dos ediciones. Primero, la traza `swaps side effect 0 layers 0<->1`: el Reflejo de Magikarp pasa al bando del jugador. Después, Magikarp vuelve a usar Reflejo y no falla, y el siguiente cambio da `1<->1`.
+

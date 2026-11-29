@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 45.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 46.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 36.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 7.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 6.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -141,7 +141,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 753 | 794 | Octopresa | Lógica propia verificada | runtime: atrapa al objetivo (Mal de Ojo dependiente del usuario), le baja Defensa y Def. Esp. al final de cada turno y falla si ya está atrapado; trazas en las dos ediciones; sin texto propio |
 | 754 | 795 | Electropico | Lógica propia verificada | runtime ×2 si el objetivo no ha actuado: Blanco 2 contra Magikarp de nivel 1 que aún no ha actuado, 4096 → 8192; Negro 2, con Magikarp actuando antes, ×1 |
 | 755 | 796 | Branquibocado | Lógica propia sin verificación suficiente | runtime ×2 si el objetivo no ha actuado; sin prueba en combate |
-| 756 | 797 | Cambio de Cancha | Lógica propia pendiente | onHitField |
+| 756 | 797 | Cambio de Cancha | Lógica propia verificada | runtime: intercambia entre los bandos las ranuras de `sSideEffects` de ov169 (0x0689e960) y cambia de bando su objeto de evento; cambia Reflejo, Pantalla de Luz, Velo Sagrado, Neblina, Viento Afín, Púas, Púas Tóxicas, Trampa Rocas, los tres efectos de Voto y Red Viscosa; no cambia Conjuro, Vastaguardia ni Anticipo; Blanco 2 y Negro 2: el Reflejo de Magikarp pasa al bando del jugador (traza `swaps side effect 0 layers 0<->1`) y el siguiente Reflejo de Magikarp ya no falla (`1<->1`) |
 | 775 | 816 | Estruendo Escama | Lógica propia verificada | manejadores de Tambor reescritos por el runtime: cuesta 1/3 de los PS máximos y sube +1 todo; Charizard 19 → 13 en Blanco 2, trazas `rewrites work 8/14` en las dos ediciones; sin texto propio |
 | 776 | 817 | Plancha Corporal | Lógica propia verificada | runtime: la estadística de ataque se escala por Defensa/Ataque del usuario con sus niveles; traza 4096 → 5585 (Negro 2) y 6144 (Blanco 2) según las estadísticas de cada guardado |
 | 777 | 818 | Decoración | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |

@@ -874,8 +874,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 85: curación del Campo de Hierba.
             // 86: Salazón.
             // 87: Aria Burbuja.
-            // 88: Atiborramiento, Plegaria Vital y Poder Fúngico.
-            s->expanded_ability_effects = expansion >= 88;
+            // 88: Atiborramiento, Plegaria Vital y Poder Fúngico. 89: Cambio de Cancha.
+            s->expanded_ability_effects = expansion >= 89;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
