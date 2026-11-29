@@ -1185,3 +1185,7 @@ El generador copiaba del donante (Metapod) el origen de la hoja, que hace de lí
 
 - **Datos y ejecución.** En `20261129-223759-{b2,w2}-seis-texturas-104` ambos ports alcanzan 52 000 fotogramas. En 868 fotogramas de Negro 2 y 1 003 de Blanco 2 la traza registra actualizaciones de los seis slots de textura a la vez, con seis miembros distintos y al menos seis índices por miembro.
 - **Visual.** Se revisaron las capturas 40 600 y 41 200 de ambas ediciones. La entrada y la selección de acción muestran los sprites animados importados. La vista de cámara deja parcialmente ocultos algunos Pokémon del lado del jugador durante el menú. El fixture usa Nickit, Rowlet y Sprigatito como rivales y Mega-Charizard Y, Tyrantrum y Mega-Charizard X del lado del jugador.
+
+### Dependencias de movimientos de Boundless
+
+- **Datos.** El inventario de 275 filas se generó con el lector del VM de `pokebw2` y los NARC del archivo local v1.0.4, cotejados por SHA-256. Los 24 scripts originales pasan la lectura de referencias alcanzables. Los envoltorios 707 y 783 enlazan miembros B2MA existentes. La relación inversa identifica el caso ambiguo del miembro 706. Los scripts extendidos siguen pendientes de prueba en el motor.

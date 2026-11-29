@@ -30,13 +30,23 @@ El inventario `cobertura-formas-destino.jsonl` indica 99 identidades asignadas, 
 
 Cruce de los 275 movimientos del inventario del port contra los nombres de Boundless, el NARC de scripts `a/0/6/5` y las huellas de Negro 2 español.
 
-| Estado del script | Movimientos |
+| Estado comprobado | Movimientos |
 | --- | ---: |
-| Distinto del original y con dependencias por resolver | 66 |
-| Idéntico byte a byte a un script original | 24 |
-| Sin script localizado en el cruce de nombre y banco | 185 |
+| Coincide con un script original y se pudieron leer sus dependencias | 24 |
+| Índice asociado a un envoltorio con el comando 0x100 de Boundless | 31 |
+| Índice asociado a un miembro de datos B2MA | 30 |
+| Script candidato con decodificación parcial | 5 |
+| Sin enlace a un script en el cruce por nombre e índice | 185 |
 
-Liofilización coincide con un script original. Pataleta, Psicocolmillo y Rueda Aural tienen scripts distintos. Truco Floral tiene nombre identificado y su índice queda fuera de ese banco. El cruce no resuelve aún texturas, partículas, sonidos, cámara, duración, ni recursos que el hack cargue mediante código. La columna de resultados describe cada script y se guarda en `mapeo-movimientos.jsonl`.
+`pokemon-inventariar-ataques-boundless.py` recorre los comandos alcanzables del VM estándar. Registra subefectos, partículas con huella, sonidos, fondos, paletas, actores de celda, órdenes de cámara y esperas. El banco `a/0/6/5` tiene 119 miembros con firma B2MA y 113 envoltorios. Los bancos y los comandos indican dependencias candidatas. Faltan los tiempos efectivos en juego, la resolución completa de modelos, texturas y sonidos y el intérprete del formato extendido.
+
+Liofilización coincide con un script original. El envoltorio de Pataleta en 707 apunta a 708 y el de Rueda Aural en 783 apunta a 784. El miembro 706 coincide con el índice de nombre de Psicocolmillo y es el recurso al que apunta el envoltorio 705, que coincide con Cañón Floral. Este cruce no permite atribuir el miembro 706 a Psicocolmillo. Truco Floral figura en el banco de nombres con el índice 870, fuera de los 855 miembros inspeccionados. Los candidatos requieren el despacho real de la versión de Boundless antes de importarlos.
+
+Para reproducir el listado local, ejecutar desde el repositorio del launcher con el inventario y el mapeo generados previamente. El lector de referencia se carga desde el clon independiente de `pokebw2` en el commit `cdfda02c6`.
+
+```powershell
+py -B -X utf8 tools/pokemon-inventariar-ataques-boundless.py <copia-v104.nds> <inventario-nitro.jsonl> <mapeo-movimientos.jsonl> <clon-ref-pokebw2> <dependencias-ataques.jsonl>
+```
 
 La secuencia visual de megaevolución, los efectos de campos y climas y las dependencias de las transformaciones siguen pendientes de localizar y validar en el motor. Los créditos atribuyen la secuencia visual de MEGA al Deluxe Battle Kit de Lucidious89 y el sonido a PRSFX. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
 
