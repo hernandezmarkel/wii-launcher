@@ -55,6 +55,25 @@ Comprobado en pantalla en las dos ediciones: Raichu de Alola salvaje de frente y
 - **Megas de Meowstic.** Boundless asocia las dos formas de la tabla (filas 1440 y 1441) a bloques con los 20 miembros idénticos, también las paletas. Lo comparte a propósito. No es un error del mapeo: cada identidad apunta a su propia fila de origen y ambas filas llevan al mismo gráfico. El port reproduce ese reparto. Una mega hembra con colores propios necesitaría otra fuente.
 - **Mega-Zygarde y Zygarde Completo.** Tienen bloques y filas distintos en origen y en destino. Con las formas nuevas, Zygarde Completo es la forma 3 del destino. El runtime ya no depende del número de forma.
 
+### Cobertura audiovisual · 29/11/2026
+
+`tools/pokemon-inventario-audiovisual.py <carpeta .boundless-local> <salida.jsonl>` escribe una línea por identidad. Cada línea recoge la fuente, el bloque de origen, el destino, los hashes de los 20 miembros, el estado de importación de la animación, de la variocolor, del grito y del icono, la validación en pantalla y los permisos. Las cifras salen de `formas-completas/pokemon-black-2`. «Importada» significa que el pipeline la prepara en el parche, no que se haya revisado.
+
+| Categoría | Identidades | Animación frontal y trasera | Variocolor | Grito propio | Vistas en pantalla |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Especie base (650–1025) | 376 | 376 | 376 | 376 | 3 |
+| Megaevolución | 96 | 96 | 96 | 1 | 1 |
+| Forma regional | 56 | 56 | 56 | 0 | 2 |
+| Forma alternativa o de combate | 55 | 55 | 55 | 0 | 3 |
+
+- **Sin bloque o sin destino: 49 identidades.**
+  - 24 son formas de Gen V con gráficos nativos, como Rotom y Kyurem.
+  - Basculin, Darmanitan de Galar, Cramorant, Silvally y Terapagos no tienen destino.
+  - Las Gigamax y las totémicas no se añaden.
+- **Gritos.** Las formas usan el grito de su especie, salvo Mega-Charizard X.
+- **Iconos.** Ninguno sale aún de Boundless.
+- **Animaciones de ataques y de transformación.** Ninguna está importada todavía.
+
 ## Movimientos
 
 Cruce de los 275 movimientos del inventario del port contra los nombres de Boundless, el NARC de scripts `a/0/6/5` y las huellas de Negro 2 español.
