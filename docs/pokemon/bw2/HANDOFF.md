@@ -520,3 +520,7 @@ Recuento de habilidades: 63 verificadas, 44 parciales, 9 sin verificación jugab
 
 Recuento de movimientos: 40 con lógica propia verificada, 31 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 17 pendientes. Los pendientes necesitan un tercer tipo, nuevos efectos de bando o de campo, curaciones fuera de un manejador, cambio de Pokémon o revivir.
 
+### Cuarto intento descartado · curación del Campo de Hierba
+
+Desde un gancho en `ServerEvent_TurnCheck`, en +0x0eb20 o en el retorno +0x0eb26, se llamó directamente a `BattleHandler_RecoverHP` (+0x12fac). Todos los combates con Campo de Hierba se cuelgan (`undefined instruction ... at 0x3E`), aunque la función del gancho vuelva enseguida. En cambio, llamar a `BattleHandler_AddSideEffect` desde `BattleNoEffectCheck` sí funciona (Hachazo Pétreo, capacidad 82). El problema parece estar en enganchar `ServerEvent_TurnCheck`, no en la curación. Se ha revertido. Una opción por probar es curar desde `BattleNoEffectCheck` o desde otro punto del flujo de fin de turno.
+
