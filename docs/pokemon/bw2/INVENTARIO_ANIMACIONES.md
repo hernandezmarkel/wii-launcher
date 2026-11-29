@@ -105,3 +105,12 @@ Boundless v1.0.4 guarda los archivos de onda en `swan_sound_data.sdat`. Su tabla
 El importador sigue las ondas 2290–2666 hasta sus SWAR y conserva frecuencia, divisor y PCM8. Cada paquete contiene 376 entradas de especie y una entrada específica de forma, con 376 muestras distintas. Gen5 104 entrega cada muestra al mezclador nativo. Si el banco carece de una onda específica de forma, se consulta la de la especie. Las formas y especies con gritos originales siguen usando la ruta del juego cuando el banco no contiene una muestra aplicable. Los gritos se almacenan en `G5CR`, un miembro de Pokegra dentro del parche. El banco SDAT del port conserva su contenido original.
 
 Los efectos de movimientos, los sonidos de transformación y el sonido específico de MEGA siguen pendientes. [Pruebas de audio](TESTS.md#gritos-de-boundless--gen5-104)
+
+### Revisión de las 24 coincidencias con scripts originales · 29/11/2026 (Claude)
+
+Las 24 entradas «script idéntico al original» de `dependencias-ataques.jsonl` no son animaciones de esos movimientos. Liofilización es un ejemplo: el miembro 573 de Boundless coincide byte a byte con el 573 de Negro 2 español, que pertenece al bloque 560–600 de animaciones de estado, no de ataques. El cruce por número nacional cae en esos miembros. El parámetro `miembros_base_identicos` lo delata, porque incluye todo el intervalo 560–600.
+
+Boundless no guarda sus ataques modernos en el índice nacional de `a/0/6/5`. Hasta resolver el despacho real de su versión (envoltorios con el comando 0x100 y miembros B2MA), estas 24 entradas deben contarse como «animación no disponible», no como «animación propia». Importarlas cambiaría la animación de un ataque por la de un estado. El port mantiene los donantes de Gen V, que el generador elige por tipo, categoría y forma del ataque.
+
+Siguiente paso técnico: leer en los overlays de combate de Boundless (`boundless-ov167.bin` y `boundless-ov168.bin`) la rutina que resuelve el número de animación de un ataque y el intérprete del comando 0x100. Con eso se podrán atribuir los envoltorios 707 → 708 (Pataleta) y 783 → 784 (Rueda Aural).
+
