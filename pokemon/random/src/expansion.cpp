@@ -1708,8 +1708,11 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
         const int quad_right = (right + 7) & ~7, quad_bottom = (bottom + 7) & ~7;
         const int origin_x = static_cast<std::int32_t>(u32(geometry, 12)) / position_unit -
                              static_cast<int>(u32(geometry, 28)) / texel_unit;
-        const int origin_y = static_cast<std::int32_t>(u32(geometry, 16)) / position_unit +
-                             static_cast<int>(u32(geometry, 32)) / texel_unit;
+        int origin_y = static_cast<std::int32_t>(u32(geometry, 16)) / position_unit +
+                       static_cast<int>(u32(geometry, 32)) / texel_unit;
+        // De frente, el origen del donante es la línea del suelo: si la silueta baja de ella (sprites altos
+        // como Zygarde), se hundía bajo la plataforma en las animaciones. El suelo pasa a su pixel más bajo.
+        if (lift == 0) origin_y = std::max(origin_y, bottom);
         put16(geometry, 4, static_cast<std::uint32_t>(right - left));
         put16(geometry, 6, static_cast<std::uint32_t>(bottom - top));
         put16(geometry, 8, static_cast<std::uint32_t>(origin_x + (left + right) / 2));

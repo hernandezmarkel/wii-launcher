@@ -1142,3 +1142,8 @@ Regresión completa de la capacidad 101 en las dos ediciones: 650 PASS.
 - **Mutapetito.** Caso nuevo `mutapetito-morpeko` (índice 983): las trazas `battle form mon 0 -> 1` y `-> 0` se alternan en las dos ediciones. En Negro 2, el sprite de espaldas cambia de amarillo (Saciado) a morado (Voraz) y vuelve.
 - **Cambio Heroico.** Sale la traza `battle form mon 0 -> 1 changed true`, y el Ataque pasa a ser el de la forma Heroica (18). En la prueba, el Palafin que vuelve lo hace tras el muñeco del sustituto de Autotomía, así que su sprite no se ve.
 
+Regresión completa de la capacidad 102 en las dos ediciones: 652 PASS.
+
+### Línea del suelo de los sprites de frente
+
+El generador copiaba del donante (Metapod) el origen de la hoja, que hace de línea del suelo en la vista de frente. En los sprites altos de la expansión, como Zygarde, la silueta bajaba de esa línea, y en las animaciones de movimiento la parte de abajo quedaba bajo la plataforma. Ahora, en el sprite de frente, la línea del suelo es el pixel más bajo de la silueta cuando este queda por debajo del origen del donante. Los sprites de espalda no cambian. En Negro 2, con capturas cada 30 fotogramas, la Salpicadura de Zygarde lo muestra entero sobre la plataforma.
