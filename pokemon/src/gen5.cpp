@@ -866,7 +866,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 77: Carrillo y Maduración sobre los trabajos de las bayas.
             // 78: Gas Reactivo, Títere Tóxico, Receptor y Reacción Química.
             // 79: Amor Filial.
-            s->expanded_ability_effects = expansion >= 79;
+            // 80: Aguzar (crítico garantizado) y Teracaparazón.
+            s->expanded_ability_effects = expansion >= 80;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

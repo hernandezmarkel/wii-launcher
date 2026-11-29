@@ -1022,3 +1022,9 @@ Mutatipo y Líbero también guardan ahora el ID de combate en lugar del puntero.
 `BattleMultihitMax` está en ov167 + 0x11448, en `ServerEvent_CheckMultihitHits`, justo cuando vuelve `PML_MoveGetParam(HIT_MAX)`. Un ataque de un solo golpe devuelve 0 en ese punto. Si el usuario tiene Amor Filial y el ataque es de daño, el máximo pasa a 2. En el gancho de potencia, el segundo golpe se multiplica por 1/4. En las dos ediciones, el Placaje de Charizard da `hits twice` y `second hit ratio 4096->1024`.
 
 Nota: los ganchos solo actúan al principio de un bloque, es decir, al volver de una llamada. Cada vez que se cambia su dirección hay que ejecutar `gen5 update`.
+
+### Aguzar y Teracaparazón · capacidad 80
+
+- `BattleAlwaysCrit` está en ov167 + 0x10ec2, en `ServerEvent_CheckCritical`, justo cuando vuelve `PML_MoveIsAlwaysCrit`. Fuerza el crítico del siguiente ataque de quien usó Aguzar, hasta el final del turno siguiente. Para probarlo, Magikarp conoce Aguzar y Placaje (los rivales de `lote-pasivas.py` admiten ahora un segundo movimiento). En Negro 2 dio `critical hit for mon 12`. En Blanco 2, Magikarp no llegó a usar Aguzar.
+- Teracaparazón reduce a ×1/2 la eficacia de los golpes mientras el portador tiene los PS llenos: Placaje neutro, 4096 → 2048, en las dos ediciones.
+- Evocarrecuerdos, Teracambio y Teraformación 0 quedan como no aplicables, porque el encargo excluye la teracristalización.
