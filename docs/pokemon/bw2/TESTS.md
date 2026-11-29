@@ -1078,3 +1078,11 @@ Regresión completa de la capacidad 88 en las dos ediciones: 624 PASS (la de la 
 
 Los efectos de bando están en `sSideEffects[2][14]` de ov169 (ranuras de 16 bytes: objeto de evento, condición, turnos y capas). Es la primera variable de su bss, en 0x0689e960 en las dos ediciones. El runtime intercambia las ranuras de los dos bandos y pone el otro bando en el objeto de evento (+0x3a). Caso `mov-cambio-cancha` contra `rival-reflejo`, en las dos ediciones. Primero, la traza `swaps side effect 0 layers 0<->1`: el Reflejo de Magikarp pasa al bando del jugador. Después, Magikarp vuelve a usar Reflejo y no falla, y el siguiente cambio da `1<->1`.
 
+### Autotomía · capacidad 90
+
+Toma el manejador de Relevo (226), que empuja tres trabajos: `ADD_POS_EFFECT` (30, efecto 4), `SET_CONTINUE_FLAG` (23) y `SWITCH` (41). En `BattlePopWork`, antes del efecto de posición, el runtime cobra la mitad de los PS y crea el sustituto como `ServerControl_Substitute`: `substituteHP` en BattleMon + 0x1f2, `SC_OP_CREATE_SUBSTITUTE`, `SC_SUBSTITUTE_CREATE` y el texto 0x311. También pone las características a 0 con `SC_OP_RESET_STAT_STAGES`.
+
+Caso nuevo `mov-autotomia`: equipo con un segundo Pokémon sano y los toques `autotomia`, que eligen el relevo y pulsan «Cambiar». Sale la traza `pays 10 HP for a substitute of 4` en las dos ediciones. En Negro 2, la barra baja de 19 a 9 y sale «¡Ferroseed ha creado un sustituto!». Después aparece «¡Adelante, Ferroseed!», y el relevo sale con el muñeco del sustituto y sus PS llenos.
+
+Nota sobre el enum de trabajos: desde `BTL_HANDLER_STAT_CHANGE`, el enum de `btl_handler.h` del decomp va una posición por detrás de los valores reales (STAT_CHANGE es 14, ADD_SIDE_EFFECT 25, ADD_POS_EFFECT 30, FORCE_USE_ITEM 34 y SWITCH 41).
+

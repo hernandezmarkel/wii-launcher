@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 46.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 47.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 36.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 6.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 5.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -247,7 +247,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 877 | 918 | Calamidad | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: Magikarp a la mitad de PS |
 | 878 | 919 | Nitrochoque | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: neutro contra Magikarp, sin cambio |
 | 879 | 920 | Electroderrape | Lógica propia verificada | runtime ×4/3 en supereficaz; Blanco 2 y Negro 2: 4096 → 5461 contra Magikarp |
-| 880 | 921 | Autotomía | Lógica propia pendiente | clave de Showdown: selfSwitch |
+| 880 | 921 | Autotomía | Lógica propia verificada | runtime: toma los manejadores de Relevo (226); antes de su efecto de posición, el runtime cobra la mitad de los PS, crea un sustituto de un cuarto (como `ServerControl_Substitute`, con «¡… ha creado un sustituto!») y deja las características a 0, así que al relevo solo pasa el sustituto; falla con la mitad de los PS o menos o sin otro Pokémon; Blanco 2 y Negro 2: traza `pays 10 HP for a substitute of 4`; en Negro 2, Charizard 19 → 9 PS, el jugador elige el relevo y el segundo Pokémon sale con el muñeco del sustituto |
 | 881 | 922 | Fría Acogida | Donante nativo verificado | manejadores del movimiento 258; invoca la nieve; sin el cambio de Pokémon; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «¡Ha empezado a nevar!» |
 | 882 | 923 | Limpieza General | Donante nativo verificado | manejadores del movimiento 349; sube Ataque y Velocidad (datos añadidos por el generador); no retira trampas ni sustitutos; Blanco 2 y Negro 2: «¡El Ataque de Ferroseed ha subido!» y la Velocidad |
 | 883 | 924 | Paisaje Nevado | Donante nativo verificado | manejadores del movimiento 258; Blanco 2 y Negro 2: «¡Ha empezado a nevar!» y sin daño por clima |
