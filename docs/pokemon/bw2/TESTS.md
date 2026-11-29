@@ -1205,3 +1205,7 @@ El perfil usa el mismo replay de seis Pokémon por edición con las bases de con
 | Blanco 2 | 8,88 → 9,18 ms | 0 → 3 | 98,7 → 127,5 MiB | 123,0 → 138,6 s |
 
 El parche de combate pasa de 27 921 548 a 48 276 584 bytes por edición. Se conservan los CSV, informes y `perfil.json` bajo `build-pokemon/qa-boundless/medicion-proceso-*`. Estas cifras corresponden al renderer de QA y al proceso anfitrión. Quedan pendientes los FPS de una ventana real y la medida aislada de carga de sprites.
+
+### Regresión tras el relevo de Codex · 30/11/2026 (Claude)
+
+Runtime `79ac93d` (formas de combate por fila personal, PS reales de Agrupamiento, barra por combatiente, retirada real de Palafin y Mutapetito solo con Morpeko). Lote completo de habilidades y movimientos en las dos ediciones: **652 PASS**, sin fallos. Las bases de QA incluyen las 130 formas nuevas.
