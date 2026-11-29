@@ -636,3 +636,9 @@ Comprobado en ambas ediciones. Nickit aparece completo de frente y de espalda. T
 
 Siguiente tarea. Validar visualmente las paletas variocolor, los cambios de forma y los combates múltiples. Para las formas alternativas, resolver identidades de origen y destino antes de ampliar el importador. Zygarde Completo y Mega-Zygarde ya tienen bloques distintos. Las dos variantes de Zygarde 10 % conservan candidatos ambiguos. Si se continúa con ataques, empezar por las referencias de scripts, partículas, texturas y sonido de Pataleta o Rueda Aural.
 
+### Identidades de forma y parches de 950 pistas · Gen5 103
+
+El importador de sprites admite formas canónicas y verifica la fila de especie y la de forma antes de decidir qué bloque reemplazar. Las dos expansiones de QA con 99 formas están en `qa-boundless/formas-verificadas`. Las 96 megas importadas tienen pista frontal y trasera. Falta el bloque separado de Mega-Magearna Color Vetusto. Las formas sin destino compatible están en `cobertura-formas-destino.jsonl`. [Inventario](INVENTARIO_ANIMACIONES.md#formas-y-megaevoluciones)
+
+Confirmados los recorridos visuales de Mega-Charizard X salvaje y tras activar MEGA. El log de la secuencia triple registra hasta cinco texturas simultáneas. Quedan por ensayar la restauración visual al cerrar el combate, los colores variocolor y seis texturas simultáneas. Los recursos de ataque y el efecto de transición de MEGA requieren localizar y validar sus dependencias.
+

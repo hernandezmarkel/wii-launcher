@@ -16,7 +16,15 @@ La comprobación de cabecera en ARM9, alrededor de `0x020A1090`, contrasta el ta
 
 Gen5 con capacidad 103 reproduce las 752 pistas de las 376 especies base añadidas. El importador valida los 20 hashes del bloque de origen y prepara una pista zlib `G5AF` por vista. Cada pista conserva el orden, la duración, el plano 4bpp de cada fotograma y la geometría MCSS de origen. Las 752 paletas normal y variocolor conservan sus bytes. El marcador `G5AN` indica en qué miembro del NARC está la pista.
 
-El runtime actualiza el slot de textura de cada sprite justo antes de `MCSSSys_Draw`. El juego aplica la paleta, posición, escala y demás transformaciones de combate. El formato de recursos conserva las secuencias de 728 pistas B2ST v5 y 24 B2ST v6. Las formas alternativas usan sus recursos existentes hasta certificar el mapeo de las formas con el destino. [Preparación local](BUILD.md#animaciones-locales-de-boundless)
+El runtime actualiza el slot de textura de cada sprite justo antes de `MCSSSys_Draw`. El juego aplica la paleta, posición, escala y demás transformaciones de combate. Las especies base reúnen 728 pistas B2ST v5 y 24 B2ST v6. [Preparación local](BUILD.md#animaciones-locales-de-boundless)
+
+### Formas y megaevoluciones
+
+La expansión preparada con Gen5 103 contiene 376 especies base y 99 formas importadas, con 950 pistas de combate en cada edición. Las 99 formas son 96 megaformas y Zygarde Completo, Palafin Heroico y Morpeko Voraz. Los datos de Mega-Zygarde y Zygarde Completo tienen filas y gráficos distintos en origen y destino. Las dos formas del 10 % se identifican por Rompeaura o Agrupamiento y quedan inventariadas sin un destino habilitado.
+
+Las dos megas de Meowstic tienen los 20 miembros idénticos entre sí. Las de Tatsugiri se contrastaron por el Pokémon central con corona. Boundless tiene un bloque identificado de Mega-Magearna normal. En el gráfico se ven los aros rojos y el armazón inferior oscuro. Mega-Magearna Color Vetusto conserva el recurso de la base local. [Créditos de los recursos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
+
+El inventario `cobertura-formas-destino.jsonl` indica 99 identidades asignadas, 140 candidatas sin destino identificado y 24 identidades de destino sin bloque adicional identificado, incluidas las de Rotom. Los electrodomésticos de Rotom conservan sus animaciones nativas. Formas regionales, estéticas y de combate sin fila habilitada mantienen sus candidatos en el inventario de origen. Las paletas normal y variocolor de los bloques importados coinciden con sus huellas de origen. Las formas B2ST de este lote carecen de un archivo gráfico femenino separado.
 
 ## Movimientos
 

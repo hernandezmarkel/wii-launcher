@@ -31,9 +31,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo inventariar la ROM de Boundless.' }
     & $Tool narc-text $BoundlessRom 'a/0/0/2' 90 | Set-Content -LiteralPath (Join-Path $analysis 'nombres-90.jsonl') -Encoding utf8
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo leer el banco de nombres de Boundless.' }
-    & py -X utf8 (Join-Path $PSScriptRoot 'pokemon-mapear-boundless.py') $analysis $PokeApi --rom $BoundlessRom
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron resolver las identidades de Boundless.' }
     $env:WL_BASE_PATCH = $Expansion
+    $personal = Join-Path $analysis 'personal-destino.jsonl'
+    & $Tool nitro-inventory $Rom 'a/0/1/6' | Set-Content -LiteralPath $personal -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo leer el catálogo de formas de destino.' }
+    & py -X utf8 (Join-Path $PSScriptRoot 'pokemon-mapear-boundless.py') $analysis $PokeApi --rom $BoundlessRom --destino-personal $personal
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudieron resolver las identidades de Boundless.' }
     & $Tool boundless-sprite-overlay $Rom $BoundlessRom (Join-Path $analysis 'inventario-sprites.jsonl') $Output
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el parche animado.' }
     foreach ($suffix in $suffixes) {

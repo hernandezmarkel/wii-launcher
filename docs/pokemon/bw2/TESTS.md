@@ -1166,3 +1166,10 @@ El generador copiaba del donante (Metapod) el origen de la hoja, que hace de lí
 - **Randomlocke.** Generar dos veces la semilla `boundless-103` con el preset Clásico produce la misma salida en cada edición. Frente a la base estática, el manifiesto conserva las mismas reglas, catálogo y auxiliares. Los archivos con diferencias son Pokegra y los gráficos del selector de iniciales.
 - **Automatización.** CTest, 5 de 5 suites. Cargo, 218 pruebas aprobadas y 6 omitidas por dependencias de ROM o entorno gráfico. Las pruebas de clip verifican temporización, escritura por filas, índices inválidos y final de flujo.
 - **Pendiente de QA de combate.** Variocolor, diferencias de género, cambios de forma, combates múltiples y medida comparable de rendimiento.
+
+### Importación por identidad de las megaformas
+
+- **Datos.** Se cotejaron 950 pistas y 950 paletas en cada edición. Se verificaron por SHA-256 los planos descomprimidos y las paletas RGB555 y se compararon los pasos y las duraciones. De los archivos NitroFS del parche base, las diferencias corresponden a Pokegra. Sus miembros ajenos a los 475 bloques importados conservan el mismo contenido.
+- **Mega permanente.** Los replays `20261129-221247-{b2,w2}-formas-captura` muestran a Mega-Charizard X salvaje con su animación frontal. La traza muestra varios índices de fotograma en el miembro 22668. El recorrido de esta ronda cubre el sprite salvaje. Para captura y persistencia de la forma, consultar la prueba histórica de guardados de las megas permanentes.
+- **Mega temporal.** `20261129-221247-{b2,w2}-formas-boton` muestra el sprite normal antes de activar MEGA y a Mega-Charizard X de espalda en el fotograma 12 500. La traza del motor registra el cambio a la forma 1 y la reproducción del miembro 22677. La verificación específica de la restauración visual y de variocolor queda pendiente.
+- **Triples.** `20261129-221948-{b2,w2}-seis-triple-formas` reproduce hasta cinco texturas animadas en un fotograma. Los replays alcanzan 52 000 fotogramas. Este escenario usa una mega permanente y el botón de MEGA tiene una temporización diferente con la alineación nueva del rival.

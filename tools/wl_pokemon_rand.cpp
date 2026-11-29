@@ -19,11 +19,13 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 
 using namespace wl::pokemon::rand;
 using wl::mods::Json;
+constexpr std::size_t kPersonalRecordSize = 76;
 
 static Json json_row(std::initializer_list<std::pair<const char*, Json>> fields) {
     auto row = Json::object();
@@ -258,7 +260,7 @@ static int nitro_inventory(const NdsRom& rom, const std::string_view filter) {
             const auto& bytes = archive.files[member];
             nitro_metadata(item, bytes);
             if (path == "a/0/0/4") boundless_timeline(item, bytes);
-            if (path == "a/0/1/6" && bytes.size() == 76) {
+            if (path == "a/0/1/6" && bytes.size() == kPersonalRecordSize) {
                 item.set("fila_formas", static_cast<int>(u16(bytes, kPersonalFormFile)));
                 item.set("desplazamiento_sprite", static_cast<int>(u16(bytes, kPersonalFormFile + 2)));
                 item.set("numero_formas", bytes[kPersonalFormCount]);
@@ -266,6 +268,15 @@ static int nitro_inventory(const NdsRom& rom, const std::string_view filter) {
                 auto stats = Json::array();
                 for (std::size_t offset = 0; offset < 6; ++offset) stats.push(bytes[offset]);
                 item.set("estadisticas_base", std::move(stats));
+                auto types = Json::array();
+                types.push(bytes[6]);
+                types.push(bytes[7]);
+                item.set("tipos", std::move(types));
+                auto abilities = Json::array();
+                for (std::size_t offset = 24; offset < 27; ++offset) abilities.push(bytes[offset]);
+                item.set("habilidades_byte_bajo", std::move(abilities));
+                item.set("altura", u16(bytes, 36));
+                item.set("peso", u16(bytes, 38));
             }
             std::cout << item.dump() << '\n';
         }
@@ -349,6 +360,24 @@ static Bytes sprite_clip_payload(const SpriteTimeline& clip) {
     return data;
 }
 
+static std::optional<std::size_t> target_sprite_form(const Narc& personal, int national, const Json& binding) {
+    const auto species = static_cast<std::size_t>(national <= 649 ? national : expansion_index(national));
+    const auto form = binding["forma_destino"].num();
+    if (species >= personal.files.size() || binding["especie_destino"].num() != static_cast<std::int64_t>(species))
+        return {};
+    const auto& base = personal.files[species];
+    if (base.size() != kPersonalRecordSize || form < 1 || form >= base[kPersonalFormCount] || (base[33] & 0x80) ||
+        binding["sha256_base_destino"].str() != sha256_hex(base.data(), base.size())) return {};
+    const auto row_start = u16(base, kPersonalFormFile);
+    const auto row = row_start + static_cast<std::size_t>(form - 1);
+    if (!row_start || row >= personal.files.size()) return {};
+    const auto& record = personal.files[row];
+    if (record.size() != kPersonalRecordSize ||
+        binding["sha256_forma_destino"].str() != sha256_hex(record.data(), record.size())) return {};
+    const auto offset = u16(base, kPersonalFormFile + 2);
+    return 13700 + (offset + static_cast<std::size_t>(form - 1)) * 20;
+}
+
 static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
                                       std::optional<std::size_t> only, Bytes& output, std::string& error) {
     if (source.game_code() != "IMWE" || source.size() != 0x20000000 ||
@@ -357,29 +386,44 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
         return false;
     }
     const auto target_id = target.file_id("a/0/0/4"), source_id = source.file_id("a/0/0/4");
-    Narc original, patched;
+    const auto personal_id = target.file_id("a/0/1/6");
+    Narc original, patched, personal;
     Bytes data;
     if (!source_id || !target_id || !source.read_file(*source_id, data) || !original.parse(data) ||
-        !target.read_file(*target_id, data) || !patched.parse(data)) {
+        !target.read_file(*target_id, data) || !patched.parse(data) ||
+        !personal_id || !target.read_file(*personal_id, data) || !personal.parse(data)) {
         error = "No se pudieron leer los archivos gráficos de origen y destino.";
         return false;
     }
-    std::map<int, std::string> staged;
+    std::set<std::size_t> slots;
+    std::size_t bases = 0, forms = 0;
     for (std::string line; std::getline(identities, line);) {
         Json row;
         if (!wl::mods::parse_json(line, row, error)) return false;
         const auto national = row["nacional"].num();
-        if (national < kExpansionFirstNational || national > kExpansionLastNational ||
-            row["forma_boundless"].num(-1) != 0 || (only && national != static_cast<std::int64_t>(*only))) continue;
+        if (national < 1 || national > kExpansionLastNational ||
+            (only && national != static_cast<std::int64_t>(*only))) continue;
+        const auto form = row["forma_boundless"].num(-1);
         const auto id = row["id_boundless"].num();
         const auto start = row["miembro_inicial"].num();
         const auto name = row["canonico"].str();
         const auto state = row["estado_identidad"].str();
         const auto& hashes = row["registrados"];
-        const auto first = static_cast<std::size_t>(expansion_index(static_cast<int>(national)) - 2) * 20;
-        if (id < 710 || id > 1085 || start != 15065 + (id - 710) * 20 || name.empty() ||
-            state.rfind("confirmado", 0) != 0 || hashes.size() != 20 || patched.files.size() < first + 20 ||
-            !staged.emplace(static_cast<int>(national), name).second) {
+        std::optional<std::size_t> first;
+        if (form == 0) {
+            if (national < kExpansionFirstNational) continue;
+            if (id >= 710 && id <= 1085 && start == 15065 + (id - 710) * 20 && state.rfind("confirmado", 0) == 0)
+                first = static_cast<std::size_t>(expansion_index(static_cast<int>(national)) - 2) * 20;
+        } else {
+            if (!row["destino"].is_object()) continue;
+            const auto& candidates = row["identidades_candidatas"];
+            if (form > 0 && start >= 22585 && (start - 22585) % 20 == 0 &&
+                candidates.size() == 1 && candidates[0].str() == name) {
+                first = target_sprite_form(personal, static_cast<int>(national), row["destino"]);
+            }
+        }
+        if (!first || name.empty() || hashes.size() != 20 || patched.files.size() < *first + 20 ||
+            !slots.insert(*first).second) {
             error = "Identidad gráfica inválida o duplicada para el nacional " + std::to_string(national);
             return false;
         }
@@ -424,18 +468,21 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
             put32(geometry, 68, static_cast<std::uint32_t>(patched.files.size()));
             patched.files.push_back(std::move(clip));
         }
-        std::move(bundle.files.begin(), bundle.files.end(), patched.files.begin() + first);
+        std::move(bundle.files.begin(), bundle.files.end(), patched.files.begin() + *first);
+        if (form == 0) ++bases;
+        else ++forms;
     }
-    const std::size_t count = only ? 1 : kExpansionLastNational - kExpansionFirstNational + 1;
-    if (staged.size() != count) {
-        error = "El mapa no cubre todas las especies solicitadas (" + std::to_string(staged.size()) +
+    const std::size_t count = only ? static_cast<std::size_t>(*only >= kExpansionFirstNational)
+                                   : kExpansionLastNational - kExpansionFirstNational + 1;
+    if (bases != count || slots.empty()) {
+        error = "El mapa no cubre todas las especies solicitadas (" + std::to_string(bases) +
                 "/" + std::to_string(count) + ").";
         return false;
     }
     RomPatch patch(target);
     if (!patch.replace_file(*target_id, patched.build(), error)) return false;
     output = patch.serialize();
-    std::cout << staged.size() << " especies y " << 2 * staged.size() << " secuencias preparadas.\n";
+    std::cout << bases << " especies base, " << forms << " formas y " << 2 * slots.size() << " secuencias preparadas.\n";
     return true;
 }
 
@@ -509,8 +556,8 @@ int main(int argc, char** argv) {
         const auto destination = std::filesystem::u8path(argv[5]);
         const auto only = argc == 7 ? numeric_argument(argv[6]) : std::nullopt;
         if (destination.extension() != ".g5rp" || std::filesystem::exists(destination) ||
-            (argc == 7 && (!only || *only < kExpansionFirstNational || *only > kExpansionLastNational))) {
-            std::cerr << "Se necesita una ruta nueva .g5rp y, si se indica, un nacional ampliado.\n";
+            (argc == 7 && (!only || *only < 1 || *only > kExpansionLastNational))) {
+            std::cerr << "Se necesita una ruta nueva .g5rp y, si se indica, un nacional válido.\n";
             return 1;
         }
         NdsRom donor;

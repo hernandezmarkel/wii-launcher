@@ -37,7 +37,7 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | Recursos de Boundless | Estado | Evidencia |
 | --- | --- | --- |
 | Identificación, NitroFS y huellas | COMPLETADO Y VERIFICADO | SHA-256 oficial de v1.0.4, 308 NARC y banco SDAT inventariados. [Inventario](INVENTARIO_BOUNDLESS.md) |
-| Especies y formas | PARCIALMENTE IMPLEMENTADO | 376 especies y 307 referencias de forma localizadas. Quedan identidades ambiguas en las formas. [Mapeo](MAPEO_RECURSOS_BOUNDLESS.md) |
+| Especies y formas | PARCIALMENTE IMPLEMENTADO | 376 especies base y 307 referencias de forma localizadas. Importadas 99 formas con destino compatible, incluidas 96 de 97 megaformas. [Cobertura](INVENTARIO_ANIMACIONES.md#formas-y-megaevoluciones) |
 | Sprites animados | PARCIALMENTE IMPLEMENTADO | Gen5 103 y los dos parches locales reproducen secuencias importadas. Se verificaron por huella los fotogramas, tiempos y paletas de las 752 pistas de las 376 especies base. La validación visual cubre los casos de combate documentados. [Animaciones](INVENTARIO_ANIMACIONES.md) · [Pruebas](TESTS.md) |
 | Animaciones de ataques, audio, iconos y MEGA | PARCIALMENTE IMPLEMENTADO | Scripts, bancos y huellas inventariados. Pendientes dependencias, permisos por recurso y prueba audiovisual. [Animaciones](INVENTARIO_ANIMACIONES.md) |
 

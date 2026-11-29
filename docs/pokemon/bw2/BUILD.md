@@ -82,6 +82,8 @@ Compilar el objetivo `wl_pokemon_rand_tool` del launcher. Desde la raíz del lau
 
 El script usa Python 3.11 o superior y los CSV fijados de la preparación habitual de la expansión. La ROM de Boundless debe ser la copia local cuyo SHA-256 está en [el inventario](INVENTARIO_BOUNDLESS.md). Para activarlo en el launcher, usar el parche y sus auxiliares con el nombre `expansion.g5rp` en `%LOCALAPPDATA%\WiiLauncher\pokemon\cache\expansion\<edición>`. Para QA, las dos salidas completas están bajo `build-pokemon/qa-boundless/expansiones-verificadas`.
 
+El mismo script prepara las formas verificables de la base indicada. Genera `personal-destino.jsonl` y `cobertura-formas-destino.jsonl` bajo `<salida>.boundless-local`. Los paquetes con las 99 formas están en `build-pokemon/qa-boundless/formas-verificadas`. Usar una base preparada de la edición correspondiente, anterior a la generación de una seed.
+
 Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensayar los gráficos sobre una seed anterior, crear otra copia del parche y su manifiesto mediante el flujo de generación de la misma semilla y configuración con la base animada. Conservar el perfil de partida y sus auxiliares.
 
 ## Runtime con capacidad romPatch

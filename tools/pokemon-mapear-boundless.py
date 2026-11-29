@@ -27,6 +27,23 @@ ABBREVIATIONS = {
 
 BOUNDLESS_SHA256 = "8b97efdba76c707c024127e64f592efa21400c519dc68a172f8d890cf0227c1f"
 
+# Contrastes visuales de v1.0.4. El índice por sí solo es insuficiente.
+# Tatsugiri: color del individuo central con corona. Magearna: aros rojos
+# y mitad inferior gris oscuro. Terapagos: caparazón y corona estelar.
+VISUAL_FORMS = {
+    (801, 28425): "magearna-mega",
+    (978, 27565): "tatsugiri-droopy",
+    (978, 27585): "tatsugiri-stretchy",
+    (978, 27605): "tatsugiri-curly-mega",
+    (978, 27625): "tatsugiri-droopy-mega",
+    (978, 27645): "tatsugiri-stretchy-mega",
+    (1024, 28685): "terapagos-terastal",
+    (1024, 28705): "terapagos-stellar",
+}
+TYPE_NAMES = ("normal", "fighting", "flying", "poison", "ground", "rock",
+              "bug", "ghost", "steel", "fire", "water", "grass", "electric",
+              "psychic", "ice", "dragon", "dark", "fairy")
+
 
 def sprite_references(rom):
     """Resuelve los índices que usa el cargador gráfico de Boundless 1.0.4."""
@@ -189,36 +206,126 @@ def map_species(csv_dir, names, records):
             }
 
 
-def map_forms(csv_dir, species, records, references, groups):
-    national_by_id = {row["candidatos"][0]["id_boundless"]: row["nacional"]
-                      for row in species if row["estado"].startswith("confirmado")}
+def form_catalog(csv_dir):
     by_national = defaultdict(list)
     with (csv_dir / "pokemon.csv").open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
             if row["is_default"] == "0":
-                by_national[int(row["species_id"])].append((int(row["id"]), row["identifier"]))
+                by_national[int(row["species_id"])].append(row)
     stats = defaultdict(dict)
     with (csv_dir / "pokemon_stats.csv").open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
             stats[int(row["pokemon_id"])][int(row["stat_id"])] = int(row["base_stat"])
+    types = defaultdict(dict)
+    with (csv_dir / "pokemon_types.csv").open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            types[int(row["pokemon_id"])][int(row["slot"])] = int(row["type_id"]) - 1
+    for rows in by_national.values():
+        for row in rows:
+            id_ = int(row["id"])
+            row["estadisticas"] = [stats[id_].get(n) for n in (1, 2, 3, 6, 4, 5)]
+            first = types[id_].get(1)
+            row["tipos"] = [first, types[id_].get(2, first)]
+    return by_national
+
+
+def map_forms(catalog, species, records, references, groups):
+    national_by_id = {row["candidatos"][0]["id_boundless"]: row["nacional"]
+                      for row in species if row["estado"].startswith("confirmado")}
     for (internal, form), sprite in sorted(references.items()):
         if not form:
             continue
         national = national_by_id.get(internal)
         first_row = records.get(internal, {}).get("fila_formas", 0)
         dex_row = first_row + form - 1 if first_row else None
-        details = records.get(dex_row, {}).get("estadisticas_base")
-        matches = [name for id_, name in by_national[national]
-                   if details and details == [stats[id_].get(n) for n in (1, 2, 3, 6, 4, 5)]]
-        if not matches:
+        details = records.get(dex_row, {})
+        matches = [row for row in catalog.get(national, ())
+                   if details.get("estadisticas_base") == row["estadisticas"]]
+        state = "candidato único por estadísticas"
+        by_type = [r for r in matches if r["tipos"] == details.get("tipos")]
+        if by_type:
+            matches = by_type
+            state = "candidato único por estadísticas y tipos"
+        names = [row["identifier"] for row in matches]
+        if national == 718 and set(names) == {"zygarde-10", "zygarde-10-power-construct"}:
+            abilities = details.get("habilidades_byte_bajo")
+            if abilities == [188, 188, 188]:
+                names = ["zygarde-10"]
+                state = "distinguido por Rompeaura"
+            elif abilities == [211, 211, 211]:
+                names = ["zygarde-10-power-construct"]
+                state = "distinguido por Agrupamiento"
+        visual = VISUAL_FORMS.get((national, sprite))
+        if visual and (visual in names or national == 1024 and not names):
+            names = [visual]
+            state = "contraste visual en la copia v1.0.4"
+        if not names and national == 773:
+            types = details.get("tipos", [])
+            if len(types) == 2 and types[0] == types[1] and 0 < types[0] < len(TYPE_NAMES):
+                names = ["silvally-" + TYPE_NAMES[types[0]]]
+                state = "resuelto por tipo de disco"
+        if not names:
             state = "sin candidato por estadísticas"
-        elif len(matches) == 1:
-            state = "candidato único por estadísticas"
-        else:
+        elif len(names) != 1:
             state = "ambiguo por estadísticas"
         yield {"nacional": national, "id_boundless": internal, "forma_boundless": form,
                "fila_personal": dex_row, "miembro_inicial": sprite, "bloque_completo": sprite in groups,
-               "estado_identidad": state, "identidades_candidatas": matches}
+               "estado_identidad": state, "identidades_candidatas": names}
+
+
+def target_forms(catalog, records):
+    """Resuelve las filas del destino con el orden y los datos que usa expand."""
+    battle_forms = {"zygarde-complete", "palafin-hero", "morpeko-hangry"}
+    for national, rows in sorted(catalog.items()):
+        if not (1 <= national <= 1025):
+            continue
+        internal = national if national <= 649 else national + 106
+        base = records.get(internal, {})
+        first = base.get("fila_formas", 0)
+        count = base.get("numero_formas", 0)
+        if not first or count <= 1 or base.get("formas_solo_paleta"):
+            continue
+        added = [r for r in rows if "-mega" in r["identifier"] or r["identifier"] in battle_forms]
+        added_start = base["desplazamiento_sprite"] >= 447  # primera especie virtual de la expansión
+        actual = [records.get(first + i, {}) for i in range(count - 1)]
+        if added_start:
+            if len(added) != count - 1 or not all(
+                expected["estadisticas"] == personal.get("estadisticas_base")
+                and [18 if t == 17 else t for t in expected["tipos"]] == personal.get("tipos")
+                for expected, personal in zip(added, actual)
+            ):
+                continue
+            matches = [[row] for row in added]
+        else:
+            # Las formas antiguas no siguen el orden de exportación de PokeAPI.
+            matches = [[r for r in rows if r["estadisticas"] == personal.get("estadisticas_base")
+                        and r["tipos"] == personal.get("tipos")] for personal in actual]
+        for i, options in enumerate(matches):
+            if len(options) == 1:
+                yield options[0]["identifier"], {
+                    "especie_destino": internal, "forma_destino": i + 1,
+                    "sha256_base_destino": base["sha256"], "sha256_forma_destino": actual[i]["sha256"],
+                }
+
+
+def bind_target_forms(sprites, catalog, records):
+    candidates = defaultdict(list)
+    for name, binding in target_forms(catalog, records):
+        candidates[name].append(binding)
+    source = defaultdict(list)
+    for row in sprites:
+        if row["forma_boundless"] and len(row["identidades_candidatas"]) == 1:
+            source[row["identidades_candidatas"][0]].append(row)
+    for names in source.values():
+        if len(names) != 1:
+            continue
+        row = names[0]
+        name, = row["identidades_candidatas"]
+        if len(candidates.get(name, ())) != 1 or not all("b2st" in view for view in row["vistas"]):
+            continue
+        row["canonico"] = name
+        row["destino"] = candidates[name][0]
+    return candidates
 
 
 def animation_views(gfx, start):
@@ -254,6 +361,15 @@ def sprite_inventory(gfx, blocks, species, forms):
         start = row["miembro_inicial"]
         if start in groups:
             yield dict(groups[start], **row, vistas=list(animation_views(gfx, start)))
+
+
+def resolve_meowstic(sprites):
+    names = ["meowstic-male-mega", "meowstic-female-mega"]
+    pair = [row for row in sprites if row.get("identidades_candidatas") == names]
+    if len(pair) == 2 and pair[0]["registrados"] == pair[1]["registrados"]:
+        for row, name in zip(pair, names):
+            row["identidades_candidatas"] = [name]
+            row["estado_identidad"] = "recursos idénticos en ambas megaformas de Meowstic"
 
 
 def map_moves(project_inventory, catalog, names, scripts, vanilla):
@@ -299,6 +415,7 @@ def main():
     parser.add_argument("project_inventory", nargs="?", type=Path, help="Inventario de movimientos del proyecto")
     parser.add_argument("vanilla_scripts", nargs="?", type=Path, help="Inventario a/0/6/5 de la ROM de referencia")
     parser.add_argument("--rom", type=Path, help="Copia v1.0.4 para resolver los bloques de sprites")
+    parser.add_argument("--destino-personal", type=Path, help="Inventario personal de la expansión de destino")
     args = parser.parse_args()
     move_inputs = (args.moves_json, args.project_inventory, args.vanilla_scripts)
     if any(move_inputs) and not all(move_inputs):
@@ -325,6 +442,7 @@ def main():
         write_jsonl(root / "mapeo-movimientos.jsonl", moves)
     forms = []
     sprites = []
+    bindings = {}
     if args.rom:
         references = sprite_references(args.rom)
         for row in species:
@@ -333,9 +451,33 @@ def main():
                 sprite = references.get((internal, 0), internal * 20 if 1 <= internal <= 649 else None)
                 candidate["miembro_inicial"] = sprite
                 candidate["bloque_completo"] = sprite in groups
-        forms = list(map_forms(args.csv_dir, species, records, references, groups))
-        write_jsonl(root / "mapeo-formas.jsonl", forms)
+        catalog = form_catalog(args.csv_dir)
+        forms = list(map_forms(catalog, species, records, references, groups))
         sprites = list(sprite_inventory(gfx, blocks, species, forms))
+        resolve_meowstic(sprites)
+        by_member = {row["miembro_inicial"]: row for row in sprites if row["forma_boundless"]}
+        for row in forms:
+            sprite = by_member.get(row["miembro_inicial"])
+            if sprite:
+                row.update(identidades_candidatas=sprite["identidades_candidatas"],
+                           estado_identidad=sprite["estado_identidad"])
+        write_jsonl(root / "mapeo-formas.jsonl", forms)
+        if args.destino_personal:
+            target = archive_members(read_jsonl(args.destino_personal), "a/0/1/6")
+            bindings = bind_target_forms(sprites, catalog, target)
+            used = {row["canonico"]: row for row in sprites if row.get("destino")}
+            available = defaultdict(list)
+            for row in forms:
+                for name in row["identidades_candidatas"]:
+                    available[name].append(row["miembro_inicial"])
+            write_jsonl(root / "cobertura-formas-destino.jsonl", (
+                {"canonico": name, "destinos": bindings.get(name, []),
+                 "recursos_candidatos": available[name],
+                 "estado": ("asignado" if name in used else
+                            "sin destino identificado" if name not in bindings else
+                            "identidad no resuelta" if available[name] else "sin bloque identificado")}
+                for name in sorted(bindings.keys() | available.keys())
+            ))
         write_jsonl(root / "inventario-sprites.jsonl", sprites)
     write_jsonl(root / "bloques-pokegra.jsonl", blocks)
     write_jsonl(root / "mapeo-especies.jsonl", species)
@@ -343,6 +485,8 @@ def main():
         "bloques_pokegra": len(blocks),
         "formas_en_tabla": len(forms),
         "formas_bloque_completo": sum(row["bloque_completo"] for row in forms),
+        "formas_con_destino": sum(bool(row.get("destino")) for row in sprites),
+        "megas_con_destino": sum(bool(row.get("destino")) and "-mega" in row["canonico"] for row in sprites),
         "bloques_vinculados_a_especie_o_forma": len(sprites),
         "especies_650_1025": Counter(row["estado"] for row in species if 650 <= row["nacional"] <= 1025),
         "movimientos": Counter(row["estado"] for row in moves),
