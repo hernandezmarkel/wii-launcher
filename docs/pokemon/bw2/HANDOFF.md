@@ -524,3 +524,5 @@ Recuento de movimientos: 40 con lógica propia verificada, 31 sin verificación 
 
 Desde un gancho en `ServerEvent_TurnCheck`, en +0x0eb20 o en el retorno +0x0eb26, se llamó directamente a `BattleHandler_RecoverHP` (+0x12fac). Todos los combates con Campo de Hierba se cuelgan (`undefined instruction ... at 0x3E`), aunque la función del gancho vuelva enseguida. En cambio, llamar a `BattleHandler_AddSideEffect` desde `BattleNoEffectCheck` sí funciona (Hachazo Pétreo, capacidad 82). El problema parece estar en enganchar `ServerEvent_TurnCheck`, no en la curación. Se ha revertido. Una opción por probar es curar desde `BattleNoEffectCheck` o desde otro punto del flujo de fin de turno.
 
+Quinto intento, también descartado: llamar a `BattleHandler_RecoverHP` desde el gancho de `BattleTurnEnd`, que ya funcionaba. Sí curó un PS (17 → 18), pero la llamada nunca volvió. Después de eso, el runtime dejó de ejecutar el resto de su lógica de fin de turno. La curación encola órdenes que esperan al cliente, así que no se puede llamar desde un gancho. Se ha revertido.
+
