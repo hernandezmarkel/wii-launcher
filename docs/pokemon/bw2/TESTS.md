@@ -1090,3 +1090,9 @@ Nota sobre el enum de trabajos: desde `BTL_HANDLER_STAT_CHANGE`, el enum de `btl
 
 Usa el mismo método que Atiborramiento: toma el manejador de Tambor, y el runtime convierte su primer trabajo (`CHANGE_HP`) en la baya del usuario y el segundo (`STAT_CHANGE`) en la del rival. Si el rival no tiene baya, su trabajo pasa a ser un `MESSAGE` con el texto apagado, que no hace nada. Caso `mov-hora-te`: Charizard con 12 PS y Baya Aranja contra Magikarp sin baya. Sale la traza `mon 0 eats item 155` en las dos ediciones. En Blanco 2 se ve «¡Ferroseed ha restaurado…!» y la barra pasa de 12 a 19/19. Después falla, porque ya nadie tiene baya. La baya del rival queda sin prueba.
 
+### Rumia · capacidad 92
+
+Toma el manejador de Impulso (3), que al final de cada turno empuja un `STAT_CHANGE`. El runtime lo reescribe en `BattlePopWork`. El turno siguiente a comer una baya, el trabajo pasa a ser `FORCE_USE_ITEM` con la baya consumida, y conserva el aviso de la habilidad. El resto de turnos pasa a ser un `MESSAGE` sin texto ni aviso. Caso `rumia-aranja`: Charizard con 8 PS y Baya Aranja la come al entrar. Sale la traza `ability 291 mon 0 chews item 155` en las dos ediciones. En Negro 2, la barra pasa de 14 a 19 con «¡Ferroseed ha restaurado su salud con Baya Aranja!».
+
+Impulso no actúa en el primer turno en el campo, así que una baya comida al entrar se rumia un turno más tarde de lo debido.
+
