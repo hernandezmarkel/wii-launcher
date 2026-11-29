@@ -90,6 +90,7 @@ def sprite_references(rom):
         at += length
     raise ValueError("Bloque autoload con las referencias gráficas ausente.")
 
+
 def read_jsonl(path):
     with path.open(encoding="utf-8-sig") as stream:
         for line in stream:
@@ -209,9 +210,50 @@ def map_forms(csv_dir, species, records, references, groups):
         details = records.get(dex_row, {}).get("estadisticas_base")
         matches = [name for id_, name in by_national[national]
                    if details and details == [stats[id_].get(n) for n in (1, 2, 3, 6, 4, 5)]]
+        if not matches:
+            state = "sin candidato por estadísticas"
+        elif len(matches) == 1:
+            state = "candidato único por estadísticas"
+        else:
+            state = "ambiguo por estadísticas"
         yield {"nacional": national, "id_boundless": internal, "forma_boundless": form,
                "fila_personal": dex_row, "miembro_inicial": sprite, "bloque_completo": sprite in groups,
-               "identidades_candidatas": matches}
+               "estado_identidad": state, "identidades_candidatas": matches}
+
+
+def animation_views(gfx, start):
+    for view, offset in (("frontal", 8), ("trasera", 17)):
+        resource = gfx[start + offset]
+        row = {"vista": view, "miembro_geometria": start + offset,
+               "sha256_geometria": resource["sha256"]}
+        if resource.get("extension") != "B2ST":
+            row["estado"] = "sin extensión B2ST"
+        elif resource.get("estructura_b2st_valida"):
+            row["estado"] = "B2ST validado como datos"
+            row["b2st"] = {key: resource[key] for key in (
+                "version_b2st", "ancho_fotograma_b2st", "alto_fotograma_b2st",
+                "bytes_fotograma_b2st", "fotogramas_b2st",
+                "duracion_b2st_unidades", "sha256_fotogramas_b2st", "secuencia_b2st")}
+        else:
+            row["estado"] = "B2ST inválido"
+        yield row
+
+
+def sprite_inventory(gfx, blocks, species, forms):
+    groups = {block["miembro_inicial"]: block for block in blocks}
+    for row in species:
+        if not row["estado"].startswith("confirmado"):
+            continue
+        candidate = row["candidatos"][0]
+        start = candidate.get("miembro_inicial")
+        if start in groups:
+            yield dict(groups[start], nacional=row["nacional"], canonico=row["canonico"],
+                       id_boundless=candidate["id_boundless"], forma_boundless=0,
+                       estado_identidad=row["estado"], vistas=list(animation_views(gfx, start)))
+    for row in forms:
+        start = row["miembro_inicial"]
+        if start in groups:
+            yield dict(groups[start], **row, vistas=list(animation_views(gfx, start)))
 
 
 def map_moves(project_inventory, catalog, names, scripts, vanilla):
@@ -276,6 +318,7 @@ def main():
     species = sorted(map_species(args.csv_dir, species_names, records), key=lambda row: row["nacional"])
     moves = list(map_moves(args.project_inventory, catalog, move_names, scripts, vanilla))
     forms = []
+    sprites = []
     if args.rom:
         references = sprite_references(args.rom)
         for row in species:
@@ -286,6 +329,8 @@ def main():
                 candidate["bloque_completo"] = sprite in groups
         forms = list(map_forms(args.csv_dir, species, records, references, groups))
         write_jsonl(root / "mapeo-formas.jsonl", forms)
+        sprites = list(sprite_inventory(gfx, blocks, species, forms))
+        write_jsonl(root / "inventario-sprites.jsonl", sprites)
     write_jsonl(root / "bloques-pokegra.jsonl", blocks)
     write_jsonl(root / "mapeo-especies.jsonl", species)
     write_jsonl(root / "mapeo-movimientos.jsonl", moves)
@@ -293,6 +338,7 @@ def main():
         "bloques_pokegra": len(blocks),
         "formas_en_tabla": len(forms),
         "formas_bloque_completo": sum(row["bloque_completo"] for row in forms),
+        "bloques_vinculados_a_especie_o_forma": len(sprites),
         "especies_650_1025": Counter(row["estado"] for row in species if 650 <= row["nacional"] <= 1025),
         "movimientos": Counter(row["estado"] for row in moves),
     }, sort_keys=True, ensure_ascii=False))

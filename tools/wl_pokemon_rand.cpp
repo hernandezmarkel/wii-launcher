@@ -93,19 +93,25 @@ static void boundless_timeline(Json& row, const Bytes& bytes) {
     const auto payload = static_cast<std::size_t>(u32(bytes, 100));
     const auto stream_end = static_cast<std::size_t>(u32(bytes, 84));
     const auto frame_bytes = u32(bytes, 72);
+    const auto width = u16(bytes, 4);
+    const auto height = u16(bytes, 6);
     row.set("extension", "B2ST");
     row.set("version_b2st", version);
     row.set("fotogramas_b2st", frames);
     row.set("pasos_b2st", steps);
     row.set("bytes_fotograma_b2st", static_cast<std::uint64_t>(frame_bytes));
+    row.set("ancho_fotograma_b2st", width);
+    row.set("alto_fotograma_b2st", height);
     const auto timeline_end = timeline + 4 * steps;
     const auto initial_dictionary = version == 6 ? frame_bytes : 0;
-    bool valid = (version == 5 || version == 6) && frames > 0 && timeline == 40 + 4 * frames &&
-                 steps <= bytes.size() / 4 && payload == timeline_end + initial_dictionary &&
+    bool valid = (version == 5 || version == 6) && frames > 0 && frames <= 256 &&
+                 steps > 0 && steps <= 256 && width >= 8 && width <= 256 && width % 8 == 0 &&
+                 height >= 8 && height <= 128 && frame_bytes == width * height / 2u &&
+                 timeline == 40 + 4 * frames && payload == timeline_end + initial_dictionary &&
                  payload <= stream_end && stream_end <= bytes.size() - 64 &&
-                 frame_bytes > 0 && frame_bytes <= 64 * 1024 &&
                  u32(bytes, 76) == bytes.size() - 64;
     auto frame_hashes = Json::array();
+    auto sequence = Json::array();
     std::uint64_t ticks = 0;
     if (valid) {
         // v6 guarda un plano inicial como diccionario y comprime cada plano
@@ -124,8 +130,10 @@ static void boundless_timeline(Json& row, const Bytes& bytes) {
         }
         for (std::size_t step = 0; step < steps; ++step) {
             const auto at = 64 + timeline + 4 * step;
+            const auto frame = u16(bytes, at);
             const auto duration = u16(bytes, at + 2);
-            if (u16(bytes, at) >= frames || duration == 0) valid = false;
+            if (frame >= frames || duration == 0) valid = false;
+            sequence.push(json_row({{"fotograma", frame}, {"duracion", duration}}));
             ticks += duration;
         }
     }
@@ -133,6 +141,7 @@ static void boundless_timeline(Json& row, const Bytes& bytes) {
     if (valid) {
         row.set("duracion_b2st_unidades", ticks);
         row.set("sha256_fotogramas_b2st", std::move(frame_hashes));
+        row.set("secuencia_b2st", std::move(sequence));
     }
 }
 

@@ -10,6 +10,8 @@ Nickit, por ejemplo, tiene 11 fotogramas y 12 pasos de frente y 6 fotogramas y 1
 
 La comprobación de datos pasó en los **1 366 miembros B2ST**, 1 310 de versión 5 y 56 de versión 6. Se decodificaron **27 812 fotogramas**, de los que 27 351 tienen un plano distinto según su SHA-256. Nickit acumula 72 unidades de duración de frente y 60 de espaldas. Estas unidades pertenecen a los datos de la pista.
 
+La comprobación de cabecera en ARM9, alrededor de `0x0209D090`, contrasta el tamaño del plano con ancho × alto ÷ 2 y limita la pista a 256 pasos y el índice a 256 fotogramas. Se observaron diez resoluciones entre 96 × 96 y 248 × 128. Las vistas máximas pertenecen al bloque 26 205, cuya identidad de forma aún precisa contraste. Para el adaptador del port, las dimensiones y los tiempos se leen de cada vista en `inventario-sprites.jsonl`.
+
 ## Movimientos
 
 Cruce de los 275 movimientos del inventario del port contra los nombres de Boundless, el NARC de scripts `a/0/6/5` y las huellas de Negro 2 español.
