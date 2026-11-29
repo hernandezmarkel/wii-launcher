@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 49.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 36.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 50.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 37.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 3.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 1.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -105,12 +105,12 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 687 | 728 | Núcleo Castigo | Lógica propia sin verificación suficiente | runtime: si el objetivo ya actuó este turno, suprime su habilidad (Bilis permanente); traza en las dos ediciones; sin probar con una habilidad visible |
 | 688 | 729 | Patada Tropical | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 689 | 730 | Mandato | Lógica propia pendiente | onHit |
-| 690 | 731 | Pico Cañón | Lógica propia pendiente | onAfterMove, priorityChargeCallback + condición |
+| 690 | 731 | Pico Cañón | Lógica propia verificada | runtime: desde que el turno ordena las acciones hasta que usa el movimiento, quien lo toque con un movimiento de contacto se quema (condición, icono, efecto y «se ha quemado», escritos en la cola); no quema a los de tipo Fuego, a los que ya tienen un problema de estado ni a los que tienen Velo Agua; sin el texto de calentar el pico; Blanco 2 y Negro 2: el Placaje de Magikarp lo quema (traza `move 731 burns mon 12`); en Blanco 2, el icono de quemadura y «¡El Magikarp salvaje se resiente de la quemadura!» |
 | 691 | 732 | Fragor Escamas | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 692 | 733 | Martillo Dragón | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 693 | 734 | Giro Vil | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 694 | 735 | Velo Aurora | Donante nativo sin verificar | manejadores del movimiento 115; reduce como Reflejo solo el daño físico y no exige nieve; manejador conectado (traza) en las dos ediciones |
-| 704 | 745 | Coraza Trampa | Lógica propia pendiente | onTryMove, priorityChargeCallback + condición |
+| 704 | 745 | Coraza Trampa | Lógica propia sin verificación suficiente | runtime: la trampa se pone al ordenar las acciones; si un ataque físico golpea al usuario antes de que actúe, el movimiento sale; si no, falla; actúa en su turno con prioridad -3, no justo después del golpe; Blanco 2 y Negro 2: con el Placaje de Magikarp, traza `trap triggered by move 33` y no falla; con Salpicadura falla siempre |
 | 705 | 746 | Cañón Floral | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 706 | 747 | Psicocolmillo | Donante nativo verificado | manejadores del movimiento 280; Blanco 2 y Negro 2: «El efecto de Reflejo en el equipo enemigo se ha disipado» |
 | 707 | 748 | Pataleta | Lógica propia verificada | runtime (battle_outcomes.rs, relevo Codex 10a8cda): ×2 si el turno anterior falló; Blanco 2 y Negro 2: 150 tras el retroceso de Sorpresa y 75 tras Protección |

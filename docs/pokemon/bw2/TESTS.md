@@ -1100,3 +1100,10 @@ Impulso no actúa en el primer turno en el campo, así que una baya comida al en
 
 El generador deja los datos de Showdown (estado, subidas propias) y añade el bit `MOVE_FLAG_CHARGE`. El runtime le da los manejadores de Viento Cortante para que `ServerControl_CheckChargeTurn` gaste el primer turno en cargar, y apaga el texto «ha levantado un remolino». Caso `mov-geocontrol`, con capturas cada 60 fotogramas en Negro 2. En el primer turno sale «¡Ferroseed ha usado Geocontrol!» con la animación y sin subidas. En el segundo, el jugador no elige: Magikarp usa Salpicadura, Ferroseed vuelve a usar Geocontrol y sale «¡El Ataque Especial de Ferroseed ha subido mucho!», seguido de la Defensa Especial. Ya no se daña a sí mismo como en el intento con la plantilla de Viento Cortante.
 
+### Pico Cañón y Coraza Trampa · capacidad 94
+
+Las dos se marcan en `BattleAbilityPriority`, cuando el motor ordena las acciones (sin las simulaciones de la IA), y se borran al final del turno.
+
+- **Pico Cañón.** Un golpe de contacto contra el usuario calentado quema al atacante, con las órdenes de `ServerControl_AddCondition` escritas en la cola: `SC_OP_SET_CONDITION`, el icono, el efecto 0x258 y el texto 0xff. Caso `mov-pico-canon` contra el Placaje de Magikarp: traza `move 731 burns mon 12` en las dos ediciones. En Blanco 2 sale el icono de quemadura y luego «¡El Magikarp salvaje se resiente de la quemadura!».
+- **Coraza Trampa.** Un ataque físico contra el usuario arma la trampa. Al actuar, falla si no se ha armado. Contra Placaje: traza `trap triggered by move 33` y el movimiento no falla. Contra Salpicadura falla siempre, en las dos ediciones.
+
