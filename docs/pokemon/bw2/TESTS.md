@@ -1086,3 +1086,7 @@ Caso nuevo `mov-autotomia`: equipo con un segundo Pokémon sano y los toques `au
 
 Nota sobre el enum de trabajos: desde `BTL_HANDLER_STAT_CHANGE`, el enum de `btl_handler.h` del decomp va una posición por detrás de los valores reales (STAT_CHANGE es 14, ADD_SIDE_EFFECT 25, ADD_POS_EFFECT 30, FORCE_USE_ITEM 34 y SWITCH 41).
 
+### Hora del Té · capacidad 91
+
+Usa el mismo método que Atiborramiento: toma el manejador de Tambor, y el runtime convierte su primer trabajo (`CHANGE_HP`) en la baya del usuario y el segundo (`STAT_CHANGE`) en la del rival. Si el rival no tiene baya, su trabajo pasa a ser un `MESSAGE` con el texto apagado, que no hace nada. Caso `mov-hora-te`: Charizard con 12 PS y Baya Aranja contra Magikarp sin baya. Sale la traza `mon 0 eats item 155` en las dos ediciones. En Blanco 2 se ve «¡Ferroseed ha restaurado…!» y la barra pasa de 12 a 19/19. Después falla, porque ya nadie tiene baya. La baya del rival queda sin prueba.
+
