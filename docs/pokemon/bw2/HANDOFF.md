@@ -553,3 +553,25 @@ Lo que queda pendiente y por qué:
 - Habilidades solo de dobles: Hélice Caudal, Acérrimo y Hospitalidad.
 - Otras: Recogebolas (solo afecta a capturas) y Rumia y Poder Fúngico (por implementar).
 
+### Checkpoint · 29/11/2026, capacidad 88 (Claude)
+
+Runtime y launcher en commits locales, sin push. La regresión completa da 624 PASS.
+
+Técnica nueva: el runtime no llama a las funciones del motor que muestran algo. Cambia el dato del servidor y escribe él mismo las órdenes en la cola (`BtlServerFlow` + 0xc, formato de `BtlServerCmdQueue_Put`). Otra opción es reescribir los trabajos que empuja el manejador de un donante.
+
+Desde la capacidad 84:
+- Curación del Campo de Hierba (85).
+- Salazón (86).
+- Aria Burbuja (87).
+- Atiborramiento, Plegaria Vital y Poder Fúngico (88).
+
+Recuento de habilidades: 64 verificadas, 46 parciales, 9 sin verificación, 19 provisionales, 3 no aplicables y 9 pendientes. Recuento de movimientos: 45 con lógica propia verificada, 36 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 7 pendientes.
+
+Lo que queda pendiente y por qué:
+- Comer bayas desde un gancho: `BattleHandler_ForceUseItem` detiene el juego. Afecta a Hora del Té y Rumia.
+- Cambiar de Pokémon: Autotomía (Shed Tail) y Cambio Heroico.
+- Formas en combate: Agrupamiento, Mutapetito y Comandar.
+- Pico Cañón, Coraza Trampa, Mandato, Cambio de Cancha y Geocontrol.
+- Solo de dobles: Hélice Caudal, Acérrimo y Hospitalidad.
+- Recogebolas, que solo afecta a capturas.
+

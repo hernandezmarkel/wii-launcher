@@ -1072,3 +1072,4 @@ Las llamadas directas a `ServerControl_RecoverHPCore` (ov167 + 0xd5d8) tampoco v
 - **Plegaria Vital.** Revive al primer debilitado del bando con la mitad de sus PS, escritos en el servidor y en la cola. Caso `mov-plegaria-vital` (con un compañero debilitado): traza `move 904 revives mon 1 with 9 HP` en las dos ediciones. Caso `-solo`: falla.
 - **Poder Fúngico.** Gancho `BattleSpecialPriority` en `ServerEvent_CheckSpecialPriority`, tras leer el valor (r0 = prioridad especial, r4 = Pokémon). El primer intento puso el gancho a mitad de bloque (0x105dc) y no se disparaba; la dirección buena es 0x105da. Caso `micelio` (Salpicadura): traza `ability 298 move 150 special priority 1->0` en las dos ediciones. Caso `micelio-placaje`: sin cambio.
 
+Regresión completa de la capacidad 88 en las dos ediciones: 624 PASS (la de la capacidad 87 dio 602 PASS).
