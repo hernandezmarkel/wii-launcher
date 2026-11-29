@@ -869,7 +869,8 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 80: Aguzar (crítico garantizado) y Teracaparazón.
             // 81: Remoto.
             // 82: Hachazo Pétreo y Tajo Metralla dejan trampas.
-            s->expanded_ability_effects = expansion >= 82;
+            // 83: Red Viscosa.
+            s->expanded_ability_effects = expansion >= 83;
             s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }

@@ -1037,3 +1037,11 @@ Nota: los ganchos solo actúan al principio de un bloque, es decir, al volver de
 
 En `move_side_effect`, el runtime pide un trabajo con `BattleHandler_PushWork` (ADD_SIDE_EFFECT), lo rellena y llama directamente a `BattleHandler_AddSideEffect` (ov167 + 0x13a50). Después lo saca con `PopWork` sobre `flow + 0x1d78`. Esta llamada directa funciona, a diferencia de `Execute` o `PopWork` con curación. En Blanco 2, Hachazo Pétreo muestra «¡El equipo enemigo está rodeado de piedras puntiagudas!». Tajo Metralla pone Púas. Las trazas salen en las dos ediciones.
 
+### Regresión de la capacidad 82
+
+`lote-pasivas.ps1` completo: 602 replays, todos en PASS.
+
+### Red Viscosa · capacidad 83
+
+Gen V no tiene esta condición de bando, así que el runtime guarda qué bandos están cubiertos. Cuando entra un Pokémon que toca el suelo, `BattleMonAppeared` le baja un nivel de Velocidad, sin texto, sobre el `BattleMon` del servidor (se busca por ID). La marca da traza en las dos ediciones. La bajada al entrar requiere un cambio de Pokémon y no se ha probado.
+

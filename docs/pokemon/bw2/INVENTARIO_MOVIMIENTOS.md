@@ -4,11 +4,11 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 43.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 31.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 32.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 14.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 13.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -16,7 +16,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 561 | 602 | Escudo Tatami | Donante nativo sin verificar | manejadores del movimiento 182; protege como Protección; la regla de solo el primer turno está en el runtime, pero su comprobación no se ejecuta con los movimientos de protección, así que funciona en cualquier turno |
 | 562 | 603 | Eructo | Lógica propia verificada | runtime: falla si el usuario no ha consumido una baya (`consumedItem`); sin baya, `condition fails true` en las dos ediciones |
 | 563 | 604 | Fertilizante | Lógica propia sin verificación suficiente | runtime: +1 Ataque y At. Esp. a los Pokémon de tipo Planta que alcanza; traza en las dos ediciones (Charizard no es Planta y no sube); sin texto propio |
-| 564 | 605 | Red Viscosa | Lógica propia pendiente | clave de Showdown: sideCondition |
+| 564 | 605 | Red Viscosa | Lógica propia sin verificación suficiente | runtime: marca el bando del objetivo; al entrar un Pokémon que toca el suelo en ese bando, −1 Velocidad sin texto; la marca da traza en las dos ediciones, la bajada al entrar requiere un cambio de Pokémon y no se ha probado |
 | 565 | 606 | Aguijón Letal | Lógica propia sin verificación suficiente | runtime: si el objetivo queda debilitado, +3 Ataque al final del turno; contra Magikarp salvaje el combate acaba antes del final del turno y no se pudo comprobar |
 | 566 | 607 | Golpe Fantasma | Donante nativo verificado | manejadores del movimiento 467; Blanco 2 y Negro 2: Blanco 2 y Negro 2: «ha desaparecido en un abrir y cerrar de ojos» y el Placaje rival falla; el turno de carga usa la animación del ataque |
 | 567 | 608 | Halloween | Lógica propia pendiente | onHit |
