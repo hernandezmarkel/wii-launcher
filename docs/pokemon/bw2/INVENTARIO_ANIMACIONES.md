@@ -45,6 +45,16 @@ Siguen sin destino:
 
 Comprobado en pantalla en las dos ediciones: Raichu de Alola salvaje de frente y Ninetales de Alola del jugador de espaldas (`formas-regionales.ps1`).
 
+### Mega-Magearna Color Vetusto y megas de Meowstic · 29/11/2026 (Claude)
+
+- **Mega-Magearna Color Vetusto.** Boundless v1.0.4 no tiene este recurso.
+  - La fila personal de Magearna en la copia (índice 907) no declara formas: archivo de forma 0 y una forma.
+  - La tabla de formas del cargador de Boundless solo tiene una entrada para Magearna, la mega normal (fila 1532, bloque 28425).
+  - No hay un bloque ni una paleta de Color Vetusto que reutilizar.
+  - Inventar una paleta sería inventar colores, así que la forma conserva el recurso de la base local. Queda pendiente de una fuente externa fiable.
+- **Megas de Meowstic.** Boundless asocia las dos formas de la tabla (filas 1440 y 1441) a bloques con los 20 miembros idénticos, también las paletas. Lo comparte a propósito. No es un error del mapeo: cada identidad apunta a su propia fila de origen y ambas filas llevan al mismo gráfico. El port reproduce ese reparto. Una mega hembra con colores propios necesitaría otra fuente.
+- **Mega-Zygarde y Zygarde Completo.** Tienen bloques y filas distintos en origen y en destino. Con las formas nuevas, Zygarde Completo es la forma 3 del destino. El runtime ya no depende del número de forma.
+
 ## Movimientos
 
 Cruce de los 275 movimientos del inventario del port contra los nombres de Boundless, el NARC de scripts `a/0/6/5` y las huellas de Negro 2 español.
