@@ -604,3 +604,21 @@ Lo que queda pendiente y por qué:
 - **Hélice Caudal y Acérrimo:** solo de dobles; en individual no hay redirección, así que actúan igual que sin la habilidad.
 - **Recogebolas:** solo afecta a las capturas.
 
+### Checkpoint · 29/11/2026, capacidad 101 (Claude)
+
+Runtime y launcher en commits locales, sin push. La regresión completa da 650 PASS.
+
+Desde la capacidad 97 se han hecho:
+- Agrupamiento (98), que también actualiza el máximo de la barra de PS.
+- Hélice Caudal y Acérrimo (99), con el gancho `BattleBaitTarget`.
+- Recogebolas (100), con el gancho `BattleBallCapture` y la variable de QA `GEN5_QA_BALL_MISS`.
+- Comandar (101).
+
+Recuento de habilidades: 64 verificadas, 51 parciales, 13 sin verificación jugable (las de dobles entre ellas), 19 provisionales, 3 no aplicables y ninguna pendiente. Recuento de movimientos: 50 con lógica propia verificada, 37 sin verificación suficiente, 38 con donante verificado, 11 con donante sin verificar, 13 no aplicables, 125 con plantilla y 1 pendiente.
+
+Único pendiente: Mandato. El motor no puede hacer que otro Pokémon repita su movimiento, y llamar a la ejecución desde un gancho se cuelga.
+
+Para seguir:
+- Verificar en un combate doble lo que solo tiene efecto en dobles: Hospitalidad, Hélice Caudal, Acérrimo y Comandar.
+- Añadir sprites de forma para Zygarde Completo, Palafin Heroico y Morpeko Voraz.
+

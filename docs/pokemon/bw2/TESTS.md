@@ -1123,3 +1123,13 @@ Regresión completa de la capacidad 96 en las dos ediciones: 642 PASS.
 
 Al entrar, `BattleMonAppeared` cura un cuarto a cada aliado en el campo con las órdenes de PS escritas en la cola. En individual no hay aliados. El caso `hospitalidad` comprueba que el portador entra sin efecto ni errores en las dos ediciones. Los combates dobles no se han probado.
 
+### Agrupamiento, Hélice Caudal, Acérrimo, Recogebolas y Comandar · capacidades 98 a 101
+
+- **Agrupamiento (98).** Caso `agrupamiento`: Zygarde (índice 824) con 8 PS. Al final del primer turno sale la traza `complete 8/19->27/38` en las dos ediciones. La barra conserva el máximo que leyó al salir el Pokémon (`BtlvGaugeMon`: tipo, bando, PS, PS máximos y nivel en + 0x2c). El runtime la localiza por esos valores (`gauges updated 1`) y le pone el nuevo máximo. En Negro 2 se lee 27/38. El primer intento, que solo cambiaba el BattleMon, mostraba 27/19.
+- **Hélice Caudal y Acérrimo (99).** Gancho `BattleBaitTarget` (ov167 + 0x15532): r0 es el nuevo objetivo, r4 el original y r7 el atacante. En individual no hay redirección, así que no se pueden probar.
+- **Recogebolas (100).** Gancho `BattleBallCapture` (ov167 + 0x15d84) tras `CheckBallCapture`. La variable `GEN5_QA_BALL_MISS`, que solo usa la QA, fuerza el fallo. Caso `recogebolas` con los toques `captura`: sale «¡Oh, no! ¡El Pokémon se ha escapado!», el combate sigue y aparece la traza `ability 237 mon 0 fetches ball 4` en las dos ediciones.
+- **Comandar (101).** El caso `comandar` (Tatsugiri en individual, sin Dondozo) solo comprueba que sale sin efecto ni errores.
+
+Con esto ya no quedan habilidades pendientes. Mandato sigue pendiente entre los movimientos: el motor no tiene cómo hacer que otro Pokémon repita su movimiento, y llamar a la ejecución desde un gancho se cuelga.
+
+Regresión completa de la capacidad 101 en las dos ediciones: 650 PASS.
