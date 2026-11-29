@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación provisional: la del movimiento de Gen V del mismo tipo y categoría con la potencia más cercana. Los 48 movimientos con bandera de forma en Showdown (mordisco, puño, corte, sonido, pulso, bomba o viento) toman la animación de un movimiento de Gen V con su misma forma. 47 la encuentran, y Tormenta Floral, que no tiene donante físico de viento, usa la regla general. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe su lógica de combate.
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 48.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 49.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 36.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
-- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 4.
+- **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 3.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
 | ---: | ---: | --- | --- | --- |
@@ -53,7 +53,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 598 | 639 | Onda Anómala | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 599 | 640 | Trampa Venenosa | Lógica propia sin verificación suficiente | runtime: con el objetivo envenenado (Punto Tóxico), −1 a Ataque, At. Esp. y Velocidad; traza solo tras el envenenamiento, en las dos ediciones; sin texto propio |
 | 600 | 641 | Polvo Explosivo | Lógica propia verificada | runtime: si el objetivo usa un movimiento de Fuego ese turno, falla; Ascuas de Magikarp da `move 52 condition fails true` en las dos ediciones; sin el daño de la explosión |
-| 601 | 642 | Geocontrol | Lógica propia pendiente | onTryMove |
+| 601 | 642 | Geocontrol | Lógica propia verificada | datos de subidas propias (+2 At. Esp., Def. Esp. y Velocidad) con el bit de carga (MOVE_FLAG_CHARGE) y los manejadores de Viento Cortante (13) para el turno de carga, cuyo texto apaga el runtime; Negro 2: el primer turno sale «¡Ferroseed ha usado Geocontrol!» sin subidas, el segundo turno actúa solo y sube las tres características dos niveles; Blanco 2: trazas de los manejadores en las dos ediciones |
 | 602 | 643 | Aura Magnética | Lógica propia sin verificación suficiente | runtime: +1 Defensa y Def. Esp. al usuario con Más o Menos; traza en las dos ediciones; sin texto propio ni aliados |
 | 603 | 644 | Paga Extra | Lógica de Showdown no aplicable | su efecto es dinero tras el combate |
 | 604 | 645 | Campo Eléctrico | Lógica propia verificada | manejadores de Salpicadura; el runtime pone el campo 5 turnos y muestra «¡Se ha formado un campo de electricidad!»; Blanco 2 y Negro 2: Impactrueno de Blastoise 4096 → 5325 |

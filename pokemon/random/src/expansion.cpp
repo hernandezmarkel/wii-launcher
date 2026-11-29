@@ -408,6 +408,9 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
         if (source_flags[gen5_flags[bit]].num() > 0) flags |= mask;
         else flags &= ~mask;
     }
+    // Geocontrol: la plantilla es de subidas propias; el bit de carga (MOVE_FLAG_CHARGE) hace que el motor gaste el
+    // primer turno en cargar, sin manejador ni texto.
+    if (static_cast<int>(m["num"].num()) == 601) flags |= 2;
     put32(d, 32, flags);
     return d;
 }

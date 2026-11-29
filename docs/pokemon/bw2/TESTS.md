@@ -1096,3 +1096,7 @@ Toma el manejador de Impulso (3), que al final de cada turno empuja un `STAT_CHA
 
 Impulso no actúa en el primer turno en el campo, así que una baya comida al entrar se rumia un turno más tarde de lo debido.
 
+### Geocontrol · capacidad 93
+
+El generador deja los datos de Showdown (estado, subidas propias) y añade el bit `MOVE_FLAG_CHARGE`. El runtime le da los manejadores de Viento Cortante para que `ServerControl_CheckChargeTurn` gaste el primer turno en cargar, y apaga el texto «ha levantado un remolino». Caso `mov-geocontrol`, con capturas cada 60 fotogramas en Negro 2. En el primer turno sale «¡Ferroseed ha usado Geocontrol!» con la animación y sin subidas. En el segundo, el jugador no elige: Magikarp usa Salpicadura, Ferroseed vuelve a usar Geocontrol y sale «¡El Ataque Especial de Ferroseed ha subido mucho!», seguido de la Defensa Especial. Ya no se daña a sí mismo como en el intento con la plantilla de Viento Cortante.
+
