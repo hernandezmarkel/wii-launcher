@@ -378,8 +378,60 @@ static std::optional<std::size_t> target_sprite_form(const Narc& personal, int n
     return 13700 + (offset + static_cast<std::size_t>(form - 1)) * 20;
 }
 
+struct BoundlessSoundIndex {
+    std::size_t wave_table, fat, fat_count;
+};
+
+static std::optional<BoundlessSoundIndex> boundless_sound_index(const Bytes& sound) {
+    if (sound.size() < 0x28 || u32(sound, 0) != 0x54414453) return {};
+    const std::size_t info = u32(sound, 0x18), info_size = u32(sound, 0x1c);
+    const std::size_t fat = u32(sound, 0x20), fat_size = u32(sound, 0x24);
+    if (info_size < 40 || info + info_size > sound.size() || fat_size < 12 || fat + fat_size > sound.size() ||
+        u32(sound, info) != 0x4f464e49 || u32(sound, fat) != 0x20544146) return {};
+    const std::size_t wave_table = info + u32(sound, info + 0x14);
+    const std::size_t following_table = info + u32(sound, info + 0x18);
+    const std::size_t fat_count = u32(sound, fat + 8);
+    // v1.0.4 usa entradas directas de 24 bits y omite las ondas 691–999.
+    if (wave_table + 8 > following_table || following_table > info + info_size ||
+        u32(sound, wave_table) != 2774 || u16(sound, wave_table + 4) != 691 ||
+        u16(sound, wave_table + 6) != 309 ||
+        wave_table + 8 + (2774 - 309) * 4 != following_table ||
+        fat_count > (fat_size - 12) / 16) return {};
+    return BoundlessSoundIndex{wave_table, fat, fat_count};
+}
+
+static bool pack_boundless_cry(const Bytes& sound, const BoundlessSoundIndex& index, std::size_t wave,
+                               int species, std::size_t form, Bytes& bank) {
+    if (wave < 1000 || wave >= 2774 || form >= 32) return false;
+    const auto file = u32(sound, index.wave_table + 8 + (wave - 309) * 4) & 0xFFFFFFu;
+    if (file >= index.fat_count) return false;
+    const auto entry = index.fat + 12 + static_cast<std::size_t>(file) * 16;
+    const std::size_t start = u32(sound, entry), file_size = u32(sound, entry + 4);
+    if (file_size < 0x48 || start + file_size > sound.size() || u32(sound, start) != 0x52415753 ||
+        u32(sound, start + 8) != file_size || u32(sound, start + 16) != 0x41544144 ||
+        u32(sound, start + 56) != 1) return false;
+    const std::size_t wave_header = u32(sound, start + 60);
+    if (wave_header < 64 || wave_header + 12 > file_size) return false;
+    const auto position = start + wave_header;
+    const auto samples = file_size - wave_header - 12;
+    const auto rate = u16(sound, position + 2), timer = u16(sound, position + 4);
+    if (sound[position] || sound[position + 1] || !rate || !timer || !samples ||
+        samples > 0x5c30 || samples % 4 || u16(sound, position + 6) ||
+        u32(sound, position + 8) != samples / 4) return false;
+    const auto at = bank.size();
+    bank.resize(at + 12);
+    put16(bank, at, static_cast<std::uint32_t>(species));
+    put16(bank, at + 2, static_cast<std::uint32_t>(form));
+    put16(bank, at + 4, rate);
+    put16(bank, at + 6, timer);
+    put32(bank, at + 8, static_cast<std::uint32_t>(samples));
+    bank.insert(bank.end(), sound.begin() + position + 12, sound.begin() + start + file_size);
+    return true;
+}
+
 static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
-                                      std::optional<std::size_t> only, Bytes& output, std::string& error) {
+                                      std::optional<std::size_t> only, bool include_cries,
+                                      Bytes& output, std::string& error) {
     if (source.game_code() != "IMWE" || source.size() != 0x20000000 ||
         target.overlay().empty() || (target.game_code() != "IRDS" && target.game_code() != "IRES")) {
         error = "Se necesita Boundless IMWE y una expansión española de Blanco 2 o Negro 2.";
@@ -397,6 +449,17 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
     }
     std::set<std::size_t> slots;
     std::size_t bases = 0, forms = 0;
+    Bytes sound, bank{'G', '5', 'C', 'R', 1, 0, 0, 0};
+    std::optional<BoundlessSoundIndex> sound_index;
+    std::uint16_t cries = 0;
+    if (include_cries) {
+        const auto file = source.file_id("swan_sound_data.sdat");
+        if (file && source.read_file(*file, sound)) sound_index = boundless_sound_index(sound);
+        if (!sound_index) {
+            error = "El índice compacto de sonidos de Boundless no coincide con v1.0.4.";
+            return false;
+        }
+    }
     for (std::string line; std::getline(identities, line);) {
         Json row;
         if (!wl::mods::parse_json(line, row, error)) return false;
@@ -426,6 +489,18 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
             !slots.insert(*first).second) {
             error = "Identidad gráfica inválida o duplicada para el nacional " + std::to_string(national);
             return false;
+        }
+        const auto wave = row["grito_boundless"].num();
+        if (sound_index && (form == 0 || wave != 0)) {
+            const auto species = static_cast<int>(national <= 649 ? national : expansion_index(static_cast<int>(national)));
+            const auto destination_form = form == 0 ? 0 : row["destino"]["forma_destino"].num();
+            if ((form == 0 && wave != id + 1580) || wave < 1000 ||
+                !pack_boundless_cry(sound, *sound_index, static_cast<std::size_t>(wave), species,
+                                    static_cast<std::size_t>(destination_form), bank)) {
+                error = "El grito de " + name + " no es compatible.";
+                return false;
+            }
+            ++cries;
         }
         const auto offset = static_cast<std::size_t>(start);
         if (original.files.size() < offset + 20 || patched.files.size() >= 65534) {
@@ -479,10 +554,19 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
                 "/" + std::to_string(count) + ").";
         return false;
     }
+    if (cries) {
+        if (patched.files.size() >= 65535) {
+            error = "No hay espacio en el índice Pokegra para el banco de gritos.";
+            return false;
+        }
+        put16(bank, 6, cries);
+        patched.files.push_back(std::move(bank));
+    }
     RomPatch patch(target);
     if (!patch.replace_file(*target_id, patched.build(), error)) return false;
     output = patch.serialize();
     std::cout << bases << " especies base, " << forms << " formas y " << 2 * slots.size() << " secuencias preparadas.\n";
+    if (cries) std::cout << cries << " gritos PCM8 preparados para Gen5 104.\n";
     return true;
 }
 
@@ -551,12 +635,19 @@ int main(int argc, char** argv) {
         file.close();
         return file ? 0 : 1;
     }
-    // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario-sprites.jsonl> <salida nueva.g5rp> [nacional].
-    if (cmd == "boundless-sprite-overlay" && (argc == 6 || argc == 7)) {
+    // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario> <salida.g5rp> [nacional] [--gritos].
+    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 8) {
         const auto destination = std::filesystem::u8path(argv[5]);
-        const auto only = argc == 7 ? numeric_argument(argv[6]) : std::nullopt;
-        if (destination.extension() != ".g5rp" || std::filesystem::exists(destination) ||
-            (argc == 7 && (!only || *only < 1 || *only > kExpansionLastNational))) {
+        std::optional<std::size_t> only;
+        bool include_cries = false, valid_args = true;
+        for (int i = 6; i < argc; ++i) {
+            if (std::string_view(argv[i]) == "--gritos" && !include_cries) include_cries = true;
+            else if (!only) {
+                only = numeric_argument(argv[i]);
+                if (!only || *only < 1 || *only > kExpansionLastNational) valid_args = false;
+            } else valid_args = false;
+        }
+        if (destination.extension() != ".g5rp" || std::filesystem::exists(destination) || !valid_args) {
             std::cerr << "Se necesita una ruta nueva .g5rp y, si se indica, un nacional válido.\n";
             return 1;
         }
@@ -564,7 +655,7 @@ int main(int argc, char** argv) {
         std::ifstream identities(std::filesystem::u8path(argv[4]), std::ios::binary);
         Bytes output;
         if (!identities || !donor.open(std::filesystem::u8path(argv[3]), error) ||
-            !overlay_boundless_sprites(rom, donor, identities, only, output, error)) {
+            !overlay_boundless_sprites(rom, donor, identities, only, include_cries, output, error)) {
             std::cerr << (error.empty() ? "No se pudo abrir el inventario gráfico." : error) << '\n';
             return 1;
         }

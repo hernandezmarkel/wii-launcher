@@ -334,3 +334,8 @@ El cargador de Boundless amplía el bloque Pokegra con `B2ST` v5/v6. El importad
 
 En formas, el importador recalcula el bloque a partir del desplazamiento gráfico de la fila de especie y verifica el SHA-256 de las filas personal de la especie y de la forma. Omite las variantes que solo cambian paleta. La expansión habilita 97 megas y tres formas de combate en sus propias filas. El registro de una identidad en Boundless no habilita una forma adicional del destino. La secuencia visual del Pokémon al cambiar de forma usa la pista del bloque recién cargado.
 
+### Gráficos simultáneos y audio
+
+Los replays de triples usan seis slots de textura separados de 16 KiB. En las dos ediciones se observan seis miembros gráficos reproduciendo varios índices durante el mismo combate. La prueba usa tres enemigos modernos y dos megas permanentes junto a un Pokémon moderno en el equipo del jugador. La cámara puede ocultar parcialmente alguno de los seis según la vista. Siguen pendientes las pruebas específicas de rotatorios, variocolor, sustitutos y restauración visual tras una transformación.
+
+Para el audio, Gen5 104 reconoce los ganchos de las dos ediciones españolas por dirección y firma Thumb. El importador exige PCM8 sin bucle con longitud múltiplo de cuatro y máximo `0x5c30` bytes por grito, según la capacidad del búfer nativo. El tamaño máximo del lote es 23 460 bytes por muestra. Se comparte la ruta original de reproducción y el banco G5CR pesa 8 072 600 bytes por expansión preparada.

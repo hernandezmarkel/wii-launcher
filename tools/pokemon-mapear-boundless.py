@@ -100,10 +100,14 @@ def sprite_references(rom):
             first_id, first_group = struct.unpack_from("<iI", region, 0x21FD210 - destination)
             references = {(id_, 0): first_group + 20 * (id_ + first_id)
                           for id_ in range(-first_id, -first_id + 376)}
+            form_cries = {}
             for record in range(307):
-                species, form, group = struct.unpack_from("<3H", region, table - destination + record * 14)
+                species, form, group, _, _, cry, _ = struct.unpack_from(
+                    "<7H", region, table - destination + record * 14)
                 references[(species, form)] = group
-            return references
+                if cry != 0xffff:
+                    form_cries[(species, form)] = cry
+            return references, form_cries
         at += length
     raise ValueError("Bloque autoload con las referencias gráficas ausente.")
 
@@ -444,7 +448,7 @@ def main():
     sprites = []
     bindings = {}
     if args.rom:
-        references = sprite_references(args.rom)
+        references, form_cries = sprite_references(args.rom)
         for row in species:
             for candidate in row["candidatos"]:
                 internal = candidate["id_boundless"]
@@ -454,6 +458,12 @@ def main():
         catalog = form_catalog(args.csv_dir)
         forms = list(map_forms(catalog, species, records, references, groups))
         sprites = list(sprite_inventory(gfx, blocks, species, forms))
+        for row in sprites:
+            species_id, form = row["id_boundless"], row["forma_boundless"]
+            if form == 0 and 710 <= species_id <= 1085:
+                row["grito_boundless"] = species_id + 1580
+            elif (species_id, form) in form_cries:
+                row["grito_boundless"] = form_cries[species_id, form]
         resolve_meowstic(sprites)
         by_member = {row["miembro_inicial"]: row for row in sprites if row["forma_boundless"]}
         for row in forms:

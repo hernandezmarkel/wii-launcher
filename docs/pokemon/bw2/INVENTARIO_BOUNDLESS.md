@@ -31,9 +31,9 @@ El SHA-256 coincide con el del resultado parcheado publicado por magickappy. El 
 | Iconos de objetos `a/0/2/5` | 1 536 miembros | Inventario de archivos. Los iconos de las 92 megapiedras del port siguen en su banco. |
 | Partículas `a/0/0/6` | 739 miembros SPA | Pendiente cotejar las referencias de cada script |
 | Texturas `a/0/1/4` | 895 miembros BTX0 | Pendiente cotejar las referencias de cada script |
-| `swan_sound_data.sdat` | 6 171 entradas en la FAT del SDAT | Huellas, formatos e INFO. El contador declarado de archivos de ondas rebasa el tamaño de la sección INFO. |
+| `swan_sound_data.sdat` | 6 171 entradas en la FAT del SDAT | Huellas, formatos e INFO. La tabla compacta de ondas usa índices directos en FAT y omite las entradas 691–999. |
 
-Las filas del inventario diferencian una referencia localizada de un recurso autorizado e integrado. El inventario de sonido todavía no vincula gritos, efectos ni música con sus identidades en el port.
+Las filas del inventario diferencian una referencia localizada de un recurso autorizado e integrado. Se vincularon las ondas de las 376 especies añadidas y la de Mega-Charizard X. Los efectos especiales y la música quedan por vincular.
 
 ## Reproducción
 

@@ -86,6 +86,12 @@ El mismo script prepara las formas verificables de la base indicada. Genera `per
 
 Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensayar los gráficos sobre una seed anterior, crear otra copia del parche y su manifiesto mediante el flujo de generación de la misma semilla y configuración con la base animada. Conservar el perfil de partida y sus auxiliares.
 
+### Banco local de gritos
+
+Añadir `-IncluirGritos` al comando anterior para empaquetar los gritos con los gráficos. Esta opción requiere Gen5 capacidad 104 y «Actualizar port» en cada edición para recompilar los puntos de entrada de audio. El parche incluye el banco sonoro en Pokegra. Los archivos auxiliares de habilidades, objetos y paletas son los de la base elegida. Las dos bases probadas están en `build-pokemon/qa-boundless/audio-verificado`.
+
+El lanzador reutiliza el parche al crear una Randomlocke con la expansión. La semilla Clásico `boundless-104` conserva íntegro el banco de gritos en ambas ediciones. La generación local sigue realizándose con el script. Usar la carpeta y el nombre de parche indicados en la sección anterior para que el lanzador encuentre una base preparada. Para auditar el sonido en un replay, definir `GEN5_TRACE_CRY=1` y `GEN5_AUDIO_WAV=<salida.wav>`.
+
 ## Runtime con capacidad romPatch
 
 `gen5-recomp` rama `claude-markel/parche-rom` en `8f69258`: `cargo build --release --locked`; `gen5 version --json` debe mostrar `"romPatch":2` (1 = parche de datos; 2 = además la frontera NTR/TWL de la cabecera, necesaria si un archivo se mueve tras la región DSi). El launcher acepta `romPatch >= 1`. Tras recompilar gen5, cada instalación necesita `gen5 update` (unos 20 s cada una) o «Actualizar port» en el launcher.

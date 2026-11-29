@@ -39,7 +39,8 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | Identificación, NitroFS y huellas | COMPLETADO Y VERIFICADO | SHA-256 oficial de v1.0.4, 308 NARC y banco SDAT inventariados. [Inventario](INVENTARIO_BOUNDLESS.md) |
 | Especies y formas | PARCIALMENTE IMPLEMENTADO | 376 especies base y 307 referencias de forma localizadas. Importadas 99 formas con destino compatible, incluidas 96 de 97 megaformas. [Cobertura](INVENTARIO_ANIMACIONES.md#formas-y-megaevoluciones) |
 | Sprites animados | PARCIALMENTE IMPLEMENTADO | Gen5 103 y los dos parches locales reproducen secuencias importadas. Se verificaron por huella los fotogramas, tiempos y paletas de las 752 pistas de las 376 especies base. La validación visual cubre los casos de combate documentados. [Animaciones](INVENTARIO_ANIMACIONES.md) · [Pruebas](TESTS.md) |
-| Animaciones de ataques, audio, iconos y MEGA | PARCIALMENTE IMPLEMENTADO | Scripts, bancos y huellas inventariados. Pendientes dependencias, permisos por recurso y prueba audiovisual. [Animaciones](INVENTARIO_ANIMACIONES.md) |
+| Gritos de Pokémon | PARCIALMENTE IMPLEMENTADO | Importadas 377 referencias PCM8 y validadas por datos. Se comprobó la mezcla de tres gritos en el juego en cada edición. [Audio](TESTS.md#gritos-de-boundless--gen5-104) |
+| Animaciones de ataques, iconos y MEGA | PARCIALMENTE IMPLEMENTADO | Scripts, bancos y huellas inventariados. Pendientes dependencias, permisos por recurso y prueba audiovisual. [Animaciones](INVENTARIO_ANIMACIONES.md) |
 
 - Catálogo de Showdown fijado por SHA-256 y CSV de PokeAPI por commit. Los hashes descargados coincidieron con los valores del proyecto. [Fuentes del catálogo](../../../pokemon/random/FUENTES_CATALOGO.md)
 - Referencias locales `ref-pokebw2` (`cdfda02c6`, GPL-3.0), `ref-white2upgrade` y `upr-zx-referencia`. Se consultaron estructuras en la primera. [Fuentes previas](PLAN_EXPANSION.md)

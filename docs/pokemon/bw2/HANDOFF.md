@@ -642,3 +642,8 @@ El importador de sprites admite formas canónicas y verifica la fila de especie 
 
 Confirmados los recorridos visuales de Mega-Charizard X salvaje y tras activar MEGA. El log de la secuencia triple registra hasta cinco texturas simultáneas. Quedan por ensayar la restauración visual al cerrar el combate, los colores variocolor y seis texturas simultáneas. Los recursos de ataque y el efecto de transición de MEGA requieren localizar y validar sus dependencias.
 
+### Gritos y seis sprites en triples · Gen5 104
+
+Runtime `85d9151`. Las compilaciones de QA de ambas ediciones incorporan las llamadas de resolución y carga de gritos. `pokemon-animar-expansion.ps1 -IncluirGritos` genera todo el lote con la misma ROM de Boundless y la expansión local correspondiente. Las dos bases están en `build-pokemon/qa-boundless/audio-verificado`. El catálogo importado incluye los 376 gritos base y el específico de Mega-Charizard X. Las semillas de control conservaron el banco. [Preparación local](BUILD.md#banco-local-de-gritos) · [Pruebas](TESTS.md#gritos-de-boundless--gen5-104)
+
+Un segundo escenario triple usa dos megaformas permanentes en el equipo del jugador y registra las seis texturas activas en Blanco 2 y Negro 2. Quedan pendientes los sonidos de movimientos y de transformación, los recorridos de variocolor y rotatorios y la entrega de las bases animadas desde el propio launcher. El siguiente punto técnico es rastrear el despacho visual de Boundless para identificar Pataleta y Rueda Aural antes de remapear sus recursos.

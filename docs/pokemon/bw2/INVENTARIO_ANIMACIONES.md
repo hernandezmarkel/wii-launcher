@@ -39,3 +39,11 @@ Cruce de los 275 movimientos del inventario del port contra los nombres de Bound
 Liofilización coincide con un script original. Pataleta, Psicocolmillo y Rueda Aural tienen scripts distintos. Truco Floral tiene nombre identificado y su índice queda fuera de ese banco. El cruce no resuelve aún texturas, partículas, sonidos, cámara, duración, ni recursos que el hack cargue mediante código. La columna de resultados describe cada script y se guarda en `mapeo-movimientos.jsonl`.
 
 La secuencia visual de megaevolución, los efectos de campos y climas y las dependencias de las transformaciones siguen pendientes de localizar y validar en el motor. Los créditos atribuyen la secuencia visual de MEGA al Deluxe Battle Kit de Lucidious89 y el sonido a PRSFX. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
+
+## Gritos y sonido
+
+Boundless v1.0.4 guarda los archivos de onda en `swan_sound_data.sdat`. Su tabla INFO compacta contiene 2 774 índices lógicos y omite 309 valores a partir de 691. Los 24 bits inferiores señalan directamente la FAT del banco sonoro. El selector ARM9 usa `id+1580` para el intervalo interno 710–1085 y consulta el sexto campo de cada registro de forma. El único registro con una onda propia entre las formas importadas corresponde a Mega-Charizard X.
+
+El importador sigue las ondas 2290–2666 hasta sus SWAR y conserva frecuencia, divisor y PCM8. Cada paquete contiene 376 entradas de especie y una entrada específica de forma, con 376 muestras distintas. Gen5 104 entrega cada muestra al mezclador nativo. Si el banco carece de una onda específica de forma, se consulta la de la especie. Las formas y especies con gritos originales siguen usando la ruta del juego cuando el banco no contiene una muestra aplicable. Los gritos se almacenan en `G5CR`, un miembro de Pokegra dentro del parche. El banco SDAT del port conserva su contenido original.
+
+Los efectos de movimientos, los sonidos de transformación y el sonido específico de MEGA siguen pendientes. [Pruebas de audio](TESTS.md#gritos-de-boundless--gen5-104)

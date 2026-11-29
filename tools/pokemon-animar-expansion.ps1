@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Expansion,
     [Parameter(Mandatory)][string]$BoundlessRom,
     [Parameter(Mandatory)][string]$Output,
+    [switch]$IncluirGritos,
     [string]$PokeApi = (Join-Path $env:LOCALAPPDATA 'Gen5Toolchain/expansion/fuentes/pokeapi-de6760be38b60a3024f1d9054330ff265f0dc619'),
     [string]$Tool = (Get-ChildItem (Join-Path $PSScriptRoot '../build-pokemon') -Recurse -Filter 'wl_pokemon_rand.exe' |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName)
@@ -37,7 +38,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo leer el catálogo de formas de destino.' }
     & py -X utf8 (Join-Path $PSScriptRoot 'pokemon-mapear-boundless.py') $analysis $PokeApi --rom $BoundlessRom --destino-personal $personal
     if ($LASTEXITCODE -ne 0) { throw 'No se pudieron resolver las identidades de Boundless.' }
-    & $Tool boundless-sprite-overlay $Rom $BoundlessRom (Join-Path $analysis 'inventario-sprites.jsonl') $Output
+    $options = @()
+    if ($IncluirGritos) { $options += '--gritos' }
+    & $Tool boundless-sprite-overlay $Rom $BoundlessRom (Join-Path $analysis 'inventario-sprites.jsonl') $Output @options
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el parche animado.' }
     foreach ($suffix in $suffixes) {
         if (Test-Path -LiteralPath "$Expansion$suffix") {
