@@ -1247,3 +1247,7 @@ Runtime `51468b7`: la traza `defender hit` ahora incluye la ID del combatiente g
 
 - **PASS semántico parcial.** Hay `ability 279 mon 0 commands Dondozo 1` en las dos ediciones, y después ningún golpe a Tatsugiri. La IA reparte los Placajes entre todos los objetivos adyacentes, también su aliado. La traza no registra los ataques esquivados, así que no cuenta cuántos apuntaron a Tatsugiri.
 - **Sin probar.** El bloqueo del cambio desde el menú y la salida de Tatsugiri cuando Dondozo se retira.
+
+- **Salida al caer Dondozo.** PASS de ejecución y visual en `20261201-175355-{b2,w2}-abl-comandar-salida` (estado `comandar-dondozo-1ps`, Dondozo con 1 PS). Placaje debilita a Dondozo y aparece la traza `ability 279 mon 0 leaves Dondozo`. En el fotograma 54 000, Tatsugiri vuelve a verse en el campo y el combate sigue.
+- **Evasión vista en pantalla.** En `20261201-175135-b2-abl-comandar-placaje2`, fotograma 54 000: «¡Charizard ha evitado el ataque!». Charizard es el mote de la copia de Tatsugiri.
+- **Bloqueo del cambio.** Sin verificar. Usa el mismo camino del cliente que Caída Libre (`CONDITION_SKY_DROP` en `ROOT_SEQ_SELECT`). Los toques de `comandar-cambio.touches` no coincidieron con el menú de Tatsugiri.
