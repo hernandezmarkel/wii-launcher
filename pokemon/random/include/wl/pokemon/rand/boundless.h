@@ -1,0 +1,46 @@
+#pragma once
+// Recursos audiovisuales locales de Boundless Black 2 v1.0.4: secuencias B2ST de los sprites de combate y
+// gritos PCM8, empaquetados como pistas G5AF y banco G5CR en un parche nuevo sobre una expansión preparada.
+#include "wl/pokemon/rand/nds.h"
+#include "wl/mods/json.h"
+#include <cstdint>
+#include <istream>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace wl::pokemon::rand {
+
+// Secuencia de un sprite: dimensiones, planos 4bpp por fotograma y pasos (fotograma, duración).
+struct SpriteTimeline {
+    std::uint16_t width;
+    std::uint16_t height;
+    std::uint16_t count;
+    Bytes planes;
+    std::vector<std::pair<std::uint16_t, std::uint16_t>> steps;
+};
+
+std::optional<SpriteTimeline> decode_boundless_timeline(const Bytes& bytes);
+
+// Formato Nitro de un archivo (firma, compresión) y sus metadatos para los inventarios.
+std::string nitro_format(const Bytes& data);
+void nitro_metadata(wl::mods::Json& row, const Bytes& bytes);
+
+// Bloque Pokegra de 20 miembros con la estructura MCSS estándar de un sprite de combate.
+bool native_sprite_bundle(const Narc& bundle);
+
+// Identidad de las formas que expand añadió a una base (líneas «forma» de <base>.txt):
+// identificador de PokeAPI → (nacional, número de forma).
+using FormIndex = std::map<std::string, std::pair<std::int64_t, std::int64_t>>;
+FormIndex read_form_index(std::istream& report);
+
+// Aplica a `target` (ROM española con la expansión superpuesta) las pistas de las identidades de
+// `identities` (inventario o manifiesto) tomadas de `source` (Boundless). Con `form_index`, el destino de
+// cada forma sale del informe de la base. `output` recibe el parche G5RP completo.
+bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
+                               std::optional<std::size_t> only, bool include_cries,
+                               Bytes& output, std::string& error, const FormIndex* form_index = nullptr);
+
+}  // namespace wl::pokemon::rand
