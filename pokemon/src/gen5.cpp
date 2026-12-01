@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <algorithm>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -181,6 +182,33 @@ std::optional<std::string> merge_gen5_settings(std::string_view current, const D
     std::string out;
     for (const auto& l : lines) out += l + "\n";
     return out;
+}
+
+bool is_boundless_generation(std::string_view directory) {
+    constexpr std::string_view prefix = "boundless-";
+    if (directory.compare(0, prefix.size(), prefix) != 0 || directory.size() != prefix.size() + 64) return false;
+    return std::all_of(directory.begin() + prefix.size(), directory.end(), [](char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+    });
+}
+
+std::filesystem::path active_expansion_file(const std::filesystem::path& directory) {
+    std::ifstream reference(directory / boundless_active_file, std::ios::binary);
+    char buffer[sizeof("boundless-") - 1 + 64]{};
+    if (reference.read(buffer, sizeof buffer)) {
+        const std::string_view name(buffer, sizeof buffer);
+        if (reference.peek() == std::char_traits<char>::eof() && is_boundless_generation(name)) {
+            const auto candidate = directory / std::string(name) / "expansion.g5rp";
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(candidate, ec) &&
+                std::filesystem::is_regular_file(std::filesystem::path(candidate).concat(".paletas"), ec) &&
+                std::filesystem::is_regular_file(std::filesystem::path(candidate).concat(".objetos"), ec) &&
+                std::filesystem::is_regular_file(std::filesystem::path(candidate).concat(".habilidades"), ec)) {
+                return candidate;
+            }
+        }
+    }
+    return directory / "expansion.g5rp";
 }
 
 std::string profile_folder(std::string_view id) {
@@ -991,7 +1019,7 @@ public:
     }
     std::optional<fs::path> expansion_file(std::string_view edition) const {
         if (!s_->items_format || !s_->expanded_forms) return std::nullopt;
-        const auto file = s_->config.data_dir / "expansion" / std::string(edition) / "expansion.g5rp";
+        const auto file = active_expansion_file(s_->config.data_dir / "expansion" / std::string(edition));
         std::error_code ec;
         if (!fs::is_regular_file(file, ec)) return std::nullopt;
         auto abilities = file;

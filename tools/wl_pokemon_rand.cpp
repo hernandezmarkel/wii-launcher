@@ -3,6 +3,7 @@
 //   wl_pokemon_rand info <rom>                       código, tamaño, espacio libre
 //   wl_pokemon_rand find-text <rom> <narc> <texto>  busca una cadena en un NARC de textos
 //   wl_pokemon_rand text-poc <rom> <narc> <archivo> <índice> <texto> <salida.g5rp>
+#include "wl/pokemon/gen5.h"
 #include "wl/pokemon/rand/boundless.h"
 #include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/core.h"
@@ -250,13 +251,36 @@ int main(int argc, char** argv) {
         std::cout << "fuente sha256 " << catalog.source_sha256 << '\n';
         return 0;
     }
+    // boundless-install <rom española> <Boundless.nds> <identidades> <iconos> <directorio-de-edición>
+    if (cmd == "boundless-install" && argc == 7) {
+        std::ifstream identities(std::filesystem::u8path(argv[4]), std::ios::binary);
+        std::ifstream icons(std::filesystem::u8path(argv[5]), std::ios::binary);
+        if (!identities || !icons) {
+            std::cerr << "No se pudieron leer los manifiestos de Boundless.\n";
+            return 1;
+        }
+        error = install_boundless_expansion(std::filesystem::u8path(argv[2]), std::filesystem::u8path(argv[3]),
+                                            std::filesystem::u8path(argv[6]), identities, icons);
+        if (!error.empty()) {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        return 0;
+    }
     NdsRom rom;
     if (!rom.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
     const char* base = std::getenv("WL_BASE_PATCH");
     if (base && *base) {
         // Parche base (p. ej. la expansión): lo que se genere después se superpone a él y lo incluye.
-        const std::string text = read_text(std::filesystem::u8path(base));
-        if (!rom.apply_patch(Bytes(text.begin(), text.end()), error)) { std::cerr << error << '\n'; return 1; }
+        const auto path = std::filesystem::u8path(base);
+        const std::string text = read_text(path);
+        const Bytes patch(text.begin(), text.end());
+        if (wl::pokemon::is_boundless_generation(path.parent_path().filename().u8string()) &&
+            !verify_boundless_generation(path, patch)) {
+            std::cerr << "El conjunto activo de Boundless está dañado. Vuelve a importarlo.\n";
+            return 1;
+        }
+        if (!rom.apply_patch(patch, error)) { std::cerr << error << '\n'; return 1; }
     }
     // nitro-inventory <rom> [ruta exacta]: índices y huellas JSONL.
     if (cmd == "nitro-inventory" && (argc == 3 || argc == 4)) {

@@ -98,5 +98,9 @@ if ($BoundlessRom) {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
 }
 
+# El preparador explícito acaba de sustituir la base. La tarjeta puede crear
+# una nueva generación sobre ella cuando se vuelva a aplicar Boundless.
+$active = Join-Path $out 'boundless.activa'
+if (Test-Path -LiteralPath $active -PathType Leaf) { Remove-Item -LiteralPath $active }
 $capacity = if ($BoundlessRom) { 105 } else { 20 }
 Write-Host "Expansión lista en $out. En el launcher, usa «Preparar expansión Gen IX» en Randomlocke. Los iconos requieren Gen5 con capacidad $capacity."

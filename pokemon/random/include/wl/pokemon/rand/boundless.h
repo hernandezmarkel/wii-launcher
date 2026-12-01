@@ -47,4 +47,13 @@ bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::
                                Bytes& output, std::string& error, const FormIndex* form_index = nullptr,
                                Bytes* icon_palettes = nullptr, std::istream* item_icons = nullptr);
 
+// Activa en la caché de una edición el parche y sus tablas auxiliares como un conjunto.
+std::string install_boundless_expansion(const std::filesystem::path& rom_path,
+                                        const std::filesystem::path& boundless_path,
+                                        const std::filesystem::path& directory,
+                                        std::istream& identities, std::istream& item_icons);
+
+// Comprueba que las cuatro partes activas coincidan con el identificador de su generación.
+bool verify_boundless_generation(const std::filesystem::path& patch, const Bytes& patch_bytes);
+
 }  // namespace wl::pokemon::rand

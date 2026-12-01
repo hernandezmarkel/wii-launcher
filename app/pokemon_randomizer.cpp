@@ -1,6 +1,8 @@
 // Conexión de la UI de Sol con las partidas reales y el randomizador de Blanco 2 / Negro 2.
 // No cambia el diseño: solo estados, validaciones y trabajos en segundo plano.
 #include "pokemon_view.h"
+#include "wl/pokemon/gen5.h"
+#include "wl/pokemon/rand/boundless.h"
 
 #include <SDL3/SDL_events.h>
 
@@ -65,13 +67,22 @@ void PokemonUi::View::sanitize_random() {
 }
 
 namespace {
+std::string catalog_key(const std::string& crc, const std::optional<fs::path>& expansion) {
+    return expansion ? crc + '|' + expansion->u8string() : crc;
+}
+
 // Superpone la expansión preparada (si la hay) antes de leer o generar: catálogo y parche la incluyen.
 bool open_rom(rand::NdsRom& image, const fs::path& rom, const std::optional<fs::path>& expansion, std::string& error) {
     if (!image.open(rom, error)) return false;
     if (!expansion) return true;
     std::ifstream in(*expansion, std::ios::binary);
-    const std::string text((std::istreambuf_iterator<char>(in)), {});
-    return image.apply_patch(rand::Bytes(text.begin(), text.end()), error);
+    const rand::Bytes patch((std::istreambuf_iterator<char>(in)), {});
+    if (is_boundless_generation(expansion->parent_path().filename().u8string()) &&
+        !rand::verify_boundless_generation(*expansion, patch)) {
+        error = "El conjunto activo de Boundless está dañado. Vuelve a importarlo antes de crear una Randomlocke.";
+        return false;
+    }
+    return image.apply_patch(patch, error);
 }
 }  // namespace
 
@@ -80,7 +91,7 @@ void PokemonUi::View::start_catalog() {
     const auto& identity = installs[edition_index].rom;
     if (!identity || identity->crc32.empty()) { catalog.reset(); return; }
     const auto expansion = random.expansion ? port->expansion_patch(game().id) : std::nullopt;
-    const std::string key = identity->crc32 + (expansion ? "+expansion" : "");
+    const std::string key = catalog_key(identity->crc32, expansion);
     if (catalog && catalog_job && catalog_job->edition == game().id && catalog_job->rom_crc == key) return;
     if (catalog_job && !catalog_job->done) return;
     const auto rom = port->rom_image(game().id);
@@ -120,7 +131,7 @@ void PokemonUi::View::start_random_slot() {
     }
     const auto expansion = random.expansion ? port->expansion_patch(game().id) : std::nullopt;
     if (!rom || !identity || identity->crc32.size() != 8 || !catalog_job || catalog_job->edition != game().id ||
-        catalog_job->rom_crc != identity->crc32 + (expansion ? "+expansion" : "")) {
+        catalog_job->rom_crc != catalog_key(identity->crc32, expansion)) {
         notice = "Verifica la instalación de la edición antes de crear una Randomlocke.";
         return;
     }

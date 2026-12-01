@@ -117,10 +117,29 @@ static fs::path rom(const fs::path& dir, const std::string& name, const std::str
     return dir / name;
 }
 
+static void expansion_selection(const fs::path& root) {
+    const std::string name = "boundless-" + std::string(64, 'a');
+    const auto staged = root / name;
+    const auto legacy = root / "expansion.g5rp";
+    const auto marker = root / boundless_active_file;
+    fs::create_directories(staged);
+    CHECK(active_expansion_file(root) == legacy);
+    std::ofstream(marker) << name;
+    std::ofstream(staged / "expansion.g5rp") << 'a';
+    std::ofstream(staged / "expansion.g5rp.paletas") << 'b';
+    std::ofstream(staged / "expansion.g5rp.objetos") << 'c';
+    CHECK(active_expansion_file(root) == legacy);
+    std::ofstream(staged / "expansion.g5rp.habilidades") << 'd';
+    CHECK(active_expansion_file(root) == staged / "expansion.g5rp");
+    std::ofstream(marker) << name << "/..";
+    CHECK(active_expansion_file(root) == legacy);
+}
+
 static void adapter_flow(const fs::path& exe) {
     const fs::path root = fs::temp_directory_path() / "wl gen5 pruebas";
     std::error_code ec;
     fs::remove_all(root, ec);
+    expansion_selection(root / "expansiones");
     const fs::path roms = root / fs::u8path(u8"roms con espacios y año");
     {
         Harness h(exe, root);

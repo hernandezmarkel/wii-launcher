@@ -4,11 +4,9 @@
 // ejecutable; solo contiene índices y hashes, ningún recurso.
 #include "pokemon_view.h"
 #include "wl/pokemon/rand/boundless.h"
-#include "wl/pokemon/rand/nds.h"
+#include "wl/pokemon/gen5.h"
 #include <SDL3/SDL.h>
-#include <fstream>
 #include <sstream>
-#include <system_error>
 #include <thread>
 
 extern "C" const char wl_boundless_manifest_start[];
@@ -34,62 +32,13 @@ namespace wl {
 namespace fs = std::filesystem;
 
 namespace {
-bool read_all(const fs::path& path, pokemon::rand::Bytes& out) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) return false;
-    out.assign(std::istreambuf_iterator<char>(in), {});
-    return true;
-}
-
-// Aplica las pistas sobre la base sin animar y sustituye el parche solo si todo sale bien.
-std::string prepare(const fs::path& rom_path, const fs::path& boundless_path, const fs::path& patch) {
-    using namespace pokemon::rand;
-    std::error_code ec;
-    fs::path base = patch;
-    base.replace_filename("expansion-base.g5rp");
-    // La primera vez, el parche de la caché es la base sin animar: se conserva para repetir el proceso.
-    const auto with = [](fs::path path, const char* suffix) { return path += suffix; };
-    if (!fs::exists(base, ec)) {
-        if (!fs::copy_file(patch, base, ec) ||
-            !fs::copy_file(with(patch, ".txt"), with(base, ".txt"), fs::copy_options::overwrite_existing, ec))
-            return "No se pudo conservar la expansión sin animar.";
-    }
-    // Paletas de los iconos de la base (GEN5_ICON_PALETTES); los iconos de Boundless traen las suyas.
-    if (!fs::exists(with(base, ".paletas"), ec) &&
-        !fs::copy_file(with(patch, ".paletas"), with(base, ".paletas"), fs::copy_options::overwrite_existing, ec))
-        return "No se pudo conservar la tabla de paletas de los iconos.";
-    Bytes icon_palettes;
-    if (!read_all(with(base, ".paletas"), icon_palettes) || icon_palettes.empty())
-        return "Falta la tabla de paletas de los iconos de la expansión.";
-    fs::path base_report = base;
-    base_report += ".txt";
-    std::ifstream report(base_report, std::ios::binary);
-    const auto forms = read_form_index(report);
-    if (forms.empty()) return "La expansión es anterior a este importador. Vuelve a prepararla antes de añadir Boundless.";
-    Bytes base_patch, output;
-    std::string error;
-    NdsRom target, source;
-    if (!read_all(base, base_patch) || !target.open(rom_path, error) || !target.apply_patch(base_patch, error))
-        return error.empty() ? "No se pudo abrir la ROM de la edición con su expansión." : error;
-    if (!source.open(boundless_path, error)) return error;
-    std::istringstream manifest(std::string(wl_boundless_manifest_start, wl_boundless_manifest_end));
-    std::istringstream item_icons(std::string(wl_boundless_items_start, wl_boundless_items_end));
-    if (!overlay_boundless_sprites(target, source, manifest, std::nullopt, true, output, error,
-                                   &forms, &icon_palettes, &item_icons))
-        return error.empty() ? "La ROM no es Boundless Black 2 v1.0.4." : error;
-    const auto write = [](const fs::path& path, const Bytes& bytes) {
-        std::ofstream file(path, std::ios::binary);
-        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        return static_cast<bool>(file);
-    };
-    if (!write(with(patch, ".nuevo"), output) || !write(with(patch, ".paletas.nuevo"), icon_palettes))
-        return "No se pudo escribir el parche animado.";
-    // El parche primero: con las paletas antiguas, un icono nuevo solo saldría con otro color.
-    fs::rename(with(patch, ".nuevo"), patch, ec);
-    if (ec) return "No se pudo sustituir el parche: " + ec.message();
-    fs::rename(with(patch, ".paletas.nuevo"), with(patch, ".paletas"), ec);
-    if (ec) return "No se pudo sustituir la tabla de paletas: " + ec.message();
-    return {};
+std::string prepare(const fs::path& rom, const fs::path& donor, const fs::path& patch) {
+    auto directory = patch.parent_path();
+    if (pokemon::is_boundless_generation(directory.filename().u8string()))
+        directory = directory.parent_path();
+    std::istringstream identities(std::string(wl_boundless_manifest_start, wl_boundless_manifest_end));
+    std::istringstream items(std::string(wl_boundless_items_start, wl_boundless_items_end));
+    return pokemon::rand::install_boundless_expansion(rom, donor, directory, identities, items);
 }
 
 void boundless_picked(void* data, const char* const* files, int) {

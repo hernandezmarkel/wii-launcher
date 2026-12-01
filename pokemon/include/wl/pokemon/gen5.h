@@ -48,6 +48,12 @@ std::optional<std::string> merge_gen5_settings(std::string_view current, const D
 // Perfil → nombre de carpeta seguro (sin separadores ni puntos iniciales). Vacío → "principal".
 std::string profile_folder(std::string_view profile_id);
 
+// La referencia se sustituye en una sola operación. Las partidas antiguas
+// siguen cargando los archivos que copiaron al crearse.
+inline constexpr auto boundless_active_file = "boundless.activa";
+bool is_boundless_generation(std::string_view directory);
+std::filesystem::path active_expansion_file(const std::filesystem::path& directory);
+
 std::unique_ptr<PortAdapter> make_gen5_adapter(Gen5Config config);
 
 }  // namespace wl::pokemon

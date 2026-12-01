@@ -140,4 +140,12 @@ Compilar el launcher y Gen5 desde los commits de relevo. El runtime debe indicar
 
 La expansión contiene `G5IO` al final del NARC `a/0/2/5`. Las Randomlockes nuevas heredan el banco de iconos y declaran `minimumExpansion: 105`. Cada perfil existente conserva el parche y los auxiliares que tenía al crearse. La base, sus efectos, el guardado y la agenda de tiendas conservan sus formatos.
 
+La tarjeta del launcher prepara los cuatro archivos de la edición en un directorio identificado por sus huellas. Activa el directorio con una única sustitución de `boundless.activa`. Cuando falta una referencia válida o algún archivo de la generación, se usa el paquete anterior de la edición. Al generar una Randomlocke con el paquete activo se comprueban las cuatro huellas. Una nueva importación del mismo paquete restaura una tabla dañada con los bytes de su huella.
+
+Para verificar la misma ruta de instalación con una caché aislada que contenga una expansión previa de una sola edición:
+
+```powershell
+wl_pokemon_rand boundless-install <rom-española> <copia-v104.nds> pokemon/random/data/boundless-v104-identidades.jsonl pokemon/random/data/boundless-v104-iconos.jsonl <cache-de-la-edición>
+```
+
 Para generar los atlas, ejecutar `py -B -X utf8 tools/pokemon-auditar-iconos.py <ROM española> <caché/code/arm9.bin> <Boundless.nds> <antes.g5rp> <después.g5rp> pokemon/random/data/boundless-v104-iconos.jsonl <salida>`. Las dos copias deben tener su auxiliar `.objetos` al lado. El comparador solo modifica mapas privados de memoria y rechaza cualquier cambio fuera del banco de objetos.
