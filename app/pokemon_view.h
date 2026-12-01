@@ -19,6 +19,14 @@
 
 namespace wl {
 
+// Estado compartido con el hilo que aplica las animaciones de Boundless.
+struct BoundlessJob {
+    std::mutex mutex;
+    std::optional<std::filesystem::path> picked;
+    bool pending_pick = false, running = false, error = false;
+    std::string message;
+};
+
 struct PokemonUi::View {
     enum class Screen { Home, Library, Edition, Appearance, Saves, NewGame, Random, Dual, Profile };
     struct Colors {
@@ -55,6 +63,8 @@ struct PokemonUi::View {
         bool pending = false, error = false;
     };
     std::shared_ptr<Picker> picker = std::make_shared<Picker>();
+    // Preparación de las animaciones de Boundless (pokemon_boundless.cpp).
+    std::shared_ptr<BoundlessJob> boundless = std::make_shared<BoundlessJob>();
     std::vector<pokemon::Installation> installs;
     std::array<std::filesystem::path, 9> rom_paths;
     std::uint64_t next_operation = 1;
@@ -149,6 +159,9 @@ struct PokemonUi::View {
     void init_library();
     void tick_library();
     void installation_page();
+    void boundless_card();
+    void choose_boundless_rom();
+    void tick_boundless();
     void ds_page();
     void saves();
     void saves_cloud();

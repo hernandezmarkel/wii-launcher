@@ -162,6 +162,7 @@ void PokemonUi::View::tick_library() {
         if (std::exchange(picker->error, false)) notice = "El selector de archivos no está disponible. Prueba arrastrando el archivo.";
     }
     if (found) inspect(std::move(*found));
+    tick_boundless();
 #ifdef WL_POKEMON_DEV
     if (mock && ImGui::GetTime() >= next_tick) {
         next_tick = ImGui::GetTime() + 0.32;
@@ -259,7 +260,10 @@ void PokemonUi::View::edition() {
         if (button(tabs[tab], detail_tab == tab)) { detail_tab = tab; notice.clear(); }
     }
     ImGui::Separator();
-    if (detail_tab == 0) installation_page();
+    if (detail_tab == 0) {
+        installation_page();
+        boundless_card();
+    }
     if (detail_tab == 1) ds_page();
     if (detail_tab == 2) saves();
     if (detail_tab == 3) show_stats();

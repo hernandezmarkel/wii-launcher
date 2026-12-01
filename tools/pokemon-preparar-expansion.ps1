@@ -85,8 +85,12 @@ if ($BoundlessRom) {
         $from = if ($suffix -and -not (Test-Path -LiteralPath "$animated$suffix")) { "$base$suffix" } else { "$animated$suffix" }
         if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $out "expansion.g5rp$suffix") -Force }
     }
+    # Base sin animar junto al parche: el launcher la usa si se vuelve a aplicar Boundless.
+    foreach ($suffix in '', '.txt') { Copy-Item -LiteralPath "$base$suffix" -Destination (Join-Path $out "expansion-base.g5rp$suffix") -Force }
     Remove-Item -LiteralPath $work -Recurse -Force
 } else {
+    # Una base anterior de Boundless dejaría de corresponder al parche nuevo.
+    Remove-Item -Path (Join-Path $out 'expansion-base.g5rp*') -ErrorAction SilentlyContinue
     & $Tool expand $Rom $sources $pokeapi $sprites (Join-Path $out 'expansion.g5rp')
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
 }Write-Host "Expansión lista en $out. En el launcher: Randomlocke → «Preparar expansión Gen IX». Los iconos nuevos de megapiedras requieren Gen5 con capacidad 20."
