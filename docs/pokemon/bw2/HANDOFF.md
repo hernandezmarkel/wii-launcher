@@ -713,7 +713,7 @@ Siguientes acciones, por orden:
 6. **Pendientes que no puedo cerrar solo.**
    - Silvally: hecho el 01/12 por decisión del usuario (17 Discos, formas y Sistema Alfa). Megapiedras y Discos a 5 000 ₽ en las tiendas 22, 20 y 21, por decisión del usuario.
    - Mega-Magearna Color Vetusto: hecho el 01/12. Magearna Color Vetusto es una forma añadida con el sprite de la fuente fijada, y la Magearnita la lleva a su mega.
-   - Recorrido de la tarjeta en el launcher real del usuario.
+   - Recorrido de la tarjeta en el launcher real del usuario: hecho el 01/12 por el usuario, PASS.
    - Sonidos propios de Boundless para ataques y megas: dependen del reproductor B2MA, que es incompatible. Los ataques usan el sonido de su donante de Gen V. La MEGA usa el del aura de subida de características y el cambio de forma nativo (SONIDO ADAPTADO).
    - Comandar: casos de ataque, cambio y salida.
 

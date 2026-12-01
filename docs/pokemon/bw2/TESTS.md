@@ -1285,3 +1285,7 @@ Runtime `82de4dc`, launcher `df073b5`.
   - Formas (`formas-manifiesto.ps1 -Name formas-final`): PASS en las dos ediciones.
   - Capturas revisadas: Mega-Magearna Color Vetusto, Mega-Charizard X, el equipo con los iconos de Boundless, y Basculin raya blanca contra Cramorant Tragatodo.
   - En la tanda final no se captó el fotograma del aura MEGA; la megaevolución sí se ve en el fotograma 12 600.
+
+### Prueba manual del launcher · 01/12/2026 (usuario)
+
+Con el launcher de desarrollo (`Probar launcher Pokemon.cmd`), el usuario aplicó la tarjeta de Boundless en su instalación y creó una Randomlocke con expansión. Su resultado: «funciona bien». En la misma prueba se corrigieron dos fallos del launcher (`e1e330e`): «Jugar» de Biblioteca abría siempre la partida «principal», y la casilla de expansión no tenía efecto en una partida normal.
