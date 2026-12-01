@@ -35,3 +35,9 @@ Los créditos de magickappy atribuyen recursos gráficos a Caruban, Lucidious89,
 El lote de formas sigue el mismo proceso e incluye las megas de Leyendas Z-A acreditadas a Caruban, ace_stryfe, KingOfThe-X-Roads, camiloveso y Mak, según los créditos de Boundless. El inventario guarda una huella por componente para comprobar las correspondencias si se localiza su fuente original. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
 
 El importador opcional de gritos lee las ondas del SDAT de la ROM local de Boundless. Los créditos de su proyecto atribuyen los gritos a PokéAPI. Se conserva el audio PCM8 original del archivo suministrado. La autorización de redistribución de los archivos generados sigue pendiente. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
+
+## Revisión de iconos de objetos · 01/12/2026
+
+Los 133 gráficos sustituidos se generan a partir de la ROM local de Boundless y conservan la paleta y los bytes de sus pares nativos. Los créditos de Boundless citan a BluRosie y a los colaboradores de hg-engine y PokéSprite para iconos de objetos. La licencia MIT de PokéSprite cubre el código, y su documentación atribuye los sprites a Nintendo, Creatures y GAME FREAK. El manifiesto de Git solo contiene metadatos. Los atlas, gráficos extraídos y parches derivados quedan en el equipo. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/) · [Licencia de PokéSprite](https://github.com/msikma/pokesprite#license)
+
+Referencias externas de Baya Hibis y Gema Hada, con uso gráfico aún por autorizar. [Baya Hibis en PokéSprite](https://github.com/msikma/pokesprite/blob/master/items/berry/roseli.png) · [Gema Hada y su sprite documentado](https://bulbapedia.bulbagarden.net/wiki/Fairy_Gem)

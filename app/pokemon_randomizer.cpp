@@ -111,6 +111,13 @@ void PokemonUi::View::start_random_slot() {
     const auto rom = port->rom_image(game().id);
     const auto& identity = installs[edition_index].rom;
     sanitize_random();
+    if (random.expansion) {
+        std::lock_guard lock(boundless->mutex);
+        if (boundless->pending_pick || boundless->picked || boundless->running) {
+            notice = "Espera a que termine la preparación de Boundless.";
+            return;
+        }
+    }
     const auto expansion = random.expansion ? port->expansion_patch(game().id) : std::nullopt;
     if (!rom || !identity || identity->crc32.size() != 8 || !catalog_job || catalog_job->edition != game().id ||
         catalog_job->rom_crc != identity->crc32 + (expansion ? "+expansion" : "")) {

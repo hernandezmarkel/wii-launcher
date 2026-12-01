@@ -105,7 +105,7 @@ Desde el 01/12 no hace falta Python. `pokemon/random/data/boundless-v104-identid
 
 La ROM se valida por su código `IMWE`, su tamaño y la huella de los 20 miembros de cada bloque del manifiesto, así que no hace falta leer 512 MB para calcular el SHA-256. Si la base es anterior a las líneas «forma», pide volver a preparar la expansión. El script de preparación también deja `expansion-base.g5rp` y la borra al preparar sin Boundless.
 
-Está compilado y la ruta de datos se ha comprobado con la herramienta. Falta un recorrido manual de la tarjeta en el launcher real.
+El usuario probó la tarjeta del launcher en su instalación el 01/12/2026 y creó una Randomlocke. El relevo posterior amplía ese recorrido para importar los iconos de objetos y requiere repetir la prueba con Gen5 105.
 
 ### Banco local de gritos
 
@@ -133,3 +133,11 @@ Compilar Gen5 `6f760bb` con `cargo build --release --locked` y comprobar `"expan
 ### Perfil reproducible de un tramo de combate
 
 Ejecutar `gen5 boot <instalación> <fotograma-final>` con los parámetros de replay y parche descritos en [TESTS](TESTS.md#rendimiento-de-seis-sprites-en-triples). Definir `GEN5_PROFILE=<frames.csv>` y `GEN5_PROFILE_FROM=40400` para renderizar y medir todos los fotogramas desde ese punto. Definir `GEN5_BOOT_SECONDS=300` para que el replay llegue al combate. Confirmar en el informe el fotograma final y medir RAM y CPU del proceso que ejecuta el juego.
+
+### Iconos de objetos de Boundless · Gen5 105
+
+Compilar el launcher y Gen5 desde los commits de relevo. El runtime debe indicar capacidad 105. En el launcher, actualizar cada port y volver a seleccionar la ROM local de Boundless v1.0.4 en la tarjeta de Instalación. La opción `-BoundlessRom` de `pokemon-preparar-expansion.ps1` aplica el mismo lote con `--iconos` y el manifiesto fijo del repositorio. `-OutDir` permite generar las dos expansiones en un directorio aislado.
+
+La expansión contiene `G5IO` al final del NARC `a/0/2/5`. Las Randomlockes nuevas heredan el banco de iconos y declaran `minimumExpansion: 105`. Cada perfil existente conserva el parche y los auxiliares que tenía al crearse. La base, sus efectos, el guardado y la agenda de tiendas conservan sus formatos.
+
+Para generar los atlas, ejecutar `py -B -X utf8 tools/pokemon-auditar-iconos.py <ROM española> <caché/code/arm9.bin> <Boundless.nds> <antes.g5rp> <después.g5rp> pokemon/random/data/boundless-v104-iconos.jsonl <salida>`. Las dos copias deben tener su auxiliar `.objetos` al lado. El comparador solo modifica mapas privados de memoria y rechaza cualquier cambio fuera del banco de objetos.

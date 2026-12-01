@@ -717,3 +717,12 @@ Siguientes acciones, por orden:
    - Sonidos propios de Boundless para ataques y megas: dependen del reproductor B2MA, que es incompatible. Los ataques usan el sonido de su donante de Gen V. La MEGA usa el del aura de subida de características y el cambio de forma nativo (SONIDO ADAPTADO).
    - Comandar: casos de ataque, cambio y salida.
 
+### Relevo de cierre V2 · 01/12/2026
+
+Punto de partida de la auditoría. Launcher `80dbf4c` tras `7f9f97f` y runtime `82de4dc` tras `eb620cd`. Comprobados los worktrees y la línea base de CTest (5/5) y Rust (219 aprobadas y 6 omitidas). Se conserva el archivo local `Probar launcher Pokemon.cmd`. El launcher de Claude seguía abierto y bloqueó el enlace en su carpeta original. Se compiló la nueva aplicación en `build-pokemon/qa-boundless/iconos-objetos-qa/bin`.
+
+La expansión de Claude produjo 376 especies base y 229 formas animadas, 605 iconos de equipo y 377 gritos por edición. Su relevo acredita además las nuevas formas de Silvally, Magearna Color Vetusto y la tarjeta del launcher probada por el usuario. Las 652 comprobaciones previas son evidencia del relevo. La nueva auditoría ejecutó sus propias pruebas enfocadas.
+
+El runtime `5a0f7f3` lee iconos de objetos en capacidad 105. El importador aplica los 133 pares de Boundless de forma local. El código de la tarjeta conserva la edición seleccionada al abrir el diálogo y evita la creación simultánea de una Randomlocke expandida durante la importación. La versión nueva del launcher quedó compilada en el directorio aislado. Falta su recorrido manual, incluida una interrupción entre el parche y el auxiliar de paletas de equipo.
+
+Pruebas y atlas en `build-pokemon/qa-boundless/iconos-objetos-qa`. Siguiente punto para objetos: verificar el renderizado en tiendas 22/20/21, completar los casos de bolsa y resolver una fuente autorizada para Gema Hada y Baya Hibis. Quedan abiertas la frecuencia de megas salvajes, la selección de bosses, las evoluciones sin método de Añil, el registro de Pokédex ampliado y el reproductor audiovisual de ataques B2MA. [Pruebas](TESTS.md#auditoría-de-iconos-de-objetos--gen5-105)

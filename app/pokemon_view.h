@@ -23,6 +23,7 @@ namespace wl {
 struct BoundlessJob {
     std::mutex mutex;
     std::optional<std::filesystem::path> picked;
+    std::filesystem::path rom, patch;
     bool pending_pick = false, running = false, error = false;
     std::string message;
 };

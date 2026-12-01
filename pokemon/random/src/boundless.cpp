@@ -5,6 +5,7 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <cstring>
 #include <iostream>
 #include <set>
 #include <sstream>
@@ -287,12 +288,90 @@ std::optional<BoundlessIcon> boundless_icon(const Bytes& arm9, std::int64_t id, 
     }
     return {};
 }
+bool import_item_icons(const NdsRom& target, const NdsRom& source, std::istream& identities,
+                       RomPatch& patch, std::string& error) {
+    constexpr char graphics[] = "a/0/2/5";
+    const auto target_file = target.file_id(graphics);
+    const auto source_file = source.file_id(graphics);
+    const auto text_file = target.file_id("a/0/0/2");
+    Narc bank, donor, text;
+    Bytes data;
+    if (!target_file || !source_file || !text_file ||
+        !target.read_file(*target_file, data) || !bank.parse(data) ||
+        !source.read_file(*source_file, data) || !donor.parse(data) ||
+        !target.read_file(*text_file, data) || !text.parse(data) || text.files.size() <= 64 ||
+        bank.files.empty() ||
+        (bank.files.back().size() >= 4 && std::memcmp(bank.files.back().data(), "G5IO", 4) == 0)) {
+        error = "Se necesita el banco gráfico y de nombres de una expansión sin iconos de Boundless.";
+        return false;
+    }
+    const auto names = decode_gen5_raw(text.files.at(64));
+    if (names.size() < 639) {
+        error = "El banco de nombres de los objetos está incompleto.";
+        return false;
+    }
+    Bytes map{'G', '5', 'I', 'O', 1, 0, 0, 0};
+    std::set<std::size_t> mapped;
+    std::set<std::string> canonical;
+    std::map<std::size_t, std::size_t> copied;
+    for (std::string line; std::getline(identities, line);) {
+        Json row;
+        if (!wl::mods::parse_json(line, row, error)) return false;
+        const auto key = row["canonico"].str();
+        const auto spanish = row["nombre_es"].str();
+        const auto member = row["miembro"].num(-1);
+        if (key.empty() || spanish.empty() || !canonical.insert(key).second ||
+            member < 1025 || member >= static_cast<std::int64_t>(donor.files.size()) - 1) {
+            error = "Referencia inválida al icono de Boundless de " + key + ".";
+            return false;
+        }
+        const auto& chars = donor.files[static_cast<std::size_t>(member)];
+        const auto& palette = donor.files[static_cast<std::size_t>(member) + 1];
+        if (chars.size() != 0x230 || palette.size() != 0x228 ||
+            std::memcmp(chars.data(), "RGCN", 4) || std::memcmp(palette.data(), "RLCN", 4) ||
+            u32(chars, 0x1c) != 3 || u32(palette, 0x18) != 3 ||
+            sha256_hex(chars.data(), chars.size()) != row["sha256_grafico"].str() ||
+            sha256_hex(palette.data(), palette.size()) != row["sha256_paleta"].str()) {
+            error = "El gráfico de " + key + " no coincide con Boundless v1.0.4.";
+            return false;
+        }
+        const auto label = to_gen5_chars(spanish);
+        const auto end = names.begin() + 639;
+        const auto found = std::find(names.begin() + 1, end, label);
+        if (found == end) continue;  // La base puede ser anterior a este objeto.
+        const auto id = static_cast<std::size_t>(found - names.begin());
+        if (std::find(found + 1, end, label) != end || !mapped.insert(id).second ||
+            bank.files.size() > 65532) {
+            error = "El objeto " + key + " tiene un destino ambiguo o no cabe en el banco.";
+            return false;
+        }
+        const auto [file, inserted] = copied.emplace(static_cast<std::size_t>(member), bank.files.size());
+        if (inserted) {
+            bank.files.push_back(chars);
+            bank.files.push_back(palette);
+        }
+        const auto offset = map.size();
+        map.resize(offset + 6);
+        put16(map, offset, static_cast<std::uint32_t>(id));
+        put16(map, offset + 2, static_cast<std::uint32_t>(file->second));
+        put16(map, offset + 4, static_cast<std::uint32_t>(file->second + 1));
+    }
+    if (canonical.empty() || mapped.empty()) {
+        error = "No se localizaron iconos de objetos para la expansión instalada.";
+        return false;
+    }
+    put16(map, 6, static_cast<std::uint32_t>(mapped.size()));
+    bank.files.push_back(std::move(map));
+    if (!patch.replace_file(*target_file, bank.build(), error)) return false;
+    std::cout << mapped.size() << " iconos de objetos de Boundless (Gen5 105).\n";
+    return true;
+}
 }  // namespace
 
 bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
                                       std::optional<std::size_t> only, bool include_cries,
                                       Bytes& output, std::string& error, const FormIndex* form_index,
-                                      Bytes* icon_palettes) {
+                                      Bytes* icon_palettes, std::istream* item_icons) {
     if (source.game_code() != "IMWE" || source.size() != 0x20000000 ||
         target.overlay().empty() || (target.game_code() != "IRDS" && target.game_code() != "IRES")) {
         error = "Se necesita Boundless IMWE y una expansión española de Blanco 2 o Negro 2.";
@@ -463,6 +542,7 @@ bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::
     RomPatch patch(target);
     if (!patch.replace_file(*target_id, patched.build(), error)) return false;
     if (icon_count && !patch.replace_file(*icons_id, target_icons.build(), error)) return false;
+    if (item_icons && !only && !import_item_icons(target, source, *item_icons, patch, error)) return false;
     output = patch.serialize();
     if (icon_palettes) std::cout << icon_count << " iconos de equipo con su paleta de Boundless.\n";
     std::cout << bases << " especies base, " << forms << " formas y " << 2 * slots.size() << " secuencias preparadas.\n";

@@ -180,8 +180,10 @@ if(WL_BUILD_APP)
 
     add_executable(wii_launcher WIN32 app/main.cpp app/prefs.cpp app/update_service.cpp app/mods_service.cpp app/pokemon_ui.cpp app/pokemon_library.cpp app/pokemon_random.cpp app/pokemon_dual.cpp app/pokemon_profile.cpp app/pokemon_randomizer.cpp app/pokemon_boundless.cpp)
     # Manifiesto de identidades de Boundless incrustado en el ejecutable (solo índices y hashes).
-target_compile_definitions(wii_launcher PRIVATE WL_BOUNDLESS_MANIFEST="${CMAKE_CURRENT_SOURCE_DIR}/pokemon/random/data/boundless-v104-identidades.jsonl")
-set_property(SOURCE app/pokemon_boundless.cpp APPEND PROPERTY OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/pokemon/random/data/boundless-v104-identidades.jsonl)
+    set(BOUNDLESS_SPRITES "${CMAKE_CURRENT_SOURCE_DIR}/pokemon/random/data/boundless-v104-identidades.jsonl")
+    set(BOUNDLESS_ITEMS "${CMAKE_CURRENT_SOURCE_DIR}/pokemon/random/data/boundless-v104-iconos.jsonl")
+    target_compile_definitions(wii_launcher PRIVATE WL_BOUNDLESS_MANIFEST="${BOUNDLESS_SPRITES}" WL_BOUNDLESS_ITEMS="${BOUNDLESS_ITEMS}")
+    set_property(SOURCE app/pokemon_boundless.cpp APPEND PROPERTY OBJECT_DEPENDS "${BOUNDLESS_SPRITES}" "${BOUNDLESS_ITEMS}")
 target_link_libraries(wii_launcher PRIVATE wl_core wl_updater wl_mods wl_imgui wl_account wl_pokemon wl_pokemon_rand winmm)
     if(WL_POKEMON_DEV)
         target_sources(wii_launcher PRIVATE pokemon/dev/mock.cpp)

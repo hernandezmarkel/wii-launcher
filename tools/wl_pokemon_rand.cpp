@@ -289,11 +289,13 @@ int main(int argc, char** argv) {
     // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario o manifiesto> <salida.g5rp> [nacional]
     // [--gritos] [--formas <base.txt>] [--paletas <base.paletas>]. Con --formas, el destino de cada forma sale
     // del informe de expand. Con --paletas importa también los iconos y escribe <salida>.paletas.
-    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 12) {
+    // --iconos <manifiesto-objetos> aplica los iconos en el mismo parche.
+    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 14) {
         const auto destination = std::filesystem::u8path(argv[5]);
         std::optional<std::size_t> only;
         std::optional<FormIndex> form_index;
         std::optional<Bytes> icon_palettes;
+        std::ifstream item_icons;
         bool include_cries = false, valid_args = true;
         for (int i = 6; i < argc; ++i) {
             if (std::string_view(argv[i]) == "--gritos" && !include_cries) include_cries = true;
@@ -305,6 +307,9 @@ int main(int argc, char** argv) {
                 std::ifstream in(std::filesystem::u8path(argv[++i]), std::ios::binary);
                 icon_palettes = Bytes(std::istreambuf_iterator<char>(in), {});
                 if (icon_palettes->empty()) valid_args = false;
+            } else if (std::string_view(argv[i]) == "--iconos" && i + 1 < argc && !item_icons.is_open()) {
+                item_icons.open(std::filesystem::u8path(argv[++i]), std::ios::binary);
+                if (!item_icons) valid_args = false;
             } else if (!only) {
                 only = numeric_argument(argv[i]);
                 if (!only || *only < 1 || *only > kExpansionLastNational) valid_args = false;
@@ -319,7 +324,8 @@ int main(int argc, char** argv) {
         Bytes output;
         if (!identities || !donor.open(std::filesystem::u8path(argv[3]), error) ||
             !overlay_boundless_sprites(rom, donor, identities, only, include_cries, output, error,
-                                       form_index ? &*form_index : nullptr, icon_palettes ? &*icon_palettes : nullptr)) {
+                                       form_index ? &*form_index : nullptr, icon_palettes ? &*icon_palettes : nullptr,
+                                       item_icons.is_open() ? &item_icons : nullptr)) {
             std::cerr << (error.empty() ? "No se pudo abrir el inventario gráfico." : error) << '\n';
             return 1;
         }

@@ -60,8 +60,8 @@ TYPE_NAMES = ("normal", "fighting", "flying", "poison", "ground", "rock",
               "psychic", "ice", "dragon", "dark", "fairy")
 
 
-def sprite_references(rom):
-    """Resuelve los índices que usa el cargador gráfico de Boundless 1.0.4."""
+def boundless_autoload(rom):
+    """Lee la región de autocarga de la versión fijada de Boundless."""
     with rom.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != BOUNDLESS_SHA256:
             raise ValueError("La tabla de gráficos solo se ha comprobado en Boundless v1.0.4.")
@@ -110,21 +110,27 @@ def sprite_references(rom):
     for pos in range(start - load, end - load, 16):
         destination, length = struct.unpack_from("<2I", image, pos)
         if destination == 0x021FD080:
-            region = image[at:at + length]
-            table, = struct.unpack_from("<I", region, 0x21FD0BC - destination)
-            first_id, first_group = struct.unpack_from("<iI", region, 0x21FD210 - destination)
-            references = {(id_, 0): first_group + 20 * (id_ + first_id)
-                          for id_ in range(-first_id, -first_id + 376)}
-            form_cries = {}
-            for record in range(307):
-                species, form, group, _, _, cry, _ = struct.unpack_from(
-                    "<7H", region, table - destination + record * 14)
-                references[(species, form)] = group
-                if cry != 0xffff:
-                    form_cries[(species, form)] = cry
-            return references, form_cries
+            return image[at:at + length]
         at += length
     raise ValueError("Bloque autoload con las referencias gráficas ausente.")
+
+
+def sprite_references(rom):
+    """Resuelve los índices que usa el cargador gráfico de Boundless 1.0.4."""
+    destination = 0x021FD080
+    region = boundless_autoload(rom)
+    table, = struct.unpack_from("<I", region, 0x21FD0BC - destination)
+    first_id, first_group = struct.unpack_from("<iI", region, 0x21FD210 - destination)
+    references = {(id_, 0): first_group + 20 * (id_ + first_id)
+                  for id_ in range(-first_id, -first_id + 376)}
+    form_cries = {}
+    for record in range(307):
+        species, form, group, _, _, cry, _ = struct.unpack_from(
+            "<7H", region, table - destination + record * 14)
+        references[(species, form)] = group
+        if cry != 0xffff:
+            form_cries[(species, form)] = cry
+    return references, form_cries
 
 
 def read_jsonl(path):

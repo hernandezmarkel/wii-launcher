@@ -1289,3 +1289,12 @@ Runtime `82de4dc`, launcher `df073b5`.
 ### Prueba manual del launcher · 01/12/2026 (usuario)
 
 Con el launcher de desarrollo (`Probar launcher Pokemon.cmd`), el usuario aplicó la tarjeta de Boundless en su instalación y creó una Randomlocke con expansión. Su resultado: «funciona bien». En la misma prueba se corrigieron dos fallos del launcher (`e1e330e`): «Jugar» de Biblioteca abría siempre la partida «principal», y la casilla de expansión no tenía efecto en una partida normal.
+
+### Auditoría de iconos de objetos · Gen5 105
+
+- **Código del relevo.** Blanco 2 y Negro 2 se compararon desde la base final de Claude (`80dbf4c` en launcher y `82de4dc` en runtime). En ambas bases, y en los parches de la misma semilla Clásico, el único archivo NitroFS que difiere es `a/0/2/5`. Todos los miembros preexistentes y G5IT coinciden byte a byte.
+- **Datos y atlas.** El auditor verificó los 135 objetos activos de cada edición. Para los 133 con recurso, recalculó el miembro desde la tabla del ARM9 de Boundless, contrastó el nombre y leyó el gráfico y la paleta originales. Decodificó píxeles, transparencia y caja de cada icono anterior y nuevo. El atlas muestra ambas versiones a 2× con nombre, ID y referencia. Gema Hada y Baya Hibis conservan donantes.
+- **Bolsa real.** `20261201-224924-{b2,w2}-iconos-105-bolsa-real`. Se ven Falinksita, Feraligatrita, Charizardita X y Charizardita Y con su diseño y descripción. El intento anterior sin la secuencia de toques se quedó en el menú, aunque llegó al último fotograma.
+- **Selección y equipamiento reales.** `20261201-225302-{b2,w2}-iconos-105-entregar`. El Disco Fuego se ve en la bolsa. Se ejecuta «Dar» y el diálogo confirma que el objeto 607 reemplaza a Charizardita X en el Pokémon del fixture. El estado se ensayó en copias con ambos checksums válidos. Quedan por comprobar el guardado posterior al intercambio y la presentación en tiendas.
+- **Semillas.** `auditoria-iconos-105` generada dos veces en cada edición. El SHA-256 coincide entre las dos ejecuciones de la misma edición. Los manifiestos de control declaran 104 y los nuevos 105. El parche resultante conserva exactamente las asignaciones del control.
+- **Automatización.** CTest 5 de 5. Rust 220 aprobadas y 6 omitidas por requisitos de entorno. La prueba G5IO cubre lectura normal, archivo anterior y rechazo de truncamientos, IDs repetidos y referencias con firma incorrecta.

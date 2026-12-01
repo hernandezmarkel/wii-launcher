@@ -75,10 +75,11 @@ if ($BoundlessRom) {
     # Vínculo en C++ con el manifiesto fijo de identidades (sin Python): resultado idéntico al de
     # pokemon-animar-expansion.ps1, que sigue siendo la herramienta de desarrollo.
     $manifest = Join-Path $PSScriptRoot '..\pokemon\random\data\boundless-v104-identidades.jsonl'
+    $itemIcons = Join-Path $PSScriptRoot '..\pokemon\random\data\boundless-v104-iconos.jsonl'
     $oldPatch = $env:WL_BASE_PATCH
     try {
         $env:WL_BASE_PATCH = $base
-        & $Tool boundless-sprite-overlay $Rom $BoundlessRom $manifest $animated --gritos --formas "$base.txt" --paletas "$base.paletas"
+        & $Tool boundless-sprite-overlay $Rom $BoundlessRom $manifest $animated --gritos --formas "$base.txt" --paletas "$base.paletas" --iconos $itemIcons
         if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el parche animado.' }
     } finally {
         $env:WL_BASE_PATCH = $oldPatch
@@ -95,4 +96,7 @@ if ($BoundlessRom) {
     Remove-Item -Path (Join-Path $out 'expansion-base.g5rp*') -ErrorAction SilentlyContinue
     & $Tool expand $Rom $sources $pokeapi $sprites (Join-Path $out 'expansion.g5rp')
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
-}Write-Host "Expansión lista en $out. En el launcher: Randomlocke → «Preparar expansión Gen IX». Los iconos nuevos de megapiedras requieren Gen5 con capacidad 20."
+}
+
+$capacity = if ($BoundlessRom) { 105 } else { 20 }
+Write-Host "Expansión lista en $out. En el launcher, usa «Preparar expansión Gen IX» en Randomlocke. Los iconos requieren Gen5 con capacidad $capacity."

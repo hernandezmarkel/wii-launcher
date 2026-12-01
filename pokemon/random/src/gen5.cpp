@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <optional>
 #include <set>
@@ -1001,6 +1002,13 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 break;
             }
             if (magic == "G5AF") minimum_expansion = 103;
+        }
+        Narc item_graphics;
+        if (!load_narc(rom, "a/0/2/5", item_graphics, error)) return false;
+        if (!item_graphics.files.empty()) {
+            const auto& last = item_graphics.files.back();
+            if (last.size() >= 4 && std::memcmp(last.data(), "G5IO", 4) == 0)
+                minimum_expansion = 105;
         }
         if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
     }

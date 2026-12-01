@@ -140,3 +140,7 @@ El generador usa los scripts nativos de una fase y traslada por separado las int
 ### Recursos gráficos de Boundless · 29/11/2026
 
 La fuente se identifica por SHA-256 y las correspondencias usan especie nacional e identidad canónica. El número de forma solo se usa dentro de la tabla a la que pertenece. Los parches animados se producen localmente. Se almacena una pista de planos 4bpp por vista y el motor actualiza la textura de cada sprite sin cargar los fotogramas en el heap de Nintendo DS. El juego conserva el control de la paleta y las transformaciones. La importación abarca las especies base de la expansión. Las formas requieren confirmar las correspondencias canónicas con la versión de destino.
+
+### Objetos y tienda de megapiedras · 01/12/2026
+
+La decisión de precio y tienda que documentó Claude sigue vigente. Las 92 megapiedras y los 17 Discos se venden a 5 000 ₽ en las tiendas 22, 20 y 21, por ese orden hasta llenar sus listas. Esta revisión solo cambia gráficos. Se usa una tabla de sustitución G5IO dentro del parche que crea el launcher a partir de la copia local de Boundless. Se mantiene la tabla G5IT instalada junto a la expansión.
