@@ -287,11 +287,13 @@ int main(int argc, char** argv) {
         return file ? 0 : 1;
     }
     // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario o manifiesto> <salida.g5rp> [nacional]
-    // [--gritos] [--formas <base.txt>]. Con --formas, el destino de cada forma sale del informe de expand.
-    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 10) {
+    // [--gritos] [--formas <base.txt>] [--paletas <base.paletas>]. Con --formas, el destino de cada forma sale
+    // del informe de expand. Con --paletas importa también los iconos y escribe <salida>.paletas.
+    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 12) {
         const auto destination = std::filesystem::u8path(argv[5]);
         std::optional<std::size_t> only;
         std::optional<FormIndex> form_index;
+        std::optional<Bytes> icon_palettes;
         bool include_cries = false, valid_args = true;
         for (int i = 6; i < argc; ++i) {
             if (std::string_view(argv[i]) == "--gritos" && !include_cries) include_cries = true;
@@ -299,6 +301,10 @@ int main(int argc, char** argv) {
                 std::ifstream report(std::filesystem::u8path(argv[++i]), std::ios::binary);
                 form_index = read_form_index(report);
                 if (form_index->empty()) valid_args = false;
+            } else if (std::string_view(argv[i]) == "--paletas" && i + 1 < argc && !icon_palettes) {
+                std::ifstream in(std::filesystem::u8path(argv[++i]), std::ios::binary);
+                icon_palettes = Bytes(std::istreambuf_iterator<char>(in), {});
+                if (icon_palettes->empty()) valid_args = false;
             } else if (!only) {
                 only = numeric_argument(argv[i]);
                 if (!only || *only < 1 || *only > kExpansionLastNational) valid_args = false;
@@ -313,13 +319,20 @@ int main(int argc, char** argv) {
         Bytes output;
         if (!identities || !donor.open(std::filesystem::u8path(argv[3]), error) ||
             !overlay_boundless_sprites(rom, donor, identities, only, include_cries, output, error,
-                                       form_index ? &*form_index : nullptr)) {
+                                       form_index ? &*form_index : nullptr, icon_palettes ? &*icon_palettes : nullptr)) {
             std::cerr << (error.empty() ? "No se pudo abrir el inventario gráfico." : error) << '\n';
             return 1;
         }
         std::ofstream file(destination, std::ios::binary);
         file.write(reinterpret_cast<const char*>(output.data()), static_cast<std::streamsize>(output.size()));
         file.close();
+        if (icon_palettes) {
+            auto path = destination;
+            path += ".paletas";
+            std::ofstream palettes(path, std::ios::binary);
+            palettes.write(reinterpret_cast<const char*>(icon_palettes->data()), static_cast<std::streamsize>(icon_palettes->size()));
+            if (!palettes) return 1;
+        }
         return file ? 0 : 1;
     }
     // native-sprite-overlay <rom> <nacional> <nombre en la base> <narc de 20 archivos> <salida nueva.g5rp>.

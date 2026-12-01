@@ -802,7 +802,7 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
 // excluidas (Gigamax, totémicas y Terapagos) y las especies con formas nativas de Gen V, cuyo bloque no se
 // puede ampliar sin reubicarlo. tools/pokemon-mapear-boundless.py repite esta misma regla.
 // Descompresión BLZ (compresión «hacia atrás» del ARM9 de los juegos de DS).
-static Bytes blz_decompress(const Bytes& in) {
+Bytes blz_decompress(const Bytes& in) {
     if (in.size() < 8) return in;
     const std::uint32_t inc = u32(in, in.size() - 4);
     if (!inc) return in;

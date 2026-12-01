@@ -247,9 +247,52 @@ static std::optional<std::size_t> target_form_slot(const Narc& personal, std::in
     return 13700 + (u16(base, kPersonalFormFile + 2) + static_cast<std::size_t>(form - 1)) * 20;
 }
 
+namespace {
+// Paletas de los iconos de Boundless v1.0.4. Su ARM9 desvía PokeIcon_GetPalette a código propio de un
+// bloque de autocarga (0x021FD080, en el ARM9 descomprimido desde + 0x9ABC0) con dos tablas:
+// - especies 710–1085 (u16: nacional en los 14 bits bajos, paleta en los 2 altos);
+// - formas, 307 filas de 14 bytes: especie interna, forma, sprite, icono (+6) y paleta (+8).
+// Los iconos de especie están en 2 · (id − 710 + 0x2F3) de a/0/0/7.
+constexpr std::size_t kBoundlessRegion = 0x9ABC0;
+constexpr std::size_t kBoundlessSpeciesIcons = kBoundlessRegion + (0x022062E2 - 0x021FD080);
+constexpr std::size_t kBoundlessFormIcons = kBoundlessRegion + (0x02204E58 - 0x021FD080);
+constexpr std::size_t kBoundlessFormIconRows = 307;
+
+struct BoundlessIcon {
+    std::size_t file;
+    int palette;
+};
+
+bool boundless_icon_tables(const NdsRom& source, Bytes& arm9) {
+    Bytes header, code;
+    if (!source.read(0, 0x30, header) || !source.read(u32(header, 0x20), u32(header, 0x2C), code)) return false;
+    arm9 = blz_decompress(code);
+    if (arm9.size() < kBoundlessFormIcons + 14 * kBoundlessFormIconRows || arm9.size() < kBoundlessSpeciesIcons + 2 * 376)
+        return false;
+    // Huellas: Chespin (809) es el nacional 650 y la primera forma es Mega-Venusaur (3, 1, icono 2262).
+    return (u16(arm9, kBoundlessSpeciesIcons + 2 * (809 - 710)) & 0x3FFF) == 650 && u16(arm9, kBoundlessFormIcons) == 3 &&
+           u16(arm9, kBoundlessFormIcons + 2) == 1 && u16(arm9, kBoundlessFormIcons + 6) == 2262;
+}
+
+std::optional<BoundlessIcon> boundless_icon(const Bytes& arm9, std::int64_t id, std::int64_t form) {
+    if (form == 0) {
+        if (id < 710 || id > 1085) return {};
+        const auto value = u16(arm9, kBoundlessSpeciesIcons + 2 * static_cast<std::size_t>(id - 710));
+        return BoundlessIcon{static_cast<std::size_t>(2 * (id - 710 + 0x2F3)), value >> 14};
+    }
+    for (std::size_t row = 0; row < kBoundlessFormIconRows; ++row) {
+        const auto at = kBoundlessFormIcons + 14 * row;
+        if (u16(arm9, at) == id && u16(arm9, at + 2) == form)
+            return BoundlessIcon{u16(arm9, at + 6), u16(arm9, at + 8) & 3};
+    }
+    return {};
+}
+}  // namespace
+
 bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
                                       std::optional<std::size_t> only, bool include_cries,
-                                      Bytes& output, std::string& error, const FormIndex* form_index) {
+                                      Bytes& output, std::string& error, const FormIndex* form_index,
+                                      Bytes* icon_palettes) {
     if (source.game_code() != "IMWE" || source.size() != 0x20000000 ||
         target.overlay().empty() || (target.game_code() != "IRDS" && target.game_code() != "IRES")) {
         error = "Se necesita Boundless IMWE y una expansión española de Blanco 2 o Negro 2.";
@@ -265,6 +308,18 @@ bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::
         error = "No se pudieron leer los archivos gráficos de origen y destino.";
         return false;
     }
+    // Iconos de equipo (a/0/0/7): mismo NCGR de 1072 bytes en los dos juegos.
+    Bytes source_arm9;
+    Narc source_icons, target_icons;
+    const auto icons_id = target.file_id("a/0/0/7"), source_icons_id = source.file_id("a/0/0/7");
+    if (icon_palettes &&
+        (!icons_id || !source_icons_id || !boundless_icon_tables(source, source_arm9) ||
+         !source.read_file(*source_icons_id, data) || !source_icons.parse(data) ||
+         !target.read_file(*icons_id, data) || !target_icons.parse(data))) {
+        error = "No se pudieron leer los iconos ni sus paletas de Boundless v1.0.4.";
+        return false;
+    }
+    std::size_t icon_count = 0;
     std::set<std::size_t> slots;
     std::size_t bases = 0, forms = 0;
     Bytes sound, bank{'G', '5', 'C', 'R', 1, 0, 0, 0};
@@ -370,6 +425,23 @@ bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::
             patched.files.push_back(std::move(clip));
         }
         std::move(bundle.files.begin(), bundle.files.end(), patched.files.begin() + *first);
+        if (icon_palettes) {
+            // Destino: especie s (sprite en s − 2) → icono 8 + 2s, paleta s − 756; especie virtual v de forma
+            // (sprite en v) → icono 8 + 2v, paleta v + 2 − 756.
+            const std::size_t block = *first / 20;
+            const std::size_t species = form == 0 ? block + 2 : block;
+            const std::size_t entry = species + (form == 0 ? 0 : 2) - static_cast<std::size_t>(kExpansionFirstIndex);
+            const auto icon = boundless_icon(source_arm9, id, form);
+            if (icon && icon->file + 1 < source_icons.files.size() && source_icons.files[icon->file].size() == 1072 &&
+                std::equal(source_icons.files[icon->file].begin(), source_icons.files[icon->file].begin() + 4, "RGCN") &&
+                9 + 2 * species < target_icons.files.size() && species >= static_cast<std::size_t>(kExpansionFirstIndex) - 2) {
+                target_icons.files[8 + 2 * species] = source_icons.files[icon->file];
+                target_icons.files[9 + 2 * species] = source_icons.files[icon->file + 1];
+                if (icon_palettes->size() <= entry) icon_palettes->resize(entry + 1, 0);
+                (*icon_palettes)[entry] = static_cast<std::uint8_t>(icon->palette);
+                ++icon_count;
+            }
+        }
         if (form == 0) ++bases;
         else ++forms;
     }
@@ -390,7 +462,9 @@ bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::
     }
     RomPatch patch(target);
     if (!patch.replace_file(*target_id, patched.build(), error)) return false;
+    if (icon_count && !patch.replace_file(*icons_id, target_icons.build(), error)) return false;
     output = patch.serialize();
+    if (icon_palettes) std::cout << icon_count << " iconos de equipo con su paleta de Boundless.\n";
     std::cout << bases << " especies base, " << forms << " formas y " << 2 * slots.size() << " secuencias preparadas.\n";
     if (cries) std::cout << cries << " gritos PCM8 preparados para Gen5 104.\n";
     return true;

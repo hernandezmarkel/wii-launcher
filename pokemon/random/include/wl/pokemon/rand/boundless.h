@@ -38,9 +38,12 @@ FormIndex read_form_index(std::istream& report);
 
 // Aplica a `target` (ROM española con la expansión superpuesta) las pistas de las identidades de
 // `identities` (inventario o manifiesto) tomadas de `source` (Boundless). Con `form_index`, el destino de
-// cada forma sale del informe de la base. `output` recibe el parche G5RP completo.
+// cada forma sale del informe de la base. `output` recibe el parche G5RP completo. Con `icon_palettes`
+// (contenido de GEN5_ICON_PALETTES de la base), importa también los iconos de equipo de Boundless con la
+// paleta que les asigna su ARM9 y actualiza esas entradas.
 bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
                                std::optional<std::size_t> only, bool include_cries,
-                               Bytes& output, std::string& error, const FormIndex* form_index = nullptr);
+                               Bytes& output, std::string& error, const FormIndex* form_index = nullptr,
+                               Bytes* icon_palettes = nullptr);
 
 }  // namespace wl::pokemon::rand

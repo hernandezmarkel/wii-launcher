@@ -76,7 +76,7 @@ if ($BoundlessRom) {
     $oldPatch = $env:WL_BASE_PATCH
     try {
         $env:WL_BASE_PATCH = $base
-        & $Tool boundless-sprite-overlay $Rom $BoundlessRom $manifest $animated --gritos --formas "$base.txt"
+        & $Tool boundless-sprite-overlay $Rom $BoundlessRom $manifest $animated --gritos --formas "$base.txt" --paletas "$base.paletas"
         if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el parche animado.' }
     } finally {
         $env:WL_BASE_PATCH = $oldPatch
@@ -86,7 +86,7 @@ if ($BoundlessRom) {
         if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $out "expansion.g5rp$suffix") -Force }
     }
     # Base sin animar junto al parche: el launcher la usa si se vuelve a aplicar Boundless.
-    foreach ($suffix in '', '.txt') { Copy-Item -LiteralPath "$base$suffix" -Destination (Join-Path $out "expansion-base.g5rp$suffix") -Force }
+    foreach ($suffix in '', '.txt', '.paletas') { Copy-Item -LiteralPath "$base$suffix" -Destination (Join-Path $out "expansion-base.g5rp$suffix") -Force }
     Remove-Item -LiteralPath $work -Recurse -Force
 } else {
     # Una base anterior de Boundless dejaría de corresponder al parche nuevo.

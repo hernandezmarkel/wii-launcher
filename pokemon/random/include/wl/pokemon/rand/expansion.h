@@ -137,6 +137,9 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
 // Empaqueta un G5SP en un hueco del NARC de gráficos que ya contiene una plantilla de la ROM.
 bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::string& error);
 
+// Descomprime un ARM9 con compresión BLZ («hacia atrás»). Devuelve la entrada si no está comprimido.
+Bytes blz_decompress(const Bytes& in);
+
 // Lee los IDs activos de G5IT v1–v3 en orden. Un icono por sí solo no acredita un efecto.
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 

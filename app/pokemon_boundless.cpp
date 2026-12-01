@@ -40,14 +40,19 @@ std::string prepare(const fs::path& rom_path, const fs::path& boundless_path, co
     fs::path base = patch;
     base.replace_filename("expansion-base.g5rp");
     // La primera vez, el parche de la caché es la base sin animar: se conserva para repetir el proceso.
+    const auto with = [](fs::path path, const char* suffix) { return path += suffix; };
     if (!fs::exists(base, ec)) {
-        fs::path report = patch;
-        report += ".txt";
-        fs::path base_report = base;
-        base_report += ".txt";
-        if (!fs::copy_file(patch, base, ec) || !fs::copy_file(report, base_report, fs::copy_options::overwrite_existing, ec))
+        if (!fs::copy_file(patch, base, ec) ||
+            !fs::copy_file(with(patch, ".txt"), with(base, ".txt"), fs::copy_options::overwrite_existing, ec))
             return "No se pudo conservar la expansión sin animar.";
     }
+    // Paletas de los iconos de la base (GEN5_ICON_PALETTES); los iconos de Boundless traen las suyas.
+    if (!fs::exists(with(base, ".paletas"), ec) &&
+        !fs::copy_file(with(patch, ".paletas"), with(base, ".paletas"), fs::copy_options::overwrite_existing, ec))
+        return "No se pudo conservar la tabla de paletas de los iconos.";
+    Bytes icon_palettes;
+    if (!read_all(with(base, ".paletas"), icon_palettes) || icon_palettes.empty())
+        return "Falta la tabla de paletas de los iconos de la expansión.";
     fs::path base_report = base;
     base_report += ".txt";
     std::ifstream report(base_report, std::ios::binary);
@@ -60,17 +65,20 @@ std::string prepare(const fs::path& rom_path, const fs::path& boundless_path, co
         return error.empty() ? "No se pudo abrir la ROM de la edición con su expansión." : error;
     if (!source.open(boundless_path, error)) return error;
     std::istringstream manifest(std::string(wl_boundless_manifest_start, wl_boundless_manifest_end));
-    if (!overlay_boundless_sprites(target, source, manifest, std::nullopt, true, output, error, &forms))
+    if (!overlay_boundless_sprites(target, source, manifest, std::nullopt, true, output, error, &forms, &icon_palettes))
         return error.empty() ? "La ROM no es Boundless Black 2 v1.0.4." : error;
-    fs::path temporary = patch;
-    temporary += ".nuevo";
-    {
-        std::ofstream file(temporary, std::ios::binary);
-        file.write(reinterpret_cast<const char*>(output.data()), static_cast<std::streamsize>(output.size()));
-        if (!file) return "No se pudo escribir el parche animado.";
-    }
-    fs::rename(temporary, patch, ec);
+    const auto write = [](const fs::path& path, const Bytes& bytes) {
+        std::ofstream file(path, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        return static_cast<bool>(file);
+    };
+    if (!write(with(patch, ".nuevo"), output) || !write(with(patch, ".paletas.nuevo"), icon_palettes))
+        return "No se pudo escribir el parche animado.";
+    // El parche primero: con las paletas antiguas, un icono nuevo solo saldría con otro color.
+    fs::rename(with(patch, ".nuevo"), patch, ec);
     if (ec) return "No se pudo sustituir el parche: " + ec.message();
+    fs::rename(with(patch, ".paletas.nuevo"), with(patch, ".paletas"), ec);
+    if (ec) return "No se pudo sustituir la tabla de paletas: " + ec.message();
     return {};
 }
 

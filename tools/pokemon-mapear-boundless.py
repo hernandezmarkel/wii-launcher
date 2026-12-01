@@ -39,6 +39,13 @@ VISUAL_FORMS = {
     (978, 27645): "tatsugiri-stretchy-mega",
     (1024, 28685): "terapagos-terastal",
     (1024, 28705): "terapagos-stellar",
+    # Cramorant: misma paleta; la presa se distingue por los píxeles del sprite de frente (miembro +0).
+    # Contrastado el 01/12/2026: 26545 tiene 359 píxeles del amarillo de Pikachu (240,200,80) y 26525 solo 20,
+    # con más grises azulados de Arrokuda.
+    (845, 26525): "cramorant-gulping", (845, 26545): "cramorant-gorging",
+    # Basculin: la raya azul es la forma nativa 1 de Gen V; el único bloque de forma de Boundless (forma 2)
+    # no tiene ningún píxel azul y añade blancos y grises a la raya. Contrastado el 01/12/2026.
+    (550, 25465): "basculin-white-striped",
     # Núcleos de Minior y plumajes de Squawkabilly: color dominante de la paleta normal (miembro +18)
     # en el orden de PokeAPI. Contrastado el 29/11/2026: rojo, naranja, amarillo, verde, celeste,
     # azul y violeta; azul, amarillo y gris claro.
