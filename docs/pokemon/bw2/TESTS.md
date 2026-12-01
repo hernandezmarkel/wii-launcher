@@ -1298,3 +1298,14 @@ Con el launcher de desarrollo (`Probar launcher Pokemon.cmd`), el usuario aplic�
 - **Selección y equipamiento reales.** `20261201-225302-{b2,w2}-iconos-105-entregar`. El Disco Fuego se ve en la bolsa. Se ejecuta «Dar» y el diálogo confirma que el objeto 607 reemplaza a Charizardita X en el Pokémon del fixture. El estado se ensayó en copias con ambos checksums válidos. Quedan por comprobar el guardado posterior al intercambio y la presentación en tiendas.
 - **Semillas.** `auditoria-iconos-105` generada dos veces en cada edición. El SHA-256 coincide entre las dos ejecuciones de la misma edición. Los manifiestos de control declaran 104 y los nuevos 105. El parche resultante conserva exactamente las asignaciones del control.
 - **Automatización.** CTest 5 de 5. Rust 220 aprobadas y 6 omitidas por requisitos de entorno. La prueba G5IO cubre lectura normal, archivo anterior y rechazo de truncamientos, IDs repetidos y referencias con firma incorrecta.
+
+- **Medicina y consumibles en bolsa.** `20261201-225933-{b2,w2}-iconos-105-menta-parche` muestra Menta Firme y Parche Habilidad en cada edición. Se revisó la silueta de la menta al cargar la misma paleta que Boundless, incluidos los píxeles que llegan al borde izquierdo del recurso.
+- **Integridad negativa.** Se cambió la huella de la paleta de Gengarita en una copia del manifiesto. El CLI devolvió un error y dejó la salida sin crear.
+
+### Agrupamiento y barras de PS iguales en dobles
+
+Runtime `8310249`. El fixture `iconos-objetos-qa/preparar-agrupamiento-doble.py` toma la ficha de Zygarde de la prueba individual anterior y la duplica en un guardado aislado anterior al primer rival. Ambos Zygarde empiezan a 8/19, conocen Salpicadura y solo el de la segunda plaza tiene Agrupamiento. El rival usa dos Magikarp con Salpicadura. Se reutilizan las entradas de `multi-mega-qa/<ed>-doble/guardar.inputs` y sus toques. Las capturas conservan el apodo del fixture de guardado.
+
+En `20261201-230157-{b2,w2}-agrupamiento-recalc`, la traza indica `mon 1 updates gauge view 4` y `form 1 complete 8/19->20/31 gauge true`. Las dos barras empiezan en 8/19 en el fotograma 48 800. Se comprobó que la primera conserva 8/19 y la segunda queda en 20/31 en el fotograma 52 400 de Negro 2 y 52 800 de Blanco 2. El primer intento con una ficha de prueba de otro nivel cambió la forma pero no aumentó el máximo, por lo que se rehízo el fixture con la ficha ya comprobada en individual.
+
+Se verificó la misma firma Thumb de `BattlePosToViewPos` en ambas ROM españolas. El runtime usa la función nativa para seleccionar la entrada de la vista. Falta repetir con Zygarde 10 % y en los otros formatos de combate.
