@@ -117,3 +117,20 @@ Boundless no guarda sus ataques modernos en el índice nacional de `a/0/6/5`. El
 
 Siguiente paso técnico: leer en los overlays de combate de Boundless (`boundless-ov167.bin` y `boundless-ov168.bin`) la rutina que resuelve el número de animación de un ataque y el intérprete del comando 0x100. Con eso se podrán atribuir los envoltorios 707 → 708 (Pataleta) y 783 → 784 (Rueda Aural).
 
+### Banco instalado en Blanco 2 y Negro 2 · Gen5 105
+
+El inventario acepta `--port "Negro 2" <rom> <parche>` y `--port "Blanco 2" <rom> <parche>`. Añade el estado, la huella y todos los donantes nativos idénticos por identidad canónica e indica cuál elige el selector de Gen5. Excluye el bloque de escena 560–600 del conjunto de donantes de ataque.
+
+| Clasificación del banco instalado | Blanco 2 | Negro 2 |
+| --- | ---: | ---: |
+| Donante de Gen V con script idéntico | 275 | 275 |
+| Animación propia verificada | 0 | 0 |
+| Animación propia sin verificar o adaptada | 0 | 0 |
+| Animación ausente o de origen indeterminado | 0 | 0 |
+
+Resultado de datos obtenido sobre los parches activos y guardado en `build-pokemon/qa-boundless/cierre-105/animaciones-port.jsonl`. El estado de la animación se registra de forma independiente del efecto de combate. Los 61 índices candidatos en el formato de Boundless corresponden a 31 envoltorios y 30 miembros B2MA en el cruce previo. Falta atribuir cada candidato mediante el despacho del juego. En la megaevolución temporal permanece el aura nativa `0x261`, implementada por Claude. Siguen pendientes la secuencia y el sonido propios de Boundless y la auditoría audiovisual de las demás transformaciones. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
+
+El paquete alternativo de Eevee Expo se instala en Pokémon Essentials. Para usarlo en el VM de Gen V haría falta traducir el formato y confirmar permisos por recurso con los autores que acredita el paquete. [Essentials V22 Gen 9 Move Animations Pack](https://www.eeveeexpo.com/resources/2048/)
+
+La opción `--b2ma <b2ma.jsonl>` verifica las 119 cabeceras v4 del banco y registra el tamaño, la huella y ocho campos de desplazamiento de cada miembro. Los 113 envoltorios 0x100 forman 113 enlaces distintos a recursos B2MA válidos. Los miembros 606, 680, 754, 812, 835 y 836 carecen de un enlace desde esos envoltorios. Dos controles sintéticos rechazan la cabecera truncada y un desplazamiento que apunta justo fuera del recurso. Queda por resolver el significado de las secciones y seguir el despacho visual desde el movimiento en el juego.
+
