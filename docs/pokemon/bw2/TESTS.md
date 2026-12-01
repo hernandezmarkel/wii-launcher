@@ -1319,3 +1319,14 @@ Runtime `8310249`. El fixture `iconos-objetos-qa/preparar-agrupamiento-doble.py`
 En `20261201-230157-{b2,w2}-agrupamiento-recalc`, la traza indica `mon 1 updates gauge view 4` y `form 1 complete 8/19->20/31 gauge true`. Las dos barras empiezan en 8/19 en el fotograma 48 800. Se comprobó que la primera conserva 8/19 y la segunda queda en 20/31 en el fotograma 52 400 de Negro 2 y 52 800 de Blanco 2. El primer intento con una ficha de prueba de otro nivel cambió la forma pero no aumentó el máximo, por lo que se rehízo el fixture con la ficha ya comprobada en individual.
 
 Se verificó la misma firma Thumb de `BattlePosToViewPos` en ambas ROM españolas. El runtime usa la función nativa para seleccionar la entrada de la vista. Falta repetir con Zygarde 10 % y en los otros formatos de combate.
+
+### Agrupamiento en triples y rotatorios
+
+Gen5 105, runtime `8310249`, con las dos ROM españolas. `cierre-105/preparar-agrupamiento-multiple.py` prepara el guardado desechable y el primer rival con tres Magikarp y Salpicadura. Los Zygarde 50 % conservan «Ferroseed» como apodo del fixture. Todos los aliados de cada escenario empiezan con los mismos PS. Se pasa `GEN5_ABILITY_MAP`, `GEN5_SPECIES_LIMIT=1131` y `GEN5_BATTLE_ABILITY_DEBUG=1`. Reproducir con el `replay.inputs` de cada ejecución y los toques `multi-mega-qa/<edición>-<formato>/guardar.touches`.
+
+| Formato | Datos del fixture | Resultado semántico en cada edición |
+| --- | --- | --- |
+| Triple | Tres Zygarde a nivel 5 y 8/19 PS. Solo el de la segunda plaza tiene Agrupamiento. | Una activación, `mon 1`, barra de vista 4, forma 1 y 20/31 PS. Las otras dos barras se mantienen. |
+| Rotatorio | Tres Zygarde a nivel 6 y 10/23 PS. Solo el de la primera plaza activa tiene Agrupamiento. | Una activación, `mon 0`, barra de vista 2, forma 1 y 18/31 PS. Las otras dos barras se mantienen. |
+
+Trazas y capturas en los cuatro directorios `20261201-23321*-*-agrupamiento-*-final`. Se cotejaron las líneas de cambio de forma y actualización de barra y se observó en pantalla el sprite de Zygarde Completo y la barra verde del combatiente. El apodo permanece igual. Se descartaron los replays que arrancaron con la configuración de especie o habilidades incompleta, aunque alcanzaran el fotograma final. Quedan la forma 10 %, el umbral exacto, la rotación previa a la activación y la restauración al terminar el combate.
