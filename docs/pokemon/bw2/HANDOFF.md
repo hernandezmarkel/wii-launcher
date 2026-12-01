@@ -711,8 +711,8 @@ Siguientes acciones, por orden:
 4. **Paleta de los iconos ampliados de Boundless (hecho el 01/12/2026, launcher `92c3a6f`).** Estaba en un bloque de autocarga propio del ARM9. Se importan 588 iconos con su paleta original ([iconos](INVENTARIO_BOUNDLESS.md#iconos-de-equipo--29112026-claude)).
 5. **Basculin raya blanca y Cramorant (hecho el 01/12/2026).** Se distinguen por los píxeles. Hay 212 formas animadas.
 6. **Pendientes que no puedo cerrar solo.**
-   - Silvally: hecho el 01/12 por decisión del usuario (17 Discos, formas y Sistema Alfa). Siguen pendientes la obtención y el precio de los Discos.
-   - Mega-Magearna Color Vetusto: Boundless no tiene el recurso.
+   - Silvally: hecho el 01/12 por decisión del usuario (17 Discos, formas y Sistema Alfa). Megapiedras y Discos a 5 000 ₽ en las tiendas 22, 20 y 21, por decisión del usuario.
+   - Mega-Magearna Color Vetusto: hecho el 01/12. Magearna Color Vetusto es una forma añadida con el sprite de la fuente fijada, y la Magearnita la lleva a su mega.
    - Recorrido de la tarjeta en el launcher real del usuario.
    - Sonidos propios de Boundless para ataques y megas: dependen del reproductor B2MA, que es incompatible. Los ataques usan el sonido de su donante de Gen V. La MEGA usa el del aura de subida de características y el cambio de forma nativo (SONIDO ADAPTADO).
    - Comandar: casos de ataque, cambio y salida.

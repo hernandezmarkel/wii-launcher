@@ -1272,3 +1272,16 @@ Decisión del usuario: añadir los 17 Discos originales reutilizando más númer
 - **CTest.** 5 de 5.
 
 Regresión completa con el runtime `884bb59` en las dos ediciones: **652 PASS**, sin fallos.
+
+### Tiendas, Magearna Color Vetusto y pruebas repetidas · 01/12/2026 (Claude)
+
+Runtime `82de4dc`, launcher `df073b5`.
+
+- **Megapiedras y Discos (decisión del usuario).** Cuestan 5 000 ₽. Se venden en la tienda 22 (inciensos), la 20 (objetos de combate) y la 21 (hierbas), en ese orden y hasta llenar cada lista. PASS de datos en el parche de Negro 2: las listas quedan con 45, 45 y 43 objetos, y los últimos de cada una cuestan 5 000. No se ha recorrido ninguna tienda en pantalla.
+- **Magearna Color Vetusto.** Es una forma añadida (forma 3), con el sprite 10147 de la fuente fijada. Con la Magearnita pasa a Mega Color Vetusto (forma 2). PASS visual en Negro 2 (`20261201-195727-b2-magearna-original-mega2`) y en las dos ediciones de la tanda final.
+- **Pruebas repetidas tras todos los cambios.** Las expansiones finales se generaron con `pokemon-preparar-expansion.ps1 -BoundlessRom` en `qa-boundless/final-qa`: 229 formas, 605 iconos y 377 gritos por edición.
+  - Regresión completa: **652 PASS**, sin fallos.
+  - `modern-abilities-qa/casos-sesion.ps1`, en las dos ediciones: Silvally con y sin Disco, Mega-Magearna Color Vetusto, megaevolución, iconos de equipo y Comandar (activación, control, ataques y salida). Todos PASS, con las mismas trazas que en las pruebas individuales.
+  - Formas (`formas-manifiesto.ps1 -Name formas-final`): PASS en las dos ediciones.
+  - Capturas revisadas: Mega-Magearna Color Vetusto, Mega-Charizard X, el equipo con los iconos de Boundless, y Basculin raya blanca contra Cramorant Tragatodo.
+  - En la tanda final no se captó el fotograma del aura MEGA; la megaevolución sí se ve en el fotograma 12 600.
