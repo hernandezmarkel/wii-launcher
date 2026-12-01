@@ -539,8 +539,11 @@ void PokemonUi::View::saves() {
         }
         if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
         if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
-    } else if (slot.state != SlotState::Trash && button("Activar", false, can_activate(slots, slot))) {
-        slot.state = SlotState::Active;
+    } else if (slot.state != SlotState::Trash) {
+        const bool activable = can_activate(slots, slot);
+        if (button("Activar", false, activable)) slot.state = SlotState::Active;
+        if (!activable)
+            body("Ya hay otra partida activa de esta edición y modalidad. Archívala primero para activar esta.");
     }
     if (slot.mode == Mode::Dualocke && !slot.rival_id.empty() && slot.state != SlotState::Trash &&
         button("Ver Dualocke de demostración")) {
@@ -729,8 +732,9 @@ void PokemonUi::View::new_game() {
     ImGui::Combo("Color", &new_color, hues, 3);
     section("Expansión de especies");
     ImGui::Checkbox("Preparar expansión hasta Gen IX", &new_expansion);
-    body(capabilities().expansion ? "Configuración de demostración. El catálogo del fixture usa especies sintéticas." :
-        "Es una preferencia de la partida, independiente de la randomización. Su activación requiere un catálogo y motor compatibles.");
+    body(capabilities().expansion
+             ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
+             : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
     if (new_mode == Mode::Randomlocke) {
         if (button("Configurar Randomlocke", true)) open_random();
     } else if (new_mode == Mode::Dualocke) {
