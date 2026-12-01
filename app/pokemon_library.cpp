@@ -298,8 +298,17 @@ void PokemonUi::View::installation_page() {
         if (button("Seleccionar ROM", i.state == PortState::MissingRom, can_pick)) choose_rom();
         if (i.state == PortState::Unavailable || i.state == PortState::Ready) {
             ImGui::SameLine();
-            if (button("Jugar", i.state == PortState::Ready, cap.play && i.state == PortState::Ready && !i.operation))
-                submit(PortAction::Play);
+            if (button("Jugar", i.state == PortState::Ready, cap.play && i.state == PortState::Ready && !i.operation)) {
+                // La partida normal activa de esta edición (la «principal» si no hay otra activa).
+                const auto active = std::find_if(slots.begin(), slots.end(), [&](const SaveSlot& s) {
+                    return s.edition == game().id && s.mode == Mode::Normal && s.state == SlotState::Active;
+                });
+                if (real_slots && active != slots.end()) {
+                    if (submit(PortAction::Play, slot_folder(*active), false)) last_slot = active->id;
+                } else {
+                    submit(PortAction::Play);
+                }
+            }
         }
         if (i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
             ImGui::SameLine();
@@ -731,8 +740,14 @@ void PokemonUi::View::new_game() {
     ImGui::Combo("Icono", &new_icon, icons, 3);
     ImGui::Combo("Color", &new_color, hues, 3);
     section("Expansión de especies");
+    // La expansión llega a la partida en el parche de la Randomlocke; una partida normal no lleva parche.
+    if (new_mode == Mode::Normal) new_expansion = false;
+    ImGui::BeginDisabled(new_mode == Mode::Normal);
     ImGui::Checkbox("Preparar expansión hasta Gen IX", &new_expansion);
-    body(capabilities().expansion
+    ImGui::EndDisabled();
+    body(new_mode == Mode::Normal
+             ? "Las partidas normales juegan el juego original. Para la expansión Gen IX (y las animaciones de Boundless), crea una Randomlocke."
+         : capabilities().expansion
              ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
              : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
     if (new_mode == Mode::Randomlocke) {
