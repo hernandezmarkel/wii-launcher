@@ -1226,3 +1226,12 @@ Runtime `35ec051`. Fixture `modern-abilities-qa/comandar.py`: el primer rival de
 - **Aura MEGA.** PASS visual. Tras tocar MEGA, el aura de subida de características (efecto 0x261) rodea a Charizard en el fotograma 12 400, y luego aparece Mega-Charizard X (12 700). En las dos ediciones.
 
 Regresión completa con el runtime `35ec051` en las dos ediciones: **652 PASS**, sin fallos.
+
+### Iconos de Boundless, Cramorant y Basculin raya blanca · 01/12/2026 (Claude)
+
+Launcher `92c3a6f`.
+
+- **Datos.** `boundless-sprite-overlay ... --paletas` sobre la base de `manifiesto-qa` (Negro 2) da 588 iconos de equipo con su paleta. El reparto de las 376 especies (175 de la paleta 0, 95 de la 1 y 106 de la 2) es idéntico al de la tabla del ARM9 de Boundless. `pokemon-preparar-expansion.ps1 -BoundlessRom -OutDir` en Blanco 2 deja `expansion.g5rp.paletas` y `expansion-base.g5rp.paletas`.
+- **Iconos en pantalla.** PASS visual en `runs/20261201-104618-b2-iconos-boundless` y `20261201-105044-w2-iconos-boundless`, en el selector de Pokémon del combate. El equipo es Chespin, Fennekin, Froakie, Sylveon, Mimikyu y Gholdengo (`modern-abilities-qa/iconos.py`).
+- **Formas.** PASS visual en `qa-boundless/runs/20261201-122019-b2-formas-cramorant2` y `20261201-122103-w2-formas-cramorant2`: Basculin raya blanca salvaje de frente y Cramorant Tragatodo del jugador de espaldas. Engulletodo se identificó solo por datos.
+- **Intento previo.** Con Cramorant como salvaje (`formas-cramorant`) no hubo encuentro en el replay. Las dos ediciones llegaron al final sin errores.

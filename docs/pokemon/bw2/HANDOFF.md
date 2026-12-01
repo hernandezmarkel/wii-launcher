@@ -708,6 +708,12 @@ Siguientes acciones, por orden:
    - Esa dirección no pertenece a ningún overlay. Es código de la ampliación del ARM9 de Boundless (unos 160 KB de Thumb tras el `.bss` original, con las firmas `AM2B` y `B2ST`), que se reubica en ejecución.
    - Portarlo sería reimplementar el motor de animaciones de Boundless, no importar recursos. Queda fuera del alcance y de las condiciones de reutilización. Los ataques modernos siguen con donantes de Gen V.
 3. **Comandar en dobles (hecho el 01/12/2026, runtime `35ec051`).** Tatsugiri entra en Dondozo como el objetivo de Caída Libre: condición 33 dependiente de Dondozo, marca 6 (la de Golpe Umbrío) y sprite oculto. Dondozo recibe la condición de Mal de Ojo, dependiente de Tatsugiri. Tatsugiri sale en las comprobaciones de fin de turno cuando el motor cura la condición. Visto en pantalla en las dos ediciones ([pruebas](TESTS.md#comandar-en-dobles-y-aura-de-la-megaevolución--01122026-claude)). Faltan casos de ataque contra Tatsugiri, de cambio y de salida, y la entrada inmediata (hoy ocurre al empezar el turno). La animación MEGA reproduce el aura de subida de características (0x261) antes del cambio de forma: ANIMACIÓN ADAPTADA, efecto nativo de Gen V.
-4. **Paleta de los iconos ampliados de Boundless.**
-5. **Basculin raya blanca y Cramorant**, que necesitan contraste por píxeles.
+4. **Paleta de los iconos ampliados de Boundless (hecho el 01/12/2026, launcher `92c3a6f`).** Estaba en un bloque de autocarga propio del ARM9. Se importan 588 iconos con su paleta original ([iconos](INVENTARIO_BOUNDLESS.md#iconos-de-equipo--29112026-claude)).
+5. **Basculin raya blanca y Cramorant (hecho el 01/12/2026).** Se distinguen por los píxeles. Hay 212 formas animadas.
+6. **Pendientes que no puedo cerrar solo.**
+   - Silvally: hace falta decidir sobre los objetos Disco.
+   - Mega-Magearna Color Vetusto: Boundless no tiene el recurso.
+   - Recorrido de la tarjeta en el launcher real del usuario.
+   - Sonidos propios de Boundless para ataques y megas: dependen del reproductor B2MA, que es incompatible. Los ataques usan el sonido de su donante de Gen V. La MEGA usa el del aura de subida de características y el cambio de forma nativo (SONIDO ADAPTADO).
+   - Comandar: casos de ataque, cambio y salida.
 

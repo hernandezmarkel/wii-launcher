@@ -38,9 +38,11 @@ Con la ROM de Boundless v1.0.4, el pipeline prepara **209 formas animadas**: 96 
 
 Siguen sin destino:
 - **Darmanitan de Galar (normal y Daruma), resuelto el 29/11.** `expand` reubica el bloque de formas de una especie con formas nativas de Gen V. Copia las filas, los gráficos virtuales y los iconos nativos al principio de un bloque nuevo, con los mismos números de forma, y añade las formas nuevas detrás. La paleta de los iconos copiados sale de la tabla nativa del ARM9 (descomprimido con BLZ, `native_icon_palettes()`). Esa misma tabla da a una forma sin sprite propio la paleta de su especie. El mapeo salta las filas nativas. Comprobado en las dos ediciones: Darmanitan de Galar salvaje de frente y Darmanitan Daruma nativo del jugador de espaldas, con la forma 1 intacta.
-- **Basculin raya blanca.** El bloque de forma 2 de Boundless tiene las mismas estadísticas que la raya azul, y su paleta no basta para distinguirlas. Queda sin animación de Boundless. La raya azul sigue siendo la forma nativa 1.
-- **Cramorant Engulletodo y Tragatodo.** Los dos bloques tienen la misma paleta. Hace falta contrastar los píxeles.
-- **Silvally.** Boundless tiene un solo bloque de forma (identificado como Fuego) y el cotejo con las 17 filas del destino no lo asigna.
+- **Basculin raya blanca, resuelto el 01/12.** La raya azul es la forma nativa 1 de Gen V. El único bloque de forma de Boundless (25465) no tiene ningún píxel azul y añade blancos y grises en la raya, así que es la raya blanca.
+- **Cramorant Engulletodo y Tragatodo, resuelto el 01/12.** Comparan los píxeles del sprite de frente: 26545 tiene 359 píxeles del amarillo de Pikachu (240,200,80) y es Tragatodo; 26525 tiene 20 y es Engulletodo.
+  - Las dos identidades están en `VISUAL_FORMS` y en el manifiesto, que pasa a 212 formas.
+  - Comprobado en las dos ediciones: Basculin raya blanca salvaje de frente y Cramorant Tragatodo del jugador de espaldas (`formas-manifiesto.ps1`, `runs/20261201-1220*-formas-cramorant2`).
+- **Silvally.** El CSV `pokemon.csv` de PokeAPI no tiene filas de sus formas, y Sistema Alfa sigue provisional, sin los objetos Disco. Añadir las formas exige decidir sobre esos objetos, así que sigue pendiente.
 - **Terapagos.** Sus formas dependen de la teracristalización, que está excluida.
 - **Gigamax y totémicas.** No se añaden.
 
@@ -69,7 +71,7 @@ Comprobado en pantalla en las dos ediciones: Raichu de Alola salvaje de frente y
 
 - **Sin bloque o sin destino: 49 identidades.**
   - 24 son formas de Gen V con gráficos nativos, como Rotom y Kyurem.
-  - Basculin, Darmanitan de Galar, Cramorant, Silvally y Terapagos no tienen destino.
+  - Silvally y Terapagos no tienen destino. Darmanitan de Galar, Basculin raya blanca y Cramorant ya lo tienen (29/11 y 01/12).
   - Las Gigamax y las totémicas no se añaden.
 - **Gritos.** Las formas usan el grito de su especie, salvo Mega-Charizard X.
 - **Iconos.** Ninguno sale aún de Boundless.

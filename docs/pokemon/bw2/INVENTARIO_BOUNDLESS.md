@@ -55,5 +55,9 @@ La paleta de cada icono no está en el archivo. Hay dos tablas localizadas:
 - La tabla nativa de paletas de icono (un byte por especie con los nibbles de macho y hembra) está en ARM9 + 0x8C51C en Negro 2 español, con 756 entradas.
 - En el ARM9 descomprimido de Boundless (`arm9-analisis.bin`) la misma tabla aparece en + 0x8C54C, también con 756 entradas.
 
-Boundless guarda en otro sitio la paleta de los iconos ampliados, y todavía no se ha encontrado: no está en ARM9 ni en un archivo independiente. Sin esa tabla, importar los iconos obligaría a adivinar la paleta, así que por ahora se mantienen los iconos generados desde PokeAPI. Siguiente paso: buscarla en los overlays descomprimidos que cargan la caja y el equipo.
+**Paletas de los iconos ampliados, localizadas el 01/12/2026.** `PokeIcon_GetPalette` (0x02021034) empieza en Boundless con `bx pc` y un salto ARM. Ese salto lleva a código propio en un bloque de autocarga del ARM9: dirección 0x021FD080, 0x22114 bytes, que en el ARM9 descomprimido empieza en + 0x9ABC0. Ese código usa dos tablas:
+- **Especies internas 710–1085** (0x022062E2). Cada entrada es un u16: el nacional en los 14 bits bajos y la paleta en los 2 altos. El icono está en 2 · (id − 710 + 0x2F3); por ejemplo, Chespin (809) está en 1708.
+- **Formas** (0x02204E58). Son 307 filas de 14 bytes: especie interna, forma, primer miembro del sprite, icono (+6) y paleta (+8). Por ejemplo, Mega-Venusaur: 3, 1, 22585, 2262.
+
+`overlay_boundless_sprites(..., icon_palettes)` copia los iconos (macho y hembra) a `8 + 2 · s` en las especies y a `8 + 2 · v` en las formas virtuales. También escribe la paleta en `GEN5_ICON_PALETTES`: en la entrada `s − 756` para las especies y en `v + 2 − 756` para las formas. Antes comprueba las huellas: Chespin es el nacional 650 y la primera forma es Mega-Venusaur con el icono 2262. La herramienta lo hace con `--paletas <base.paletas>` y escribe `<salida>.paletas`. La tarjeta del launcher y `pokemon-preparar-expansion.ps1` lo usan siempre. Son 588 iconos. Las partidas existentes conservan su propia copia de la tabla.
 
