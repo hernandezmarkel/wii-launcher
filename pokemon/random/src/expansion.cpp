@@ -460,6 +460,10 @@ constexpr const char* kMemoryTypes[] = {"fighting", "flying", "poison", "ground"
 constexpr int kHpUp = 45, kMindPlate = 307, kPsychicGem = 557, kPayapaBerry = 193, kMentalHerb = 219, kPpMax = 53,
               kAbilityUrge = 611;
 constexpr int kVitaminShop = 26, kHeldItemShop = 22;
+// Megapiedras y Discos (decisión del usuario, 01/12/2026): 5000 ₽ cada uno, a la venta en las tiendas de inciensos
+// y objetos equipables (22), de objetos de combate (20) y de hierbas (21), por ese orden hasta llenar cada lista.
+constexpr int kStonePrice = 5000, kAutoShop = -2;
+constexpr int kAutoShops[] = {kHeldItemShop, 20, 21};
 constexpr std::size_t kItemTableHeader = 16, kItemTableEntry = 8, kItemTableCount = 1024;
 constexpr std::size_t kItemDescriptions = 63, kItemNames = 64, kItemPlurals = 482, kPartyListText = 178,
                       kHealedMessage = 52;
@@ -534,7 +538,7 @@ std::vector<NewItem> memories(const ExpansionSources& sources, const ExpansionRe
             continue;
         }
         items.push_back({numbers[first_number + items.size()], id->second, kPlates[t], kMemoryKind, expansion_index(kSilvally),
-                         form->form, kPlates[t], 10000, sources.qa_shop ? kHeldItemShop : -1});
+                         form->form, kPlates[t], kStonePrice, kAutoShop});
     }
     return items;
 }
@@ -571,8 +575,8 @@ std::vector<NewItem> mega_stones(const ExpansionSources& sources, ExpansionResul
         if (!id) { out.warnings.push_back("megapiedra " + (*it)[1].str() + ": sin nombre en PokeAPI"); continue; }
         const int species = mega->national <= 649 ? mega->national : expansion_index(mega->national);
         out.warnings.push_back("megapiedra " + (*it)[1].str() + " = objeto " + std::to_string(numbers[next]) + " (" + form + ")");
-        stones.push_back({numbers[next++], id, kRareBone, kMegaStoneKind, species, mega->form, kEverstone, 10000,
-                          sources.qa_shop ? kHeldItemShop : -1, mega->row});
+        stones.push_back({numbers[next++], id, kRareBone, kMegaStoneKind, species, mega->form, kEverstone, kStonePrice,
+                          kAutoShop, mega->row});
     }
     return stones;
 }
@@ -768,8 +772,17 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
         } else {
             put16(table, e + 4, static_cast<std::uint32_t>(item.icon_donor));
         }
-        const auto shop = static_cast<std::size_t>(item.shop);
-        if (item.shop >= 0 && shop < shops.files.size() && shop < shop_counts.size() && shop_counts[shop] < 45) {
+        int shop_id = item.shop;
+        if (shop_id == kAutoShop) {
+            shop_id = -1;
+            for (int s : kAutoShops)
+                if (static_cast<std::size_t>(s) < shop_counts.size() && shop_counts[static_cast<std::size_t>(s)] < 45) {
+                    shop_id = s;
+                    break;
+                }
+        }
+        const auto shop = static_cast<std::size_t>(shop_id);
+        if (shop_id >= 0 && shop < shops.files.size() && shop < shop_counts.size() && shop_counts[shop] < 45) {
             auto& list = shops.files.at(shop);
             list.push_back(static_cast<std::uint8_t>(item.number & 0xFF));
             list.push_back(static_cast<std::uint8_t>(item.number >> 8));
