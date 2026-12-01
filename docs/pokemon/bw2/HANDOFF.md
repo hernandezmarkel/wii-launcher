@@ -702,7 +702,11 @@ Siguientes acciones, por orden:
    - **Vínculo con las filas del destino.** `expand` ya conoce la identidad de cada forma que añade, así que puede emitir esa lista en el `.txt` de la base. `wl_pokemon_rand` cruza el manifiesto con la lista en C++ y llama a `boundless-sprite-overlay`.
    - **Sin Python ni PowerShell** en el ordenador del jugador.
    - **En la interfaz:** selector de la ROM de Boundless, verificación del SHA-256, progreso y sustitución atómica del parche en «Preparar expansión Gen IX».
-2. **Reproductor B2MA.** Localizar en los overlays de Boundless el manejador del comando 0x0100 y el formato B2MA, y portarlo como gancho del VM de animaciones.
+2. **Reproductor B2MA (investigado el 01/12/2026, cerrado como INCOMPATIBLE).** El despacho está localizado, y el reproductor es código nativo propio de Boundless:
+   - La tabla de comandos del VM de animaciones (`MOVE_SCRCMD`, 78 entradas en `0x021F30B4` de ov168) no cambia en Boundless.
+   - El comando 0x0100 entra por la vía de comandos extra que ya tiene `VM_Run` (`extraCommands`). Boundless rellena el `VMInitParam` de ov168 (`0x021F3018`) con inicio 0x100, una entrada y tabla en `0x02211078`.
+   - Esa dirección no pertenece a ningún overlay. Es código de la ampliación del ARM9 de Boundless (unos 160 KB de Thumb tras el `.bss` original, con las firmas `AM2B` y `B2ST`), que se reubica en ejecución.
+   - Portarlo sería reimplementar el motor de animaciones de Boundless, no importar recursos. Queda fuera del alcance y de las condiciones de reutilización. Los ataques modernos siguen con donantes de Gen V.
 3. **Comandar en dobles**, con los escenarios de `multi-mega-qa` como base.
 4. **Paleta de los iconos ampliados de Boundless.**
 5. **Basculin raya blanca y Cramorant**, que necesitan contraste por píxeles.
