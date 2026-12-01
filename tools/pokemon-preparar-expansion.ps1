@@ -70,7 +70,17 @@ if ($BoundlessRom) {
     & $Tool expand $Rom $sources $pokeapi $sprites $base
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo generar la expansión.' }
     $animated = Join-Path $work 'expansion.g5rp'
-    & (Join-Path $PSScriptRoot 'pokemon-animar-expansion.ps1') -Rom $Rom -Expansion $base -BoundlessRom $BoundlessRom -Output $animated -IncluirGritos
+    # Vínculo en C++ con el manifiesto fijo de identidades (sin Python): resultado idéntico al de
+    # pokemon-animar-expansion.ps1, que sigue siendo la herramienta de desarrollo.
+    $manifest = Join-Path $PSScriptRoot '..\pokemon\random\data\boundless-v104-identidades.jsonl'
+    $oldPatch = $env:WL_BASE_PATCH
+    try {
+        $env:WL_BASE_PATCH = $base
+        & $Tool boundless-sprite-overlay $Rom $BoundlessRom $manifest $animated --gritos --formas "$base.txt"
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el parche animado.' }
+    } finally {
+        $env:WL_BASE_PATCH = $oldPatch
+    }
     foreach ($suffix in '', '.habilidades', '.objetos', '.paletas', '.txt') {
         $from = if ($suffix -and -not (Test-Path -LiteralPath "$animated$suffix")) { "$base$suffix" } else { "$animated$suffix" }
         if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination (Join-Path $out "expansion.g5rp$suffix") -Force }

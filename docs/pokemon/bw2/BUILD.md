@@ -97,7 +97,7 @@ Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensay
 
 El parche anterior solo se sustituye si todo el proceso sale bien. `-OutDir` cambia la carpeta de salida para QA. Sin `-BoundlessRom`, el comportamiento es el de siempre. Comprobado con Blanco 2 en `build-pokemon/qa-boundless/preparacion-launcher`: 376 especies, 209 formas, 1 170 secuencias y 377 gritos.
 
-Falta integrarlo en la interfaz del launcher (selector de la ROM de Boundless, progreso y validación previa).
+Desde el 01/12 no hace falta Python. `pokemon/random/data/boundless-v104-identidades.jsonl` es un manifiesto fijo con 585 identidades. Por cada una guarda el bloque, los 20 hashes y el grito, sin gráficos ni sonido; se regenera con `tools/pokemon-manifiesto-boundless.py` a partir de la salida del mapeo. `wl_pokemon_rand boundless-sprite-overlay ... --gritos --formas <base>.txt` toma el número de forma de destino de las líneas «forma» que escribe `expand`. El parche resultante es idéntico byte a byte al del pipeline en Python, comprobado en Negro 2. Falta integrarlo en la interfaz del launcher: selector de la ROM de Boundless, progreso y validación previa.
 
 ### Banco local de gritos
 

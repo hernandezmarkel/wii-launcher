@@ -429,9 +429,36 @@ static bool pack_boundless_cry(const Bytes& sound, const BoundlessSoundIndex& in
     return true;
 }
 
+// Identidad de las formas que expand añadió a la base (líneas «forma» de <base>.txt): identificador de
+// PokeAPI → (nacional, número de forma).
+using FormIndex = std::map<std::string, std::pair<std::int64_t, std::int64_t>>;
+
+static FormIndex read_form_index(std::istream& report) {
+    FormIndex forms;
+    for (std::string line; std::getline(report, line);) {
+        if (line.rfind("forma\t", 0) != 0) continue;
+        std::istringstream fields(line.substr(6));
+        std::int64_t national = 0, form = 0, row = 0;
+        std::string identifier;
+        if (fields >> national >> form >> row >> identifier) forms[identifier] = {national, form};
+    }
+    return forms;
+}
+
+// Ranura gráfica de una forma de destino conocida por su número (sin huellas de destino: la identidad
+// viene del propio informe de la base).
+static std::optional<std::size_t> target_form_slot(const Narc& personal, std::int64_t national, std::int64_t form) {
+    const auto species = static_cast<std::size_t>(national <= 649 ? national : expansion_index(static_cast<int>(national)));
+    if (species >= personal.files.size() || form < 1) return {};
+    const auto& base = personal.files[species];
+    if (base.size() != kPersonalRecordSize || form >= base[kPersonalFormCount] || (base[33] & 0x80) ||
+        !u16(base, kPersonalFormFile)) return {};
+    return 13700 + (u16(base, kPersonalFormFile + 2) + static_cast<std::size_t>(form - 1)) * 20;
+}
+
 static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::istream& identities,
                                       std::optional<std::size_t> only, bool include_cries,
-                                      Bytes& output, std::string& error) {
+                                      Bytes& output, std::string& error, const FormIndex* form_index = nullptr) {
     if (source.game_code() != "IMWE" || source.size() != 0x20000000 ||
         target.overlay().empty() || (target.game_code() != "IRDS" && target.game_code() != "IRES")) {
         error = "Se necesita Boundless IMWE y una expansión española de Blanco 2 o Negro 2.";
@@ -463,6 +490,7 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
     for (std::string line; std::getline(identities, line);) {
         Json row;
         if (!wl::mods::parse_json(line, row, error)) return false;
+        if (row["manifiesto"].is_string()) continue;  // cabecera del manifiesto fijo
         const auto national = row["nacional"].num();
         if (national < 1 || national > kExpansionLastNational ||
             (only && national != static_cast<std::int64_t>(*only))) continue;
@@ -473,16 +501,24 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
         const auto state = row["estado_identidad"].str();
         const auto& hashes = row["registrados"];
         std::optional<std::size_t> first;
+        std::int64_t destination_form = 0;
         if (form == 0) {
             if (national < kExpansionFirstNational) continue;
             if (id >= 710 && id <= 1085 && start == 15065 + (id - 710) * 20 && state.rfind("confirmado", 0) == 0)
                 first = static_cast<std::size_t>(expansion_index(static_cast<int>(national)) - 2) * 20;
         } else {
-            if (!row["destino"].is_object()) continue;
             const auto& candidates = row["identidades_candidatas"];
-            if (form > 0 && start >= 22585 && (start - 22585) % 20 == 0 &&
-                candidates.size() == 1 && candidates[0].str() == name) {
-                first = target_sprite_form(personal, static_cast<int>(national), row["destino"]);
+            const bool identified = form > 0 && start >= 22585 && (start - 22585) % 20 == 0 &&
+                                    candidates.size() == 1 && candidates[0].str() == name;
+            if (form_index) {
+                const auto found = form_index->find(name);
+                if (found == form_index->end() || found->second.first != national) continue;  // forma sin fila en esta base
+                destination_form = found->second.second;
+                if (identified) first = target_form_slot(personal, national, destination_form);
+            } else {
+                if (!row["destino"].is_object()) continue;
+                destination_form = row["destino"]["forma_destino"].num();
+                if (identified) first = target_sprite_form(personal, static_cast<int>(national), row["destino"]);
             }
         }
         if (!first || name.empty() || hashes.size() != 20 || patched.files.size() < *first + 20 ||
@@ -493,7 +529,6 @@ static bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source
         const auto wave = row["grito_boundless"].num();
         if (sound_index && (form == 0 || wave != 0)) {
             const auto species = static_cast<int>(national <= 649 ? national : expansion_index(static_cast<int>(national)));
-            const auto destination_form = form == 0 ? 0 : row["destino"]["forma_destino"].num();
             if ((form == 0 && wave != id + 1580) || wave < 1000 ||
                 !pack_boundless_cry(sound, *sound_index, static_cast<std::size_t>(wave), species,
                                     static_cast<std::size_t>(destination_form), bank)) {
@@ -635,14 +670,20 @@ int main(int argc, char** argv) {
         file.close();
         return file ? 0 : 1;
     }
-    // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario> <salida.g5rp> [nacional] [--gritos].
-    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 8) {
+    // boundless-sprite-overlay <rom destino> <rom Boundless> <inventario o manifiesto> <salida.g5rp> [nacional]
+    // [--gritos] [--formas <base.txt>]. Con --formas, el destino de cada forma sale del informe de expand.
+    if (cmd == "boundless-sprite-overlay" && argc >= 6 && argc <= 10) {
         const auto destination = std::filesystem::u8path(argv[5]);
         std::optional<std::size_t> only;
+        std::optional<FormIndex> form_index;
         bool include_cries = false, valid_args = true;
         for (int i = 6; i < argc; ++i) {
             if (std::string_view(argv[i]) == "--gritos" && !include_cries) include_cries = true;
-            else if (!only) {
+            else if (std::string_view(argv[i]) == "--formas" && i + 1 < argc && !form_index) {
+                std::ifstream report(std::filesystem::u8path(argv[++i]), std::ios::binary);
+                form_index = read_form_index(report);
+                if (form_index->empty()) valid_args = false;
+            } else if (!only) {
                 only = numeric_argument(argv[i]);
                 if (!only || *only < 1 || *only > kExpansionLastNational) valid_args = false;
             } else valid_args = false;
@@ -655,7 +696,8 @@ int main(int argc, char** argv) {
         std::ifstream identities(std::filesystem::u8path(argv[4]), std::ios::binary);
         Bytes output;
         if (!identities || !donor.open(std::filesystem::u8path(argv[3]), error) ||
-            !overlay_boundless_sprites(rom, donor, identities, only, include_cries, output, error)) {
+            !overlay_boundless_sprites(rom, donor, identities, only, include_cries, output, error,
+                                       form_index ? &*form_index : nullptr)) {
             std::cerr << (error.empty() ? "No se pudo abrir el inventario gráfico." : error) << '\n';
             return 1;
         }
