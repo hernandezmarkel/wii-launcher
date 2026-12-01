@@ -22,6 +22,9 @@ with open(source, encoding="utf-8") as stream:
             keep = 650 <= national <= 1025 and str(row.get("estado_identidad", "")).startswith("confirmado")
         else:
             names = row.get("identidades_candidatas") or []
+            # Formas sin fila en pokemon.csv de PokeAPI (Silvally): la identidad es su único candidato.
+            if not row.get("canonico") and len(names) == 1 and row.get("estado_identidad") == "resuelto por tipo de disco":
+                row["canonico"] = names[0]
             keep = len(names) == 1 and names[0] == row.get("canonico")
         if keep and len(row.get("registrados") or []) == 20:
             rows.append({key: row.get(key) for key in KEYS})

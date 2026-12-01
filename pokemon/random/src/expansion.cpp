@@ -452,7 +452,11 @@ struct NewItem {
     int mega_row = -1;  // fila personal de la megaforma para la paleta del icono
 };
 
-constexpr int kRareBone = 106, kEverstone = 229, kMegaStoneKind = 0x50;
+constexpr int kRareBone = 106, kEverstone = 229, kMegaStoneKind = 0x50, kMemoryKind = 0x52;
+// Silvally y los tipos de sus Discos, en el orden de sus formas (PokeAPI): forma n = tipo n de Gen V (Hada, 17).
+constexpr int kSilvally = 773;
+constexpr const char* kMemoryTypes[] = {"fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel", "fire",
+                                        "water", "grass", "electric", "psychic", "ice", "dragon", "dark", "fairy"};
 constexpr int kHpUp = 45, kMindPlate = 307, kPsychicGem = 557, kPayapaBerry = 193, kMentalHerb = 219, kPpMax = 53,
               kAbilityUrge = 611;
 constexpr int kVitaminShop = 26, kHeldItemShop = 22;
@@ -503,7 +507,36 @@ std::vector<int> mega_stone_numbers() {
     for (int k = 467; k <= 491; ++k) n.push_back(k);
     for (int k = 501; k <= 504; ++k) n.push_back(k);
     for (int k = 592; k <= 610; ++k) n.push_back(k);  // objetos del Lanzador (solo en conexión), al final
+    // Tras las megapiedras, para los Discos de Silvally: más objetos del Lanzador (Tiraobjeto, Activaobjeto,
+    // Quitaestado, Directo 3) y el 622, sin nombre. El 611 (Habilitador) se conserva: es el icono del Parche.
+    for (int k : {612, 613, 614, 615, 622}) n.push_back(k);
     return n;
+}
+
+// Discos de Silvally (PokeAPI «<tipo>-memory»), con los números libres que dejan las megapiedras. Comparten el
+// icono de la Tabla de su tipo. Cómo se obtienen sigue pendiente: sin tienda salvo en la QA.
+std::vector<NewItem> memories(const ExpansionSources& sources, const ExpansionResult& out, std::size_t first_number,
+                              std::vector<std::string>& warnings) {
+    static constexpr int kPlates[] = {303, 306, 304, 305, 309, 308, 310, 313, 298, 299, 301, 300, 307, 302, 311, 312, 307};
+    std::vector<NewItem> items;
+    const auto silvally = std::find_if(out.forms.begin(), out.forms.end(), [](const auto& f) { return f.identifier == "silvally-fighting"; });
+    if (silvally == out.forms.end()) return items;
+    std::map<std::string, int> pokeapi_item;
+    for (const auto& r : read_csv(read_file_text(sources.pokeapi_csv / "items.csv")))
+        if (r.size() >= 2) pokeapi_item[r[1]] = to_int(r[0]);
+    const auto numbers = mega_stone_numbers();
+    for (std::size_t t = 0; t < std::size(kMemoryTypes); ++t) {
+        const auto id = pokeapi_item.find(std::string(kMemoryTypes[t]) + "-memory");
+        const auto form = std::find_if(out.forms.begin(), out.forms.end(),
+                                       [&](const auto& f) { return f.identifier == std::string("silvally-") + kMemoryTypes[t]; });
+        if (id == pokeapi_item.end() || form == out.forms.end() || first_number + items.size() >= numbers.size()) {
+            warnings.push_back(std::string("disco ") + kMemoryTypes[t] + ": sin nombre, forma o número libre");
+            continue;
+        }
+        items.push_back({numbers[first_number + items.size()], id->second, kPlates[t], kMemoryKind, expansion_index(kSilvally),
+                         form->form, kPlates[t], 10000, sources.qa_shop ? kHeldItemShop : -1});
+    }
+    return items;
 }
 
 // Megapiedras de Showdown («megaStone»: {Especie: "Especie-Mega…"}) para las megas añadidas.
@@ -684,6 +717,8 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
     auto all_items = new_items();
     const auto stones = mega_stones(sources, out);
     all_items.insert(all_items.end(), stones.begin(), stones.end());
+    const auto silvally_memories = memories(sources, out, stones.size(), out.warnings);
+    all_items.insert(all_items.end(), silvally_memories.begin(), silvally_memories.end());
     Narc item_graphics;
     if (!stones.empty() && (!load("a/0/2/5", item_graphics) || item_graphics.files.size() < 4)) {
         error = "No se encuentra el banco gráfico de objetos a/0/2/5.";
@@ -720,7 +755,8 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
         description_bank.at(n) = to_gen5_chars(wrapped);
         const std::size_t e = kItemTableHeader + n * kItemTableEntry;
         table[e] = static_cast<std::uint8_t>(item.kind);
-        table[e + 1] = static_cast<std::uint8_t>(item.kind == kMegaStoneKind ? item.battle_type : item.battle_type >= 0 ? item.battle_type + 1 : 0);
+        table[e + 1] = static_cast<std::uint8_t>(item.kind == kMegaStoneKind || item.kind == kMemoryKind ? item.battle_type
+                                                 : item.battle_type >= 0 ? item.battle_type + 1 : 0);
         put16(table, e + 2, static_cast<std::uint32_t>(item.battle_donor));
         if (item.kind == kMegaStoneKind) {
             const auto index = static_cast<std::uint32_t>(item_graphics.files.size());
@@ -780,8 +816,9 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         // El motor actual solo tiene datos e índices gráficos para 1–638.
         const bool party = (kind >= 1 && kind <= 25) || kind == 0x40 || kind == 0x41;
         // Megapiedra: «donante» = especie (índice interno) y «tipo» = forma mega.
-        const bool stone = kind == kMegaStoneKind;
-        if (stone && table[4] >= 3) {
+        // Megapiedra y Disco: «donante» = especie (índice interno) y «tipo» = forma.
+        const bool stone = kind == kMegaStoneKind || kind == kMemoryKind;
+        if (kind == kMegaStoneKind && table[4] >= 3) {
             const auto icon = u16(table, entry + 4);
             const auto palette = u16(table, entry + 6);
             if (!icon || !palette || icon == palette) return false;
@@ -1244,6 +1281,12 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             if (national >= 1 && national <= last && (national <= 649 || national >= first))
                 megas[national].push_back({to_int(r[0]), r[1]});
         }
+        // Silvally: PokeAPI no tiene filas de sus formas (solo pokemon_forms.csv). Se sintetizan con los datos de
+        // la especie y el tipo de cada Disco, en el orden de PokeAPI (Lucha … Hada = formas 1–17). El id negativo
+        // −(tipo de Gen V) las distingue de las filas de PokeAPI.
+        if (kSilvally >= first && kSilvally <= last && extra_form("silvally-fighting") && !megas.count(kSilvally))
+            for (std::size_t t = 0; t < std::size(kMemoryTypes); ++t)
+                megas[kSilvally].push_back({-static_cast<int>(t + 1), std::string("silvally-") + kMemoryTypes[t]});
         // Megas y formas de combate primero, en su orden de siempre; las formas añadidas después, para que
         // los números de forma ya publicados (megapiedras, formas guardadas) no cambien.
         for (auto& [national, forms] : megas)
@@ -1300,7 +1343,13 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             const int base_palette = palette_of(base_index <= 649 ? base_index : base_index - 2);
             for (std::size_t f = 0; f < forms.size(); ++f) {
                 const auto& [id, identifier] = forms[f];
-                const auto& a = api_megas[id];
+                ApiSpecies synthesized;  // forma sin fila de PokeAPI: datos de la especie con otro tipo
+                if (id < 0) {
+                    synthesized.height = synthesized.weight = 0;
+                    const int type = -id;  // 1–16 = Lucha … Siniestro (PokeAPI − 1); 17 = Hada
+                    synthesized.types = {type, type};
+                }
+                const auto& a = id < 0 ? synthesized : api_megas[id];
                 Bytes p = base_copy;
                 const std::size_t stat_at[6] = {0, 1, 2, 4, 5, 3};
                 for (std::size_t k = 0; k < 6; ++k)
