@@ -97,7 +97,15 @@ Las seeds que se generen sobre la base animada heredan sus gráficos. Para ensay
 
 El parche anterior solo se sustituye si todo el proceso sale bien. `-OutDir` cambia la carpeta de salida para QA. Sin `-BoundlessRom`, el comportamiento es el de siempre. Comprobado con Blanco 2 en `build-pokemon/qa-boundless/preparacion-launcher`: 376 especies, 209 formas, 1 170 secuencias y 377 gritos.
 
-Desde el 01/12 no hace falta Python. `pokemon/random/data/boundless-v104-identidades.jsonl` es un manifiesto fijo con 585 identidades. Por cada una guarda el bloque, los 20 hashes y el grito, sin gráficos ni sonido; se regenera con `tools/pokemon-manifiesto-boundless.py` a partir de la salida del mapeo. `wl_pokemon_rand boundless-sprite-overlay ... --gritos --formas <base>.txt` toma el número de forma de destino de las líneas «forma» que escribe `expand`. El parche resultante es idéntico byte a byte al del pipeline en Python, comprobado en Negro 2. Falta integrarlo en la interfaz del launcher: selector de la ROM de Boundless, progreso y validación previa.
+Desde el 01/12 no hace falta Python. `pokemon/random/data/boundless-v104-identidades.jsonl` es un manifiesto fijo con 585 identidades. Por cada una guarda el bloque, los 20 hashes y el grito, sin gráficos ni sonido; se regenera con `tools/pokemon-manifiesto-boundless.py` a partir de la salida del mapeo. `wl_pokemon_rand boundless-sprite-overlay ... --gritos --formas <base>.txt` toma el número de forma de destino de las líneas «forma» que escribe `expand`. El parche resultante es idéntico byte a byte al del pipeline en Python, comprobado en Negro 2. En el launcher, la pestaña «Instalación» de cada edición con la expansión preparada muestra la tarjeta «Animaciones de Boundless» (`app/pokemon_boundless.cpp`):
+1. El jugador elige su copia de la ROM.
+2. En segundo plano, con barra de progreso, el launcher guarda la base sin animar como `expansion-base.g5rp` (con su `.txt`) la primera vez.
+3. Aplica las pistas y los gritos con el manifiesto incrustado en el ejecutable.
+4. Sustituye `expansion.g5rp` solo si todo sale bien. Las Randomlockes existentes conservan su propio parche.
+
+La ROM se valida por su código `IMWE`, su tamaño y la huella de los 20 miembros de cada bloque del manifiesto, así que no hace falta leer 512 MB para calcular el SHA-256. Si la base es anterior a las líneas «forma», pide volver a preparar la expansión. El script de preparación también deja `expansion-base.g5rp` y la borra al preparar sin Boundless.
+
+Está compilado y la ruta de datos se ha comprobado con la herramienta. Falta un recorrido manual de la tarjeta en el launcher real.
 
 ### Banco local de gritos
 
