@@ -794,7 +794,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
     out.item_table = std::move(table);
     out.warnings.push_back("objetos: " + std::to_string(added) +
                            " añadidos (21 mentas, Cápsula y Parche Habilidad, Tabla Duende, Gema Hada, Baya Hibis y " +
-                           std::to_string(stones.size()) + " megapiedras)");
+                           std::to_string(stones.size()) + " megapiedras y " + std::to_string(silvally_memories.size()) + " Discos)");
     return true;
 }
 

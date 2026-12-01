@@ -124,7 +124,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 717 | 758 | Furia Natural | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: deja a Magikarp a la mitad de PS y luego a un cuarto |
-| 718 | 759 | Multiataque | Lógica de Showdown no aplicable | sin Discos de memoria, siempre Normal |
+| 718 | 759 | Multiataque | Tipo del Disco que lleva Silvally (01/12) | Normal sin Disco; PASS con el Disco Fuego en las dos ediciones |
 | 720 | 761 | Cabeza Sorpresa | Lógica propia sin verificación suficiente | datos del generador: coste del 50 % de los PS máximos tras el golpe, como Metaláser; sin el daño a todos ni el coste al fallar |
 | 721 | 762 | Puños Plasma | Lógica propia verificada | runtime: tras el golpe, los movimientos Normales pasan a Eléctricos el resto del turno; el Placaje de Charizard tras los Puños Plasma de Magikarp da `type 0->12`, en las dos ediciones |
 | 722 | 763 | Géiser Fotónico | Lógica propia verificada | runtime: categoría física si el Ataque (con su nivel) supera al At. Esp. (gancho BattleMoveParamCategory, ov167 + 0x10790); Charizard, traza `category 2->1` en las dos ediciones; sin ignorar habilidades |

@@ -42,7 +42,7 @@ Siguen sin destino:
 - **Cramorant Engulletodo y Tragatodo, resuelto el 01/12.** Comparan los píxeles del sprite de frente: 26545 tiene 359 píxeles del amarillo de Pikachu (240,200,80) y es Tragatodo; 26525 tiene 20 y es Engulletodo.
   - Las dos identidades están en `VISUAL_FORMS` y en el manifiesto, que pasa a 212 formas.
   - Comprobado en las dos ediciones: Basculin raya blanca salvaje de frente y Cramorant Tragatodo del jugador de espaldas (`formas-manifiesto.ps1`, `runs/20261201-1220*-formas-cramorant2`).
-- **Silvally.** El CSV `pokemon.csv` de PokeAPI no tiene filas de sus formas, y Sistema Alfa sigue provisional, sin los objetos Disco. Añadir las formas exige decidir sobre esos objetos, así que sigue pendiente.
+- **Silvally, resuelto el 01/12.** Por decisión del usuario se añaden los 17 Discos. Las formas se sintetizan con el tipo de cada Disco, y Boundless aporta sus 17 bloques (resueltos por tipo de disco). Sistema Alfa y Multiataque ya son reales. [Pruebas](TESTS.md#silvally-discos-y-sistema-alfa--01122026-claude)
 - **Terapagos.** Sus formas dependen de la teracristalización, que está excluida.
 - **Gigamax y totémicas.** No se añaden.
 
@@ -71,7 +71,7 @@ Comprobado en pantalla en las dos ediciones: Raichu de Alola salvaje de frente y
 
 - **Sin bloque o sin destino: 49 identidades.**
   - 24 son formas de Gen V con gráficos nativos, como Rotom y Kyurem.
-  - Silvally y Terapagos no tienen destino. Darmanitan de Galar, Basculin raya blanca y Cramorant ya lo tienen (29/11 y 01/12).
+  - Terapagos no tiene destino. Darmanitan de Galar, Basculin raya blanca, Cramorant y Silvally ya lo tienen (29/11 y 01/12).
   - Las Gigamax y las totémicas no se añaden.
 - **Gritos.** Las formas usan el grito de su especie, salvo Mega-Charizard X.
 - **Iconos.** Ninguno sale aún de Boundless.

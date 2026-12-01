@@ -1251,3 +1251,22 @@ Runtime `51468b7`: la traza `defender hit` ahora incluye la ID del combatiente g
 - **Salida al caer Dondozo.** PASS de ejecución y visual en `20261201-175355-{b2,w2}-abl-comandar-salida` (estado `comandar-dondozo-1ps`, Dondozo con 1 PS). Placaje debilita a Dondozo y aparece la traza `ability 279 mon 0 leaves Dondozo`. En el fotograma 54 000, Tatsugiri vuelve a verse en el campo y el combate sigue.
 - **Evasión vista en pantalla.** En `20261201-175135-b2-abl-comandar-placaje2`, fotograma 54 000: «¡Charizard ha evitado el ataque!». Charizard es el mote de la copia de Tatsugiri.
 - **Bloqueo del cambio.** Sin verificar. Usa el mismo camino del cliente que Caída Libre (`CONDITION_SKY_DROP` en `ROOT_SEQ_SELECT`). Los toques de `comandar-cambio.touches` no coincidieron con el menú de Tatsugiri.
+### Silvally, Discos y Sistema Alfa · 01/12/2026 (Claude)
+
+Decisión del usuario: añadir los 17 Discos originales reutilizando más números de objeto (opción 1). Cómo se obtienen y su precio siguen pendientes.
+
+- **Generador** (launcher `5fe4871`):
+  - Las 17 formas se sintetizan con los datos de Silvally y el tipo de cada Disco, en el orden de PokeAPI (Lucha = forma 1 … Hada = forma 17), porque `pokemon.csv` no tiene sus filas.
+  - Los Discos son del tipo 0x52 de G5IT (especie 879 y forma). Toman los 12 números libres que dejan las megapiedras y cinco nuevos: 612–615, objetos del Lanzador, y 622, sin nombre. Usan el icono de la Tabla de su tipo.
+  - El Disco Fuego es el objeto 607.
+  - La base da «135 añadidos»: 26 objetos previos, 92 megapiedras y 17 Discos.
+- **Boundless.** El manifiesto pasa a 605 filas con los 17 bloques de Silvally («resuelto por tipo de disco»). Con la tarjeta o el script se importan 229 formas y 605 iconos.
+- **Runtime** (`884bb59`):
+  - Sistema Alfa (225): un Silvally con un Disco toma su forma con `megas::battle_form` y su tipo, en el orden de acciones.
+  - Multiataque (759) toma el tipo del Disco.
+- **Ejecución, semántica y visual.** PASS en `runs/20261201-181240-b2-silvally-disco-fuego` y `20261201-181424-w2-silvally-disco-fuego`.
+  - Trazas: `battle form mon 0 -> 9`, `ability 225 mon 0 form 9 changed true types 9 9` y `move 759 type 0->9`.
+  - Silvally de espaldas con la cola y la cresta rojas de la forma Fuego.
+  - En el control `silvally-sin-disco` no hay cambio de forma y la cola sigue azul.
+- **Pendiente.** Cómo se obtienen los Discos y su precio (10 000 provisional, sin tienda). La forma solo cambia en combate, como las demás formas de combate del port.
+- **CTest.** 5 de 5.
