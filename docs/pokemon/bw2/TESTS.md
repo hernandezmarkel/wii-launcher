@@ -1235,3 +1235,15 @@ Launcher `92c3a6f`.
 - **Iconos en pantalla.** PASS visual en `runs/20261201-104618-b2-iconos-boundless` y `20261201-105044-w2-iconos-boundless`, en el selector de Pokémon del combate. El equipo es Chespin, Fennekin, Froakie, Sylveon, Mimikyu y Gholdengo (`modern-abilities-qa/iconos.py`).
 - **Formas.** PASS visual en `qa-boundless/runs/20261201-122019-b2-formas-cramorant2` y `20261201-122103-w2-formas-cramorant2`: Basculin raya blanca salvaje de frente y Cramorant Tragatodo del jugador de espaldas. Engulletodo se identificó solo por datos.
 - **Intento previo.** Con Cramorant como salvaje (`formas-cramorant`) no hubo encuentro en el replay. Las dos ediciones llegaron al final sin errores.
+
+### Comandar contra ataques · 01/12/2026 (Claude)
+
+Runtime `51468b7`: la traza `defender hit` ahora incluye la ID del combatiente golpeado. Estado `comandar-salpicadura`: Tatsugiri (ID 0) y Dondozo (ID 1) solo tienen Salpicadura. Rival `rival-doble-placaje`: dos Magikarp (ID 12 y 13) con Placaje. `QA_RIVAL=rival-doble-placaje una-doble.ps1 <ed> comandar-salpicadura <nombre>`, 66 000 fotogramas.
+
+| Edición | Ejecución | Golpes a Dondozo (1) | Golpes entre Magikarp (12, 13) | Golpes a Tatsugiri (0) |
+| --- | --- | ---: | ---: | ---: |
+| Negro 2 | `20261201-175135-b2-abl-comandar-placaje2` | 3 | 8 | 0 |
+| Blanco 2 | `20261201-175135-w2-abl-comandar-placaje2` | 5 | 4 | 0 |
+
+- **PASS semántico parcial.** Hay `ability 279 mon 0 commands Dondozo 1` en las dos ediciones, y después ningún golpe a Tatsugiri. La IA reparte los Placajes entre todos los objetivos adyacentes, también su aliado. La traza no registra los ataques esquivados, así que no cuenta cuántos apuntaron a Tatsugiri.
+- **Sin probar.** El bloqueo del cambio desde el menú y la salida de Tatsugiri cuando Dondozo se retira.
