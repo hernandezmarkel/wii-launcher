@@ -51,6 +51,8 @@ $megaIds = Import-Csv (Join-Path $pokeapi 'pokemon.csv') | Where-Object { $_.ide
 $megaIds += 10120
 # Formas de combate de habilidades (Agrupamiento, Cambio Heroico y Mutapetito): Palafin Heroico y Morpeko Voraz.
 $megaIds += 10256, 10187
+# Magearna Color Vetusto (10147): Boundless no la tiene; su mega (10318) ya entra con las «-mega».
+$megaIds += 10147
 & (Join-Path $PSScriptRoot 'pokemon-sprites-expansion.ps1') -Ids $megaIds
 & (Join-Path $PSScriptRoot 'pokemon-icono-hada.ps1')
 $sprites = Join-Path $root 'sprites\c0542f7c51215d9672439012838c99f520596cbd'

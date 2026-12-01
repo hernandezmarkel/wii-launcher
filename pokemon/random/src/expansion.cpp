@@ -908,7 +908,7 @@ static bool extra_form(const std::string& identifier) {
         "zygarde-10-power-construct", "zygarde-50-power-construct", "oricorio-pom-pom", "oricorio-pau",
         "oricorio-sensu", "lycanroc-midnight", "lycanroc-dusk", "rockruff-own-tempo", "wishiwashi-school",
         "minior-red", "minior-orange", "minior-yellow", "minior-green", "minior-blue", "minior-indigo",
-        "minior-violet", "mimikyu-busted", "necrozma-dusk", "necrozma-dawn", "necrozma-ultra", "cramorant-gulping",
+        "minior-violet", "mimikyu-busted", "magearna-original", "necrozma-dusk", "necrozma-dawn", "necrozma-ultra", "cramorant-gulping",
         "cramorant-gorging", "toxtricity-low-key", "eiscue-noice", "indeedee-female", "zacian-crowned",
         "zamazenta-crowned", "urshifu-rapid-strike", "calyrex-ice", "calyrex-shadow", "basculegion-female",
         "enamorus-therian", "ursaluna-bloodmoon", "oinkologne-female", "meowstic-female", "floette-eternal",
