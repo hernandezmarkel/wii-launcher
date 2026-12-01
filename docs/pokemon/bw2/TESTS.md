@@ -1270,3 +1270,5 @@ Decisión del usuario: añadir los 17 Discos originales reutilizando más númer
   - En el control `silvally-sin-disco` no hay cambio de forma y la cola sigue azul.
 - **Pendiente.** Cómo se obtienen los Discos y su precio (10 000 provisional, sin tienda). La forma solo cambia en combate, como las demás formas de combate del port.
 - **CTest.** 5 de 5.
+
+Regresión completa con el runtime `884bb59` en las dos ediciones: **652 PASS**, sin fallos.
