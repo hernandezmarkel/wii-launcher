@@ -1209,3 +1209,20 @@ El parche de combate pasa de 27 921 548 a 48 276 584 bytes por edición. Se cons
 ### Regresión tras el relevo de Codex · 30/11/2026 (Claude)
 
 Runtime `79ac93d` (formas de combate por fila personal, PS reales de Agrupamiento, barra por combatiente, retirada real de Palafin y Mutapetito solo con Morpeko). Lote completo de habilidades y movimientos en las dos ediciones: **652 PASS**, sin fallos. Las bases de QA incluyen las 130 formas nuevas.
+
+### Comandar en dobles y aura de la megaevolución · 01/12/2026 (Claude)
+
+Runtime `35ec051`. Fixture `modern-abilities-qa/comandar.py`: el primer rival de `multi-mega-qa/<ed>-doble` pasa a combate doble con dos Magikarp (Salpicadura). El equipo es Tatsugiri (1084) con Comandar y Dondozo (1083). El caso de control, `comandar-no`, quita Comandar a Tatsugiri. Se lanza con `una-doble.ps1 <ed> <estado> <nombre>` (replay `guardar` de los dobles, 66 000 fotogramas).
+
+| Caso | Blanco 2 | Negro 2 |
+| --- | --- | --- |
+| Comandar | `20261201-084413-w2-abl-comandar-doble2` | `20261201-084413-b2-abl-comandar-doble2` |
+| Control sin Comandar | `20261201-083822-w2-abl-comandar-no-doble` | `20261201-083822-b2-abl-comandar-no-doble` |
+| Aura MEGA | `20261201-084825-w2-mega-aura` | `20261201-084825-b2-mega-aura` |
+
+- **Comandar.** PASS de ejecución y visual. La traza `ability 279 mon 0 commands Dondozo 1` sale en las dos ediciones. Desde el segundo turno, Tatsugiri ya no se ve en el campo (fotograma 52 000) y Dondozo sí. El combate termina y la partida sigue sin errores. En el control no hay traza y Tatsugiri sigue a la vista.
+- **Primer intento.** Sin la búsqueda en el orden de acciones, no pasaba nada: al empezar el combate, `BattleMonAppeared` aún no conoce el flujo.
+- **Comandar, PASS parcial.** Tatsugiri entra en Dondozo al empezar el primer turno, no en cuanto aparece. Sin probar: que un ataque falle contra Tatsugiri, que el menú le impida cambiar, y la salida al retirarse Dondozo.
+- **Aura MEGA.** PASS visual. Tras tocar MEGA, el aura de subida de características (efecto 0x261) rodea a Charizard en el fotograma 12 400, y luego aparece Mega-Charizard X (12 700). En las dos ediciones.
+
+Regresión completa con el runtime `35ec051` en las dos ediciones: **652 PASS**, sin fallos.

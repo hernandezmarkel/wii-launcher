@@ -707,7 +707,7 @@ Siguientes acciones, por orden:
    - El comando 0x0100 entra por la vía de comandos extra que ya tiene `VM_Run` (`extraCommands`). Boundless rellena el `VMInitParam` de ov168 (`0x021F3018`) con inicio 0x100, una entrada y tabla en `0x02211078`.
    - Esa dirección no pertenece a ningún overlay. Es código de la ampliación del ARM9 de Boundless (unos 160 KB de Thumb tras el `.bss` original, con las firmas `AM2B` y `B2ST`), que se reubica en ejecución.
    - Portarlo sería reimplementar el motor de animaciones de Boundless, no importar recursos. Queda fuera del alcance y de las condiciones de reutilización. Los ataques modernos siguen con donantes de Gen V.
-3. **Comandar en dobles**, con los escenarios de `multi-mega-qa` como base.
+3. **Comandar en dobles (hecho el 01/12/2026, runtime `35ec051`).** Tatsugiri entra en Dondozo como el objetivo de Caída Libre: condición 33 dependiente de Dondozo, marca 6 (la de Golpe Umbrío) y sprite oculto. Dondozo recibe la condición de Mal de Ojo, dependiente de Tatsugiri. Tatsugiri sale en las comprobaciones de fin de turno cuando el motor cura la condición. Visto en pantalla en las dos ediciones ([pruebas](TESTS.md#comandar-en-dobles-y-aura-de-la-megaevolución--01122026-claude)). Faltan casos de ataque contra Tatsugiri, de cambio y de salida, y la entrada inmediata (hoy ocurre al empezar el turno). La animación MEGA reproduce el aura de subida de características (0x261) antes del cambio de forma: ANIMACIÓN ADAPTADA, efecto nativo de Gen V.
 4. **Paleta de los iconos ampliados de Boundless.**
 5. **Basculin raya blanca y Cramorant**, que necesitan contraste por píxeles.
 
