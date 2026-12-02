@@ -1346,3 +1346,29 @@ Gen5 105, runtime `8310249`, con las dos ROM españolas. `cierre-105/preparar-ag
 | Rotatorio | Tres Zygarde a nivel 6 y 10/23 PS. Solo el de la primera plaza activa tiene Agrupamiento. | Una activación, `mon 0`, barra de vista 2, forma 1 y 18/31 PS. Las otras dos barras se mantienen. |
 
 Trazas y capturas en los cuatro directorios `20261201-23321*-*-agrupamiento-*-final`. Se cotejaron las líneas de cambio de forma y actualización de barra y se observó en pantalla el sprite de Zygarde Completo y la barra verde del combatiente. El apodo permanece igual. Se descartaron los replays que arrancaron con la configuración de especie o habilidades incompleta, aunque alcanzaran el fotograma final. Quedan la forma 10 %, el umbral exacto, la rotación previa a la activación y la restauración al terminar el combate.
+
+### Ocho correcciones de combate · 02/12/2026 (Claude)
+
+Runtime `b14d582` (desde `9beec9a`). Todo se probó en las dos ediciones.
+
+| Arreglo | Caso | Resultado |
+| --- | --- | --- |
+| Hospitalidad en el envío inicial de dobles | `hospitalidad-doble` (Blastoise con Hospitalidad, aliado a 64/160) | `heals mon 1 64->104/160`, una sola vez |
+| Gas Reactivo al entrar | `gas-intimidacion`, rival `rival-doble-intimida` | Suprime 3 combatientes antes de los eventos de entrada y restaura 3 al caer el portador (1 PS) |
+| Comandar antes de la primera acción | `comandar-salpicadura` con `GEN5_ACTION_DEBUG` | Con Comandar solo actúa el combatiente 1 (Dondozo) en todo el combate. En el control actúan el 0 y el 1 |
+| Rumia con la baya comida al entrar | `rumia-entrada` (Baya Aranja comida al entrar) | `chews item 155` al final del primer turno, tras un solo Placaje |
+| Turbotaladro a través de Protección | `turbotaladro-proteccion` | `through protection damage ratio 4096->1024`. Puño Invisible conserva el daño completo |
+| Reacciones de contacto | `mov-escudo-real` y `don-{barrera-espinosa,bunker,obstruccion,telatrampa,muralla}` | `move N reacts to contact by mon 12` en los seis casos. Veneno del Búnker visto en pantalla |
+| Polvo Explosivo | `mov-polvo-explosivo-fuego` | Ascuas falla y `explodes on mon 12 17->13/17` |
+| Plegaria Vital con elección | `plegaria-dos` (dos aliados debilitados), toques `plegaria-2` | Se abre la lista del equipo a mitad de turno. Al elegir el segundo, `revives chosen mon 2 (slot 2) with 9 HP` |
+
+- **Ganchos nuevos.**
+  - `BattleAfterSwitchIn` (ov167 + 0x7BE8): Hospitalidad, Gas Reactivo y Comandar. Se dispara también en el envío inicial.
+  - `BattleMidTurnSwitchIn` (+ 0x63B4) y `BattleReadyPartyCount` (+ 0x1C876): Plegaria Vital.
+  - `PartyListSwitchError` (ov287 + 0x5D34 y + 0x28C4): la lista solo acepta a los debilitados.
+- **Comandar.** La marca de recarga (12), puesta solo en las copias de los clientes, hace que Tatsugiri no abra su menú.
+- **Plegaria Vital, límites.**
+  - Como en Ida y Vuelta, la pantalla a mitad de turno no permite cancelar la selección entera.
+  - El botón del Pokémon elegido sigue mostrando «DEBILITADO».
+  - La IA revive al primero.
+- **Regresiones completas.** Tras los siete primeros, **652 PASS**. Tras Plegaria Vital, **652 PASS**.
