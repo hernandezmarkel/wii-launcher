@@ -716,6 +716,17 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
     put16(table, 6, static_cast<std::uint32_t>(message_base));
     put16(table, 8, static_cast<std::uint32_t>(kHealedMessage));
     put16(table, 10, static_cast<std::uint32_t>(out.mega_button_maps));  // mapas con el botón MEGA (gen5)
+    // Botón «REVIVIR» de la lista del equipo para Plegaria Vital (banco 2, BattlePartyList): gen5 lo muestra en
+    // lugar de «CAMBIAR» en la ficha de un debilitado (cabecera de G5IT, bytes 12-13; 0 = sin botón propio).
+    constexpr std::size_t kPartyListBank = 2;
+    if (text.files.size() > kPartyListBank) {
+        auto party_list = decode_gen5_raw(text.files.at(kPartyListBank));
+        if (party_list.size() > 21 && party_list.size() < 0xffff) {
+            put16(table, 12, static_cast<std::uint32_t>(party_list.size()));
+            party_list.push_back(to_gen5_chars("REVIVIR"));
+            text.files.at(kPartyListBank) = encode_gen5_raw(party_list, text.files.at(kPartyListBank));
+        }
+    }
     auto& shop_counts = counts.files.at(0);
     int added = 0;
     auto all_items = new_items();
