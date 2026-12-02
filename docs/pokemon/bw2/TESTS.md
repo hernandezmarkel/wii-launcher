@@ -1306,6 +1306,14 @@ Evidencia local en `build-pokemon/qa-boundless/cierre-105`. Las ejecuciones usan
 - **Equipamiento, guardado y recarga reales.** `20261201-231726-{b2,w2}-guardar-disco` y `20261201-231934-{b2,w2}-recarga-disco`. El Disco Fuego sustituyó a Charizardita X. El objeto 607 quedó en las dos copias del bloque y ambos checksums son válidos. Tras reiniciar y seleccionar Continuar con el control normal, la partida abrió en la ruta y la huella de `save.bin` se conservó.
 - **Tiendas, datos y visual.** Los NARC preparados de ambas ediciones contienen las 92 megapiedras y 17 discos una vez cada uno en las listas 22, 20 y 21, a 5 000 ₽. `20261201-232320-{b2,w2}-tienda-objetos` abre el menú real de compra de un Centro Pokémon con un surtido de prueba. En las capturas se leen Charizardita X y Disco Fuego con sus respectivos iconos. Falta recorrer los vendedores de producción y comprobar el icono de cada entrada en ellos.
 - **Incidencia independiente.** Negro 2 con el guardado histórico del Centro y `GEN5_AUTO_CONTINUE=1` falla en el fotograma 72, incluso con ROM base y sin auxiliares (`20261201-232231-b2-auto-continuar-control`). Seleccionar Continuar de forma normal funciona con ese mismo guardado. Falta corregir el atajo de inicio del runtime.
+
+### Arranque directo de Blanco 2 y Negro 2
+
+Runtime `10fe84d`, Gen5 105. El menú usa `StartMenu_WipeOut` en ov162 + `0x3128` en Negro 2 español y + `0x3160` en Blanco 2 español. La búsqueda valida los argumentos del salto nativo, el destino Thumb y el prólogo del destino. La llamada conserva el contexto de registros del menú.
+
+- **ROM base.** El replay `20261202-111317-{b2,w2}-auto-continuar-resuelto` carga copias del guardado histórico del Centro Pokémon sin entradas y muestra al jugador junto al PC en ambas ediciones. El Negro 2 anterior se detenía en el fotograma 72.
+- **Expansión.** `20261202-111357-b2-auto-continuar-expansion` y `20261202-111402-w2-auto-continuar-expansion` cargan directamente las copias del guardado con Disco Fuego y muestran al jugador en la ruta correspondiente. Se conservó la huella de los guardados.
+- **Automáticas.** Rust 220 aprobadas, seis omitidas por requisitos de ROM inglesa o GPU. Los cuatro replays anteriores son pruebas en el juego real headless con las ROM españolas y revisión de capturas.
 - **Semillas.** `auditoria-iconos-105` generada dos veces en cada edición. El SHA-256 coincide entre las dos ejecuciones de la misma edición. Los manifiestos de control declaran 104 y los nuevos 105. El parche resultante conserva exactamente las asignaciones del control.
 - **Automatización.** CTest 5 de 5. Rust 220 aprobadas y 6 omitidas por requisitos de entorno. La prueba G5IO cubre lectura normal, archivo anterior y rechazo de truncamientos, IDs repetidos y referencias con firma incorrecta.
 

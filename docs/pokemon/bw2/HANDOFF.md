@@ -746,3 +746,5 @@ Agrupamiento pasa los cuatro escenarios dirigidos en triples y rotatorios, con t
 ### Prioridades de cierre aprobadas el 02/12/2026
 
 Las animaciones propias de movimientos modernos quedan **APLAZADAS POR DECISIÓN DEL USUARIO**. Los donantes funcionales dejan de ser una condición de cierre. Quedan en alcance la lógica de los movimientos y la validación de sprites, megaformas, iconos y gritos incorporados. Se retoma por errores del motor, habilidades y efectos de movimientos. [Orden completo](PLAN_EXPANSION.md#prioridades-vigentes-del-cierre-v2)
+
+El runtime `10fe84d` corrige el inicio directo de Negro 2. El fallo era el desplazamiento fijo de Blanco 2 para la función que sale del menú. Ya se carga el guardado con ambas ROM españolas, base y expandida. Se conservan el formato y la capacidad 105. [Pruebas](TESTS.md#arranque-directo-de-blanco-2-y-negro-2)
