@@ -1417,3 +1417,8 @@ Los replays automatizados comprueban acciones, estados, tipos, etapas, PP, objet
 Ocho pruebas nuevas de Mutatipo, Líbero y Pareja de Baile pasan en las ROM españolas. Verifican el tipo Normal tras Danza Espada y el consumo de PP, además del +2 de Ataque copiado del rival sin coste adicional de PP y el control sin la habilidad. En Blanco 2 y Negro 2, Unísono copia +2 de Ataque al entrar tras el debilitamiento de un aliado. El control entra en la misma plaza y conserva el Ataque neutro.
 
 En el envío inicial de dobles de ambas ediciones, Espada Indómita deja a Pikachu en +1 de Ataque y Unísono mantiene a Charizard en etapa neutra hasta la primera acción. Los dos controles sin Unísono pasan. Las copias de guardado permanecen byte a byte iguales. [Trazas y reproducción](QA_RELEVO_CLAUDE.md#revalidación-de-5d2959c)
+
+**Unísono tras Espada Indómita en `b4db5de` (gen5-recomp).** Unísono y Medicina Extraña se resuelven en `ServerEvent_MemberInComplete` (gancho 107), después de todas las habilidades de entrada y antes de la primera acción, y la traza `entrada` se toma ahí. Planes del auditor con las ROM españolas (`build-pokemon/qa-auditoria-combate/*-107*`):
+
+- Envío inicial (`plan-unisono-orden-5d2959c`): Pikachu con Espada Indómita y Charizard con Unísono quedan los dos en +1 de Ataque; el control sin Unísono deja a Charizard neutro. Pasa en B2 y W2, dos veces.
+- Relevo (`plan-unisono`, `plan-relevo-5d2959c`): el portador que entra tras el KO copia +2 de Ataque de Danza Espada; el control entra neutro. Pasa en B2 y W2. Algunas repeticiones no llegan al cambio en los fotogramas del plan (`position: None`, igual para el caso y su control), por la variación del reloj.
