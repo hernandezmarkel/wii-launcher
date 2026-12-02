@@ -2,10 +2,11 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación donante de Gen V. Las animaciones propias están **APLAZADAS POR DECISIÓN DEL USUARIO**. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe la lógica de combate de forma independiente. [Decisión](DECISIONS.md#02122026--animaciones-de-movimientos-y-prioridades-de-cierre)
 
-- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (teracristalización, Greninja Ash, Discos de memoria, dinero). La plantilla ya hace lo que el combate puede hacer. 13.
+- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (por ejemplo teracristalización o dinero). La plantilla ya hace lo que el combate puede hacer. 12.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 50.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 37.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 38.
+- **Lógica propia parcialmente verificada:** probada en al menos un caso de combate y con interacciones o controles específicos pendientes. 9.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 35.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 32.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
 - **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
 - **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 1.
@@ -40,7 +41,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 585 | 626 | Fuerza Lunar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 586 | 627 | Estruendo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 587 | 628 | Cerrojo Feérico | Lógica propia sin verificación suficiente | runtime: el usuario y el objetivo quedan atrapados (Mal de Ojo de 2 turnos); traza en las dos ediciones; sin probar el bloqueo del cambio |
-| 588 | 629 | Escudo Real | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Ataque al contacto; Blanco 2 y Negro 2: «se ha protegido» ante Placaje |
+| 588 | 629 | Escudo Real | Lógica propia parcialmente verificada | Protección nativa y bajada de Ataque de un nivel implementada tras bloquear contacto. Traza de reacción en Blanco 2 y Negro 2. Pendientes las interacciones con inmunidades y la cobertura completa de ataques de estado. |
 | 589 | 630 | Camaradería | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 590 | 631 | Confidencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 591 | 632 | Tormenta de Diamantes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -48,11 +49,11 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 593 | 634 | Paso Dimensional | Donante nativo verificado | manejadores del movimiento 364; atraviesa protecciones como Amago; Blanco 2 y Negro 2: Blanco 2 y Negro 2: tras la Protección del rival, «el Magikarp salvaje se ha dejado engañar»; Calamidad como control queda bloqueada |
 | 594 | 635 | Shuriken de Agua | Lógica de Showdown no aplicable | su función solo cambia a Greninja Ash, que no existe aquí |
 | 595 | 636 | Llama Embrujada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 596 | 637 | Barrera Espinosa | Donante nativo verificado | manejadores del movimiento 182; sin el daño al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «se está protegiendo» y «se ha protegido» ante Placaje |
+| 596 | 637 | Barrera Espinosa | Lógica propia parcialmente verificada | Protección nativa y daño de 1/8 de los PS máximos al atacante que entra en contacto. Traza de reacción en ambas ediciones. |
 | 597 | 638 | Niebla Aromática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 598 | 639 | Onda Anómala | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 599 | 640 | Trampa Venenosa | Lógica propia sin verificación suficiente | runtime: con el objetivo envenenado (Punto Tóxico), −1 a Ataque, At. Esp. y Velocidad; traza solo tras el envenenamiento, en las dos ediciones; sin texto propio |
-| 600 | 641 | Polvo Explosivo | Lógica propia verificada | runtime: si el objetivo usa un movimiento de Fuego ese turno, falla; Ascuas de Magikarp da `move 52 condition fails true` en las dos ediciones; sin el daño de la explosión |
+| 600 | 641 | Polvo Explosivo | Lógica propia verificada | Ascuas falla y la explosión resta un cuarto de los PS máximos de Magikarp. Negro 2: 17→13/17. Blanco 2: 18→14/18. |
 | 601 | 642 | Geocontrol | Lógica propia verificada | datos de subidas propias (+2 At. Esp., Def. Esp. y Velocidad) con el bit de carga (MOVE_FLAG_CHARGE) y los manejadores de Viento Cortante (13) para el turno de carga, cuyo texto apaga el runtime; Negro 2: el primer turno sale «¡Ferroseed ha usado Geocontrol!» sin subidas, el segundo turno actúa solo y sube las tres características dos niveles; Blanco 2: trazas de los manejadores en las dos ediciones |
 | 602 | 643 | Aura Magnética | Lógica propia sin verificación suficiente | runtime: +1 Defensa y Def. Esp. al usuario con Más o Menos; traza en las dos ediciones; sin texto propio ni aliados |
 | 603 | 644 | Paga Extra | Lógica de Showdown no aplicable | su efecto es dinero tras el combate |
@@ -76,7 +77,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 621 | 662 | Cerco Dimensión | Donante nativo verificado | manejadores del movimiento 364; Blanco 2 y Negro 2: contra Protección: «se ha dejado engañar por Amago» (el texto nombra al donante) |
 | 659 | 700 | Recogearena | Donante nativo verificado | manejadores del movimiento 105; cura la mitad (dato añadido por el generador); sin el extra con tormenta de arena; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje |
 | 660 | 701 | Escaramuza | Donante nativo verificado | manejadores del movimiento 252; Blanco 2 y Negro 2: golpea en el primer turno (PS de Magikarp bajan antes del Placaje); en el segundo, «¡Pero ha fallado!» |
-| 661 | 702 | Búnker | Donante nativo verificado | manejadores del movimiento 182; sin el veneno al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Negro 2, «se ha protegido» ante Placaje |
+| 661 | 702 | Búnker | Lógica propia parcialmente verificada | Protección nativa y veneno al bloquear contacto. Traza en las dos ediciones y estado visto en combate. Quedan controles adicionales de inmunidades. |
 | 662 | 703 | Puntada Sombría | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 663 | 704 | Lariat Oscuro | Donante nativo sin verificar | manejadores del movimiento 498; ignora los niveles de Defensa y Evasión del objetivo |
 | 664 | 705 | Aria Burbuja | Lógica propia sin verificación suficiente | runtime: si el objetivo ya estaba quemado al recibir el golpe, la quemadura se cura al empezar las comprobaciones del turno, antes de su daño (SC_OP_CURE_CONDITION, icono de estado y texto 0x108 escritos en la cola); traza `move 705 cures the burn of mon 12` en las dos ediciones; el texto no se ha capturado en pantalla |
@@ -124,7 +125,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 716 | 757 | Electropunzada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 717 | 758 | Furia Natural | Donante nativo verificado | manejadores del movimiento 162; Blanco 2 y Negro 2: deja a Magikarp a la mitad de PS y luego a un cuarto |
-| 718 | 759 | Multiataque | Tipo del Disco que lleva Silvally (01/12) | Normal sin Disco; PASS con el Disco Fuego en las dos ediciones |
+| 718 | 759 | Multiataque | Lógica propia parcialmente verificada | Tipo del Disco que lleva Silvally. Normal sin Disco y Fuego con Disco Fuego en las dos ediciones (01/12). |
 | 720 | 761 | Cabeza Sorpresa | Lógica propia sin verificación suficiente | datos del generador: coste del 50 % de los PS máximos tras el golpe, como Metaláser; sin el daño a todos ni el coste al fallar |
 | 721 | 762 | Puños Plasma | Lógica propia verificada | runtime: tras el golpe, los movimientos Normales pasan a Eléctricos el resto del turno; el Placaje de Charizard tras los Puños Plasma de Magikarp da `type 0->12`, en las dos ediciones |
 | 722 | 763 | Géiser Fotónico | Lógica propia verificada | runtime: categoría física si el Ataque (con su nivel) supera al At. Esp. (gancho BattleMoveParamCategory, ov167 + 0x10790); Charizard, traza `category 2->1` en las dos ediciones; sin ignorar habilidades |
@@ -159,7 +160,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 789 | 830 | Choque Anímico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 790 | 831 | Cautivapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 791 | 832 | Gota Vital | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 792 | 833 | Obstrucción | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Defensa al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
+| 792 | 833 | Obstrucción | Lógica propia parcialmente verificada | Protección nativa y bajada de Defensa de dos niveles implementada al contacto. Traza de reacción en las dos ediciones. Quedan las interacciones con habilidades que impiden, reflejan o invierten bajadas. |
 | 793 | 834 | Irreverencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 794 | 835 | Asalto Estelar | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 795 | 836 | Rayo Infinito | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -219,7 +220,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 849 | 890 | Plegaria Lunar | Donante nativo verificado | manejadores del movimiento 105; cura un cuarto al usuario (datos del generador); no cura problemas de estado ni a los aliados; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje; manejador conectado (traza); mismos datos y donante que Cura Selvática |
 | 850 | 891 | Bálsamo Osado | Donante nativo verificado | manejadores del movimiento 347; sube At. Esp. y Def. Esp. (datos añadidos por el generador); no cura el problema de estado; Blanco 2 y Negro 2: «¡El Ataque Especial de Ferroseed ha subido!» y «¡La Defensa Especial de Ferroseed ha subido!» |
 | 851 | 892 | Teraexplosión | Lógica de Showdown no aplicable | sin teracristalización, siempre Normal |
-| 852 | 893 | Telatrampa | Donante nativo verificado | manejadores del movimiento 182; sin la bajada de Velocidad al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
+| 852 | 893 | Telatrampa | Lógica propia parcialmente verificada | Protección nativa y bajada de Velocidad de un nivel implementada al contacto. Traza de reacción en las dos ediciones. Falta validar las restricciones de la protección y las interacciones con habilidades. |
 | 853 | 894 | Patada Hacha | Donante nativo verificado | manejadores del movimiento 136; sin el 30 % de confusión; Blanco 2 y Negro 2: contra Protección, «se ha protegido» y Charizard pierde PS (19 → 10); al fallar, «¡Ferroseed ha fallado y se ha caído!» |
 | 854 | 895 | Homenaje Póstumo | Lógica propia verificada | runtime: ×(1 + debilitados del bando del usuario); con un aliado debilitado en el equipo, traza 4096 → 8192, y sin él 4096 → 4096, en las dos ediciones |
 | 855 | 896 | Fotocolisión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -230,7 +231,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 860 | 901 | Proliferación | Lógica propia sin verificación suficiente | datos del generador: de 1 a 10 golpes al azar; contra Magikarp lo debilita sin que se viera el recuento de golpes |
 | 861 | 902 | Pirueta Helada | Lógica propia sin verificación suficiente | runtime: quita el campo al golpear, con el mismo código que Rodillo de Acero; sin prueba propia |
 | 862 | 903 | Asalto Espadón | Lógica propia verificada | runtime: el usuario recibe el doble de daño hasta el final del turno siguiente; el Placaje de Magikarp da `target takes double ratio 4096->8192` en las dos ediciones; sin el fallo seguro de precisión |
-| 863 | 904 | Plegaria Vital | Lógica propia sin verificación suficiente | runtime: revive con la mitad de sus PS al primer Pokémon debilitado del bando del usuario (el jugador no elige); los PS se escriben en el BattleMon del servidor y en la cola (SC_OP_ADD_HP), sin texto; falla sin debilitados; traza `move 904 revives mon 1 with 9 HP` en las dos ediciones, sin comprobar aún en la pantalla del equipo |
+| 863 | 904 | Plegaria Vital | Lógica propia parcialmente verificada | En ambas ediciones se selecciona cualquiera de los dos Pokémon debilitados del escenario y se le restauran 9 PS. El Pokémon activo se rechaza. Siguen pendientes cancelar la selección, actualizar el texto del botón y probar consumo de PP y persistencia después del combate. La IA elige al primero. |
 | 864 | 905 | Salazón | Lógica propia verificada | runtime: el objetivo queda salado hasta que sale del campo y pierde 1/8 de sus PS cada turno (1/4 si es Agua o Acero); el daño se escribe en la cola del servidor en `ServerEvent_CheckWeatherDamage`, antes de `ServerControl_CheckFainted`; Blanco 2 y Negro 2: trazas `move 905 hurts mon 12`, la barra de Magikarp baja y el motor lo debilita |
 | 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 866 | 907 | Giro Mortífero | Donante nativo sin verificar | manejadores del movimiento 229; quita trampas; sin el veneno |
@@ -275,7 +276,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 905 | 946 | Electrorrayo | Donante nativo verificado | manejadores del movimiento 13; carga como Viento Cortante; sin la subida de At. Esp. ni el ataque inmediato con lluvia; Blanco 2 y Negro 2: carga un turno y golpea en el siguiente |
 | 906 | 947 | Teraclúster | Lógica de Showdown no aplicable | sin Terapagos teracristalizado, siempre Normal |
 | 907 | 948 | Láser Veleidoso | Lógica propia sin verificación suficiente | runtime: 30 % de doble potencia con BattleRandom, solo fuera de la simulación de la IA; en la prueba no salió el doble |
-| 908 | 949 | Llama Protectora | Donante nativo verificado | manejadores del movimiento 182; sin la quemadura al contacto; Blanco 2 y Negro 2: traza en las dos ediciones; en Blanco 2, «se ha protegido» ante Placaje |
+| 908 | 949 | Llama Protectora | Lógica propia parcialmente verificada | Protección nativa y quemadura al bloquear contacto. Traza de reacción en ambas ediciones. Quedan pruebas de inmunidad y de ataques que la protección debe dejar pasar. |
 | 909 | 950 | Relámpago Súbito | Donante nativo verificado | manejadores del movimiento 389; Blanco 2 y Negro 2: contra Placaje golpea primero; contra Salpicadura «¡Pero ha fallado!» |
 | 910 | 951 | Filo Potente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 911 | 952 | Tajo Taquión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |

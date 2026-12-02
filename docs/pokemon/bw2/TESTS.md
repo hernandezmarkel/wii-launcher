@@ -1372,3 +1372,26 @@ Runtime `b14d582` (desde `9beec9a`). Todo se probó en las dos ediciones.
   - El botón del Pokémon elegido sigue mostrando «DEBILITADO».
   - La IA revive al primero.
 - **Regresiones completas.** Tras los siete primeros, **652 PASS**. Tras Plegaria Vital, **652 PASS**.
+
+### Validación del relevo en Gen5 105
+
+Se recompiló el runtime de Claude desde `b14d582` y se ejecutaron 15 escenarios por edición con las ROM españolas y los overlays de QA que incluyen los ganchos del relevo. Las 30 ejecuciones concluyeron y las copias de los guardados conservaron el mismo SHA-256. Los resultados reproducidos figuran debajo. Las 652 ejecuciones de la sección anterior corresponden al relevo de Claude.
+
+| Escenario | Negro 2 y Blanco 2 |
+| --- | --- |
+| Hospitalidad en dobles | Una cura de 64 a 104/160 al enviar a los dos iniciales. |
+| Gas Reactivo en dobles | Tres supresiones antes de los eventos de entrada y tres restauraciones al caer el portador. |
+| Comandar en dobles | Con la habilidad actúa solo Dondozo. En el control actúan Dondozo y Tatsugiri. |
+| Rumia al entrar | Una Baya Aranja consumida al salir se vuelve a comer después de un Placaje, al final del primer turno. |
+| Turbotaladro y Puño Invisible | Placaje atraviesa Protección con ambos. Turbotaladro registra el multiplicador 4096→1024. Puño Invisible conserva su ruta de daño completo. |
+| Escudo Real, Barrera Espinosa, Búnker, Obstrucción, Telatrampa y Llama Protectora | Cada protección registra la reacción ante un Placaje bloqueado. Una traza de reacción acredita la ejecución del manejador. Las interacciones pendientes figuran en el inventario de movimientos. |
+| Polvo Explosivo | Cancela Ascuas y resta un cuarto de los PS máximos. Negro 2 17→13/17. Blanco 2 18→14/18. |
+| Plegaria Vital | El selector permite elegir la plaza 2 y restaura 9 PS. En un control independiente también se eligió la plaza 1 con el mismo resultado. Pulsar B deja abierto el selector. El Pokémon activo es rechazado con «ya está luchando». |
+
+**Hospitalidad en los cuatro formatos.** Con el runtime de Claude, en triples un extremo curaba a ambos aliados de 8 a 12/19 y en rotatorios curaba a las dos plazas laterales de 10 a 15/23. Desde `bffc626`, la plaza extrema solo cura a la central, la central cura a ambas vecinas y el frente de rotatorios deja las plazas laterales a 10/23. En dobles se repite la cura de 64 a 104/160 y en individual el portador entra sin curar. Se cotejaron las variaciones de PS del servidor con las barras en el combate. Los escenarios conservan el apodo «Ferroseed» de los guardados de pruebas.
+
+**Barrera Espinosa y Búnker en el mismo turno.** El fixture `preparar-escudos-con-donante.py` usa las filas de Protección verificadas y adapta el objetivo de Placaje para que un golpe de contacto alcance las dos plazas. El original aplicaba dos veces Barrera Espinosa por atacante. Desde `88fb5c4`, `BattleProtectTarget` entrega atacante y objetivo reales al manejador. Las dos ediciones registran una reacción de Barrera Espinosa en la plaza 0 y una de Búnker en la plaza 1 por atacante. Las capturas muestran el veneno tras la corrección. La regresión de 20 replays repite los seis escudos en individuales, Búnker frente a un ataque sin contacto, Turbotaladro, Puño Invisible y Plegaria Vital. En pantalla se comprobaron también el veneno de Búnker y la quemadura de Llama Protectora en los individuales. [Comportamiento de referencia](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts)
+
+Los fixtures, los replays y la evidencia se conservan en `build-pokemon/qa-validacion-claude-105`. `runs` guarda la repetición de Claude, `original` y `corregido` guardan la comparación de Hospitalidad y `controles` tiene las selecciones de Plegaria Vital. Para los escudos, usar los directorios `escudos/*escudos-con-donante*` y `regresiones-escudos`. Los primeros ensayos de dobles usaron un parche de prueba que aún heredaba el efecto de Gruñido en la ficha de los dos escudos y se descartaron. Los replays ejecutaron el juego mediante `tools/pokemon-smoke.ps1`. Por separado, CTest aprobó 5/5 y Rust aprobó 220 con 6 omitidas.
+
+**Plegaria Vital pendiente.** Permitir volver al menú de movimiento sin revivir ni forzar un cambio y añadir una acción de confirmación clara en la ficha del debilitado. Probar pulsación de B, ambas plazas válidas, rechazo del activo, consumo de PP, uso posterior en combate y restauración de los PS al guardar y recargar en ambas ediciones. El selector reutiliza la secuencia de cambio de Ida y Vuelta. El efecto de la IA sigue eligiendo al primero.
