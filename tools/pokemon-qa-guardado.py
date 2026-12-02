@@ -71,6 +71,18 @@ def read_mon(image, bank, slot, box=None):
     return species, form, ability, item, nature, mint, stats, moves
 
 
+def read_party_combat(image, bank, slot):
+    species, form, ability, item, _, _, _, moves = read_mon(image, bank, slot)
+    start = bank + PARTY_OFFSET + 8 + (slot - 1) * PARTY_MON_SIZE
+    pid, _, checksum = unpack_from("<IHH", image, start)
+    blocks = pack("<64H", *decipher(image[start + 8:start + BOX_MON_SIZE], checksum))
+    order = BLOCK_ORDERS[((pid >> 13) & 31) % len(BLOCK_ORDERS)]
+    pp_at = order.index(1) * 32 + 8
+    _, _, _, hp, max_hp = decipher(image[start + BOX_MON_SIZE:start + BOX_MON_SIZE + 10], pid)
+    return dict(species=species, form=form, ability=ability, item=item, hp=hp, max_hp=max_hp,
+                moves=list(moves), pp=list(blocks[pp_at:pp_at + 4]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("guardado", type=Path)
