@@ -1411,3 +1411,9 @@ Los replays automatizados comprueban acciones, estados, tipos, etapas, PP, objet
 - Coránima: `sp. atk 6->7` al caer el aliado; Autoestima ya no suma otra subida. B2 y W2.
 - Unísono: el entrante copia el +4 de Ataque del aliado tras dos Danzas Espada (`stages [10, …]`), y se envía `SET_STAT_STAGES` a los clientes. B2 con cambio a mitad de combate; W2 solo al inicio del combate, porque el cambio automático no entró a tiempo.
 - Pareja de Baile: repite Danza Espada del aliado con aviso de habilidad, sin gastar PP; con dos portadores solo hay una copia por baile. B2 y W2 (capturas cada 60 fotogramas).
+
+### Revalidación de las habilidades en 5d2959c
+
+Ocho pruebas nuevas de Mutatipo, Líbero y Pareja de Baile pasan en las ROM españolas. Verifican el tipo Normal tras Danza Espada y el consumo de PP, además del +2 de Ataque copiado del rival sin coste adicional de PP y el control sin la habilidad. En Blanco 2 y Negro 2, Unísono copia +2 de Ataque al entrar tras el debilitamiento de un aliado. El control entra en la misma plaza y conserva el Ataque neutro.
+
+En el envío inicial de dobles de ambas ediciones, Espada Indómita deja a Pikachu en +1 de Ataque y Unísono mantiene a Charizard en etapa neutra hasta la primera acción. Los dos controles sin Unísono pasan. Las copias de guardado permanecen byte a byte iguales. [Trazas y reproducción](QA_RELEVO_CLAUDE.md#revalidación-de-5d2959c)

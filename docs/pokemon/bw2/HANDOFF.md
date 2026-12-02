@@ -766,3 +766,9 @@ Chorro de Vapor descongela al objetivo mediante ov167, con ocho comprobaciones s
 Unísono falla tanto al ocupar una plaza libre tras KO como al enviar inicialmente a los dos aliados. Se verificaron controles de Amor Filial con Gas Reactivo y mega permanente, campo frente a un objetivo Volador, Puño Furia tras dos impactos y Quitanieves con comparación de orden. Los siguientes casos de cobertura incluyen decisiones de IA con tiradas fijas, transiciones de Campo con objetos y alternancia de Mutapetito tras rotar por segunda vez.
 
 El launcher `4c40986` incorpora el generador y verificador por planes. Los planes y resultados están en `build-pokemon/qa-auditoria-combate`. La capacidad de expansión sigue en 105. Para el nuevo gancho de Chorro de Vapor hay que actualizar los dos ports desde el runtime reciente. «REVIVIR» requiere una expansión preparada con el generador `477752c` o posterior. Para compilar, cargar `tools/entorno-gen5.ps1` y ejecutar `cargo build --release --locked` en el runtime.
+
+### Revalidación de las correcciones de Claude · 02/12/2026
+
+Punto de partida del runtime `5d2959c` y del launcher `16d74e3`. Los replays verifican la conversión de tipo con Danza Espada y la copia del baile rival en ambos juegos. Se cotejaron las trazas archivadas de Receptor, Reacción Química y Coránima. El relevo con Unísono copia el +2 de Ataque efectivo en ambas ediciones. [Pruebas](TESTS.md#revalidación-de-las-habilidades-en-5d2959c)
+
+Siguiente corrección de Unísono. Mover su resolución en el envío inicial después de los efectos de mayor prioridad, con Espada Indómita como reproducción en ambos juegos. Mantener la copia por relevo y verificar las etapas del servidor y el cliente antes de la primera acción. Las pruebas reutilizan `build-pokemon/qa-randomizer-relevo/cache` y el binario de lanzamiento de `5d2959c`. [Escenario y aceptación](QA_RELEVO_CLAUDE.md#a6-restante-unísono-se-adelanta-a-espada-indómita)

@@ -1,5 +1,23 @@
 # Auditoría del motor de combate · Gen5 105
 
+## Revalidación de 5d2959c
+
+Se recompiló el runtime `5d2959c`, que incluye `e17a6c0`, y se reutilizaron los overlays españoles con los ganchos 105 y 106. El launcher `16d74e3` registra los primeros resultados del relevo.
+
+- **Mutatipo y Líbero.** Danza Espada convierte a Charizard en Normal y consume un PP en ambas ediciones. Las pruebas nuevas de `regresiones-5d2959c` verifican el estado al cerrar la acción.
+- **Pareja de Baile.** El portador copia la Danza Espada del rival y gana +2 de Ataque en ambas ediciones. Salpicadura consume su PP habitual y el baile copiado no consume otro. El control sin la habilidad conserva el Ataque neutro.
+- **Receptor, Reacción Química y Coránima.** Se cotejaron las trazas archivadas de Claude del KO aliado en ambas ediciones. Receptor y Reacción Química reciben Potencia. El control de Receptor con Superguarda conserva la habilidad. Coránima pasa de etapa 6 a 7 de Ataque Especial.
+- **Unísono tras un relevo.** En ambos juegos, Pikachu usa Danza Espada y el segundo aliado se debilita con Autodestrucción de potencia 1. El portador pasa de la reserva a la plaza 2 y queda con +2 de Ataque. El control sin Unísono entra en la misma plaza con Ataque neutro. Las pruebas están en `unisono-5d2959c` para Blanco 2 y `unisono-relevo-b2-5d2959c` para Negro 2.
+
+### A6 restante. Unísono se adelanta a Espada Indómita
+
+- **Escenario y gravedad.** Dobles al iniciar el combate en Blanco 2 y Negro 2 españoles. Media. Sale un Pikachu rápido con Espada Indómita junto a un Charizard más lento con Unísono. Se confirma Salpicadura con los dos.
+- **Esperado.** Al comenzar la primera acción ambos tienen +1 de Ataque. El control con Mar Llamas conserva a Charizard en la etapa neutra.
+- **Observado.** En ambos juegos Pikachu llega a etapa 7 y Charizard sigue en 6, igual que el control. La traza `ability 294 mon 1 copies ally 0 stages [6, 6, 6, 6, 6, 6, 6]` precede a `ability 234 mon 0 stat 3->1`.
+- **Ruta y evidencia.** `after_switch_in` llama a `costar` antes de que se procese la mejora de Espada Indómita. Ambos están en `src/nds/abilities.rs` del runtime. Los cuatro casos de `unisono-orden-5d2959c` conservan la traza, capturas y copia del guardado. `plan-unisono-orden-5d2959c.json` reutiliza el plan de envío inicial, con 53 500 fotogramas para alcanzar la primera acción.
+
+> Ajusta el orden de Unísono al resolver el lote de entradas. Debe copiar las etapas efectivas después de Espada Indómita y enviar las mismas etapas al cliente antes de la primera acción. Conserva la copia de un aliado ya activo tras un relevo. Verifica +1 de Ataque para ambos en el envío inicial, +2 copiado después de Danza Espada en el relevo y etapa neutra en los controles sin Unísono, en Blanco 2 y Negro 2. [Prioridad de Unísono en Pokémon Showdown](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts)
+
 ## Auditoría semántica · 02/12/2026
 
 Punto de partida del runtime `036c502` y del launcher `477752c`. Las fichas siguientes distinguen el resultado de combate del estado de ejecución del replay. Las ROM españolas se leyeron desde las cachés de QA y cada ejecución usó una copia de la partida. Los resultados nuevos están en `build-pokemon/qa-auditoria-combate`. El informe histórico permanece al final.
