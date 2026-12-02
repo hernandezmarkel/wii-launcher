@@ -1403,3 +1403,11 @@ Se verificaron los cambios `036c502` y `477752c` de Plegaria Vital con las ROM e
 El runtime `80d3850` incorpora la descongelación del objetivo alcanzado por Chorro de Vapor. Las cachés de QA españolas se copiaron a `qa-auditoria-combate/cache-vapor`. `codegen` reconoció el nuevo gancho en ambos ov167 y la compilación reutilizó 260 archivos y recompiló uno por edición. Los cuatro casos de vapor, agua, ascuas y usuario congelado pasaron por separado en ambas ediciones.
 
 Los replays automatizados comprueban acciones, estados, tipos, etapas, PP, objeto consumido, formas y guardado. [Pruebas, casos y fallos reproducidos](QA_RELEVO_CLAUDE.md#auditoría-semántica--02122026)
+
+**Cinco habilidades pendientes en `e17a6c0` y `5d2959c` (gen5-recomp).** Pruebas en dobles con las ROM españolas, estados en `build-pokemon/qa-randomizer-relevo/modern-abilities-qa` (`mutatipo-estado.py`, `pendientes-cinco.py`) y trazas `GEN5_BATTLE_ABILITY_DEBUG`:
+
+- Mutatipo y Líbero: Danza Espada deja al usuario de tipo Normal (`type 9/2->0`), una vez por entrada. B2 y W2.
+- Receptor y Reacción Química: al caer el aliado con Potencia, el portador la recibe en el mismo debilitamiento (`takes 37 from mon 1`); con Superguarda no hay cambio. B2 y W2.
+- Coránima: `sp. atk 6->7` al caer el aliado; Autoestima ya no suma otra subida. B2 y W2.
+- Unísono: el entrante copia el +4 de Ataque del aliado tras dos Danzas Espada (`stages [10, …]`), y se envía `SET_STAT_STAGES` a los clientes. B2 con cambio a mitad de combate; W2 solo al inicio del combate, porque el cambio automático no entró a tiempo.
+- Pareja de Baile: repite Danza Espada del aliado con aviso de habilidad, sin gastar PP; con dos portadores solo hay una copia por baile. B2 y W2 (capturas cada 60 fotogramas).
