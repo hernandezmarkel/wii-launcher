@@ -129,7 +129,7 @@ El Pokémon conserva el byte bajo original. El byte intermedio de `PKM_PARAM_SPA
 
 El runtime con capacidad 10 relaciona el script de cada movimiento ampliado con el original de Gen V por igualdad de bytes en el NARC que ya contiene el parche. Los movimientos conservan su ID en el motor de combate. La resolución se hace al cargar G5RP, y el ajuste visual se aplica tanto al camino inmediato como a la cola. Los perfiles existentes pueden usar el runtime actualizado con su parche original. Los perfiles nuevos declaran `expandedMoveAnimations` en el manifiesto cuando su catálogo contiene ataques ampliados. El adaptador comprueba esa capacidad antes de abrir el guardado.
 
-El generador usa los scripts nativos de una fase y traslada por separado las interacciones soportadas de Showdown a los bits de Gen V. El uso de una animación nativa se registra como cobertura visual parcial de la expansión. Las fases de carga y recarga y los efectos exclusivos requieren su propia implementación y pruebas.
+El generador usa los scripts nativos de una fase y traslada por separado las interacciones soportadas de Showdown a los bits de Gen V. Desde el 02/12/2026, las animaciones donantes de los 275 ataques se aceptan para la primera versión. Las fases de carga y recarga y los efectos exclusivos requieren su propia implementación y pruebas.
 
 ### Mandíbula Dragón y filas de forma independientes
 
@@ -144,3 +144,10 @@ La fuente se identifica por SHA-256 y las correspondencias usan especie nacional
 ### Objetos y tienda de megapiedras · 01/12/2026
 
 La decisión de precio y tienda que documentó Claude sigue vigente. Las 92 megapiedras y los 17 Discos se venden a 5 000 ₽ en las tiendas 22, 20 y 21, por ese orden hasta llenar sus listas. Esta revisión solo cambia gráficos. Se usa una tabla de sustitución G5IO dentro del parche que crea el launcher a partir de la copia local de Boundless. Se mantiene la tabla G5IT instalada junto a la expansión.
+## 02/12/2026 · Animaciones de movimientos y prioridades de cierre
+
+Las animaciones propias de los movimientos modernos quedan **APLAZADAS POR DECISIÓN DEL USUARIO**. La primera versión de la expansión conserva las animaciones donantes de quinta generación de los 275 movimientos incorporados. La lógica y los efectos completos de cada movimiento siguen siendo requisitos de cierre. La QA visual de esta versión comprueba que las animaciones donantes se reproducen correctamente y que el turno continúa.
+
+Se conservan los 119 recursos B2MA validados, los 113 enlaces del banco de Boundless, los extractores, los inventarios y la investigación técnica para una futura actualización audiovisual. Los sprites animados, megaformas, iconos y gritos ya incorporados siguen formando parte de la expansión.
+
+El orden vigente figura en el [plan de la expansión](PLAN_EXPANSION.md#prioridades-vigentes-del-cierre-v2). Dualocke y los demás ports siguen fuera de esta etapa.

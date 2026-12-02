@@ -79,6 +79,8 @@ Comprobado en pantalla en las dos ediciones: Raichu de Alola salvaje de frente y
 
 ## Movimientos
 
+**APLAZADAS POR DECISIÓN DEL USUARIO · 02/12/2026.** La primera versión conserva los 275 donantes de Gen V funcionales. Se conserva lo que sigue como referencia para una futura actualización audiovisual. [Decisión](DECISIONS.md#02122026--animaciones-de-movimientos-y-prioridades-de-cierre)
+
 Cruce de los 275 movimientos del inventario del port contra los nombres de Boundless, el NARC de scripts `a/0/6/5` y las huellas de Negro 2 español.
 
 | Estado comprobado | Movimientos |

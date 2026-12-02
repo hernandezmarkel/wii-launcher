@@ -4,7 +4,25 @@
 
 ## Workflow vigente · relevo del 26/11/2026
 
-La [matriz vigente](MATRIZ_EXPANSION.md) sigue las fases 00–12 del workflow maestro y recoge el alcance hasta Leyendas Z-A, Megadimensión y habilidades oficiales de Champions. Se validan cambios en ambas ROM españolas y por capas, desde datos y compilación hasta combate y persistencia. Los apartados siguientes conservan los planes históricos del perfil Gen IX.
+La [matriz vigente](MATRIZ_EXPANSION.md) conserva las fases 00–12 del workflow maestro y recoge el alcance hasta Leyendas Z-A, Megadimensión y habilidades oficiales de Champions. El orden de ejecución del cierre V2 se actualizó el 02/12/2026. Se validan cambios en ambas ROM españolas y por capas, desde datos y compilación hasta combate y persistencia.
+
+### Prioridades vigentes del cierre V2
+
+1. Corrección de errores del motor.
+2. Habilidades modernas.
+3. Efectos de movimientos modernos.
+4. Objetos modernos restantes.
+5. Formas alternativas.
+6. Megaevoluciones.
+7. Métodos evolutivos de Pokémon Añil.
+8. MT modernas.
+9. Pokédex ampliada.
+10. Modernización del combate.
+11. Compatibilidad con Randomlocke.
+12. Integración con el launcher.
+13. Validación integral de ambos ports.
+
+Las animaciones propias de los movimientos modernos están **APLAZADAS POR DECISIÓN DEL USUARIO**. Se deja el trabajo con B2MA y la búsqueda, conversión e importación de animaciones propias para una futura actualización audiovisual. Los donantes de Gen V funcionales son válidos para el cierre inicial. La QA comprueba sus regresiones visuales y sigue exigiendo los efectos completos de los movimientos. [Decisión](DECISIONS.md#02122026--animaciones-de-movimientos-y-prioridades-de-cierre)
 
 ## Cómo funciona el port (base del plan del 25/11)
 
