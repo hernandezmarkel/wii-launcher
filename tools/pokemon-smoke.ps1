@@ -36,7 +36,7 @@ try {
     $env:GEN5_INPUT_FILE = $null
     if ($Inputs) {
         Copy-Item -LiteralPath $Inputs -Destination (Join-Path $run 'replay.inputs')
-        $env:GEN5_INPUT_FILE = [IO.Path]::GetFullPath((Join-Path $run 'replay.inputs'))
+        $env:GEN5_INPUT_FILE = (Resolve-Path -LiteralPath (Join-Path $run 'replay.inputs')).ProviderPath
     }
     $env:GEN5_TOUCH = $null
     if ($Touches) {
