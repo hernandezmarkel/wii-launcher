@@ -771,4 +771,8 @@ El launcher `4c40986` incorpora el generador y verificador por planes. Los plane
 
 Punto de partida del runtime `5d2959c` y del launcher `16d74e3`. Los replays verifican la conversión de tipo con Danza Espada y la copia del baile rival en ambos juegos. Se cotejaron las trazas archivadas de Receptor, Reacción Química y Coránima. El relevo con Unísono copia el +2 de Ataque efectivo en ambas ediciones. [Pruebas](TESTS.md#revalidación-de-las-habilidades-en-5d2959c)
 
-Siguiente corrección de Unísono. Mover su resolución en el envío inicial después de los efectos de mayor prioridad, con Espada Indómita como reproducción en ambos juegos. Mantener la copia por relevo y verificar las etapas del servidor y el cliente antes de la primera acción. Las pruebas reutilizan `build-pokemon/qa-randomizer-relevo/cache` y el binario de lanzamiento de `5d2959c`. [Escenario y aceptación](QA_RELEVO_CLAUDE.md#a6-restante-unísono-se-adelanta-a-espada-indómita)
+En `5d2959c`, Unísono leía las etapas antes de Espada Indómita en el envío inicial. [Reproducción histórica](QA_RELEVO_CLAUDE.md#a6-restante-unísono-se-adelanta-a-espada-indómita)
+
+### Orden de entrada de Unísono · 03/12/2026
+
+El runtime `b4db5de` resuelve Unísono al completar el lote de entradas. El launcher `ae9ec01` registra los planes con ambas ROM españolas. El servidor y el cliente verifican +1 inicial, +2 tras un relevo y etapas neutras sin Unísono. El plan ajustado de Blanco 2 completa el relevo y el control. Para probar en una instalación anterior, compilar el runtime y usar «Actualizar port» para incorporar el gancho 107 en cada edición. [Pruebas y sonda](TESTS.md#lectura-de-las-etapas-en-el-cliente)

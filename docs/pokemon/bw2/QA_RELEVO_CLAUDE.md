@@ -11,6 +11,8 @@ Se recompiló el runtime `5d2959c`, que incluye `e17a6c0`, y se reutilizaron los
 
 ### A6 restante. Unísono se adelanta a Espada Indómita
 
+El fallo de esta sección corresponde a `5d2959c`. En `b4db5de` se corrigió el orden de entrada. Los planes de `ae9ec01` confirman las etapas del servidor y una lectura posterior de la memoria confirma las del cliente en ambos juegos. [Resultados](TESTS.md#lectura-de-las-etapas-en-el-cliente)
+
 - **Escenario y gravedad.** Dobles al iniciar el combate en Blanco 2 y Negro 2 españoles. Media. Sale un Pikachu rápido con Espada Indómita junto a un Charizard más lento con Unísono. Se confirma Salpicadura con los dos.
 - **Esperado.** Al comenzar la primera acción ambos tienen +1 de Ataque. El control con Mar Llamas conserva a Charizard en la etapa neutra.
 - **Observado.** En ambos juegos Pikachu llega a etapa 7 y Charizard sigue en 6, igual que el control. La traza `ability 294 mon 1 copies ally 0 stages [6, 6, 6, 6, 6, 6, 6]` precede a `ability 234 mon 0 stat 3->1`.

@@ -1418,7 +1418,22 @@ Ocho pruebas nuevas de Mutatipo, Líbero y Pareja de Baile pasan en las ROM espa
 
 En el envío inicial de dobles de ambas ediciones, Espada Indómita deja a Pikachu en +1 de Ataque y Unísono mantiene a Charizard en etapa neutra hasta la primera acción. Los dos controles sin Unísono pasan. Las copias de guardado permanecen byte a byte iguales. [Trazas y reproducción](QA_RELEVO_CLAUDE.md#revalidación-de-5d2959c)
 
-**Unísono tras Espada Indómita en `b4db5de` (gen5-recomp).** Unísono y Medicina Extraña se resuelven en `ServerEvent_MemberInComplete` (gancho 107), después de todas las habilidades de entrada y antes de la primera acción, y la traza `entrada` se toma ahí. Planes del auditor con las ROM españolas (`build-pokemon/qa-auditoria-combate/*-107*`):
+### Unísono tras Espada Indómita en b4db5de
+
+Unísono y Medicina Extraña se resuelven en `ServerEvent_MemberInComplete` (gancho 107), después de las habilidades de entrada y antes de la primera acción. La traza `entrada` registra las etapas del servidor en ese punto. Los planes se ejecutaron con las ROM españolas (`build-pokemon/qa-auditoria-combate/*-107*`).
 
 - Envío inicial (`plan-unisono-orden-5d2959c`): Pikachu con Espada Indómita y Charizard con Unísono quedan los dos en +1 de Ataque; el control sin Unísono deja a Charizard neutro. Pasa en B2 y W2, dos veces.
 - Relevo (`plan-unisono`, `plan-relevo-5d2959c`): el portador que entra tras el KO copia +2 de Ataque de Danza Espada; el control entra neutro. Pasa en B2 y W2. Algunas repeticiones no llegan al cambio en los fotogramas del plan (`position: None`, igual para el caso y su control), por la variación del reloj.
+
+#### Lectura de las etapas en el cliente
+
+Se recompiló el runtime limpio `b4db5de` y únicamente el overlay de combate 167 de cada copia de QA. La sonda `sonda-etapas-cliente.py` consulta el `BattleMon` del `BtlPokeCon` del cliente visible (`forServer = 0`). Registra las siete etapas tras ejecutar `SC_OP_SET_STAT_STAGES` y al abrir el menú de acciones. Los controles se leen después del envío y al abrir ese mismo menú.
+
+| Escenario | Negro 2 español | Blanco 2 español |
+| --- | --- | --- |
+| Espada Indómita en el envío inicial | Unísono en +1 al procesar el comando y al abrir el menú. Control en 0. | Mismo resultado. |
+| Relevo tras KO con Danza Espada del aliado | Unísono en +2 al procesar el comando y al abrir el menú. Control en 0. | Mismo resultado. |
+
+Ocho casos completados pasan en servidor y cliente. Los dos primeros replays de relevo de Blanco 2 quedaron en el selector de equipo al tocar la plaza debilitada. El plan `plan-unisono-cliente-w2-relevo.json` ajusta los toques y completa los dos relevos. Los guardados de las copias conservan su huella en las diez ejecuciones.
+
+La sonda, los planes y `valida-etapas-cliente.py` están en `build-pokemon/qa-auditoria-combate`. Los directorios `unisono-cliente-b2-b4db5de`, `unisono-cliente-w2-b4db5de` y `unisono-cliente-w2-relevo-b4db5de` contienen los informes de juego y `client-results.json` con las etapas del cliente, el punto de lectura y el resultado del servidor.
