@@ -3,12 +3,12 @@
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación donante de Gen V. Las animaciones propias están **APLAZADAS POR DECISIÓN DEL USUARIO**. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe la lógica de combate de forma independiente. [Decisión](DECISIONS.md#02122026--animaciones-de-movimientos-y-prioridades-de-cierre)
 
 - **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (por ejemplo teracristalización o dinero). La plantilla ya hace lo que el combate puede hacer. 12.
-- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 50.
+- **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 51.
 - **Lógica propia parcialmente verificada:** probada en al menos un caso de combate y con interacciones o controles específicos pendientes. 9.
 - **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 35.
 - **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 32.
 - **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
-- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 125.
+- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 124.
 - **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 1.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
@@ -45,7 +45,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 589 | 630 | Camaradería | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 590 | 631 | Confidencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 591 | 632 | Tormenta de Diamantes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 592 | 633 | Chorro de Vapor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla; no descongela al objetivo |
+| 592 | 633 | Chorro de Vapor | Lógica propia verificada | Conserva Agua y usa la descongelación nativa del objetivo acertado. En las dos ediciones descongela al usuario y al objetivo. Pistola Agua conserva la congelación del rival tras acertar. [Pruebas](QA_RELEVO_CLAUDE.md#a4-chorro-de-vapor-633-dejaba-congelado-al-objetivo--corregido) |
 | 593 | 634 | Paso Dimensional | Donante nativo verificado | manejadores del movimiento 364; atraviesa protecciones como Amago; Blanco 2 y Negro 2: Blanco 2 y Negro 2: tras la Protección del rival, «el Magikarp salvaje se ha dejado engañar»; Calamidad como control queda bloqueada |
 | 594 | 635 | Shuriken de Agua | Lógica de Showdown no aplicable | su función solo cambia a Greninja Ash, que no existe aquí |
 | 595 | 636 | Llama Embrujada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -231,7 +231,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 860 | 901 | Proliferación | Lógica propia sin verificación suficiente | datos del generador: de 1 a 10 golpes al azar; contra Magikarp lo debilita sin que se viera el recuento de golpes |
 | 861 | 902 | Pirueta Helada | Lógica propia sin verificación suficiente | runtime: quita el campo al golpear, con el mismo código que Rodillo de Acero; sin prueba propia |
 | 862 | 903 | Asalto Espadón | Lógica propia verificada | runtime: el usuario recibe el doble de daño hasta el final del turno siguiente; el Placaje de Magikarp da `target takes double ratio 4096->8192` en las dos ediciones; sin el fallo seguro de precisión |
-| 863 | 904 | Plegaria Vital | Lógica propia parcialmente verificada | En ambas ediciones se selecciona cualquiera de los dos Pokémon debilitados del escenario y se le restauran 9 PS. El Pokémon activo se rechaza. Siguen pendientes cancelar la selección, actualizar el texto del botón y probar consumo de PP y persistencia después del combate. La IA elige al primero. |
+| 863 | 904 | Plegaria Vital | Lógica propia parcialmente verificada | Selector antes de ejecutar, «REVIVIR» con G5IT actualizado y cancelación comprobada. En ambas ediciones confirmar el objetivo le restaura 9 PS y consume 1 PP. Cancelar permite usar otro movimiento y conserva los PP. Los dos bancos del guardado conservan el resultado. Pendientes formatos múltiples y selección de la IA. [Pruebas](QA_RELEVO_CLAUDE.md#plegaria-vital-904) |
 | 864 | 905 | Salazón | Lógica propia verificada | runtime: el objetivo queda salado hasta que sale del campo y pierde 1/8 de sus PS cada turno (1/4 si es Agua o Acero); el daño se escribe en la cola del servidor en `ServerEvent_CheckWeatherDamage`, antes de `ServerControl_CheckFainted`; Blanco 2 y Negro 2: trazas `move 905 hurts mon 12`, la barra de Magikarp baja y el motor lo debilita |
 | 865 | 906 | Triple Inmersión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 866 | 907 | Giro Mortífero | Donante nativo sin verificar | manejadores del movimiento 229; quita trampas; sin el veneno |

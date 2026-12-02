@@ -1394,4 +1394,12 @@ Se recompiló el runtime de Claude desde `b14d582` y se ejecutaron 15 escenarios
 
 Los fixtures, los replays y la evidencia se conservan en `build-pokemon/qa-validacion-claude-105`. `runs` guarda la repetición de Claude, `original` y `corregido` guardan la comparación de Hospitalidad y `controles` tiene las selecciones de Plegaria Vital. Para los escudos, usar los directorios `escudos/*escudos-con-donante*` y `regresiones-escudos`. Los primeros ensayos de dobles usaron un parche de prueba que aún heredaba el efecto de Gruñido en la ficha de los dos escudos y se descartaron. Los replays ejecutaron el juego mediante `tools/pokemon-smoke.ps1`. Por separado, CTest aprobó 5/5 y Rust aprobó 220 con 6 omitidas.
 
-**Plegaria Vital pendiente.** Permitir volver al menú de movimiento sin revivir ni forzar un cambio y añadir una acción de confirmación clara en la ficha del debilitado. Probar pulsación de B, ambas plazas válidas, rechazo del activo, consumo de PP, uso posterior en combate y restauración de los PS al guardar y recargar en ambas ediciones. El selector reutiliza la secuencia de cambio de Ida y Vuelta. El efecto de la IA sigue eligiendo al primero.
+**Plegaria Vital en `b14d582`.** Esa versión usaba el selector de cambios a mitad de turno. La auditoría posterior registra la selección previa, cancelación, PP y recarga.
+
+### Auditoría semántica de combate · 02/12/2026
+
+Se verificaron los cambios `036c502` y `477752c` de Plegaria Vital con las ROM españolas. En individual, cancelar conserva 15 PP, y confirmar consume 1 PP y revive solo al debilitado seleccionado. Al abrir el equipo tras recargar, el revivido tiene 10/20 PS y el otro sigue con 0/20. Los checksums de ambos bancos se cotejaron después de cada guardado comprobado.
+
+El runtime `80d3850` incorpora la descongelación del objetivo alcanzado por Chorro de Vapor. Las cachés de QA españolas se copiaron a `qa-auditoria-combate/cache-vapor`. `codegen` reconoció el nuevo gancho en ambos ov167 y la compilación reutilizó 260 archivos y recompiló uno por edición. Los cuatro casos de vapor, agua, ascuas y usuario congelado pasaron por separado en ambas ediciones.
+
+Los replays automatizados comprueban acciones, estados, tipos, etapas, PP, objeto consumido, formas y guardado. [Pruebas, casos y fallos reproducidos](QA_RELEVO_CLAUDE.md#auditoría-semántica--02122026)

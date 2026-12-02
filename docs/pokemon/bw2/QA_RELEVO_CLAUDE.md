@@ -1,0 +1,203 @@
+# Auditoría del motor de combate · Gen5 105
+
+## Auditoría semántica · 02/12/2026
+
+Punto de partida del runtime `036c502` y del launcher `477752c`. Las fichas siguientes distinguen el resultado de combate del estado de ejecución del replay. Las ROM españolas se leyeron desde las cachés de QA y cada ejecución usó una copia de la partida. Los resultados nuevos están en `build-pokemon/qa-auditoria-combate`. El informe histórico permanece al final.
+
+### Plegaria Vital (904)
+
+En Negro 2 y Blanco 2, el selector se abre antes de ejecutar el movimiento y muestra «REVIVIR». Confirmar la segunda plaza debilitada revive a esa plaza a 9/19 PS y reduce los PP de Plegaria Vital de 15 a 14. La otra plaza sigue debilitada. El botón Atrás del selector permite volver a movimientos y elegir Salpicadura. Con las teclas DS, tras entrar mediante un toque, la primera pulsación de B muestra el cursor y la segunda cancela. El control de teclado registra Salpicadura con 39 PP y Plegaria Vital conserva sus 15 PP. En los guardados confirmados la plaza revivida conserva 10/20 PS tras el recálculo del equipo fuera del combate. Se validaron los checksums en ambos bancos.
+
+Evidencia en `plegaria` para la etiqueta visual, `plegaria-dirigida` para trazas, PP y guardado y `plegaria-recarga-menu-2` para la reapertura del equipo. Las capturas `frame-06000.png` de ambos juegos muestran 10/20 PS en el Pokémon revivido y 0/20 en el otro debilitado. El caso usa una expansión preparada con el índice de texto «REVIVIR» en los bytes 12–13 de G5IT. Las expansiones preparadas anteriores necesitan regenerarse para recibir el mensaje y el índice.
+
+### A1. Mutatipo (168) y Líbero (236) omiten movimientos de estado
+
+- **Esperado.** Charizard cambia de Fuego/Volador a Normal al ejecutar Danza Espada como su primer movimiento de tipo distinto. El siguiente ataque de tipo diferente mantiene Normal durante esa entrada.
+- **Observado.** Danza Espada se ejecuta y consume 1 PP. Los tipos al finalizar la acción siguen siendo `[9, 2]`. Los controles con Pistola Agua convierten el tipo correctamente a `[10, 10]` para ambas habilidades.
+- **Reproducción.** `plan-inicial.json`, casos `mutatipo-estado`, `libero-estado`, `mutatipo-dano` y `libero-dano`. Individual, Charizard nivel 5 frente al rival de Salpicadura, con una asignación de habilidad posible en Randomlocke.
+- **Ediciones y gravedad.** Blanco 2 y Negro 2. Media.
+- **Archivos y evidencia.** `src/nds/abilities.rs` aplica el cambio solo en la ruta de potencia. `lote-1/*-estado/battle.json` registra tipos, PP y etapas al finalizar la acción.
+- **Aceptación.** Verificar un solo cambio efectivo por entrada, reinicio tras volver al campo, tipo correcto antes del cálculo de daño y de la acción rival, habilidad suprimida y acciones impedidas. Cubrir individuales y un combate múltiple.
+
+> Lleva Mutatipo y Líbero a un punto común de ejecución de movimientos de daño y de estado. Sincroniza los tipos del servidor y el cliente y respeta las excepciones de movimientos llamados, reflejados o robados. Conserva el orden de daño y la regla de una activación por entrada. Reproduce Danza Espada y Pistola Agua con los controles de A1 en las dos ediciones. [Referencia de Mutatipo](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts)
+
+### A2. Receptor (222) y Reacción Química (223) pierden el primer KO
+
+- **Esperado.** Al caer el aliado con Garra Dura, el portador en campo adquiere el ID 181. Con Multitipo (121), conserva su habilidad.
+- **Observado.** Autodestrucción deja al aliado en 0 PS en el primer turno. El superviviente conserva 222 o 223 al terminar el turno. El control con Multitipo conserva la habilidad esperada.
+- **Reproducción.** `plan-inicial.json`, casos `receptor-transferible`, `quimica-transferible` y los dos `restringida`. Dobles, con potencia 1 en Autodestrucción para que solo caiga el aliado que la usa.
+- **Ediciones y gravedad.** Blanco 2 y Negro 2. Alta para las dos habilidades.
+- **Archivos y evidencia.** `src/nds/abilities.rs`, `receiver_turn_end` y `TURN_HP` comparan con una captura de fin de turno que todavía está vacía durante el primer KO. `lote-1/*-transferible/battle.json` registra el KO y la habilidad efectiva.
+- **Aceptación.** Transferir desde el primer KO válido y desde uno posterior. Comprobar el efecto real de Garra Dura en el siguiente movimiento, donante prohibido, rival abatido, portador en reserva y restauración de la habilidad guardada.
+
+> Implementa Receptor y Reacción Química en el evento efectivo de debilitamiento del aliado. Actualiza el registro de manejadores y la copia del cliente al adquirir la habilidad. Valida donantes permitidos y prohibidos, el orden dentro del turno y los portadores fuera de campo. Repite el fixture A2 en ambas ediciones. [Referencia de habilidades](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts)
+
+### A3. Coránima (220) omite el KO de un aliado
+
+- **Esperado.** El portador activo gana un nivel de Ataque Especial cuando otro Pokémon se debilita.
+- **Observado.** Un aliado acaba en 0 PS por Autodestrucción y el portador de Coránima conserva todos los niveles en 6, valor neutro, hasta terminar el turno.
+- **Reproducción.** `plan-inicial.json`, caso `coranima-transferible`, combate doble con Pikachu al que se asigna Coránima y aliado que se debilita por Autodestrucción.
+- **Ediciones y gravedad.** Blanco 2 y Negro 2. Media.
+- **Archivos y evidencia.** `src/nds/abilities.rs`, tratamiento de `SOUL_HEART` en la transformación de trabajos y donante Autoestima. Ver `lote-1/*-coranima-transferible/battle.json`, eventos tras la acción y al final del turno.
+- **Aceptación.** Una subida por cada KO de otro combatiente, por daño directo, autodebilitamiento o residual. Verificar varios KO, límite de etapas, portador debilitado o en reserva y regresión de Autoestima.
+
+> Dispara Coránima desde el evento real de debilitamiento para cada portador activo y elegible. El registro de KO propio de Autoestima debe seguir aplicándose solo a esa familia. Comprueba el nivel de Ataque Especial tras el KO del aliado y tras dos KO en un movimiento de área, con controles de reserva y supresión en las dos ediciones. [Referencia de Coránima](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts)
+
+### A4. Chorro de Vapor (633) dejaba congelado al objetivo · Corregido
+
+- **Esperado.** Al acertar, Chorro de Vapor descongela al objetivo y conserva su tipo Agua. También descongela al usuario que lo ejecuta.
+- **Observado en `036c502`.** Rayo Hielo deja a Magikarp congelado. Chorro de Vapor reduce sus PS y el estado continúa en la traza posterior a la acción. Pistola Agua sirve de control.
+- **Reproducción.** `plan-vapor.json`, casos `vapor-objetivo`, `agua-objetivo`, `vapor-usuario` y `ascuas-objetivo`. Los ajustes de precisión, potencia y prioridad de Rayo Hielo en el fixture aseguran congelación y orden en el primer turno.
+- **Ediciones y gravedad.** Blanco 2 y Negro 2. Media.
+- **Archivos y evidencia.** `src/recomp/hle.rs` y `src/nds/abilities.rs`. El gancho 104 en ov167 reutiliza la descongelación que aplica Fuego. Las trazas en `vapor-verificacion` muestran que Magikarp queda descongelado con Chorro de Vapor o Ascuas y congelado con Pistola Agua.
+- **Aceptación comprobada.** Usuario congelado vuelve a actuar, consume un PP y pierde el estado. Objetivo congelado recibe daño y pierde el estado tras Chorro o Ascuas. Pistola Agua daña al objetivo y conserva el estado. Ocho verificaciones semánticas pasan en los dos overlays regenerados.
+
+> Si reaparece, revisa el gancho `BattleTargetThaw` y las firmas españolas de ov167. Mantén el tipo Agua del movimiento y usa la lista nativa de blancos alcanzados. Repite los cuatro casos en ambos juegos. [Referencia de Chorro de Vapor](https://github.com/smogon/pokemon-showdown/blob/master/data/moves.ts)
+
+### A5. Pareja de Baile (216) conserva la conducta de Ritmo Propio
+
+- **Esperado.** Charizard con Pareja de Baile repite de inmediato la Danza Espada del rival, con +2 de Ataque y sin consumir PP adicionales.
+- **Observado.** El rival llega a etapa 8 tras Danza Espada. Charizard con Pareja de Baile conserva el Ataque en etapa 6, igual que el control sin la habilidad. Su acción normal de Salpicadura sí consume un PP.
+- **Reproducción.** `plan-formas-danza.json`, casos `pareja-baile-espada` y `no-pareja-baile-espada`. Danza Espada se fija en los movimientos del rival y el portador usa Salpicadura.
+- **Ediciones y gravedad.** Blanco 2 y Negro 2. Media.
+- **Archivos y evidencia.** Donante 20 en `pokemon/random/src/expansion.cpp` e inventario de habilidades. Orden, etapas y PP en `lote-3/*-pareja-baile-espada/battle.json`.
+- **Aceptación.** El portador gana +2, no gasta PP extra, responde a bailes de aliados y rivales, ignora ataques sin la bandera de baile y evita recursión con dos portadores. Probar también el blanco de un baile de daño.
+
+> Sustituye el donante de Pareja de Baile por una reacción posterior al baile efectivo, con resolución de blanco, orden y protección frente a recursión. Añade Danza Espada, un baile de daño, un ataque sin baile y dos portadores en dobles como regresiones en ambas ediciones. [Referencia de Pareja de Baile](https://github.com/smogon/pokemon-showdown/blob/master/data/abilities.ts)
+
+### Automatización y alcance
+
+`tools/pokemon-qa-combate.py` genera variantes de equipo, habilidad, forma, PP, estadísticas y objetivos a partir de un plan JSON. Inserta los cambios de datos en un G5RP separado. Ejecuta las dos cachés españolas, archiva capturas y compara trazas de las acciones reales mediante `GEN5_BATTLE_STATE_DEBUG`. Valida los checksums al comprobar un guardado. `tools/pokemon-inventario-combate.py` genera `cobertura.json` con las 150 fichas de habilidades, 275 movimientos, 135 identidades de objetos cotejadas con G5IT en las dos ediciones y las filas numeradas de la matriz.
+
+| Bloque | Controles semánticos en ambas ediciones |
+| --- | --- |
+| Amor Filial | En Pikachu con Golpe Roca, una bajada por impacto con la probabilidad del fixture fijada al 100 %. La Defensa rival acaba en etapa 4 con Amor Filial y en 5 con un único impacto en el control. |
+| Puño Furia | Tras recibir Placaje el factor pasa de 4096 a 8192. El rival que solo usa Salpicadura deja el factor en 4096. |
+| Campo Psíquico | Génesis Psíquica protege a Pikachu a ras de suelo de Ataque Rápido. El control con Mar Llamas recibe el golpe. |
+| Objeto equipado | Baya Lichi pasa de equipada a consumida en ambas versiones. Da +2 de Ataque con Maduración y +1 con Mar Llamas. |
+| Cambio Heroico | Palafin vuelve con forma 1 tras retirarse mediante Relevo. Squirtle con Cambio Heroico repite las mismas entradas y permanece en forma 0. |
+| Mutapetito | En triples solo alterna Morpeko con Mutapetito. En rotatorios, la traza de posiciones confirma que el Morpeko con Mutapetito alterna cuando rota al frente y conserva la forma cuando queda en una posición lateral durante el primer turno. |
+| Alas Vendaval | Un Pikachu con Ataque Ala y 19/19 PS actúa antes que el rival más rápido. Con 18/19, actúa después. Prioridad 7→8 y 7→7, respectivamente. |
+| Clima e Hidrovapor | Con Sequía aparece el factor 4096→12288, que compensa la penalización nativa de Agua bajo sol antes de dar la bonificación. Sin sol, se registra el golpe sin factor adicional. Los replays conservaron la variación de daño del juego. |
+
+Los casos rotatorios se interpretaron por la posición real de turno. Su replay rota a la segunda plaza antes de ejecutar el movimiento. La hipótesis inicial usaba el índice del equipo. Para Hidrovapor sin sol, la rama normal omite la traza de modificación; se cotejó el golpe y la ausencia del factor activo. El primer intento de Unísono usó un donante de Espada Indómita de una expansión antigua y se repitió con Danza Espada nativa. El primer replay de Cambio Heroico acababa antes de que Palafin volviese; la repetición incluye ambos relevos.
+
+La cobertura documentada al inicio del lote comprendía 18 habilidades provisionales, 54 parciales y 11 implementadas sin validación jugable completa. El inventario actualizado enumera la cobertura individual. En movimientos quedan 124 filas de plantilla verificadas por muestreo, 11 donantes sin verificar, 35 lógicas propias sin cobertura suficiente, 9 parciales y 1 pendiente. El primer catálogo V2 detecta 43 objetos ausentes de 44 identidades contrastadas. Las 135 filas activas permiten planificar la comprobación individual de efecto, obtención y persistencia. [Objetos y límites](LIMITES_EXPANSION.md#capacidad-de-objetos-y-catálogo-v2)
+
+Ejemplo para volver a ejecutar una parte del lote. La ruta de salida se crea en cada corrida.
+
+```powershell
+py -3 tools/pokemon-qa-combate.py build-pokemon/qa-auditoria-combate/plan-inicial.json --out build-pokemon/qa-auditoria-combate/repeticion --cache build-pokemon/qa-randomizer-relevo/cache --gen5 ../gen5-recomp/target/release/gen5.exe --case receptor
+```
+
+## Informe histórico del relevo anterior
+
+02/12/2026. Runtime `b779384`, launcher `065c75f`. Se ejecutaron 46 replays con las ROM españolas (IRES e IRDS) en el runtime real, con guardados de prueba aislados. Todos terminaron la ejecución con el guardado intacto. Los resultados de combate de abajo se comprobaron por capturas, estado o trazas. Rust pasó 220 pruebas con 6 omitidas por requisitos de ROM inglesa o GPU. CTest del launcher pasó 5/5.
+
+## Contexto para pegar en Claude
+
+> Trabaja en el runtime Gen5 105 desde `b779384` y conserva los avances posteriores si los hay. Usa los fixtures y replays de este informe con las ROM españolas de Blanco 2 y Negro 2. Preserva los formatos de guardado y las semillas. Mantén los 275 donantes de Gen V, los sprites, megaformas, iconos y gritos. Comprueba el efecto en el juego con un control negativo y un commit local por bloque. El alcance es el cierre V2 de la expansión de ambos ports.
+
+## Habilidades
+
+### 1. Hospitalidad no cura en el envío inicial de dobles
+
+**Reproducción en ambas ediciones.** Entra en dobles con dos Zygarde a 8/19 PS y Hospitalidad (ID interno 301) en la segunda plaza. El aliado válido sigue a 8/19 tras el envío inicial. La curación esperada es de 4 PS, hasta 12/19. Las capturas muestran el apodo del fixture, «Ferroseed».
+
+**Mini prompt**
+
+> Corrige Hospitalidad en el evento de entrada del servidor. Obtén el contexto del combate antes de enviar a los iniciales y evita procesar dos veces las copias del cliente. Comprueba en Blanco 2 y Negro 2 un aliado adyacente a 8/19→12/19, un aliado sano, uno fuera de alcance y un cambio posterior.
+
+Evidencia `*-hospitalidad`, captura `frame-50000.png` y traza sin curación. Punto de partida [hospitality](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:2097). [Regla de Hospitalidad](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+
+### 2. Gas Reactivo empieza a suprimir tras el primer ataque
+
+**Reproducción en ambas ediciones.** Envía al portador de Gas Reactivo (256) contra Magikarp con Intimidación. El registro muestra `suppresses 0 battlers` en la entrada, luego el primer Placaje y después `suppresses mon 12`. La supresión se instala una vez que ya ha actuado el rival.
+
+**Mini prompt**
+
+> Aplica Gas Reactivo al resolver la entrada, antes de las habilidades suprimibles que deban quedar anuladas. Verifica Intimidación al comienzo, cambio o KO de la fuente, dos fuentes y una habilidad inmune. Conserva los estados de supresión independientes al retirarse Gas Reactivo.
+
+Evidencia `*-gas-reactivo/report.txt`. Punto de partida [neutralizing_gas_entry](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:1459).
+
+### 3. Comandar se activa después de seleccionar la primera acción
+
+**Reproducción en ambas ediciones.** Abre dobles con Tatsugiri (279) y Dondozo elegibles. Ambos siguen visibles y se puede abrir el selector de movimientos de Tatsugiri antes de la activación. La traza posterior confirma que el enlace sí se crea. En el control con Dondozo a 1 PS, Tatsugiri sale cuando cae Dondozo.
+
+**Mini prompt**
+
+> Activa Comandar cuando coincidan los dos aliados elegibles, antes de dar acciones a Tatsugiri. Verifica que Dondozo reciba las cinco subidas, el menú impida actuar o cambiar al combatiente correspondiente y Tatsugiri reaparezca al caer Dondozo. Repite con otra especie que reciba Comandar en Randomlocke y con la pareja en orden invertido.
+
+Evidencia `*-comandar/screens/frame-48800.png` y `*-comandar-salida/report.txt`. Punto de partida [commander](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:1960).
+
+### 4. Rumia se retrasa cuando la baya se consume al entrar
+
+**Reproducción en ambas ediciones.** Entra con Rumia (291), Baya Aranja y PS bajos. La primera curación ocurre antes del primer ataque. La traza encadena dos Placajes del rival antes de volver a consumir la baya.
+
+**Mini prompt**
+
+> Programa Rumia desde el evento real de consumo y ejecuta la repetición al final del turno siguiente según el momento del consumo. Cubre baya comida al entrar, durante un turno y tras daño residual. Garantiza un solo consumo repetido y comprueba cambio, KO y supresión.
+
+Evidencia `*-rumia/report.txt`, líneas `defender hit 1`, `defender hit 2` y `chews item 155`. Punto de partida [CUD_CHEW](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:2661). [Regla de Rumia](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+
+### 5. Turbotaladro atraviesa Protección con demasiado daño
+
+**Reproducción en ambas ediciones.** Placaje con Turbotaladro (308) atraviesa Protección. La primera pérdida estable de la barra de 48 píxeles es de 11 en Negro 2 y 15 en Blanco 2. Los controles sin Protección pierden 14 y 12 píxeles, respectivamente. Son medidas visuales con variación natural del daño. El golpe protegido conserva un daño comparable al normal, frente al cuarto de daño definido en el catálogo del proyecto.
+
+**Mini prompt**
+
+> Limita al 25 % el daño de contacto que Turbotaladro deja pasar a través de una protección activa. Mantén el daño normal si el objetivo no está protegido. Prueba los mismos atacantes y defensores con la tirada fijada. Añade controles para contacto, ataque a distancia y Puño Invisible.
+
+Evidencia `*-turbotaladro*`, `medir-barra.ps1` y traza `breaks protection with move 33`. Punto de partida [protect_break](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:153).
+
+## Movimientos
+
+### 6. Seis protecciones pierden su reacción de contacto
+
+**Reproducción en ambas ediciones.** Cada movimiento usa los manejadores de Protección (182) y bloquea Placaje de Magikarp. La reacción propia falta en el turno probado. El atacante conserva su barra completa en Barrera Espinosa y carece de los estados que corresponderían con Búnker y Muralla Espinosa. Las bajadas de estadísticas también faltan en la ruta implementada del runtime.
+
+| Movimiento | Mini prompt |
+|---|---|
+| Escudo Real (629) | Aplica la bajada de Ataque de la generación de referencia cuando Escudo Real bloquee contacto. Confirma la etapa y usa un ataque sin contacto de control. |
+| Barrera Espinosa (637) | Quita al atacante 1/8 de sus PS máximos al bloquear contacto. Comprueba PS y un golpe sin contacto. |
+| Búnker (702) | Envenena al atacante elegible cuando Búnker bloquee contacto. Comprueba icono, daño residual y un atacante inmune. |
+| Obstrucción (833) | Reduce dos niveles la Defensa del atacante cuando Obstrucción bloquee contacto. Comprueba la etapa y los golpes sin contacto. |
+| Telatrampa (893) | Reduce un nivel la Velocidad del atacante cuando Telatrampa bloquee contacto. Comprueba la etapa y el orden del turno siguiente. |
+| Muralla Espinosa (949) | Quema al atacante elegible cuando Muralla Espinosa bloquee contacto. Comprueba estado y daño residual con un control inmune. |
+
+Conservar los requisitos de categoría, el turno y el agotamiento de cada protección. Probar también el bloqueo de un ataque sin contacto. Evidencia `*-escudo-real`, `*-barrera-espinosa`, `*-bunker`, `*-obstruccion`, `*-telatrampa` y `*-muralla-espinosa`. Las capturas alrededor de 12540 muestran el resultado del primer Placaje. Punto de partida [move_handlers](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:3113). [Reglas de los movimientos](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/moves.ts)
+
+### 7. Polvo Explosivo cancela Ascuas sin causar la explosión
+
+**Reproducción en ambas ediciones.** Usa Polvo Explosivo (641) contra Magikarp con Ascuas. La traza indica `move 52 condition fails true` y la barra del rival se mantiene llena durante los intentos.
+
+**Mini prompt**
+
+> Conserva la cancelación del movimiento de Fuego y aplica al Pokémon cubierto por Polvo Explosivo el daño correspondiente a un cuarto de sus PS máximos. Prueba que ocurra una sola vez en el turno y añade controles con otro tipo de movimiento y un objetivo inmune al polvo.
+
+Evidencia `*-polvo-explosivo` y `medir-barra.ps1`. Punto de partida [move_condition_fails](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:3282). [Regla de Polvo Explosivo](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/moves.ts)
+
+### 8. Plegaria Vital elige automáticamente al primer debilitado
+
+**Reproducción en ambas ediciones.** Usa Plegaria Vital (904) con dos plazas debilitadas. Con las entradas de mando detenidas tras elegir el movimiento, el runtime revive al combatiente 1 a 9 PS. El jugador carece de un selector de objetivo.
+
+**Mini prompt**
+
+> Añade selección del aliado debilitado para Plegaria Vital. El jugador debe poder elegir la segunda opción o cancelar. Aplica la mitad de PS al elegido, sincroniza el equipo y conserva el fallo con cero debilitados. Verifica PP, menú, guardado y recarga.
+
+Evidencia `*-revivir-dos/report.txt` y el fixture generado por `preparar-controles.py`. Punto de partida [REVIVAL_BLESSING](C:/Users/herna/Documents/GitHub/gen5-recomp/src/nds/abilities.rs:3484).
+
+## Controles y alcance
+
+- **Escudo Tatami (602).** Con un usuario más rápido que el rival, la traza confirma que el primer turno pasa la condición y el uso posterior la rechaza en ambas ediciones. El defecto de primer turno que describía el inventario histórico quedó descartado en este escenario. Queda por probar la cobertura de todo el bando en dobles.
+- **Chorro de Vapor (633).** Se comprobó que golpea. El fixture de congelación inicial fue inconcluso y requiere conseguir congelación visible antes de golpear. La revisión de la ruta nativa identifica que la función de descongelación de objetivos consulta el tipo Fuego.
+- **Cobertura.** Se probaron los escenarios dirigidos de este informe. Quedan fuera de esta tanda las combinaciones completas de habilidades, formas y megas, la Pokédex ampliada, el catálogo restante de objetos y la progresión completa.
+
+## Evidencia local y reproducción
+
+Directorio `build-pokemon/qa-relevo-claude-105` en el launcher. Cada carpeta de `runs` guarda `report.txt`, `summary.json`, `replay.inputs` y capturas. Los fixtures y parches residen en la caché local de pruebas.
+
+```powershell
+& .\build-pokemon\qa-relevo-claude-105\reproducir.ps1 -Repo (Get-Location).Path -Gen5 'C:/Users/herna/Documents/GitHub/gen5-recomp/target/release/gen5.exe'
+& .\build-pokemon\qa-relevo-claude-105\reproducir-controles.ps1 -Repo (Get-Location).Path -Gen5 'C:/Users/herna/Documents/GitHub/gen5-recomp/target/release/gen5.exe'
+```
