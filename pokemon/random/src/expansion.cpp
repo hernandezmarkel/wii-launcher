@@ -875,7 +875,10 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         const auto palette = u16(table, entry + 6);
         if (table[4] >= 4 && id > kLastNativeItem) {
             if (!kind && !type && !donor && !icon && !palette) continue;
-            if (id > last_item_for(table[4]) || kind || type || !donor || donor > kLastNativeItem ||
+            // G5IT v5: un alias puede ser un Caramelo Exp. (tipo 0x42–0x46, donante Caramelo Raro).
+            const bool candy = table[4] >= 5 && kind >= kExpCandyKind && kind < kExpCandyKind + kExpCandySizes &&
+                               donor == kRareCandy;
+            if (id > last_item_for(table[4]) || (kind && !candy) || type || !donor || donor > kLastNativeItem ||
                 !icon || (!palette && icon > kLastNativeItem))
                 return false;
             active.push_back(static_cast<int>(id));
@@ -1227,8 +1230,10 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         }
         if (item.donor < 1 || item.donor > static_cast<int>(kLastNativeItem) || item.price < 0 || item.price % 10 ||
             item.price / 10 > 65535 || item.name.empty() || utf8_length(item.name) > 16 || item.description.empty() ||
-            (!item.graphic.empty() && item.icon_from >= 0) || item.effect < 0 || item.effect > kAliasBoosterEnergy ||
+            (!item.graphic.empty() && item.icon_from >= 0) || item.effect < 0 ||
+            item.effect >= kAliasExpCandy + kExpCandySizes ||
             (item.effect == kAliasBoosterEnergy && (u16(current_items, 14) || version < 5)) ||
+            (item.effect >= kAliasExpCandy && (version < 5 || item.donor != kRareCandy)) ||
             (!item.graphic.empty() && item.graphic.size() != kItemGraphicsSize + 32)) {
             error = "Datos incompletos o fuera de rango para el objeto " + std::to_string(item.id);
             return false;
@@ -1285,6 +1290,18 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (labels[i].size() < kLastNativeItem + 1) { error = "Faltan los textos de objetos."; return false; }
         if (labels[i].size() < required) labels[i].resize(required, to_gen5_chars(""));
     }
+    // Caramelos: mensaje de experiencia sin subir de nivel, tras los 27 de mentas, Cápsula y Parche.
+    if (std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return a.effect >= kAliasExpCandy; })) {
+        auto party = decode_gen5_raw(text.files.at(kPartyListText));
+        const auto base = static_cast<std::size_t>(u16(current_items, 6));
+        if (party.size() == base + 27 && party.size() > kHealedMessage) {
+            party.push_back(message_with_variable(party.at(kHealedMessage), "¡", " ha ganado\npuntos de experiencia!"));
+            text.files.at(kPartyListText) = encode_gen5_raw(party, text.files.at(kPartyListText));
+        } else if (party.size() != base + 28) {
+            error = "La lista del equipo no tiene los mensajes esperados para los caramelos.";
+            return false;
+        }
+    }
 
     Bytes table = current_items;
     auto& bits = battle.files.front();
@@ -1316,6 +1333,9 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
             put16(icon_map, icon_at + 4, palette);
         }
         if (item.effect == kAliasBoosterEnergy) put16(table, 14, static_cast<std::uint32_t>(item.id));
+        if (item.effect >= kAliasExpCandy)
+            table[kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id)] =
+                static_cast<std::uint8_t>(kExpCandyKind + item.effect - kAliasExpCandy);
 
         // Las filas intermedias sin objeto copian la fila 0 (ningún objeto), como el banco nativo.
         if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());

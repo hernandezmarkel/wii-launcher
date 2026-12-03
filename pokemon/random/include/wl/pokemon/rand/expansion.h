@@ -163,11 +163,14 @@ struct AliasItem {
     std::string name, description;  // español; nombre de 16 caracteres como máximo y descripción de tres líneas
     Bytes graphic;                   // 4bpp 32×32 más 16 colores BGR555, o vacío para compartir el icono de icon_from
     int icon_from = -1;              // objeto con entrada G5IO cuyo icono se reutiliza
-    int effect = 0;                  // efecto propio del runtime (kAliasBoosterEnergy); 0 = solo el donante
+    int effect = 0;                  // efecto propio del runtime (kAliasBoosterEnergy, kAliasExpCandy…); 0 = solo el donante
 };
 
 // Energía Potenciadora: la cabecera de G5IT (bytes 14-15) guarda su ID. Requiere Gen5 108.
 constexpr int kAliasBoosterEnergy = 1;
+// Caramelos Exp. XS, S, M, L y XL: kAliasExpCandy + 0…4. La fila del alias lleva el tipo 0x42–0x46, el
+// donante es el Caramelo Raro y la lista del equipo recibe un mensaje propio. Requiere G5IT v5 y Gen5 109.
+constexpr int kAliasExpCandy = 2, kExpCandySizes = 5, kExpCandyKind = 0x42, kRareCandy = 50;
 
 // Añade objetos con efecto donante tras el último ID activo, en orden creciente y sin mover los existentes.
 // Admite huecos (las filas intermedias quedan sin objeto). Con qa_shop los pone en seis tiendas. Sin gráfico

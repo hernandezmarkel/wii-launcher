@@ -283,11 +283,14 @@ int main(int argc, char** argv) {
     const bool qa_alias = cmd == "qa-alias-items" && argc >= 7;
     // append-booster <rom> <parche G5IT v5> <directorio nuevo> <ID> <icono 4bpp>: Energía Potenciadora (Gen5 108)
     const bool booster = cmd == "append-booster" && argc == 7;
-    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster) {
+    // append-candies <rom> <parche G5IT v5> <directorio nuevo> <primer ID> [--qa-shop]: Caramelos Exp. XS–XL
+    // en IDs consecutivos (Gen5 109)
+    const bool candies = cmd == "append-candies" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
+    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -317,6 +320,19 @@ int main(int argc, char** argv) {
                              "Tanque lleno de energía. Potencia a un Pokémon con Paleosíntesis o Carga Cuark.",
                              std::string(argv[6]) == "-" ? Bytes{} : read_bytes(fs::u8path(argv[6])), -1, kAliasBoosterEnergy};
             prepared = append_alias_items(installed, old_items, {energy}, false, patch, items, error);
+        } else if (candies) {
+            // Un único sistema: el tamaño fija los puntos (gen5). Donante Caramelo Raro, con su icono por ahora.
+            // Precios provisionales; sin tienda salvo en la QA.
+            constexpr const char* sizes[kExpCandySizes] = {"XS", "S", "M", "L", "XL"};
+            constexpr const char* points[kExpCandySizes] = {"100", "800", "3000", "10.000", "30.000"};
+            constexpr int prices[kExpCandySizes] = {20, 240, 1000, 3000, 10000};
+            std::vector<AliasItem> list;
+            for (int s = 0; s < kExpCandySizes; ++s)
+                list.push_back({std::atoi(argv[5]) + s, kRareCandy, prices[s], std::string("Caramelo Exp. ") + sizes[s],
+                                std::string("Caramelo cargado de energía. Da ") + points[s] +
+                                    " puntos de experiencia a un Pokémon.",
+                                {}, -1, kAliasExpCandy + s});
+            prepared = append_alias_items(installed, old_items, list, argc == 7, patch, items, error);
         } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);
@@ -361,7 +377,11 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 " << ((items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106) << ".\n";
+        bool candy_rows = false;
+        for (std::size_t id = 639; items.size() >= 16 + 8 * 1024 && id < 1024; ++id)
+            candy_rows |= items[16 + 8 * id] >= kExpCandyKind && items[16 + 8 * id] < kExpCandyKind + kExpCandySizes;
+        std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
+                  << (candy_rows ? 109 : (items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106) << ".\n";
         return 0;
     }
     NdsRom rom;

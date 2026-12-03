@@ -207,6 +207,17 @@ static void expansion_items() {
     CHECK(!expansion_item_ids(table, ids));
     put16(table, entry(1023) + 6, 1201);
     CHECK(expansion_item_ids(table, ids) && ids.back() == 1023);
+    // Caramelo Exp. (Gen5 109): tipo 0x42–0x46 con el Caramelo Raro de donante, solo en v5.
+    put16(table, entry(1022) + 2, kRareCandy);
+    put16(table, entry(1022) + 4, kRareCandy);
+    table[entry(1022)] = kExpCandyKind + 4;
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kExpCandyKind + 5;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022)] = kExpCandyKind;
+    put16(table, entry(1022) + 2, 27);
+    CHECK(!expansion_item_ids(table, ids));
+    std::memset(table.data() + entry(1022), 0, 8);
     // Más objetos distintos que la capacidad anterior: todas las filas de 639 a 1023.
     Bytes full = table;
     for (int id = 639; id <= 1023; ++id) {
