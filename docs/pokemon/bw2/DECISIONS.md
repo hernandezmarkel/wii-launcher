@@ -163,3 +163,7 @@ Crêpe Luminalia es el objeto 639. Los 350 ₽ y las listas básicas de compra p
 Los IDs de Galleta Yantra, Malasada Maxi y Rokikos son 640–642, con un donante de efectos común. Se conserva G5IT v4 y capacidad 106. Los paquetes nuevos se activan encima de los datos ya instalados de la misma edición y preservan el parche de los perfiles anteriores. El manifiesto de generación y los JSON compartidos con semilla fijan la huella SHA-256 de los objetos. Los presets sin semilla siguen siendo reutilizables con otros catálogos.
 
 Se usan PNG de referencia de PokéSprite para preparar el lote local. La paleta de Rokikos reduce un solo matiz de 12 píxeles al color vecino en BGR555. Los precios se tomaron del catálogo fijado y se comprobaron en tiendas de QA. La ruta de distribución y el surtido de producción se conservan. [Créditos](CREDITOS_SPRITES.md#iconos-del-lote-de-curativos)
+
+## 03/12/2026 · G5IT v5 y Gen5 107
+
+Para superar 671 no se amplía el mapa del Espacio Libre ni se reutiliza espacio del guardado. Los objetos por encima de 671 viven solo en su bolsillo y el menú no ofrece moverlos al Bolsillo extra. Así se conservan el bloque de bolsa, sus checksums y la compatibilidad de los guardados de 105 y 106. La capacidad sube a 107 por el gancho 124 y el cambio de límites; las partidas v4 siguen funcionando con 107. Una expansión v3 o v4 pasa a v5 con `widen-items`, que solo amplía la tabla de bolsillos de combate y cambia la versión. Las semillas existentes conservan su parche y su huella de objetos.

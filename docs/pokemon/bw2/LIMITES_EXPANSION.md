@@ -376,3 +376,16 @@ Las familias que requieran otros disparadores conservan sus propios pendientes. 
 ## Frontera de objetos después del lote de curativos
 
 G5IT v4 mantiene la ventana 639–671 del mapa original del Espacio Libre. Los IDs 639–642 están ocupados. Quedan 29 IDs ampliados disponibles en el formato vigente, frente a 86 identidades pendientes del alcance revisado. Un formato que admita todo el catálogo tiene que decidir la representación persistente de los IDs superiores a 671 en el Espacio Libre, sin extender el mapa dentro de campos vecinos. Las pruebas deben conservar ambos bancos de partidas de 105 y 106, además de verificar bolsa, espacio libre, objetos equipados y semillas.
+
+## Objetos hasta el ID 1023 (Gen5 107, G5IT v5)
+
+El tope de 671 venía solo del mapa de Espacio Libre de `BagSave`: 21 palabras en `0x998`, que llegan al final del bloque de `0x9ec` bytes protegido por checksum. Los huecos de los bolsillos guardan el ID y la cantidad en 16 bits, la tabla G5IT tiene 1024 filas y los bancos de datos, texto e iconos crecen por ID. No hay sitio libre en el bloque para ampliar el mapa sin pisar campos vecinos, y el brief prohíbe reutilizar espacio sin comprobarlo.
+
+G5IT v5 admite alias con donante nativo hasta 1023 sin cambiar el formato del guardado. Los IDs por encima de 671 se guardan en su bolsillo con normalidad, pero no pueden pasar al Bolsillo extra (Espacio Libre). En el runtime:
+
+- `BagFreeSpaceCheck`, el total y la lista del Espacio Libre se quedan en 671 aunque la tabla llegue más lejos.
+- El conteo de la pantalla filtra por el bit solo en los IDs que lo tienen.
+- El gancho 124 (`ov142+0x2736`, firma `e0 70 0a 20 20 71`) sustituye la cuarta acción del menú, «Bolsillo extra», por ninguna cuando el objeto supera 671. Volver al bolsillo sigue disponible para todos.
+- La tabla de bolsillos de combate `a/2/2/8` pasa de 672 a 1024 bytes, un byte por ID.
+
+Un guardado que contenga IDs por encima de 671 necesita la expansión con su tabla para mostrarlos. Sin ella, el juego trata la fila como un objeto sin datos, igual que antes con 639–671. La capacidad 106 sigue abriendo las partidas v4; las v5 piden 107. Quedan 352 IDs libres (672–1023) además de los 29 de la ventana anterior.

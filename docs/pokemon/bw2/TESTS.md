@@ -1515,3 +1515,21 @@ En Windows, el selector abrió el paquete real de cada edición en un perfil ais
 En ambos ports se generaron dos veces los parches de 136 y 139 entradas. La huella de la tabla distingue los catálogos y cada repetición de la misma versión es idéntica. Un JSON fijado al catálogo de 136 se rechazó al usar el nuevo paquete. Con su base original reprodujo el parche byte a byte. El análisis de tres semillas nuevas confirmó que 640, 641 y 642 salen en las asignaciones de objetos de Pokémon salvajes o tiendas de ambas ediciones. La obtención en una aventura aleatorizada queda pendiente de prueba jugable por ID. CTest aprobó 5 de 5 suites. Rust aprobó 221 pruebas y omitió seis por requisitos de escritorio o gráficos.
 
 Evidencia local en `build-pokemon/qa-auditoria-combate/lote-curativos-106`, incluidos `replays`, `combate-c9352a1-resumen.png`, `recarga-final-resumen.png`, `activar-final`, `actualizar-105` e `interrumpir`. El selector se ejecutó en `%LOCALAPPDATA%/Gen5Toolchain/qa/ui-objetos-164917`. [Compilación y activación](BUILD.md#lote-de-curativos-y-activación-en-el-launcher)
+
+## G5IT v5 y Gen5 107
+
+Runtime `c1bea0d` y launcher `c4e2660`. Rust aprobó 218 pruebas unitarias y 3 de integración; CTest 5 de 5. Las pruebas sintéticas cubren v5 con alias en 672 y 1023, la tabla con todas las filas de 639 a 1023, los rechazos (efecto propio, donante ampliado o ausente, icono propio sin paleta, v4 con 672 y v6), el lanzamiento de una partida v5 con 106 (rechazada), una tabla v5 declarada como v4 (rechazada), la partida v5 con 107 y la partida v4 anterior con 107.
+
+Paquetes de QA en `build-pokemon/qa-auditoria-combate/g5it-v5-107`: `widen-items` sobre el lote de curativos v4 y `qa-alias-items` con copias de Rokikos (donante Cura Total) en 671, 672 y 1023, más una variante con todos los IDs de 671 a 1023. Cachés recompiladas con 107 en `cache-107`. Resultados por edición:
+
+| Escenario | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Quemadura fuera de combate, uso y guardado (671, 672, 1023) | 3 de 3 | 3 de 3 |
+| Uso en la bolsa de combate, de 3 a 2 y sin quemadura | 3 de 3 | 3 de 3 |
+| Control con Pokémon sano, guardado idéntico | 3 de 3 | 3 de 3 |
+| Bolsillo extra: 671 entra; 672 y 1023 sin la opción | 3 de 3 | 3 de 3 |
+| Compra de una unidad y guardado | 3 de 3 | 3 de 3 |
+| Botiquín con 48 IDs distintos entre 672 y 1023, uso, guardado y recarga | 1 de 1 | 1 de 1 |
+| Paquete v4 anterior (640) con el runtime 107 | 1 de 1 | 1 de 1 |
+
+El verificador leyó IDs, cantidades, el bit de Espacio Libre y checksums válidos en los dos bancos. Con 671 el bit queda activo; con 672 y 1023 el mapa no cambia. En el Botiquín lleno, los 48 huecos conservaron ID y cantidad y el mapa del Espacio Libre siguió vacío. La activación por CLI sobre copias de dos instalaciones v4 publicó una generación v5 nueva y conservó la anterior. Una semilla nueva en cada edición declaró `itemsFormat: 5` y `minimumExpansion: 107`.

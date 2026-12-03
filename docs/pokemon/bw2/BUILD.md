@@ -180,3 +180,13 @@ Compila incrementalmente `wl_pokemon_rand_tool` y `wii_launcher`. El runtime `c9
 El directorio gráfico contiene `shalour-sable.png`, `big-malasada.png` y `pewter-crunchies.png`, en 24 o 32 píxeles y con transparencia binaria. El script los convierte a teselas y paleta BGR555. La salida contiene `expansion.g5rp` y los tres auxiliares. `-TiendasQA` añade el lote a seis listas de compra para los replays. Las copias jugadas están en `build-pokemon/qa-auditoria-combate/lote-curativos-106/<edición>/normal-final` y `tiendas-final`.
 
 Abre la edición correcta, entra en **Instalación → Recursos de la expansión → Activar paquete de objetos** y selecciona `expansion.g5rp` con los auxiliares al lado. Si el port usa Gen5 105, pulsa **Actualizar port** con el runtime 106 disponible. Una vez activada, la generación se mantiene en un directorio identificado por sus cuatro huellas. Las partidas anteriores conservan sus propios archivos aleatorios. Los paquetes que amplían un catálogo pueden añadir filas a la expansión activa. Para reproducir por CLI una configuración con huella anterior, apunta `WL_BASE_PATCH` al paquete previo que conserva esa huella. [Pruebas](TESTS.md#lote-de-curativos-gen5-106)
+
+## G5IT v5 y Gen5 107
+
+Compila el runtime y actualiza cada caché con `gen5 update <caché> --cc=$env:WL_GEN5_CC`; `gen5 version --json` debe declarar `expansion: 107`. Para pasar una expansión v3 o v4 a v5:
+
+```powershell
+& $tool widen-items $rom $expansionAnterior $directorioNuevo
+```
+
+La salida conserva los auxiliares de habilidades y paletas y todos los objetos. Para QA, `qa-alias-items <rom> <expansión v4/v5> <directorio nuevo> <ID modelo> <IDs...>` añade copias numeradas del objeto modelo con su icono y las pone en seis tiendas. Los scripts de la ronda están en `build-pokemon/qa-auditoria-combate/g5it-v5-107` (`estado.py`, `lleno.py`, `tienda.py`, `repetir.ps1`). En el launcher, un paquete v5 con un port anterior se rechaza al activarlo y pide «Actualizar port».
