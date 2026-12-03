@@ -226,3 +226,11 @@ py -3 -B tools/pokemon-extraer-iconos-semillas.py $copiaBoundless $iconosLocales
 ```
 
 La última orden usa el mismo backend que **Activar paquete de objetos**. Requiere el parche y los tres auxiliares de la edición correspondiente. Para las semillas, instala Gen5 con capacidad 112 y pulsa **Actualizar port**. El cambio en ov167 de los equipables se verificó ejecutando `gen5 codegen <caché>` seguido de `gen5 build <caché> <gcc>` sobre las instalaciones aisladas de Negro 2 y Blanco 2, con un archivo compilado y 260 reutilizados en cada una. Los perfiles existentes conservan sus propios parches. Las altas aparecen en las Randomlockes nuevas que usen el paquete activado.
+
+La Gafa Protectora (Gen5 113) se añade sobre el paquete 112. El extractor de iconos también deja `safety-goggles.4bpp`:
+
+```powershell
+& $tool append-safety-goggles $rom $expansion112 $directorioNuevo 672 $iconosLocales
+```
+
+La carpeta padre de `$directorioNuevo` debe existir. Instala Gen5 con capacidad 113 antes de activar el paquete.

@@ -1,10 +1,10 @@
 ﻿param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$State, [Parameter(Mandatory)][string]$Patch,
       [Parameter(Mandatory)][string]$Inputs, [string]$Touches, [int]$Frames=8000, [string]$Ed='pokemon-black-2',
-      [string]$Gen5='gen5-fase2.exe', [int]$Every=150)
+      [string]$Gen5='gen5-fase2.exe', [int]$Every=150, [string]$CacheDir='cache-fase2')
 # Replay de campo sobre una copia del estado, con un paquete G5RP concreto. Uso desde la raíz del repo.
 $ErrorActionPreference='Stop'
 $q='build-pokemon/qa-auditoria-combate'
-$cache=Get-ChildItem "$q/cache-fase2/$Ed" -Directory | Select-Object -First 1
+$cache=Get-ChildItem "$q/$CacheDir/$Ed" -Directory | Select-Object -First 1
 $p=(Resolve-Path $Patch).Path
 $env:GEN5_ROM_PATCH=$p
 $env:GEN5_ITEMS="$p.objetos"

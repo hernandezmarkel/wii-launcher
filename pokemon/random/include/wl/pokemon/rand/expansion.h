@@ -187,7 +187,8 @@ constexpr int kAliasFreshStart = kAliasExpCandy + kExpCandySizes, kFreshStartKin
 // Musgo Brillante y Seguro Debilidad con la Pila (546); Baya Biglia con la Jaboca (211) y Maranga con la Rowap (212).
 constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolicy = 0x62, kHeldKeeBerry = 0x63,
               kHeldMarangaBerry = 0x64, kHeldElectricSeed = 0x65, kHeldGrassySeed = 0x66, kHeldMistySeed = 0x67,
-              kHeldPsychicSeed = 0x68, kHeldKindFirst = kHeldSnowball, kHeldKindLast = kHeldPsychicSeed;
+              kHeldPsychicSeed = 0x68, kHeldSafetyGoggles = 0x69, kHeldKindFirst = kHeldSnowball,
+              kHeldKindLast = kHeldSafetyGoggles;
 constexpr int kCellBattery = 546, kJabocaBerry = 211, kRowapBerry = 212;
 
 // Añade objetos con efecto donante tras el último ID activo, en orden creciente y sin mover los existentes.

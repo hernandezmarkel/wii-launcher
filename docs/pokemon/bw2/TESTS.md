@@ -1661,3 +1661,36 @@ La bola 7002 (79,674) está en lo alto de un risco de altura 6 y no se alcanza d
 | Guardado y lectura de los dos bancos en los tres casos | Pasa | Pasa |
 
 El paquete 112 se generó antes de corregir la descripción y muestra «Restablece 10 PP de un movimiento de un Pokémon.». El texto oficial llegará al regenerar el paquete con el launcher `4feed4d` o posterior.
+
+## Gafa Protectora (fase 4 del relevo Gen5 112)
+
+Runtime `6cdb637` (`gen5-gafa.exe`, `cache-gafa`, capacidad 113). Paquete `build-pokemon/qa-auditoria-combate/gafa/<edición>/paquete`, generado con `append-safety-goggles` sobre el 112: Gafa Protectora en el ID 672.
+
+**Combate.** Plan `gafa/plan-gafa.json` (generado por `gafa/plan.py`), ejecuciones `gafa/r1` y `gafa/r2`, con `GEN5_BATTLE_ITEM_DEBUG=1`.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Tormenta de arena con Gafa: PS 40, traza `safety goggles mon 0 weather` | Pasa | Pasa |
+| Tormenta de arena sin Gafa: PS 38 | Pasa | Pasa |
+| Espora contra la Gafa: sin estado, traza `blocks powder move 147` | Pasa | Pasa |
+| Espora sin Gafa: dormido | Pasa | Pasa |
+| Espora contra la Gafa con Torpeza: dormido, la Gafa sigue equipada y sin traza | Pasa | Pasa |
+| Arañazo contra un rival con Efecto Espora: sin estado, traza `blocks effect spore` | Pasa | Pasa |
+
+El primer caso de Torpeza de Negro 2 pasó con un combate que no llegó a empezar. Se endurecieron sus expectativas y se repitió. `pokemon-qa-combate.py` ahora rechaza un caso con trazas ausentes y sin estado de combate.
+
+**Campo.** `tools/campo/gafa.ps1` (pasos `recoger`, `ver` y `dar`).
+
+| Comprobación | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida en la bola 7001 de la Ruta 19 y guardado: 672 en el hueco 8 del bolsillo de Objetos (0x18420) de los dos bancos | Pasa | Pasa |
+| Tras recargar, la bolsa muestra «Gafa Protectora», su icono, «x 1» y la descripción completa | Pasa | Pasa |
+| Darla a Charizard desde la bolsa y guardar: `equipo.py` lee 672 en los dos bancos y la bolsa queda sin ella | Pasa | Pasa |
+
+Hoja de capturas: `campo/hoja-gafa.png`.
+
+**Aleatorización.** `generate ... chaos` con `WL_BASE_PATCH` al paquete de la Gafa y `WL_RAND_EXPANSION=1`, semillas `relevo-gafa-1` a `-8` en Negro 2 y `-1`, `-2` en Blanco 2, en `gafa/aleatorio`. Cada semilla generada dos veces dio el mismo parche. Aplicado sobre la ROM en memoria, en las ocho semillas de Negro 2 la Gafa salió 6 veces en el suelo, 4 en objetos equipados de salvajes y ninguna en tiendas. Las tiendas la excluyen, igual que a las semillas, hasta que se decida su precio.
+
+**Regresiones con `gen5-gafa.exe`.** `plan-semillas-g112` 16/16 y `plan-fase2-equipables` 12/12, en `gafa/regresion-*`. CTest 5/5 y `cargo test held_items` 5/5.
+
+Sin caso propio todavía: Polvo Ira en dobles (la lógica está en `bait_target` pero falta una partida doble sobre este paquete), Gas Reactivo (habilidad 256, fuera del byte de datos personales que edita el plan) y Truco o Desarme.

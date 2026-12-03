@@ -856,4 +856,14 @@ Fase 3 cerrada: obtención real en campo, en las dos ediciones. En la Ruta 19, e
 
 La Baya Lupu recogida se usa desde la bolsa en las dos ediciones. Con PP llenos no tiene efecto y se conserva, al cancelar también se conserva y en un uso válido restaura 10 PP y se consume. Los tres casos se guardan en los dos bancos. El paquete 112 aún muestra la descripción anterior y la oficial llegará al regenerarlo. [Pruebas](TESTS.md#baya-lupu-desde-la-bolsa)
 
-**Siguiente acción.** Gafa Protectora (fase 4).
+## 04/12/2026 · Relevo Gen5 112: Gafa Protectora (fase 4)
+
+Runtime `6cdb637`, capacidad 113. El tipo de equipable 0x69 da la Gafa Protectora. Anula el daño residual del clima, los movimientos de polvo (Espora, Somnífero, Polvo Explosivo, Polvo Mágico…), Efecto Espora del rival (gancho 134 en ov167) y la redirección de Polvo Ira. Con Torpeza, Embargo o Zona Mágica deja de actuar, porque cada comprobación pasa por `BtlServerFlow_CanUseHeldItem`. Las reglas de nieve modernas no cambian: la nieve no hace daño residual y la Gafa no la toca.
+
+Launcher: orden `append-safety-goggles` (donante Piedra Eterna, ID 672, bolsillo de Objetos), icono nativo de Boundless (miembros 1383 y 1384, extraído con `pokemon-extraer-iconos-semillas.py`) y descripción oficial de Espada y Escudo adaptada a tres líneas. La tabla con la Gafa exige Gen5 113. El randomizador la reparte en el suelo y en salvajes, y la deja fuera de las tiendas hasta decidir su precio, como las semillas.
+
+Verificado en las dos ediciones: 12/12 combates, recogida en campo, bolsa, equiparla desde la bolsa y guardar, aleatorización y regresiones de semillas (16/16) y de la fase 2 (12/12). [Pruebas](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112)
+
+Pendiente de la Gafa, sin caso propio: Polvo Ira en dobles, Gas Reactivo (la habilidad 256 no cabe en el byte de los datos personales que edita el plan) y Truco o Desarme. Todos usan la ruta nativa del objeto equipado.
+
+**Siguiente acción.** Fase 5: objetos competitivos, empezando por Chaleco Asalto, Capa Furtiva y Amuleto Puro.

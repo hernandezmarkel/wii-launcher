@@ -296,12 +296,14 @@ int main(int argc, char** argv) {
     const bool held = cmd == "append-held" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
     // append-terrain-seeds <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>
     const bool seeds = cmd == "append-terrain-seeds" && argc == 7;
+    // append-safety-goggles <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp> (Gen5 113)
+    const bool goggles = cmd == "append-safety-goggles" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds) {
+        fresh || held || seeds || goggles) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -399,6 +401,22 @@ int main(int argc, char** argv) {
             list[4].held_kind = kHeldMarangaBerry;
             list[5].battle_type = 18 + 1;  // Hada
             prepared = append_alias_items(installed, old_items, list, argc == 7, patch, items, error);
+        } else if (goggles) {
+            // Texto oficial español de Espada y Escudo, Diamante Brillante y Leyendas: Arceus (PokéAPI 690) sin
+            // «lanzado por los rivales», para caber en las tres líneas de la bolsa de combate, como Rokikos. El de
+            // Escarlata y Púrpura es aún más largo. Icono nativo de Boundless.
+            auto graphic = read_bytes(fs::u8path(argv[6]) / "safety-goggles.4bpp");
+            if (graphic.size() != 544) {
+                std::cerr << "Falta el icono nativo (544 bytes) de Gafa Protectora.\n";
+                return 1;
+            }
+            AliasItem item{std::atoi(argv[5]), 229, 0, "Gafa Protectora",
+                           "Gafa que protege de los efectos adversos del clima y del polvo.",
+                           std::move(graphic)};
+            item.held_kind = kHeldSafetyGoggles;
+            std::vector<AliasItem> aliases;
+            aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (seeds) {
             struct Seed { const char* canonical; const char* name; const char* field; const char* stat; int kind; };
             const Seed list[] = {

@@ -1,4 +1,5 @@
-"""Extrae los cuatro iconos nativos para append-terrain-seeds desde Boundless v1.0.4."""
+"""Extrae desde Boundless v1.0.4 los iconos nativos de append-terrain-seeds (cuatro semillas) y de
+append-safety-goggles (Gafa Protectora)."""
 
 import argparse
 import hashlib
@@ -13,6 +14,11 @@ ICONS = {
     "grassy-seed": (1395, "a960ebaadb396820468688b28e5d57c5eb0713f41519331fa1b6c2c656fdcc84"),
 }
 CHARACTERS_SHA256 = "c74c44706d7fe1b8b5a517ca251880ad99042e60c4b8522b5a76db6237670d0c"
+# Gafa Protectora: miembros propios de caracteres y paleta.
+OTHERS = {
+    "safety-goggles": (1383, "484360202058881c39c790248e067c7c54e01c8d3562d1a8716c3573125eedb1",
+                       "942e399d2b29df83b1f58f487f6c98ac17f4225773c6fda00915b3f7a166443c"),
+}
 
 
 def main():
@@ -31,6 +37,11 @@ def main():
         if (hashlib.sha256(chars).hexdigest(), hashlib.sha256(palette).hexdigest()) != (
             CHARACTERS_SHA256, palette_hash
         ):
+            parser.error(f"Las huellas de {name} no corresponden a Boundless v1.0.4")
+        graphics[name] = chars[0x30:0x230] + palette[0x28:0x48]
+    for name, (entry, chars_hash, palette_hash) in OTHERS.items():
+        chars, palette = bank[entry:entry + 2]
+        if (hashlib.sha256(chars).hexdigest(), hashlib.sha256(palette).hexdigest()) != (chars_hash, palette_hash):
             parser.error(f"Las huellas de {name} no corresponden a Boundless v1.0.4")
         graphics[name] = chars[0x30:0x230] + palette[0x28:0x48]
     args.salida.mkdir(parents=True, exist_ok=True)

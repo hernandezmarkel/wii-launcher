@@ -151,6 +151,9 @@ def check(combat, trace, probe):
     for pattern in probe.get("match", []):
         if not re.search(pattern, combat, re.MULTILINE):
             yield f"Falta traza {pattern}"
+    if probe.get("absent") and not trace:
+        # Sin combate, una traza ausente no demuestra nada (pasó con un combate que no llegó a empezar).
+        yield "Sin estado de combate: las trazas ausentes no prueban nada"
     for pattern in probe.get("absent", []):
         if re.search(pattern, combat, re.MULTILINE):
             yield f"Traza inesperada {pattern}"
