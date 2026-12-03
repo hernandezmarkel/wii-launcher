@@ -1,6 +1,7 @@
 #include "wl/pokemon/rand/expansion.h"
 
 #include "wl/mods/json.h"
+#include "wl/pokemon/rand/boundless.h"
 
 #include <algorithm>
 #include <array>
@@ -8,6 +9,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <regex>
 #include <set>
@@ -891,6 +893,164 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         active.push_back(static_cast<int>(id));
     }
     ids = std::move(active);
+    return true;
+}
+
+bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_items,
+                             const NdsRom& candidate, const Bytes& candidate_items,
+                             Bytes& patch, Bytes& items, std::string& error) {
+    std::vector<int> current, planned, additions;
+    if (installed.game_code() != candidate.game_code() || installed.overlay().empty() || candidate.overlay().empty() ||
+        !expansion_item_ids(installed_items, current) || !expansion_item_ids(candidate_items, planned) ||
+        installed_items[4] < 3 || candidate_items[4] != 4 ||
+        !std::includes(planned.begin(), planned.end(), current.begin(), current.end())) {
+        error = "La migración requiere dos paquetes de la misma edición y tablas compatibles.";
+        return false;
+    }
+    std::set_difference(planned.begin(), planned.end(), current.begin(), current.end(), std::back_inserter(additions));
+    if (additions.empty() || additions.front() <= static_cast<int>(kLastNativeItem)) {
+        error = "La base candidata debe añadir objetos con ID superior a 638.";
+        return false;
+    }
+    const auto added = [&](int id) { return std::binary_search(additions.begin(), additions.end(), id); };
+    const auto entry = [](int id) { return kItemTableHeader + static_cast<std::size_t>(id) * kItemTableEntry; };
+    for (int id : current) {
+        const auto at = entry(id);
+        if (!std::equal(installed_items.begin() + at, installed_items.begin() + at + kItemTableEntry,
+                        candidate_items.begin() + at)) {
+            error = "La base candidata modifica un objeto ya instalado.";
+            return false;
+        }
+    }
+
+    constexpr char data[] = "a/0/2/4", art[] = "a/0/2/5", battle[] = "a/2/2/8",
+                   shop[] = "a/2/8/2", counts[] = "a/2/8/3", text[] = "a/0/0/2";
+    RomPatch output(installed);
+    const auto load = [&](const char* path, Narc& old_bank, Narc& new_bank, Bytes& replacement) {
+        const auto original = installed.file_id(path), updated = candidate.file_id(path);
+        Bytes previous;
+        if (original && updated && installed.read_file(*original, previous) && candidate.read_file(*updated, replacement) &&
+            old_bank.parse(previous) && new_bank.parse(replacement) && !old_bank.files.empty() && !new_bank.files.empty())
+            return true;
+        error = std::string("Banco de migración ausente o inválido: ") + path;
+        return false;
+    };
+    Narc old_data, new_data, old_art, new_art, old_battle, new_battle, old_shops, new_shops, old_counts, new_counts;
+    Bytes data_bytes, art_bytes, battle_bytes, shop_bytes, count_bytes;
+    if (!load(data, old_data, new_data, data_bytes) || !load(art, old_art, new_art, art_bytes) ||
+        !load(battle, old_battle, new_battle, battle_bytes) || !load(shop, old_shops, new_shops, shop_bytes) ||
+        !load(counts, old_counts, new_counts, count_bytes))
+        return false;
+    const auto prefix = [](const auto& a, const auto& b) {
+        return a.size() <= b.size() && std::equal(a.begin(), a.end(), b.begin());
+    };
+    const auto& old_icons = old_art.files.back();
+    const auto& new_icons = new_art.files.back();
+    const auto valid_icons = [](const Bytes& map) {
+        return map.size() >= 8 && std::memcmp(map.data(), "G5IO\x01\0", 6) == 0 &&
+               map.size() == 8 + 6 * static_cast<std::size_t>(u16(map, 6));
+    };
+    if (old_data.files.size() < kLastNativeItem + 1 || !prefix(old_data.files, new_data.files) ||
+        new_data.files.size() != static_cast<std::size_t>(additions.back()) + 1 ||
+        new_art.files.size() < old_art.files.size() ||
+        !std::equal(old_art.files.begin(), old_art.files.end() - 1, new_art.files.begin()) ||
+        !valid_icons(old_icons) || !valid_icons(new_icons) || old_icons.size() > new_icons.size() ||
+        !std::equal(old_icons.begin() + 8, old_icons.end(), new_icons.begin() + 8) ||
+        new_icons.size() - old_icons.size() != additions.size() * 6) {
+        error = "La base candidata debe conservar los datos y los iconos anteriores.";
+        return false;
+    }
+    for (int id : additions) {
+        const auto& row = new_data.files[id];
+        const auto& donor = old_data.files.at(u16(candidate_items, entry(id) + 2));
+        if (row.size() < 36 || row.size() != donor.size() || !std::equal(row.begin() + 2, row.end(), donor.begin() + 2)) {
+            error = "Los datos de un objeto ampliado no coinciden con su efecto nativo.";
+            return false;
+        }
+    }
+    std::set<int> icons;
+    for (std::size_t at = old_icons.size(); at < new_icons.size(); at += 6) {
+        const auto id = u16(new_icons, at), graphic = u16(new_icons, at + 2), palette = u16(new_icons, at + 4);
+        if (!added(id) || !icons.insert(id).second || graphic >= new_art.files.size() - 1 ||
+            palette >= new_art.files.size() - 1 || nitro_format(new_art.files[graphic]) != "RGCN" ||
+            nitro_format(new_art.files[palette]) != "RLCN") {
+            error = "Icono nuevo ausente, repetido o incompatible.";
+            return false;
+        }
+    }
+    const auto& old_bits = old_battle.files.front();
+    const auto& new_bits = new_battle.files.front();
+    if (old_battle.files.size() != 1 || new_battle.files.size() != 1 || old_bits.size() < kLastNativeItem + 1 ||
+        new_bits.size() != kLastBagItem + 1) {
+        error = "Tabla de categorías de la bolsa de combate incompatible.";
+        return false;
+    }
+    for (std::size_t id = 0; id < new_bits.size(); ++id) {
+        const auto expected = added(static_cast<int>(id)) ? old_bits[u16(candidate_items, entry(static_cast<int>(id)) + 2)]
+                             : id < old_bits.size() ? old_bits[id] : 0;
+        if (new_bits[id] != expected) {
+            error = "La base candidata modifica una categoría de combate preexistente.";
+            return false;
+        }
+    }
+    const auto& old_sizes = old_counts.files.front();
+    const auto& new_sizes = new_counts.files.front();
+    if (old_counts.files.size() != 1 || new_counts.files.size() != 1 || old_sizes.size() != new_sizes.size() ||
+        old_sizes.size() != old_shops.files.size() || old_sizes.size() != new_shops.files.size()) {
+        error = "Listas de tiendas incompatibles.";
+        return false;
+    }
+    for (std::size_t i = 0; i < old_sizes.size(); ++i) {
+        const auto& before = old_shops.files[i];
+        const auto& after = new_shops.files[i];
+        if (!prefix(before, after) || (after.size() - before.size()) % 2 ||
+            new_sizes[i] != old_sizes[i] + (after.size() - before.size()) / 2) {
+            error = "La base candidata modifica el surtido existente de una tienda.";
+            return false;
+        }
+        for (auto at = before.size(); at < after.size(); at += 2) {
+            if (!added(u16(after, at))) {
+                error = "Una tienda contiene un objeto ajeno a la migración.";
+                return false;
+            }
+        }
+    }
+    Narc old_text, new_text;
+    Bytes text_bytes;
+    if (!load(text, old_text, new_text, text_bytes)) return false;
+    for (auto bank : {kItemDescriptions, kItemNames, kItemPlurals}) {
+        if (old_text.files.size() <= bank || new_text.files.size() <= bank) {
+            error = "Faltan los bancos de texto españoles.";
+            return false;
+        }
+        auto previous = decode_gen5_raw(old_text.files[bank]);
+        const auto names = decode_gen5_raw(new_text.files[bank]);
+        if (previous.size() < kLastNativeItem + 1 || names.size() <= static_cast<std::size_t>(additions.back())) {
+            error = "El texto de los objetos ampliados está incompleto.";
+            return false;
+        }
+        if (previous.size() <= static_cast<std::size_t>(additions.back()))
+            previous.resize(static_cast<std::size_t>(additions.back()) + 1, to_gen5_chars(""));
+        for (int id : additions) {
+            if (names[id].size() <= 1) { error = "Falta el texto de un objeto ampliado."; return false; }
+            previous[id] = names[id];
+        }
+        old_text.files[bank] = encode_gen5_raw(previous, old_text.files[bank]);
+    }
+    if (!output.replace_file(*installed.file_id(data), data_bytes, error) ||
+        !output.replace_file(*installed.file_id(art), art_bytes, error) ||
+        !output.replace_file(*installed.file_id(battle), battle_bytes, error) ||
+        !output.replace_file(*installed.file_id(shop), shop_bytes, error) ||
+        !output.replace_file(*installed.file_id(counts), count_bytes, error) ||
+        !output.replace_file(*installed.file_id(text), old_text.build(), error))
+        return false;
+    items = installed_items;
+    items[4] = 4;
+    for (int id : additions) {
+        const auto at = entry(id);
+        std::copy_n(candidate_items.begin() + at, kItemTableEntry, items.begin() + at);
+    }
+    patch = output.serialize();
     return true;
 }
 

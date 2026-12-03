@@ -10,12 +10,29 @@ param(
     [string]$BoundlessRom,
     # Opcional: otra carpeta de salida (QA); por defecto, la caché que lee el launcher.
     [string]$OutDir,
+    # Opcional: preparar solo la ampliación de objetos sobre un parche ya verificado.
+    [string]$MigrarObjetosDesde,
+    # Candidato de la misma edición que aporta los objetos nuevos.
+    [string]$CandidatoObjetos,
     # La compilación más reciente de la herramienta (la carpeta de salida depende de la configuración de CMake).
     [string]$Tool = (Get-ChildItem (Join-Path $PSScriptRoot '..\build-pokemon') -Recurse -Filter 'wl_pokemon_rand.exe' |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName)
 )
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:LOCALAPPDATA 'Gen5Toolchain\expansion'
+if ($MigrarObjetosDesde -or $CandidatoObjetos) {
+    if (-not $MigrarObjetosDesde -or -not $CandidatoObjetos) {
+        throw 'Indica el parche existente con -MigrarObjetosDesde y el G5IT v4 preparado con -CandidatoObjetos.'
+    }
+    $out = if ($OutDir) { $OutDir } else { Join-Path $root "qa\migraciones\$Edition\$([Guid]::NewGuid().ToString('N'))" }
+    $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($out)
+    if (Test-Path -LiteralPath $out) { throw 'El destino de la migración ya existe. Usa una ruta nueva.' }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $out) | Out-Null
+    & $Tool migrate-items $Rom $MigrarObjetosDesde $CandidatoObjetos $out
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo migrar la expansión.' }
+    Write-Output "Expansión de prueba preparada en $out"
+    return
+}
 $sources = Join-Path $root 'fuentes'
 $pokeapiCommit = 'de6760be38b60a3024f1d9054330ff265f0dc619'
 $pokeapi = Join-Path $sources "pokeapi-$pokeapiCommit"

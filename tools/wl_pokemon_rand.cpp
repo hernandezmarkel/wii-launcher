@@ -267,6 +267,54 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    // migrate-items <rom española> <parche instalado> <parche candidato G5IT v4> <directorio nuevo>
+    if (cmd == "migrate-items" && argc == 6) {
+        namespace fs = std::filesystem;
+        const auto source = fs::u8path(argv[2]);
+        const auto previous = fs::u8path(argv[3]), next = fs::u8path(argv[4]);
+        const auto root = fs::u8path(argv[5]);
+        const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
+        const auto read_bytes = [&](const fs::path& path) {
+            const auto payload = read_text(path);
+            return Bytes(payload.begin(), payload.end());
+        };
+        const auto palettes = read_bytes(sidecar(previous, ".paletas"));
+        const auto abilities = read_bytes(sidecar(previous, ".habilidades"));
+        const auto original = read_bytes(previous);
+        NdsRom installed, candidate;
+        Bytes patch, items;
+        if (palettes.empty() || abilities.empty() ||
+            (wl::pokemon::is_boundless_generation(previous.parent_path().filename().u8string()) &&
+             !verify_boundless_generation(previous, original))) {
+            std::cerr << "El conjunto anterior falta o está dañado.\n";
+            return 1;
+        }
+        if (!installed.open(source, error) || !installed.apply_patch(original, error) ||
+            !candidate.open(source, error) || !candidate.apply_patch(read_bytes(next), error) ||
+            !migrate_expansion_items(installed, read_bytes(sidecar(previous, ".objetos")),
+                                     candidate, read_bytes(sidecar(next, ".objetos")), patch, items, error)) {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        std::error_code ec;
+        if (!fs::create_directory(root, ec)) {
+            std::cerr << "La migración requiere un directorio de salida nuevo.\n";
+            return 1;
+        }
+        const auto save = [&](const char* name, const Bytes& bytes) {
+            std::ofstream out(root / name, std::ios::binary);
+            out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+            out.close();
+            return !!out;
+        };
+        if (!save("expansion.g5rp.objetos", items) || !save("expansion.g5rp.paletas", palettes) ||
+            !save("expansion.g5rp.habilidades", abilities) || !save("expansion.g5rp", patch)) {
+            std::cerr << "No se pudo guardar el conjunto migrado.\n";
+            return 1;
+        }
+        std::cout << "Paquete G5IT v4 preparado. Requiere Gen5 106.\n";
+        return 0;
+    }
     NdsRom rom;
     if (!rom.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
     const char* base = std::getenv("WL_BASE_PATCH");

@@ -157,6 +157,13 @@ Para preparar la prueba de Crêpe Luminalia, ejecutar `wl_pokemon_rand expand` c
 
 Las ejecuciones de esta ronda se prepararon en `build-pokemon/qa-auditoria-combate/crepe-luminalia-106`. La copia exacta de `items.js` y las otras tres fuentes fijadas de Showdown están en `build-pokemon/qa-randomizer-relevo/mega-icon-qa/sources`. `generar.ps1 -Nombre expansion-136 -Sources <directorio>` prepara las dos bases completas y repite la semilla. La preparación inicial tendrá 134 pares G5IO sobre 136 objetos.
 
-Para validar la migración, se usó `superponer-objetos.cpp` en el directorio de QA. Compila con `g++ -std=c++17 -I pokemon/random/include <superponer-objetos.cpp> pokemon/random/src/nds.cpp -o <superponer-objetos.exe>`. Recibe la ROM española, el parche activo v3, el parche de QA v4 y una ruta de salida. Superpone los archivos de objetos y añade la fila española 639 a los tres bancos de texto. El auxiliar G5IT conserva la cabecera anterior salvo la versión, las 135 filas existentes y la fila 639 de la tabla candidata. Los auxiliares de habilidad y paletas son los del parche instalado previamente. El resultado es `migracion-136.g5rp`.
+El preparador reutiliza un candidato local G5IT v4 de la edición correspondiente. Se le pasan los dos parches y el directorio nuevo:
+
+```powershell
+& .\tools\pokemon-preparar-expansion.ps1 -Rom $rom -Edition $edition -Tool $tool `
+    -MigrarObjetosDesde $expansionAnterior -CandidatoObjetos $expansionV4 -OutDir $salidaNueva
+```
+
+El comando subyacente es `wl_pokemon_rand migrate-items <rom> <parche anterior> <candidato> <directorio nuevo>`. Reutiliza el candidato en cada migración. El auxiliar G5IT conserva la cabecera anterior salvo la versión, las filas existentes y las altas de la tabla candidata. Los auxiliares de habilidad y paletas son los del parche instalado previamente. Se comprueban las categorías de combate, los surtidos de las tiendas, las filas de efectos y los pares gráficos anteriores antes de escribir.
 
 La reproducción de guardados usa `py -3 tools/pokemon-qa-guardado.py <save.bin> --bolsa 639 --cantidad 2 --estado 0` tras el escenario de curación. El control de compra guarda una unidad en ambos bancos.
