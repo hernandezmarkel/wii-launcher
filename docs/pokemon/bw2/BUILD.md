@@ -214,3 +214,15 @@ Tras compilar el runtime hay que actualizar las cachés (gancho 125). `gen5 vers
 & $tool append-mochis $rom $expansion $directorioNuevo $primerId        # seis IDs consecutivos; --qa-shop para la QA
 & $tool append-fresh-start $rom $expansionV5 $directorioNuevo $id      # Mochi Reinicio
 ```
+
+## Catálogo combinado, equipables y semillas (Gen5 111 y 112)
+
+Para una base nueva, encadena cada orden sobre la salida anterior. Usa `widen-items` sobre el lote de curativos v4, luego `append-booster` con 643, `append-candies` desde 644, `append-mochis` desde 649, `append-fresh-start` con 655 y `append-held` desde 656. Los equipables de `equipables/r1` con IDs 643–649 correspondían a otro catálogo de QA.
+
+```powershell
+py -3 -B tools/pokemon-extraer-iconos-semillas.py $copiaBoundless $iconosLocales
+& $tool append-terrain-seeds $rom $expansion111 $directorioNuevo 663 $iconosLocales
+& $tool activate-items $rom $expansionActiva $nuevoPaquete
+```
+
+La última orden usa el mismo backend que **Activar paquete de objetos**. Requiere el parche y los tres auxiliares de la edición correspondiente. Para las semillas, instala Gen5 con capacidad 112 y pulsa **Actualizar port**. El cambio en ov167 de los equipables se verificó ejecutando `gen5 codegen <caché>` seguido de `gen5 build <caché> <gcc>` sobre las instalaciones aisladas de Negro 2 y Blanco 2, con un archivo compilado y 260 reutilizados en cada una. Los perfiles existentes conservan sus propios parches. Las altas aparecen en las Randomlockes nuevas que usen el paquete activado.

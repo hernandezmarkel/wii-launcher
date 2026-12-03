@@ -1,18 +1,20 @@
 # Objetos modernos pendientes
 
-La base de referencia G5IT v3 contiene 135 identidades. El paquete local G5IT v4 contiene 139 para cada edición. El catálogo de PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619` aporta 91 candidatas en el alcance revisado. Cinco ya figuran en el paquete (Baya Hibis y los cuatro curativos) y quedan 86 sin incorporar. Las cifras corresponden al paquete local. El catálogo definitivo requiere resolver formas especiales y reglas de obtención pendientes.
+El catálogo combinado de Gen5 111 contiene 159 identidades por edición. Al contrastarlo con PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619`, 25 de las 91 candidatas están incorporadas y quedan 66 pendientes del alcance revisado. Antes del relevo, el paquete G5IT v3 contenía 135 identidades y el v4 contenía 139. Las cifras cuentan entradas activas del catálogo. La comprobación de cada efecto y recurso sigue en [Pruebas](TESTS.md).
+
+Gen5 112 incorpora las cuatro semillas de campo. Las dos tablas contienen ahora **163 entradas y 62 pendientes** del mismo alcance. Hay 357 IDs ampliados libres en G5IT v5. Cinco admiten el Bolsillo extra (667–671) y 352 quedan fuera (672–1023).
 
 Crêpe Luminalia (639) añade el par gráfico número 134 de origen Boundless. Los tres curativos siguientes incorporan sus tres pares gráficos en el mismo atlas. Se conservan las 136 identidades y los recursos anteriores.
 
 | Familia | Ausentes | Implementación a verificar |
 | --- | ---: | --- |
-| Competitivos | 18 | Eventos de combate, por ejemplo Seguro Debilidad, semillas de campo y Energía Potenciadora. |
-| Equipables | 8 | Efectos pasivos, inmunidades y persistencia, por ejemplo Botas Gruesas y Amuleto Puro. |
+| Competitivos | 10 | Efectos de combate, incluidos Chaleco Asalto, Gafa Protectora y Hierba Copia. |
+| Equipables | 7 | Efectos pasivos, inmunidades y persistencia, por ejemplo Botas Gruesas y Amuleto Puro. |
 | Consumibles | 0 | Los cuatro curativos del alcance revisado usan el efecto nativo de Cura Total. |
 | Evolución | 26 | Especies, método, consumo y continuidad del objeto en guardado. |
-| Caramelos de experiencia | 5 | Experiencia, aprendizaje, evolución y nivel máximo. |
-| Entrenamiento | 9 | Siete mochis y dos chapas, con límites y recálculo de estadísticas. |
-| Bayas | 3 | Activación, consumo, equipamiento y registro. |
+| Caramelos de experiencia | 0 | Los cinco tamaños están en el catálogo. Queda por probar su uso en más escenarios. |
+| Entrenamiento | 2 | Chapas y sus dependencias de entrenamiento extremo. |
+| Bayas | 0 | Las cuatro identidades están en el catálogo. Sigue pendiente completar la Baya Lupu. |
 | Poké Balls | 1 | Ente Ball, con efecto y registro de la pelota de captura. |
 | Cambio de forma | 6 | Néctares y objetos de formas de Zacian y Zamazenta. |
 | Máscaras | 4 | Formas de Ogerpon y requisitos de equipamiento. |
@@ -73,3 +75,30 @@ Cinco alias del Caramelo Raro (50) con tipo 0x42–0x46 y capacidad 109. En la Q
 ### Mochis (IDs de QA 649–655)
 
 Seis alias de datos de las vitaminas (649–654) y el Mochi Reinicio (655, tipo 0x47, capacidad 110). Estado: Verificado en QA; iconos, precio y obtención Provisionales. Chapa Plateada y Chapa Dorada: Aplazadas hasta la decisión del usuario sobre el entrenamiento extremo.
+
+### Equipables y catálogo combinado de Gen5 111
+
+| Port | Identidad | Nombre en español | Evidencia actual |
+| ---: | --- | --- | --- |
+| 656 | `snowball` | Bola de Nieve | Golpe de Hielo, +1 Ataque y consumo único. Control con Placaje. |
+| 657 | `luminous-moss` | Musgo Brillante | Golpe de Agua, +1 Def. Esp. y consumo único. |
+| 658 | `weakness-policy` | Seguro Debilidad | Golpe supereficaz, +2 Ataque y +2 At. Esp. y consumo único. Control neutro. Daño fijo pendiente. |
+| 659 | `kee-berry` | Baya Biglia | Golpe físico, +1 Defensa y consumo único. Control especial. Varios impactos pendientes. |
+| 660 | `maranga-berry` | Baya Maranga | Golpe especial, +1 Def. Esp. y consumo único. Control físico. Varios impactos pendientes. |
+| 661 | `fairy-feather` | Pluma Feérica | Potencia ×4915/4096 en Hada y ×1 en Agua y Normal. Conserva el objeto. |
+| 662 | `hopo-berry` | Baya Lupu | Recupera 10 PP por el donante de Baya Zanama. Amistad y adaptación del uso fuera de combate pendientes. |
+
+El catálogo conserva 643 para Energía Potenciadora, 644–648 para caramelos y 649–655 para mochis. `equipables/r1` usó 643–649 para estos equipables en una variante aislada de QA. Sus guardados y semillas pertenecen a esa variante. El catálogo combinado preserva el orden de las altas de 108–110 y asigna los siete IDs siguientes. Los 24 IDs ampliados ocupan 639–662. Quedan 361 IDs ampliados libres en G5IT v5, nueve en 663–671 y 352 en 672–1023. Los huecos se verificaron en las tablas de ambas ediciones. Los fixtures 671, 672 y 1023 de Gen5 107 quedan en sus paquetes de prueba.
+
+Se conservan los iconos previos. Los siete equipables localmente incorporados mantienen los donantes. Faltan iconos propios, precios y obtención de producción. Los informes reproducibles están en `build-pokemon/qa-auditoria-combate/gen5-111-consolidado/<edición>/inventario.jsonl`. [Pruebas](TESTS.md#equipables-y-activación-en-gen5-111) · [Referencia de efectos](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts)
+
+### Semillas de campo de Gen5 112
+
+| Port | Identidad | Nombre en español | Campo | Estadística | Icono en Boundless |
+| ---: | --- | --- | --- | --- | ---: |
+| 663 | `electric-seed` | Semilla Electro | Eléctrico | +1 Defensa | 819 |
+| 664 | `grassy-seed` | Semilla Hierba | de Hierba | +1 Defensa | 822 |
+| 665 | `misty-seed` | Semilla Bruma | de Niebla | +1 Defensa Especial | 821 |
+| 666 | `psychic-seed` | Semilla Psique | Psíquico | +1 Defensa Especial | 820 |
+
+Las semillas se consumen al aplicar su aumento en el campo correspondiente. Llevan su icono nativo verificado por huella y obtenido localmente. Su precio personalizado y obtención en tiendas siguen pendientes. Los inventarios por edición están en `build-pokemon/qa-auditoria-combate/gen5-112/<edición>/inventario.jsonl`. [Referencias de combate](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)

@@ -178,3 +178,9 @@ Un único sistema para los cinco tamaños: el tipo de la fila G5IT fija los punt
 ## 03/12/2026 · Mochis (Provisional)
 
 Los mochis de estadística reutilizan la regla nativa de las plumas en lugar de la de Gen IX: suben 10 puntos hasta 255 por estadística y 510 en total. Copiar el tope de 252 obligaría a tocar el código nativo de los puntos de base y cambiaría también las plumas, así que se deja la desviación documentada. Precio 9800 ₽ como las vitaminas, iconos de las vitaminas y sin tienda hasta decidir la obtención. Las chapas quedan Aplazadas: el entrenamiento extremo cambia los IV y su forma en este port es una decisión de diseño pendiente del usuario.
+
+## 03/12/2026 · IDs de equipables y venta de semillas
+
+El catálogo combinado conserva Energía Potenciadora, caramelos y mochis en 643–655. Los siete equipables se añaden en 656–662 y las cuatro semillas de campo en 663–666. Los IDs 643–649 del antiguo paquete de equipables quedan ligados a aquel fixture.
+
+Las semillas entran en la aleatorización de objetos del suelo y equipados. Se omiten en la selección de tiendas hasta fijar un precio. Los iconos de Boundless se generan desde una copia local. Su redistribución, los precios personalizados y la ubicación en tiendas requieren una decisión del usuario.

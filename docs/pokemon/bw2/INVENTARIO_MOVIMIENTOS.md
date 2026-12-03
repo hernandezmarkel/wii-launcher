@@ -291,3 +291,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 ### Control de Chorro de Vapor en el relevo de Gen5 105
 
 Chorro de Vapor (633) tiene quemadura como efecto secundario. Las dos ediciones aplican la quemadura al control y conservan al objetivo sin estado con Velo Agua o Termoconversión. El caso usa una probabilidad de QA del 100 % para forzar la comprobación. La descongelación como efecto distinto queda pendiente de una prueba semántica. Las animaciones donantes siguen vigentes. [Pruebas](QA_RELEVO_CLAUDE.md#verificación-independiente-de-b8f0c3d)
+
+### Controles de objetos en Gen5 111–112
+
+Viento Feérico (625) registró potencia 4915/4096 con Pluma Feérica. En las copias de QA con tipo Agua o Normal, se conservó 4096/4096 con el mismo equipable. Campo Eléctrico (645) activó Semilla Electro antes del ataque rival en los replays de ambas ediciones y respetó Torpeza y Respondón. Quedan los respectivos controles con cambios y formatos múltiples. Las animaciones donantes se conservan. [Pruebas](TESTS.md#semillas-de-campo-y-gen5-112)

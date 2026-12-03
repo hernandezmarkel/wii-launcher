@@ -1581,3 +1581,40 @@ Paquetes `build-pokemon/qa-auditoria-combate/mochis/<edición>/base` (`append-mo
 | Mochi Reinicio sin puntos de base: «No tendría ningún efecto», sin consumo | Pasa | Pasa |
 
 Todos los guardados tienen checksums válidos. Las partidas de prueba tienen menos experiencia de la que pide su nivel, así que el recálculo nativo de estadísticas baja el nivel guardado de 5 a 4; es un efecto de la partida de QA, no de los objetos.
+
+## Equipables y activación en Gen5 111
+
+El relevo encontró finalizadas las 20 ejecuciones de `equipables/r1`. Diez pasaron y diez se cerraron al activar Bola de Nieve, Musgo Brillante, Seguro Debilidad, Biglia o Maranga. Cada activación falló en las dos ediciones. Véanse `results.json`, `report.txt`, `battle.json`, las capturas y las copias de estado de cada caso. El control de Bola de Nieve, el del Seguro, ambas bayas con la categoría incorrecta y la restauración de PP de Lupu pasaron.
+
+El overlay 167 conserva la reacción nativa de Pila. Dos ganchos sustituyen sus comparaciones del tipo recibido y de la estadística aplicable. La ruta de uso sincroniza el cambio de etapa y devuelve el resultado a la transacción nativa, que consume el objeto. Tras compilar un archivo y reutilizar 260 por edición, `equipables/codex-consolidado` obtuvo 20 PASS semánticos sobre las copias españolas, diez por edición. En las cinco activaciones se comprobaron las etapas, el ID consumido y la ausencia de una segunda subida en el turno siguiente. Lupu pasó de 0 a 10 PP en la ranura del movimiento usado. Las copias del guardado de entrada conservaron su huella. Las aserciones se hicieron sobre el servidor del combate.
+
+Pluma Feérica conservó el objeto en sus ocho escenarios iniciales en `equipables/codex-pluma`. El cálculo de potencia de Viento Feérico mostró 4915 llevando la Pluma y 4096 sin ella en ambas ediciones. En `equipables/codex-pluma-control` se cambió únicamente el tipo de la fila de prueba del movimiento 625. Agua y Normal dieron 4096 con el objeto en ambos juegos. Siete de ocho controles pasaron y el replay Agua sin objeto de Blanco 2 quedó inconcluso porque el Pokémon no llegó a atacar. Los KO iniciales limitan la comparación por daño bruto. La traza del factor de potencia es previa a esa limitación.
+
+Se reusaron las pruebas anteriores con G5IT v5 de los IDs 671, 672 y 1023 en ambos bancos y el Botiquín con 48 entradas distintas. También se recuperaron los 14 PASS de Energía Potenciadora, seis de Caramelos Exp. y 22 de Mochis. La evidencia de cada escenario y los casos pendientes constan en sus apartados.
+
+El backend del launcher activó el catálogo combinado en copias de Gen5 111 desde tablas v3, v4 y v5 en ambas ediciones. Conservó el parche histórico y verificó las huellas tras activar. Dos generaciones por edición con la misma semilla dieron datos idénticos y el manifiesto declaró `itemsFormat: 5` y `minimumExpansion: 111`. Se probó por CLI el backend que usa el selector. Falta repetir con el selector visual, obtener los nuevos objetos por las fuentes reales de una Randomlocke y comprobar la persistencia tras sus combates.
+
+## Semillas de campo y Gen5 112
+
+`plan-semillas-g112.json` y `gen5-112/semillas-qa-cierre/results.json` en `build-pokemon/qa-auditoria-combate`. Ocho PASS semánticos por edición, todos con el guardado de entrada intacto. Los combates usan el motor real de las ediciones españolas sobre equipos preparados para aislar los efectos.
+
+| Escenario | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Semilla Electro con Campo Eléctrico de entrada y Charizard de tipo Volador | Defensa +1 y consumo | Defensa +1 y consumo |
+| Semilla Hierba con Campo de Hierba de entrada | Defensa +1 y consumo | Defensa +1 y consumo |
+| Semilla Bruma con Campo de Niebla de entrada | Def. Esp. +1 y consumo | Def. Esp. +1 y consumo |
+| Semilla Psique con Campo Psíquico de entrada | Def. Esp. +1 y consumo | Def. Esp. +1 y consumo |
+| Semilla Electro bajo Campo de Hierba | Conserva ID y etapas | Conserva ID y etapas |
+| Campo Eléctrico por movimiento durante el turno | Defensa +1 y consumo | Defensa +1 y consumo |
+| Campo Eléctrico por movimiento con Torpeza | Conserva ID y etapas | Conserva ID y etapas |
+| Campo Eléctrico por movimiento con Respondón | Defensa −1 y consumo | Defensa −1 y consumo |
+
+El primer piloto perdió los IDs en la creación del combatiente. Un segundo piloto mostró que el cambio nativo reentraba en el flujo durante el envío inicial. El lote corregido mantiene los nuevos tipos de equipable en la ruta nativa de datos y comunica el consumo usando la cola de batalla. Las aserciones leen etapas, ID equipado y consumido en el servidor. Quedan la lectura interna del cliente, controles de Liviano y Desarme y la validación en formatos múltiples.
+
+`gen5-112/semillas-qa-guardar` aprobó cuatro replays de guardado, dos por edición. Tras un combate con Campo Eléctrico, la plaza 1 guardó 0 si consumió Semilla Electro y 664 si conservó Semilla Hierba. El lector comprobó los checksums del equipo y del Pokémon en los dos bancos. Al continuar y entrar en otro combate, se verificaron los mismos IDs en las dos ediciones. `semillas-qa-recarga` recoge los PASS de Blanco 2 y los dos replays iniciales de Negro 2 sin encuentro. `semillas-qa-recarga-b2` repite estos dos casos con movimientos más largos en la hierba y obtiene ambas aserciones de entrada.
+
+La extracción de los cuatro iconos se reprodujo byte a byte. El backend activó el paquete 112 desde 111 en ambas ediciones y conservó las huellas previas. Los manifiestos de generación indican capacidad 112 y `itemsFormat: 5`, con G5IT SHA-256 `fb85479c6bd2d32275b77c7aec266bf86e0f429fbe79ebd990db39e2b1cf4551`.
+
+En cada edición se generó dos veces `relevo-gen5-112` con los mismos datos. La inspección del parche generado encontró diez apariciones de las semillas en los scripts de objetos visibles y ocultos y dos en la tabla de Pokémon equipados, además de cero semillas en el inventario de las tiendas. La comprobación de obtención en partida sigue pendiente.
+
+La corrección del comando de mensaje se verificó visualmente en `equipables/codex-texto`. El cliente muestra Ataque de Bola de Nieve y Ataque Especial de Seguro Debilidad con el nombre del Pokémon. Cuatro replays de esos equipables, cuatro de semillas y dos de Coránima pasaron sus comprobaciones semánticas después de corregir el texto. Las capturas comprueban lo que ve el jugador. La lectura independiente de las etapas internas del cliente sigue pendiente. Rust aprobó 222 pruebas unitarias y tres de integración, con seis unitarias ignoradas. CTest aprobó 5/5.
