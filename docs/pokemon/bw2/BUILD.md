@@ -167,3 +167,16 @@ El preparador reutiliza un candidato local G5IT v4 de la edición correspondient
 El comando subyacente es `wl_pokemon_rand migrate-items <rom> <parche anterior> <candidato> <directorio nuevo>`. Reutiliza el candidato en cada migración. El auxiliar G5IT conserva la cabecera anterior salvo la versión, las filas existentes y las altas de la tabla candidata. Los auxiliares de habilidad y paletas son los del parche instalado previamente. Se comprueban las categorías de combate, los surtidos de las tiendas, las filas de efectos y los pares gráficos anteriores antes de escribir.
 
 La reproducción de guardados usa `py -3 tools/pokemon-qa-guardado.py <save.bin> --bolsa 639 --cantidad 2 --estado 0` tras el escenario de curación. El control de compra guarda una unidad en ambos bancos.
+
+## Lote de curativos y activación en el launcher
+
+Compila incrementalmente `wl_pokemon_rand_tool` y `wii_launcher`. El runtime `c9352a1` ya admite el lote, con capacidad 106. Prepara por separado cada ROM española y el paquete G5IT v4 que termina en la entrada 639.
+
+```powershell
+& .\tools\pokemon-preparar-curativos.ps1 -Rom $rom -Base $base136 `
+    -PokeApiCsv $csv -IconDir $iconosLocales -OutDir $salidaNueva -Tool $tool
+```
+
+El directorio gráfico contiene `shalour-sable.png`, `big-malasada.png` y `pewter-crunchies.png`, en 24 o 32 píxeles y con transparencia binaria. El script los convierte a teselas y paleta BGR555. La salida contiene `expansion.g5rp` y los tres auxiliares. `-TiendasQA` añade el lote a seis listas de compra para los replays. Las copias jugadas están en `build-pokemon/qa-auditoria-combate/lote-curativos-106/<edición>/normal-final` y `tiendas-final`.
+
+Abre la edición correcta, entra en **Instalación → Recursos de la expansión → Activar paquete de objetos** y selecciona `expansion.g5rp` con los auxiliares al lado. Si el port usa Gen5 105, pulsa **Actualizar port** con el runtime 106 disponible. Una vez activada, la generación se mantiene en un directorio identificado por sus cuatro huellas. Las partidas anteriores conservan sus propios archivos aleatorios. Los paquetes que amplían un catálogo pueden añadir filas a la expansión activa. Para reproducir por CLI una configuración con huella anterior, apunta `WL_BASE_PATCH` al paquete previo que conserva esa huella. [Pruebas](TESTS.md#lote-de-curativos-gen5-106)

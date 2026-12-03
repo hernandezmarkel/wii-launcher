@@ -372,3 +372,7 @@ ARM9 protege la consulta de bolsillos, los accesos del archivo de datos y los ba
 La bolsa de combate consulta el miembro 0 de `a/2/2/8` y usa un byte por ID. El generador v4 completa los IDs hasta 671, con ceros para los huecos y la misma categoría que el donante para cada alias. Los casos con un objeto comprado o curado pasan por el flujo original de bolsa y guardado.
 
 Las familias que requieran otros disparadores conservan sus propios pendientes. Para superar 671 hará falta revisar la representación del Espacio Libre y la versión de guardado. Para incorporar nuevas familias se deben comprobar también los encuentros, los Pokémon de entrenador, los regalos y los scripts que otorguen ese ID.
+
+## Frontera de objetos después del lote de curativos
+
+G5IT v4 mantiene la ventana 639–671 del mapa original del Espacio Libre. Los IDs 639–642 están ocupados. Quedan 29 IDs ampliados disponibles en el formato vigente, frente a 86 identidades pendientes del alcance revisado. Un formato que admita todo el catálogo tiene que decidir la representación persistente de los IDs superiores a 671 en el Espacio Libre, sin extender el mapa dentro de campos vecinos. Las pruebas deben conservar ambos bancos de partidas de 105 y 106, además de verificar bolsa, espacio libre, objetos equipados y semillas.

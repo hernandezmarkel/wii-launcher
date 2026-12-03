@@ -1494,3 +1494,24 @@ La superposición `migracion-136.g5rp` conserva los 135 registros y los 133 icon
 El comando `migrate-items` y el preparador con `-CandidatoObjetos` reprodujeron el mismo parche y sus tres auxiliares en cada edición. Los dos controles rechazaron el candidato de la otra edición y un destino ya existente. Los destinos anteriores conservaron su huella. La prueba se ejecutó sobre parches de juego reales y el adaptador se validó por separado con un proceso sintético.
 
 El adaptador del launcher también reconoció las dos instalaciones aisladas de `c9352a1` y sus perfiles migrados de Randomlocke. El ejecutable de QA `qa-adaptador-real.exe` reenvía `version` y `status` al runtime real y usa `boot` durante la prueba de `PortAction::Play` para ejecutar el replay y recoger capturas. Cada edición abrió el perfil, curó la quemadura con el ID 639, consumió una unidad y cerró correctamente. Los dos bancos de cada guardado nuevo registran estado 0, cantidad 2 y checksums válidos. Evidencia bajo `perfiles-adaptador` y `adaptador-logs-confirmado`. La tarjeta visual de importación queda por validar.
+## Lote de curativos Gen5 106
+
+Se usaron las ROM españolas IRES e IRDS con las dos cachés recompiladas de QA. La primera batería usó el binario de capacidad 106 preparado antes del commit definitivo, con etiqueta `0.1.0+b8f0c3d92c`. La curación en campo y combate volvió a pasar con la compilación exacta de `c9352a1`, con seis verificaciones de guardado y seis de resultado en combate. Resultados por separado para los tres IDs en Blanco 2 y Negro 2.
+
+| Escenario | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Quemadura fuera de combate y guardado | 3 de 3 | 3 de 3 |
+| Quemadura y consumo en la bolsa de combate | 3 de 3 | 3 de 3 |
+| Compra de una unidad en tienda de QA y guardado | 3 de 3 | 3 de 3 |
+| Equipar una unidad, devolver el objeto previo y guardar | 3 de 3 | 3 de 3 |
+| Venta de la única unidad y guardado | 3 de 3 | 3 de 3 |
+| Cancelación con el Pokémon quemado | 3 de 3 | 3 de 3 |
+| Recarga del guardado y reaparición de cada objeto en el Botiquín | 3 de 3 | 3 de 3 |
+
+El verificador de guardados leyó estado 0, cantidad 2 y checksums válidos en los dos bancos de cada caso de campo. Las capturas de combate muestran el cambio de cantidad de 3 a 2 y la desaparición de la quemadura. En el primer lote el icono perdía canales al desplazar valores de tipo byte en PowerShell y la descripción de Rokikos perdía el final. Se corrigieron los desplazamientos y se ajustó el texto a tres líneas. Las capturas de la segunda compilación muestran el color y los textos corregidos en los seis combates. En los casos de compra, ambos bancos contienen una unidad con el ID nuevo. Equipar guarda el ID nuevo y conserva las dos unidades restantes en las medicinas.
+
+En Windows, el selector abrió el paquete real de cada edición en un perfil aislado. La verificación posterior comparó las cuatro huellas de ambas generaciones activas con los paquetes preparados. También se corrigió el redibujado al entrar en la pantalla de instalación y se acotaron los avisos a su edición. La prueba por CLI migró dos bases v3 y dos v4, conservó la generación previa, rechazó el paquete de la otra edición y volvió a activar el mismo paquete tras truncar su tabla de objetos. La interrupción del proceso durante la escritura temporal conservó la base seleccionada y el reintento publicó el nuevo paquete. Reimportar Boundless en las bases 105 aisladas reprodujo las dos huellas históricas.
+
+En ambos ports se generaron dos veces los parches de 136 y 139 entradas. La huella de la tabla distingue los catálogos y cada repetición de la misma versión es idéntica. Un JSON fijado al catálogo de 136 se rechazó al usar el nuevo paquete. Con su base original reprodujo el parche byte a byte. El análisis de tres semillas nuevas confirmó que 640, 641 y 642 salen en las asignaciones de objetos de Pokémon salvajes o tiendas de ambas ediciones. La obtención en una aventura aleatorizada queda pendiente de prueba jugable por ID. CTest aprobó 5 de 5 suites. Rust aprobó 221 pruebas y omitió seis por requisitos de escritorio o gráficos.
+
+Evidencia local en `build-pokemon/qa-auditoria-combate/lote-curativos-106`, incluidos `replays`, `combate-c9352a1-resumen.png`, `recarga-final-resumen.png`, `activar-final`, `actualizar-105` e `interrumpir`. El selector se ejecutó en `%LOCALAPPDATA%/Gen5Toolchain/qa/ui-objetos-164917`. [Compilación y activación](BUILD.md#lote-de-curativos-y-activación-en-el-launcher)

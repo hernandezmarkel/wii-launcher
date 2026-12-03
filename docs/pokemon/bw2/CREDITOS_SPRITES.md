@@ -46,4 +46,7 @@ La búsqueda de alternativas revisó PokéSprite, los créditos de hg-engine y l
 
 Crêpe Luminalia (639) añade el par 134 al candidato 106. Su fuente local es el ID 1000 de Boundless v1.0.4, miembros NCGR y NCLR 1475 y 1476. El manifiesto fija ambas huellas y los datos se cotejaron en bolsa, tienda y combate. La documentación de Boundless reúne los créditos de iconos sin una atribución individual para este miembro. Su autorización de redistribución sigue pendiente. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
 
-Galleta Yantra, Malasada Maxi y Rokikos tienen referencia gráfica en PokéSprite y copias en la instalación local de Pokémon Añil. Su incorporación queda pendiente de determinar el origen y los permisos de los recursos compatibles. [Inventario de PokéSprite](https://msikma.github.io/pokesprite/overview/inventory.html) · [Licencia de PokéSprite](https://msikma.github.io/pokesprite/index.html#license)
+
+## Iconos del lote de curativos
+
+Galleta Yantra, Malasada Maxi y Rokikos proceden del directorio `items/medicine` de PokéSprite, fijado en `dad61149ca2d21a9323323958792ff2a383640cb`. Se mantienen en el área local de QA. El repositorio incluye únicamente el código que convierte las copias proporcionadas. La licencia del código de PokéSprite distingue los gráficos y los derechos que corresponden a sus autores. [Inventario y créditos](https://msikma.github.io/pokesprite/overview/inventory.html) · [Licencia](https://msikma.github.io/pokesprite/index.html#license)

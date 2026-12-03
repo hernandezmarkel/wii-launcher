@@ -1,14 +1,14 @@
 # Objetos modernos pendientes
 
-La base instalada G5IT v3 contiene 135 identidades en las dos ediciones. El catálogo de PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619` aporta 91 candidatas en el alcance revisado, 44 de ellas en el primer lote. Una ya figura en la base instalada (Baya Hibis), una está en QA (Crêpe Luminalia) y quedan 89 sin incorporar. Las cifras siguientes reflejan las 90 ausencias de la instalación actual, incluida la entrada de QA. El catálogo definitivo requiere resolver las formas especiales y las reglas de obtención pendientes.
+La base de referencia G5IT v3 contiene 135 identidades. El paquete local G5IT v4 contiene 139 para cada edición. El catálogo de PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619` aporta 91 candidatas en el alcance revisado. Cinco ya figuran en el paquete (Baya Hibis y los cuatro curativos) y quedan 86 sin incorporar. Las cifras corresponden al paquete local. El catálogo definitivo requiere resolver formas especiales y reglas de obtención pendientes.
 
-El paquete local de migración contiene 136 objetos en las dos ediciones. El ID 639 añade el par gráfico número 134 de origen Boundless. Los 135 objetos anteriores y sus 133 iconos locales se compararon byte a byte.
+Crêpe Luminalia (639) añade el par gráfico número 134 de origen Boundless. Los tres curativos siguientes incorporan sus tres pares gráficos en el mismo atlas. Se conservan las 136 identidades y los recursos anteriores.
 
 | Familia | Ausentes | Implementación a verificar |
 | --- | ---: | --- |
 | Competitivos | 18 | Eventos de combate, por ejemplo Seguro Debilidad, semillas de campo y Energía Potenciadora. |
 | Equipables | 8 | Efectos pasivos, inmunidades y persistencia, por ejemplo Botas Gruesas y Amuleto Puro. |
-| Consumibles | 4 | Uso desde la bolsa, curación de estados, consumo y mensajes. |
+| Consumibles | 0 | Los cuatro curativos del alcance revisado usan el efecto nativo de Cura Total. |
 | Evolución | 26 | Especies, método, consumo y continuidad del objeto en guardado. |
 | Caramelos de experiencia | 5 | Experiencia, aprendizaje, evolución y nivel máximo. |
 | Entrenamiento | 9 | Siete mochis y dos chapas, con límites y recálculo de estadísticas. |
@@ -18,13 +18,13 @@ El paquete local de migración contiene 136 objetos en las dos ediciones. El ID 
 | Máscaras | 4 | Formas de Ogerpon y requisitos de equipamiento. |
 | Fósiles | 6 | Restauración y requisitos de especie. |
 
-El generador excluye materiales, cocina, Teracristalización, Dinamax y cristales Z del alcance de cierre. Los nombres españoles y efectos descriptivos proceden del CSV fijado. El nombre de `hopo-berry` queda sin dato en esa versión. La dificultad y las dependencias son estimaciones por familia. La obtención en el port se deja pendiente para las identidades ausentes. La compatibilidad prevista con Randomlocke distingue consumibles, equipables, fósiles, evoluciones y Poké Balls.
+El generador excluye materiales, cocina, Teracristalización, Dinamax y cristales Z del alcance de cierre. Los nombres españoles y efectos descriptivos proceden del CSV fijado. Esa versión omite la traducción de `hopo-berry`. El juego de origen la muestra como **Baya Lupu** y describe la recuperación de PP. Falta trasladar a Gen V la interacción con la amistad y comprobar las condiciones de uso y equipamiento. La dificultad y las dependencias son estimaciones por familia. La obtención en el port se deja pendiente para las identidades ausentes. [Captura del juego en español](https://vandal.elespanol.com/guias/guia-leyendas-pokemon-arceus-trucos-consejos-y-secretos/bayas#baya-lupu) · [Referencia de efecto y amistad](https://www.wikidex.net/wiki/Baya_Lupu)
 
 ### Regenerar el catálogo comparado
 
 Ejecuta `tools/pokemon-inventariar-objetos.py <G5IT> <identidades> <items.csv> <salida.jsonl> --completo` con las dos tablas de `build-pokemon/qa-boundless/cierre-105`. Las identidades están en `build-pokemon/qa-boundless/inventario-objetos-prospectivo.jsonl`. El comando valida que cada ID de G5IT coincide con su identidad canónica y conserva la salida de 44 identidades cuando se omite `--completo`.
 
-Los informes de esta ronda son `build-pokemon/qa-auditoria-combate/catalogo-objetos-cierre-b2.jsonl` y `catalogo-objetos-cierre-w2.jsonl`. Coinciden con SHA-256 `C21E4E8C417DA406108B00F66E2277337998509CDAF39B7931F6906BC3CB1A65`. Cada fila registra su nombre, identidad, descripción de efecto, referencia de icono, obtención, dependencias, dificultad y categoría prevista de Randomlocke. Las referencias gráficas requieren comprobar existencia, identidad y permisos antes de importar. [Categorías de la fuente fijada](https://raw.githubusercontent.com/PokeAPI/pokeapi/de6760be38b60a3024f1d9054330ff265f0dc619/data/v2/csv/item_categories.csv)
+Los informes de referencia de G5IT v3 son `catalogo-objetos-cierre-b2.jsonl` y `catalogo-objetos-cierre-w2.jsonl`. Los de G5IT v4 están en `build-pokemon/qa-auditoria-combate/lote-curativos-106/<edición>/inventario.jsonl`, con `identidades.jsonl` en la carpeta común. Cada fila registra nombre, identidad, descripción de efecto, referencia de icono, obtención, dependencias, dificultad y categoría prevista de Randomlocke. [Categorías de la fuente fijada](https://raw.githubusercontent.com/PokeAPI/pokeapi/de6760be38b60a3024f1d9054330ff265f0dc619/data/v2/csv/item_categories.csv)
 
 ### Primera incorporación y frontera del motor
 
@@ -45,3 +45,15 @@ El plan `plan-objetos-639-recarga-hierba.json` carga las dos partidas resultante
 Gen5 106 incorpora el acceso a la bolsa, el Espacio Libre, los datos, el nombre, la descripción y el icono. La lista de combate lee su categoría de un NARC adicional, que se amplía con los bits de Cura Total. El paquete de QA verifica la compra, la curación, la cancelación, el control con un Pokémon sano, el guardado y la recarga. El lanzamiento del perfil exige G5IT v4 y capacidad 106. Quedan por completar las pruebas de obtención desde el launcher, el alcance definitivo del catálogo y la incorporación de las restantes familias. [Pruebas](TESTS.md#crêpe-luminalia-en-gen5-106)
 
 Para las 90 ausencias de la instalación actual, se contrastaron los nombres ingleses de PokéAPI con el banco del juego de Boundless. Se localizaron y decodificaron 39 pares nativos, entre ellos el de Crêpe Luminalia. Hay 16 evolutivos, nueve competitivos, seis de cambio de forma, cuatro máscaras, dos de entrenamiento, un equipable y un consumible. Las 51 restantes no tuvieron coincidencia exacta de nombre. El inventario `crepe-luminalia-106/candidatos-boundless.jsonl` guarda referencias, límites y huellas. Los 38 pares restantes identificados quedan pendientes de integración y revisión individual de procedencia.
+
+### Consumibles restantes del alcance revisado
+
+| ID del port | Identidad | Nombre español | Compra en QA |
+| --- | --- | --- | ---: |
+| 640 | `shalour-sable` (765) | Galleta Yantra | 350 ₽ |
+| 641 | `big-malasada` (888) | Malasada Maxi | 350 ₽ |
+| 642 | `pewter-crunchies` (1039) | Rokikos | 250 ₽ |
+
+Los tres usan la categoría y los parámetros nativos de Cura Total. Pueden entrar en los grupos de objetos de nuevas Randomlockes. La variante de tiendas de QA añade las altas al final del surtido para poder probar la compra. Los vendedores de producción se conservan. Se conserva la descripción funcional completa de Rokikos en tres líneas con una redacción más breve. [Datos de PokeAPI](https://github.com/PokeAPI/pokeapi/blob/de6760be38b60a3024f1d9054330ff265f0dc619/data/v2/csv/item_flavor_text.csv) · [Pruebas](TESTS.md#lote-de-curativos-gen5-106)
+
+De los registros nuevos entre 639 y 671, cuatro están ocupados y quedan 29 libres. El alcance de 86 pendientes supera esa capacidad. Energía Potenciadora tiene un par gráfico identificado en Boundless, con ID de origen 742. Requiere lógica propia de activación y consumo. Los cinco caramelos Exp. requieren sumar experiencia por curva, conservar el proceso de aprendizaje y evolución y respetar los controles nativos de nivel.
