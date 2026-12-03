@@ -843,3 +843,13 @@ Se partió de launcher `203c112` en `claude-markel/pokemon-bw2-randomizer` y run
 - Paquetes locales de ambas ediciones en `build-pokemon/qa-auditoria-combate/gen5-112/<edición>/paquete`. Inventario exacto de 163 entradas y 62 pendientes. Hay 357 IDs ampliados libres en G5IT v5. Las ediciones se activaron en perfiles aislados, con pares de generación deterministas y huellas históricas conservadas. Las cuatro semillas se localizaron en los datos de objetos del suelo y en objetos equipados. Las tiendas quedan pendientes de precio. [Reproducción](BUILD.md#catálogo-combinado-equipables-y-semillas-gen5-111-y-112) · [Pruebas](TESTS.md#semillas-de-campo-y-gen5-112)
 
 **Siguiente acción.** Reutilizar la copia del paquete 112 para probar la recogida de semillas en una Randomlocke y comprobar sus combinaciones en combates múltiples. Para campo, usar las referencias 35 y 135 de objetos visibles del script 1240 de la semilla `relevo-gen5-112`. Para equipados, partir de las filas personales 305 y 525. Continuar con Gafa Protectora (icono nativo Boundless 816, miembros 1383 y 1384), validando daño de tormenta de arena, movimientos de polvo, Torpeza, Embargo, Zona Mágica y Polvo Ira en dobles. La Pokédex ampliada sigue pendiente, con límites confirmados en [Límites](LIMITES_EXPANSION.md#límites-confirmados-en-el-relevo-de-gen5-111112).
+
+## 03/12/2026 · Relevo Gen5 112: limpieza y fase 2
+
+Se partió de launcher `23b1ebe` y runtime `3d5c80c`. Codex no tenía cambios pendientes en los repositorios. Primero se liberó espacio: de 3,2 a 140,4 GB libres sin perder evidencias. [Informe](LIMPIEZA_ALMACENAMIENTO.md)
+
+Runtime `a08b7b0`, sin cambiar la capacidad 112 porque no hay tipos de datos nuevos. Ganchos 131–133 en ov167. Biglia y Maranga esperan al último golpe previsto de un movimiento múltiple y no actúan con el portador debilitado (Showdown `onAfterMoveSecondary`). Las comidas forzadas, como Rumia, Picoteo o Atiborramiento, aplican su subida mediante `ServerEvent_EquipTempItem`. Maduración la duplica. `is_berry` reconoce los alias con donante de baya. Seguro Debilidad excluye el daño fijo o calculado, incluso a través del donante. Plan `plan-fase2-equipables.json`, ejecución `fase2/r1`, caché `cache-fase2` y `gen5-fase2.exe`: 12/12 PASS. [Pruebas](TESTS.md#fase-2-del-relevo-gen5-112)
+
+La Baya Lupu toma la descripción oficial española de Leyendas: Arceus. La fuente no le da amistad ni otro efecto. Queda pendiente el replay de uso desde la bolsa.
+
+**Siguiente acción.** Comprobar la recogida real de las semillas y de un ID por encima de 671 en una bola de objeto (scripts 7000–7799, archivo 1240), y el uso de la Baya Lupu desde la bolsa. Después, Gafa Protectora.

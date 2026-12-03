@@ -1618,3 +1618,18 @@ La extracción de los cuatro iconos se reprodujo byte a byte. El backend activó
 En cada edición se generó dos veces `relevo-gen5-112` con los mismos datos. La inspección del parche generado encontró diez apariciones de las semillas en los scripts de objetos visibles y ocultos y dos en la tabla de Pokémon equipados, además de cero semillas en el inventario de las tiendas. La comprobación de obtención en partida sigue pendiente.
 
 La corrección del comando de mensaje se verificó visualmente en `equipables/codex-texto`. El cliente muestra Ataque de Bola de Nieve y Ataque Especial de Seguro Debilidad con el nombre del Pokémon. Cuatro replays de esos equipables, cuatro de semillas y dos de Coránima pasaron sus comprobaciones semánticas después de corregir el texto. Las capturas comprueban lo que ve el jugador. La lectura independiente de las etapas internas del cliente sigue pendiente. Rust aprobó 222 pruebas unitarias y tres de integración, con seis unitarias ignoradas. CTest aprobó 5/5.
+
+## Fase 2 del relevo Gen5 112
+
+Runtime `a08b7b0`. Rust aprobó las pruebas de `held_items`, entre ellas la nueva para el daño fijo, el último golpe y las bayas. CTest pasó 5/5. Se usaron `plan-fase2-equipables.json` (generado por `plan-fase2.py`), la ejecución `fase2/r1`, el paquete `gen5-112/<edición>/paquete` y `cache-fase2`, recompilada con `gen5-fase2.exe`. Las aserciones leen el servidor del combate. Todos los guardados de entrada quedaron intactos.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Biglia contra Doble Patada: espera al primer golpe y sube Defensa +1 una sola vez tras el segundo | Pasa | Pasa |
+| Biglia con Maduración: Defensa +2 | Pasa | Pasa |
+| Biglia con Rumia: +1 al comerla y +1 al masticarla al final del turno siguiente (comida forzada) | Pasa | Pasa |
+| Maranga con Rumia contra Pistola Agua: Def. Esp. +1 y luego +2 | Pasa | Pasa |
+| Seguro Debilidad en Rattata contra Movimiento Sísmico (Lucha, daño fijo): se conserva sin subidas | Pasa | Pasa |
+| Seguro Debilidad en Rattata contra Golpe Kárate: se consume, Ataque y At. Esp. +2 | Pasa | Pasa |
+
+El corte por debilitamiento usa los PS del portador al reaccionar. Un movimiento múltiple que acaba antes de lo previsto (fallo por precisión en cada golpe, el atacante debilitado o dormido) no come la baya. Showdown sí la come tras el movimiento. Es un caso marginal que queda documentado.

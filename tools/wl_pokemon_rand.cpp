@@ -389,7 +389,9 @@ int main(int argc, char** argv) {
                  "Si la lleva un Pokémon, aumenta su Def. Esp. tras recibir un ataque especial."},
                 {first + 5, 251, 1000, "Pluma Feérica",
                  "Pluma que potencia los movimientos de tipo Hada. Debe llevarla un Pokémon."},
-                {first + 6, 154, 200, "Baya Lupu", "Restablece 10 PP de un movimiento de un Pokémon."}};
+                // Descripción española oficial de Leyendas Pokémon: Arceus (PokéAPI 2278). El juego de origen no
+                // da amistad ni otro efecto; el donante, la Baya Zanama, repone 10 PP de un movimiento elegido.
+                {first + 6, 154, 200, "Baya Lupu", "Restablece PP a un Pokémon si se le da de comer."}};
             list[0].held_kind = kHeldSnowball;
             list[1].held_kind = kHeldLuminousMoss;
             list[2].held_kind = kHeldWeaknessPolicy;
