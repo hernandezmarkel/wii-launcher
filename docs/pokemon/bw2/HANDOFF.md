@@ -798,4 +798,6 @@ Las dos copias `migracion-136.g5rp` conservan las 135 filas anteriores, sus 133 
 
 El preparador acepta `-MigrarObjetosDesde` y `-CandidatoObjetos`. Reprodujo los paquetes de migración jugados, incluidas las tres tablas auxiliares, byte a byte en ambas ediciones. La validación rechaza una base incompatible y un destino existente. [Compilación y comandos](BUILD.md#gen5-106-y-objetos-ampliados)
 
-Siguiente acción: conectar el conjunto preparado a la tarjeta del launcher y probar su actualización desde dos copias de una instalación 105. El adaptador ya rechaza v4 en 105 y lo admite en 106 en la prueba de protocolo. Mantener las semillas anteriores y verificar la ruta gráfica antes de promover el paquete. Quedan 89 identidades sin incorporar en el alcance revisado. La Pokédex ampliada sigue pendiente.
+El adaptador del launcher lanzó los dos perfiles G5IT v4 con el runtime real Gen5 106, en modo de replay para las capturas. En cada edición el objeto 639 curó la quemadura y el juego grabó la cantidad 2 en ambos bancos. La prueba sintética sigue cubriendo el rechazo en 105 y el auxiliar inválido.
+
+Siguiente acción: conectar el conjunto preparado a la tarjeta del launcher y comprobar su activación desde dos copias de 105 con semillas existentes. Después, revisar el primer grupo de consumibles compatibles con Cura Total, Galleta Yantra, Malasada Maxi y Rokikos. Hay referencias gráficas locales, con procedencia y permisos pendientes. Quedan 89 identidades sin incorporar en el alcance revisado. La Pokédex ampliada sigue pendiente.
