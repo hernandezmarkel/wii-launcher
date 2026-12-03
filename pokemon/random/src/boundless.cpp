@@ -363,7 +363,7 @@ bool import_item_icons(const NdsRom& target, const NdsRom& source, std::istream&
     put16(map, 6, static_cast<std::uint32_t>(mapped.size()));
     bank.files.push_back(std::move(map));
     if (!patch.replace_file(*target_file, bank.build(), error)) return false;
-    const auto capability = *mapped.rbegin() > 638 ? 106 : 105;
+    const auto capability = *mapped.rbegin() > 671 ? 107 : *mapped.rbegin() > 638 ? 106 : 105;
     std::cout << mapped.size() << " iconos de objetos de Boundless (Gen5 " << capability << ").\n";
     return true;
 }

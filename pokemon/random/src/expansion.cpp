@@ -467,7 +467,11 @@ constexpr int kVitaminShop = 26, kHeldItemShop = 22;
 constexpr int kStonePrice = 5000, kAutoShop = -2;
 constexpr int kAutoShops[] = {kHeldItemShop, 20, 21};
 constexpr std::size_t kItemTableHeader = 16, kItemTableEntry = 8, kItemTableCount = 1024;
-constexpr std::size_t kLastNativeItem = 638, kLastBagItem = 21 * 32 - 1;
+// G5IT v4 limita los alias al último bit del Espacio Libre de la bolsa (671). G5IT v5 (Gen5 107) llega a la
+// última fila de la tabla: los huecos de BagSave guardan el ID en 16 bits y gen5 deja fuera del Espacio Libre
+// los objetos por encima de 671. La tabla de bolsillos de combate tiene un byte por ID hasta ese límite.
+constexpr std::size_t kLastNativeItem = 638, kLastBagItem = 21 * 32 - 1, kLastWideItem = kItemTableCount - 1;
+constexpr std::size_t last_item_for(std::uint8_t version) { return version >= 5 ? kLastWideItem : kLastBagItem; }
 constexpr int kFullHeal = 27, kLumioseGalette = 639;
 constexpr std::size_t kItemDescriptions = 63, kItemNames = 64, kItemPlurals = 482, kPartyListText = 178,
                       kHealedMessage = 52;
@@ -858,7 +862,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     ids.clear();
     if (table.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
-        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] < 1 || table[4] > 4)
+        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] < 1 || table[4] > 5)
         return false;
 
     std::vector<int> active;
@@ -869,9 +873,9 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         const auto donor = u16(table, entry + 2);
         const auto icon = u16(table, entry + 4);
         const auto palette = u16(table, entry + 6);
-        if (table[4] == 4 && id > kLastNativeItem) {
+        if (table[4] >= 4 && id > kLastNativeItem) {
             if (!kind && !type && !donor && !icon && !palette) continue;
-            if (id > kLastBagItem || kind || type || !donor || donor > kLastNativeItem ||
+            if (id > last_item_for(table[4]) || kind || type || !donor || donor > kLastNativeItem ||
                 !icon || (!palette && icon > kLastNativeItem))
                 return false;
             active.push_back(static_cast<int>(id));
@@ -902,7 +906,7 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
     std::vector<int> current, planned, additions;
     if (installed.game_code() != candidate.game_code() || installed.overlay().empty() || candidate.overlay().empty() ||
         !expansion_item_ids(installed_items, current) || !expansion_item_ids(candidate_items, planned) ||
-        installed_items[4] < 3 || candidate_items[4] != 4 ||
+        installed_items[4] < 3 || candidate_items[4] < 4 || candidate_items[4] < installed_items[4] ||
         !std::includes(planned.begin(), planned.end(), current.begin(), current.end())) {
         error = "La migración requiere dos paquetes de la misma edición y tablas compatibles.";
         return false;
@@ -981,7 +985,7 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
     const auto& old_bits = old_battle.files.front();
     const auto& new_bits = new_battle.files.front();
     if (old_battle.files.size() != 1 || new_battle.files.size() != 1 || old_bits.size() < kLastNativeItem + 1 ||
-        new_bits.size() != kLastBagItem + 1) {
+        new_bits.size() != last_item_for(candidate_items[4]) + 1) {
         error = "Tabla de categorías de la bolsa de combate incompatible.";
         return false;
     }
@@ -1045,7 +1049,7 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
         !output.replace_file(*installed.file_id(text), old_text.build(), error))
         return false;
     items = installed_items;
-    items[4] = 4;
+    items[4] = candidate_items[4];
     for (int id : additions) {
         const auto at = entry(id);
         std::copy_n(candidate_items.begin() + at, kItemTableEntry, items.begin() + at);
@@ -1195,6 +1199,172 @@ bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
         return false;
     patch = output.serialize();
     items = std::move(table);
+    return true;
+}
+
+bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std::vector<AliasItem>& additions,
+                        bool qa_shop, Bytes& patch, Bytes& items, std::string& error) {
+    std::vector<int> active;
+    if (rom.overlay().empty() || !expansion_item_ids(current_items, active) || current_items[4] < 4 ||
+        additions.empty()) {
+        error = "El lote requiere una expansión G5IT v4 o v5 y al menos un objeto.";
+        return false;
+    }
+    const auto version = current_items[4];
+    const int first_free = std::max(active.empty() ? 0 : active.back(), static_cast<int>(kLastNativeItem)) + 1;
+    for (std::size_t i = 0; i < additions.size(); ++i) {
+        const auto& item = additions[i];
+        if (item.id < first_free || (i && item.id <= additions[i - 1].id) ||
+            item.id > static_cast<int>(last_item_for(version))) {
+            error = "IDs fuera de orden, ocupados o por encima del límite de G5IT v" + std::to_string(version) + ": " +
+                    std::to_string(item.id);
+            return false;
+        }
+        if (item.donor < 1 || item.donor > static_cast<int>(kLastNativeItem) || item.price <= 0 || item.price % 10 ||
+            item.price / 10 > 65535 || item.name.empty() || utf8_length(item.name) > 16 || item.description.empty() ||
+            (item.graphic.empty() == (item.icon_from < 0)) ||
+            (!item.graphic.empty() && item.graphic.size() != kItemGraphicsSize + 32)) {
+            error = "Datos incompletos o fuera de rango para el objeto " + std::to_string(item.id);
+            return false;
+        }
+    }
+
+    constexpr char data_path[] = "a/0/2/4", art_path[] = "a/0/2/5", battle_path[] = "a/2/2/8",
+                   text_path[] = "a/0/0/2", shop_path[] = "a/2/8/2", count_path[] = "a/2/8/3";
+    Narc data, art, battle, text, shops, counts;
+    const auto load = [&](const char* path, Narc& bank) {
+        Bytes raw;
+        const auto id = rom.file_id(path);
+        return id && rom.read_file(*id, raw) && bank.parse(raw) && !bank.files.empty();
+    };
+    if (!load(data_path, data) || data.files.size() != static_cast<std::size_t>(first_free) ||
+        !load(art_path, art) || art.files.size() < 5 || art.files.size() + 2 * additions.size() >= 65535 ||
+        !load(battle_path, battle) || battle.files.size() != 1 ||
+        battle.files.front().size() != last_item_for(version) + 1 ||
+        !load(text_path, text) || text.files.size() <= kItemPlurals ||
+        (qa_shop && (!load(shop_path, shops) || !load(count_path, counts) ||
+                     counts.files.front().size() != shops.files.size() || shops.files.size() < 6))) {
+        error = "Faltan los bancos nativos de datos, gráficos, texto o bolsa de combate, o no siguen a la tabla.";
+        return false;
+    }
+    auto icon_map = std::move(art.files.back());
+    art.files.pop_back();
+    if (icon_map.size() < 8 || std::memcmp(icon_map.data(), "G5IO\x01\0", 6) ||
+        icon_map.size() != 8 + 6 * static_cast<std::size_t>(u16(icon_map, 6)) ||
+        art.files[2].size() != kItemCharsData + kItemGraphicsSize ||
+        art.files[3].size() != kItemPaletteData + kItemGraphicsSize ||
+        nitro_format(art.files[2]) != "RGCN" || nitro_format(art.files[3]) != "RLCN") {
+        error = "La expansión anterior debe incluir el atlas de objetos G5IO.";
+        return false;
+    }
+    const auto icon_of = [&](int id) -> std::optional<std::pair<std::uint32_t, std::uint32_t>> {
+        for (std::size_t at = 8; at + 6 <= icon_map.size(); at += 6)
+            if (u16(icon_map, at) == static_cast<std::uint32_t>(id)) return std::pair{u16(icon_map, at + 2), u16(icon_map, at + 4)};
+        return std::nullopt;
+    };
+    std::array banks{kItemDescriptions, kItemNames, kItemPlurals};
+    using Messages = decltype(decode_gen5_raw(Bytes{}));
+    std::array<Messages, 3> labels;
+    const auto required = static_cast<std::size_t>(additions.back().id) + 1;
+    for (std::size_t i = 0; i < banks.size(); ++i) {
+        labels[i] = decode_gen5_raw(text.files[banks[i]]);
+        if (labels[i].size() < kLastNativeItem + 1) { error = "Faltan los textos de objetos."; return false; }
+        if (labels[i].size() < required) labels[i].resize(required, to_gen5_chars(""));
+    }
+
+    Bytes table = current_items;
+    auto& bits = battle.files.front();
+    for (const auto& item : additions) {
+        const auto& donor_row = data.files.at(static_cast<std::size_t>(item.donor));
+        if (donor_row.size() != 36) { error = "El donante no tiene una fila de datos nativa."; return false; }
+        std::uint32_t graphic, palette;
+        if (item.graphic.empty()) {
+            const auto shared = icon_of(item.icon_from);
+            if (!shared) { error = "No hay icono G5IO para " + std::to_string(item.icon_from); return false; }
+            std::tie(graphic, palette) = *shared;
+        } else {
+            Bytes chars = art.files[2], colors = art.files[3];
+            std::copy_n(item.graphic.begin(), kItemGraphicsSize, chars.begin() + kItemCharsData);
+            std::fill(colors.begin() + kItemPaletteData, colors.end(), 0);
+            std::copy(item.graphic.begin() + kItemGraphicsSize, item.graphic.end(), colors.begin() + kItemPaletteData);
+            graphic = static_cast<std::uint32_t>(art.files.size());
+            palette = graphic + 1;
+            art.files.push_back(std::move(chars));
+            art.files.push_back(std::move(colors));
+        }
+        const auto icon_at = icon_map.size();
+        icon_map.resize(icon_at + 6);
+        put16(icon_map, icon_at, static_cast<std::uint32_t>(item.id));
+        put16(icon_map, icon_at + 2, graphic);
+        put16(icon_map, icon_at + 4, palette);
+
+        // Las filas intermedias sin objeto copian la fila 0 (ningún objeto), como el banco nativo.
+        if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());
+        Bytes row = donor_row;
+        put16(row, 0, static_cast<std::uint32_t>(item.price / 10));
+        data.files.push_back(std::move(row));
+        bits.at(static_cast<std::size_t>(item.id)) = bits.at(static_cast<std::size_t>(item.donor));
+        const auto at = kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id);
+        put16(table, at + 2, static_cast<std::uint32_t>(item.donor));
+        put16(table, at + 4, static_cast<std::uint32_t>(item.donor));
+        labels[1][item.id] = labels[2][item.id] = to_gen5_chars(item.name);
+        const std::string wrapped = wrap_text(item.description, 30);
+        if (std::count(wrapped.begin(), wrapped.end(), '\n') > 2) {
+            error = "La descripción no cabe en la bolsa de combate: " + std::to_string(item.id);
+            return false;
+        }
+        labels[0][item.id] = to_gen5_chars(wrapped);
+        if (qa_shop)
+            for (std::size_t s = 0; s < 6; ++s) {
+                if (counts.files.front()[s] >= 45) continue;
+                auto& list = shops.files[s];
+                list.resize(list.size() + 2);
+                put16(list, list.size() - 2, static_cast<std::uint32_t>(item.id));
+                ++counts.files.front()[s];
+            }
+    }
+    put16(icon_map, 6, static_cast<std::uint32_t>((icon_map.size() - 8) / 6));
+    art.files.push_back(std::move(icon_map));
+    for (std::size_t i = 0; i < banks.size(); ++i)
+        text.files[banks[i]] = encode_gen5_raw(labels[i], text.files[banks[i]]);
+    RomPatch output(rom);
+    const std::array<std::pair<const char*, Narc*>, 4> archives{{
+        {data_path, &data}, {art_path, &art}, {battle_path, &battle}, {text_path, &text},
+    }};
+    for (const auto& [path, bank] : archives)
+        if (!output.replace_file(*rom.file_id(path), bank->build(), error)) return false;
+    if (qa_shop && (!output.replace_file(*rom.file_id(shop_path), shops.build(), error) ||
+                    !output.replace_file(*rom.file_id(count_path), counts.build(), error)))
+        return false;
+    patch = output.serialize();
+    items = std::move(table);
+    return true;
+}
+
+bool widen_expansion_items(const NdsRom& rom, const Bytes& current_items, Bytes& patch, Bytes& items,
+                           std::string& error) {
+    std::vector<int> active;
+    if (rom.overlay().empty() || !expansion_item_ids(current_items, active) || current_items[4] < 3 ||
+        current_items[4] > 4) {
+        error = "La ampliación a G5IT v5 parte de una tabla G5IT v3 o v4 válida.";
+        return false;
+    }
+    constexpr char battle_path[] = "a/2/2/8";
+    const auto file = rom.file_id(battle_path);
+    Bytes raw;
+    Narc battle;
+    if (!file || !rom.read_file(*file, raw) || !battle.parse(raw) || battle.files.size() != 1 ||
+        battle.files.front().size() < kLastNativeItem + 1 || battle.files.front().size() > kLastBagItem + 1) {
+        error = "Tabla de categorías de la bolsa de combate incompatible.";
+        return false;
+    }
+    // Las filas nuevas valen 0 (sin bolsillo de combate) hasta que un lote les copia la de su donante.
+    battle.files.front().resize(kLastWideItem + 1, 0);
+    RomPatch output(rom);
+    if (!output.replace_file(*file, battle.build(), error)) return false;
+    patch = output.serialize();
+    items = current_items;
+    items[4] = 5;
     return true;
 }
 

@@ -382,6 +382,54 @@ static void adapter_flow(const fs::path& exe) {
             h.pump([&] { return !h.white.operation; });
             CHECK(h.white.message.find("tabla de objetos") != std::string::npos && fs::last_write_time(save) == time);
         }
+        // G5IT v5: un objeto en la última fila (1023) exige Gen5 107 y una tabla con cabecera v5.
+        const auto wide = root / "guardados" / "pokemon-white-2" / "random-5" / "random";
+        const auto wide_save = wide.parent_path() / "save.bin";
+        fs::create_directories(wide);
+        std::ofstream(wide / "run.g5rp", std::ios::binary) << "G5RP-prueba";
+        std::string wide_items(16 + 1024 * 8, '\0');
+        wide_items.replace(0, 5, "G5IT\x05");
+        wide_items[16 + 1023 * 8 + 2] = 27;
+        wide_items[16 + 1023 * 8 + 4] = 27;
+        std::ofstream(wide / "objetos.bin", std::ios::binary) << wide_items;
+        const auto wide_manifest = [&](int format) {
+            std::ofstream(wide / "run.json")
+                << R"({"kind":"wii-launcher.pokemon.randomrun","edition":"pokemon-white-2","gameCode":"IRDO",)"
+                << R"("patchSha256":"1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4",)"
+                << R"("itemsFormat":)" << format
+                << R"(,"itemsSha256":"62f4c78e30c35909fdc2233b63f328cf6b8fb9519dfe6057cc0740330af3fb37","minimumExpansion":107})";
+        };
+        wide_manifest(5);
+        {
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-5"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.message.find("capacidad 107") != std::string::npos && !fs::exists(wide_save));
+        }
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_EXPANSION", "107");
+#else
+        setenv("WL_TEST_GEN5_EXPANSION", "107", 1);
+#endif
+        {
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.adapter->capabilities(editions[0]).items_format == 5);
+            wide_manifest(4);  // la cabecera v5 no pasa por una tabla v4
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-5"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.message.find("tabla de objetos") != std::string::npos && !fs::exists(wide_save));
+            wide_manifest(5);
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-5"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.state == PortState::Ready && fs::exists(wide_save));
+            // La partida v4 anterior sigue abriéndose con Gen5 107.
+            std::ofstream(dir / "objetos.bin", std::ios::binary) << items;
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-4"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.state == PortState::Ready && h.white.message.find("tabla de objetos") == std::string::npos);
+        }
 #ifdef _WIN32
         _putenv_s("WL_TEST_GEN5_EXPANSION", "");
 #else

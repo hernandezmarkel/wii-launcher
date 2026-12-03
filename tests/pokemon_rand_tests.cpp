@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <set>
@@ -188,10 +189,38 @@ static void expansion_items() {
     put16(table, entry(672) + 2, 27);
     put16(table, entry(672) + 4, 27);
     CHECK(!expansion_item_ids(table, ids) && ids.empty());
-    put16(table, entry(672) + 2, 0);
-    put16(table, entry(672) + 4, 0);
+    // G5IT v5 (Gen5 107): alias hasta la última fila, con las mismas reglas que v4.
     table[4] = 5;
-    CHECK(!expansion_item_ids(table, ids) && ids.empty());
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505, 639, 671, 672}));
+    put16(table, entry(1023) + 2, 27);
+    put16(table, entry(1023) + 4, 27);
+    CHECK(expansion_item_ids(table, ids) && ids.back() == 1023 && ids.size() == 6);
+    table[entry(1023)] = 1;  // un alias no lleva efecto propio
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1023)] = 0;
+    put16(table, entry(1023) + 2, 639);  // el donante debe ser nativo
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1023) + 2, 0);  // icono sin donante
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1023) + 4, 1200);  // icono propio sin paleta
+    put16(table, entry(1023) + 2, 27);
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1023) + 6, 1201);
+    CHECK(expansion_item_ids(table, ids) && ids.back() == 1023);
+    // Más objetos distintos que la capacidad anterior: todas las filas de 639 a 1023.
+    Bytes full = table;
+    for (int id = 639; id <= 1023; ++id) {
+        put16(full, entry(id) + 2, 27);
+        put16(full, entry(id) + 4, 27);
+        put16(full, entry(id) + 6, 0);
+    }
+    CHECK(expansion_item_ids(full, ids) && ids.size() == 2 + 385 && ids.back() == 1023);
+    full[4] = 4;
+    CHECK(!expansion_item_ids(full, ids));
+    full[4] = 6;
+    CHECK(!expansion_item_ids(full, ids));
+    std::memset(table.data() + entry(672), 0, 8);
+    std::memset(table.data() + entry(1023), 0, 8);
     table[4] = 2;
     table[entry(639)] = 1;
     CHECK(!expansion_item_ids(table, ids) && ids.empty());

@@ -141,7 +141,8 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
 // Descomprime un ARM9 con compresión BLZ («hacia atrás»). Devuelve la entrada si no está comprimido.
 Bytes blz_decompress(const Bytes& in);
 
-// Lee los IDs activos de G5IT v1–v4 en orden. Un icono por sí solo no acredita un efecto.
+// Lee los IDs activos de G5IT v1–v5 en orden. Un icono por sí solo no acredita un efecto.
+// v4 admite alias hasta 671 (último bit del Espacio Libre) y v5 hasta 1023 (Gen5 107).
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 
 // Añade al parche instalado únicamente los objetos ampliados de la base candidata.
@@ -155,6 +156,24 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
 bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
                             const std::filesystem::path& csv, const std::filesystem::path& icons, bool qa_shop,
                             Bytes& patch, Bytes& items, std::string& error);
+
+// Objeto ampliado que reutiliza el efecto nativo de su donante (1–638).
+struct AliasItem {
+    int id = 0, donor = 0, price = 0;
+    std::string name, description;  // español; nombre de 16 caracteres como máximo y descripción de tres líneas
+    Bytes graphic;                   // 4bpp 32×32 más 16 colores BGR555, o vacío para compartir el icono de icon_from
+    int icon_from = -1;              // objeto con entrada G5IO cuyo icono se reutiliza
+};
+
+// Añade objetos con efecto donante tras el último ID activo, en orden creciente y sin mover los existentes.
+// Admite huecos (las filas intermedias quedan sin objeto). Con qa_shop los pone en seis tiendas.
+bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std::vector<AliasItem>& additions,
+                        bool qa_shop, Bytes& patch, Bytes& items, std::string& error);
+
+// Convierte una expansión G5IT v3/v4 en v5 sin mover ni cambiar objetos: solo amplía a 1024 IDs la tabla
+// de bolsillos de combate y sube la versión. El resultado requiere Gen5 107.
+bool widen_expansion_items(const NdsRom& rom, const Bytes& current_items, Bytes& patch, Bytes& items,
+                           std::string& error);
 
 // 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.
 int expansion_ability_format(const Bytes& table);

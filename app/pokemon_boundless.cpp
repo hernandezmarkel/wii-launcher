@@ -6,7 +6,9 @@
 #include "wl/pokemon/rand/boundless.h"
 #include "wl/pokemon/gen5.h"
 #include <SDL3/SDL.h>
+#include <fstream>
 #include <sstream>
+#include <string_view>
 #include <thread>
 
 extern "C" const char wl_boundless_manifest_start[];
@@ -107,9 +109,22 @@ void PokemonUi::View::tick_boundless() {
         boundless->message = items ? "Comprobando los objetos y sus archivos auxiliares…"
                                   : "Aplicando animaciones, iconos y gritos de Boundless…";
     }
-    std::thread([job = boundless, rom, source = *picked, target = patch, items] {
-        const auto error = items ? pokemon::rand::activate_expansion_items(rom, target, source)
-                                 : prepare(rom, source, target);
+    const int items_format = capabilities().items_format;
+    std::thread([job = boundless, rom, source = *picked, target = patch, items, items_format] {
+        std::string error;
+        if (items) {
+            // Un paquete G5IT v5 (IDs por encima de 671) solo funciona con Gen5 107 o posterior.
+            auto table = source;
+            table += ".objetos";
+            std::ifstream in(table, std::ios::binary);
+            char header[5]{};
+            if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" &&
+                static_cast<unsigned char>(header[4]) > items_format)
+                error = "Este paquete usa G5IT v" + std::to_string(static_cast<unsigned char>(header[4])) +
+                        ". Pulsa Actualizar port para usar Gen5 107 o posterior.";
+        }
+        if (error.empty())
+            error = items ? pokemon::rand::activate_expansion_items(rom, target, source) : prepare(rom, source, target);
         std::lock_guard lock(job->mutex);
         job->running = false;
         job->error = !error.empty();

@@ -127,7 +127,7 @@ std::string install_boundless_expansion(const fs::path& rom_path, const fs::path
 
     Bytes active_items;
     if (previous != legacy && read_all(auxiliary(previous, ".objetos"), active_items) &&
-        active_items.size() >= 5 && active_items[4] == 4 && active_items != items)
+        active_items.size() >= 5 && active_items[4] >= 4 && active_items != items)
         return "Esta edición tiene un paquete de objetos ampliado activo. Repara sus archivos desde la importación de objetos.";
 
     std::string error;

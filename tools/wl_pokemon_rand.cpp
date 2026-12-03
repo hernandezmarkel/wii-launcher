@@ -268,7 +268,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     // migrate-items <rom> <parche instalado> <candidato G5IT v4> <directorio nuevo>
-    // activate-items <rom> <parche activo> <candidato G5IT v4>
+    // activate-items <rom> <parche activo> <candidato G5IT v4/v5>
+    // widen-items <rom> <parche G5IT v3/v4> <directorio nuevo>: convierte a G5IT v5 (Gen5 107) sin mover objetos
     if (cmd == "activate-items" && argc == 5) {
         const auto result = activate_expansion_items(std::filesystem::u8path(argv[2]), std::filesystem::u8path(argv[3]),
                                                     std::filesystem::u8path(argv[4]));
@@ -278,11 +279,13 @@ int main(int argc, char** argv) {
     }
     // append-medicines <rom> <parche 136> <csv PokeAPI> <iconos 4bpp> <directorio nuevo> [--qa-shop]
     const bool medicines = cmd == "append-medicines" && (argc == 7 || (argc == 8 && std::string(argv[7]) == "--qa-shop"));
-    if ((cmd == "migrate-items" && argc == 6) || medicines) {
+    const bool widen = cmd == "widen-items" && argc == 5;
+    const bool qa_alias = cmd == "qa-alias-items" && argc >= 7;
+    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -305,7 +308,21 @@ int main(int argc, char** argv) {
         }
         const auto old_items = read_bytes(sidecar(previous, ".objetos"));
         bool prepared;
-        if (medicines) {
+        if (qa_alias) {
+            // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
+            const int from = std::atoi(argv[5]);
+            const int donor = from > 0 && from < 1024 && old_items.size() == 16 + 8 * 1024
+                                  ? old_items[16 + 8 * from + 2] | old_items[16 + 8 * from + 3] << 8 : 0;
+            std::vector<AliasItem> aliases;
+            for (int a = 6; a < argc; ++a) {
+                const auto id = std::string(argv[a]);
+                aliases.push_back({std::atoi(argv[a]), donor, 100, "QA " + id,
+                                   "Objeto de prueba " + id + ". Cura todos los problemas de estado de un Pokémon.", {}, from});
+            }
+            prepared = append_alias_items(installed, old_items, aliases, true, patch, items, error);
+        } else if (widen) {
+            prepared = widen_expansion_items(installed, old_items, patch, items, error);
+        } else if (medicines) {
             prepared = append_status_medicine(installed, old_items, fs::u8path(argv[4]), fs::u8path(argv[5]),
                                                argc == 8, patch, items, error);
         } else {
@@ -335,7 +352,7 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        std::cout << "Paquete G5IT v4 preparado. Requiere Gen5 106.\n";
+        std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 " << (items[4] >= 5 ? 107 : 106) << ".\n";
         return 0;
     }
     NdsRom rom;

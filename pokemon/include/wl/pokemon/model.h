@@ -30,6 +30,7 @@ struct Capabilities {
     bool settings = false, saves = false, cloud = false;
     bool random = false, expansion = false, dual = false, presence = false;
     bool expanded_items = false;
+    int items_format = 0;  // versión de G5IT más alta que admite el runtime instalado (5: Gen5 107)
 };
 enum class PortState {
     Unavailable, MissingRom, Inspecting, Incompatible, NotInstalled, Installing,
