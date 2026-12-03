@@ -198,3 +198,10 @@ La salida conserva los auxiliares de habilidades y paletas y todos los objetos. 
 ```powershell
 & $tool append-booster $rom $expansionV5 $directorioNuevo 643 $icono4bpp   # o - para usar el icono del donante
 ```
+## Caramelos Exp. (Gen5 109)
+
+Tras compilar el runtime hay que actualizar las cachés (gancho 125). `gen5 version --json` debe declarar `expansion: 109`. Para añadir los cinco caramelos a una expansión v5:
+
+```powershell
+& $tool append-candies $rom $expansionV5 $directorioNuevo $primerId   # --qa-shop los pone en seis tiendas
+```

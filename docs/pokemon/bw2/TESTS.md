@@ -1551,3 +1551,16 @@ Plan `build-pokemon/qa-auditoria-combate/plan-energia-potenciadora.json` (genera
 | Bilis tras consumir: el efecto termina | Pasa | Pasa |
 
 Cada caso comprobó en la traza el objeto llevado, el consumido y la entrada Paradoja (estadística y origen). Sin probar en juego: cambio y reentrada, persistencia tras el combate y el guardado, la IA y Truco/Desarme.
+## Caramelos Exp. y Gen5 109
+
+Runtime `47e9858` y launcher `6a5a79d`. Rust aprobó 219 pruebas unitarias (incluida la de los tipos 0x42–0x46, los puntos y el tope de experiencia) y 3 de integración; CTest 5 de 5, con la validación de G5IT (caramelo solo en v5, solo con donante Caramelo Raro y tipo dentro del rango).
+
+Paquetes `build-pokemon/qa-auditoria-combate/caramelos-exp/<edición>/base` (`append-candies` sobre la Energía Potenciadora, IDs 644–648). Partidas copiadas de `g5it-v5-107/<edición>/sano-671` con `estado.py`. La repetición la genera `replay.py`, la lanza `usar.ps1` en las dos ediciones y `equipo.py` comprueba nivel, experiencia y movimientos en los dos bancos. Ejecución final en `caramelos-exp/final`:
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Caramelo M: nivel 5 → 17, aprende Ascuas (nivel 7) y Pantallahumo (10), ofrece Furia Dragón (17) y se rechaza | Pasa | Pasa |
+| Caramelo XS: nivel 5 → 6, sin movimientos nuevos | Pasa | Pasa |
+| Caramelo XS a nivel 17: solo experiencia (3125 → 3225) y mensaje propio | Pasa | Pasa |
+
+En los tres casos el guardado tiene checksums válidos y el contador baja en uno. El mensaje de subida muestra el nivel final aunque la partida de prueba tenía menos experiencia de la que pide su nivel.

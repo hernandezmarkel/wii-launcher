@@ -171,3 +171,6 @@ Para superar 671 no se amplía el mapa del Espacio Libre ni se reutiliza espacio
 ## 03/12/2026 · Energía Potenciadora (Provisional)
 
 El nombre completo no cabe en 16 caracteres, así que se usa «E. Potenciadora». Donante Piedra Eterna, porque no tiene efecto en combate ni fuera. Precio 0 y fuera de tiendas hasta decidir cómo se obtiene. El icono viene de Boundless (miembros 1235 y 1236, comprobados por SHA) y solo se usa en local hasta confirmar el permiso de redistribución. Todo esto queda pendiente de la decisión del usuario.
+## 03/12/2026 · Caramelos Exp. (Provisional)
+
+Un único sistema para los cinco tamaños: el tipo de la fila G5IT fija los puntos y el runtime aplica las reglas de experiencia, movimientos y evolución del Caramelo Raro. No se añade ninguna restricción del Level Cap, que sigue informativo. Nombres «Caramelo Exp. XS» a «XL». Precios 20, 240, 1000, 3000 y 10 000, sin tienda hasta decidir cómo se obtienen. Comparten el icono del Caramelo Raro porque no hay arte propio con permiso. Todo esto queda pendiente de la decisión del usuario.

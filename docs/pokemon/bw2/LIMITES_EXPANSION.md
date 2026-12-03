@@ -393,3 +393,6 @@ Un guardado que contenga IDs por encima de 671 necesita la expansión con su tab
 ## Energía Potenciadora (Gen5 108)
 
 El efecto se activa con un campo de la cabecera G5IT v5 (bytes 14–15), no con un efecto de objeto nuevo: el objeto es un alias de Piedra Eterna y el runtime reconoce su ID. Solo puede haber un objeto con este efecto por expansión. Diferencias conocidas con Gen IX: si un rival entra a la vez con Sequía o una habilidad de campo, su clima o campo se resuelve primero aunque el portador sea más rápido, y el objeto no se consume. El objeto no se puede vender (precio 0) y no está en tiendas.
+## Caramelos Exp. (Gen5 109)
+
+Los caramelos son alias de G5IT v5 con tipo 0x42–0x46, el único caso en que una fila por encima de 638 lleva tipo. El mensaje de experiencia es el 27 tras la base de mensajes de la lista del equipo, así que el lote exige que la lista tenga los 27 mensajes de mentas, Cápsula y Parche. Solo se usan desde la bolsa fuera de combate, como el Caramelo Raro. Un caramelo que cruza varios niveles muestra el nivel final y las estadísticas una vez, y pregunta por cada movimiento nuevo en orden de nivel.
