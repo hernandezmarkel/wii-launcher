@@ -776,3 +776,9 @@ En `5d2959c`, Unísono leía las etapas antes de Espada Indómita en el envío i
 ### Orden de entrada de Unísono · 03/12/2026
 
 El runtime `b4db5de` resuelve Unísono al completar el lote de entradas. El launcher `ae9ec01` registra los planes con ambas ROM españolas. El servidor y el cliente verifican +1 inicial, +2 tras un relevo y etapas neutras sin Unísono. El plan ajustado de Blanco 2 completa el relevo y el control. Para probar en una instalación anterior, compilar el runtime y usar «Actualizar port» para incorporar el gancho 107 en cada edición. [Pruebas y sonda](TESTS.md#lectura-de-las-etapas-en-el-cliente)
+
+### Auditoría y objetos del 03/12/2026
+
+Runtime `6bbd3cf`. Cuerpo Áureo respeta las habilidades que permiten atravesarlo. Dieciséis replays en individuales y dobles confirman Fuego Fatuo y Gruñido con las dos ediciones. Quedan los fallos de Cola Armadura con prioridad aumentada, la inmunidad a quemadura de Termoconversión y la Velocidad de Paleosíntesis y Carga Cuark. [Escenarios y mini prompts](QA_RELEVO_CLAUDE.md#auditoría-del-03122026)
+
+El catálogo ampliado registra 90 ausencias al cruzar el mismo conjunto de 135 altas en ambas ediciones. El piloto de persistencia forzó el ID 639 en copias y ambas lo convierten en 0 al entrar y guardar. Siguiente paso de objetos. Trazar las rutas nativas de `PKM_PARAM_ITEM`, `BattleMon_Create`, la bolsa y lectura de gráficos para habilitar el primer ID con una tabla válida. Mantener el control con un ID nativo. Crêpe Luminalia puede usar el flujo de Cura Total cuando esté habilitada la ruta. [Inventario y prueba](INVENTARIO_OBJETOS.md)

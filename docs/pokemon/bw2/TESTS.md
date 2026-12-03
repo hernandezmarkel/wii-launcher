@@ -1437,3 +1437,21 @@ Se recompiló el runtime limpio `b4db5de` y únicamente el overlay de combate 16
 Ocho casos completados pasan en servidor y cliente. Los dos primeros replays de relevo de Blanco 2 quedaron en el selector de equipo al tocar la plaza debilitada. El plan `plan-unisono-cliente-w2-relevo.json` ajusta los toques y completa los dos relevos. Los guardados de las copias conservan su huella en las diez ejecuciones.
 
 La sonda, los planes y `valida-etapas-cliente.py` están en `build-pokemon/qa-auditoria-combate`. Los directorios `unisono-cliente-b2-b4db5de`, `unisono-cliente-w2-b4db5de` y `unisono-cliente-w2-relevo-b4db5de` contienen los informes de juego y `client-results.json` con las etapas del cliente, el punto de lectura y el resultado del servidor.
+
+### Auditoría de combate y frontera de objetos · 03/12/2026
+
+Se ejecutaron 92 replays con las dos ROM españolas, incluidos controles, repeticiones por problemas del fixture y dieciséis pruebas de la corrección `6bbd3cf`. El resumen de cada carpeta registra el estado del guardado y criterios semánticos. La sonda de la sesión anterior registra PS y etapas del cliente. El estado de quemadura se verificó también en la pantalla de combate.
+
+| Bloque | Resultado de combate |
+| --- | --- |
+| Chorro de Vapor | El registro de ambas expansiones indica Agua y 30 % de quemadura. Con la tirada fijada al 100 % en QA, quema al objetivo y Velo Agua lo protege. Termoconversión aún permite la quemadura. |
+| Cola Armadura | Bloquea Ataque Rápido. Picotazo con Alas Vendaval a PS completos obtiene +1 y todavía inflige daño. Los PS se cotejan en el cliente. |
+| Paleosíntesis y Carga Cuark | En ambas ediciones el rival con Velocidad entre 19 y 22 actúa antes del portador con 17 pese al clima o campo activo. Los controles confirman el orden base. |
+| Cuerpo Áureo | La corrección permite la quemadura con Rompemoldes, Turbollama, Terravoltaje o Micelio. El atacante ordinario sigue bloqueado. En dobles Gruñido baja al aliado y protege al portador frente al atacante ordinario. Las etapas del cliente coinciden con el servidor. |
+| Dinamo y Baya Aranja | Placaje deja al portador bajo el umbral, activa Dinamo y consume una Aranja. Acaba con 30 PS en servidor y cliente. Impactrueno recibe ×2. Los controles con Gruñido y Pistola Agua conservan el factor base. |
+| Desahogo | Gruñido baja a etapa 5 y activa ×2. Respondón sube a 7 y mantiene ×1. El cliente refleja ambas etapas. El patrón del primer verificador omite dos palabras de la traza y el resultado se corrige al reevaluarla. |
+| Homenaje Póstumo | Cero, uno y dos debilitados dan factores ×1, ×2 y ×3. El ataque acierta y consume un PP en todos los casos. |
+| Mutapetito y Rueda Aural | En ambos juegos Morpeko alterna y la segunda Rueda pasa de Eléctrico a Siniestro. Un Pikachu con la misma habilidad y el mismo movimiento conserva su forma y no acierta. |
+| Objeto equipado 639 | Tras añadir el campo al fixture, el control 50 conserva su objeto y el 639 pierde el suyo al entrar y guardar en ambos juegos. Las dos copias tienen checksums válidos. El primer plan omitía el campo y se conserva como incidencia del generador. |
+
+`cargo build --release --locked` completado. `cargo test --locked --lib` sobre `6bbd3cf` da 217 aprobadas, seis omitidas y cero fallos. [Trazas y pendientes para Claude](QA_RELEVO_CLAUDE.md#auditoría-del-03122026) · [Inventario de objetos](INVENTARIO_OBJETOS.md)

@@ -45,7 +45,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 589 | 630 | Camaradería | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 590 | 631 | Confidencia | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 591 | 632 | Tormenta de Diamantes | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 592 | 633 | Chorro de Vapor | Lógica propia verificada | Conserva Agua y usa la descongelación nativa del objetivo acertado. En las dos ediciones descongela al usuario y al objetivo. Pistola Agua conserva la congelación del rival tras acertar. [Pruebas](QA_RELEVO_CLAUDE.md#a4-chorro-de-vapor-633-dejaba-congelado-al-objetivo--corregido) |
+| 592 | 633 | Chorro de Vapor | Lógica propia verificada | Agua y 30 % de quemadura en el registro real. En ambas ediciones descongela al usuario y al objetivo. Con tirada garantizada en QA aplica quemadura y Velo Agua la bloquea. [Pruebas](TESTS.md#auditoría-de-combate-y-frontera-de-objetos--03122026) |
 | 593 | 634 | Paso Dimensional | Donante nativo verificado | manejadores del movimiento 364; atraviesa protecciones como Amago; Blanco 2 y Negro 2: Blanco 2 y Negro 2: tras la Protección del rival, «el Magikarp salvaje se ha dejado engañar»; Calamidad como control queda bloqueada |
 | 594 | 635 | Shuriken de Agua | Lógica de Showdown no aplicable | su función solo cambia a Greninja Ash, que no existe aquí |
 | 595 | 636 | Llama Embrujada | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -176,7 +176,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 805 | 846 | Pulso de Campo | Lógica propia verificada | runtime ×2 con campo y usuario en el suelo, y tipo del campo (gancho BattleMoveParamType); con Campo de Niebla, traza `type 0->18` y 4096 → 8192 en las dos ediciones |
 | 806 | 847 | Golpe Rastrero | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 807 | 848 | Envidia Ardiente | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 808 | 849 | Desahogo | Lógica propia verificada | runtime ×2 si alguna característica está por debajo de la del final del turno anterior; Blastoise tras Gruñido 4096 → 8192 cada turno y sin Gruñido 4096, en las dos ediciones |
+| 808 | 849 | Desahogo | Lógica propia verificada | ×2 tras Gruñido y etapa inferior a la de referencia. Con Respondón, Gruñido sube la etapa del Ataque y se mantiene el factor base. Probado en ambas ediciones. |
 | 809 | 850 | Poltergeist | Lógica propia verificada | runtime: falla si el objetivo no lleva objeto (gancho BattleNoEffectCheck); contra Magikarp salvaje, `move 850 condition fails true` en las dos ediciones |
 | 810 | 851 | Gas Corrosivo | Lógica propia sin verificación suficiente | runtime: quita el objeto del objetivo; traza en las dos ediciones; sin texto propio ni la excepción de objetos fijos |
 | 811 | 852 | Motivación | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -222,7 +222,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 851 | 892 | Teraexplosión | Lógica de Showdown no aplicable | sin teracristalización, siempre Normal |
 | 852 | 893 | Telatrampa | Lógica propia parcialmente verificada | Protección nativa y bajada de Velocidad de un nivel implementada al contacto. Traza de reacción en las dos ediciones. Falta validar las restricciones de la protección y las interacciones con habilidades. |
 | 853 | 894 | Patada Hacha | Donante nativo verificado | manejadores del movimiento 136; sin el 30 % de confusión; Blanco 2 y Negro 2: contra Protección, «se ha protegido» y Charizard pierde PS (19 → 10); al fallar, «¡Ferroseed ha fallado y se ha caído!» |
-| 854 | 895 | Homenaje Póstumo | Lógica propia verificada | runtime: ×(1 + debilitados del bando del usuario); con un aliado debilitado en el equipo, traza 4096 → 8192, y sin él 4096 → 4096, en las dos ediciones |
+| 854 | 895 | Homenaje Póstumo | Lógica propia verificada | En ambas ediciones, 0, 1 y 2 aliados debilitados producen ×1, ×2 y ×3, con golpe y consumo de PP. Queda probar que los debilitamientos seguidos de reanimación se cuenten correctamente. |
 | 855 | 896 | Fotocolisión | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 856 | 897 | Oído Cocina | Lógica de Showdown no aplicable | necesita a Tatsugiri con Comandar en dobles |
 | 857 | 898 | Puño Jet | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |

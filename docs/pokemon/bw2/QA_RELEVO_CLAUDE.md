@@ -1,5 +1,54 @@
 # Auditoría del motor de combate · Gen5 105
 
+## Auditoría del 03/12/2026
+
+Punto de partida del launcher `058fb91` y runtime `b4db5de`. Los escenarios nuevos usan Blanco 2 y Negro 2 españoles, equipos de QA y parches locales. Las trazas `gen5-qa` registran el servidor. Las líneas `gen5-client-qa` leen el cliente visible y las capturas muestran sus mensajes y estados. Los planes e informes están en `build-pokemon/qa-auditoria-combate`.
+
+### Paleosíntesis y Carga Cuark omiten el aumento de Velocidad
+
+- **Esperado.** Con sol o Campo Eléctrico respectivamente, la Velocidad más alta recibe ×1,5 y determina el orden. El portador con Velocidad 17 debe actuar antes de Magikarp con 19–22. En los controles gana Magikarp.
+- **Observado.** Magikarp (ID de combate 12) actúa primero en los cuatro casos activos, igual que en los ocho controles. Squirtle tiene `stats=[5,6,7,8,17]`. B2 y W2. Gravedad media. Falta la implementación de Velocidad, descrita como pendiente en el inventario.
+- **Reproducción.** `plan-cierre-velocidad-rival-fijado.json`. Squirtle con 281 o 282 usa Salpicadura de prioridad 0. Magikarp usa Placaje y fija el campo con Sequía o Motor Hadrónico. El parche sitúa su Velocidad base en 160 para que su Velocidad efectiva normal quede entre 17 y 25 en los fixtures.
+- **Evidencia y ruta.** `cierre-velocidad-rival-fijado/*/battle.json`, eventos `entrada` y primera `accion`. `src/nds/abilities.rs` del runtime aplica las variantes ofensivas y defensivas en `modern_damage_ratio`. La Velocidad se resuelve en la ruta de orden de acciones.
+
+> Aplica ×1,5 a la Velocidad efectiva cuando Paleosíntesis o Carga Cuark elijan esa estadística. Usa el cálculo de orden de acciones y verifica que el aumento se active y cese con el clima o campo. Debe ganar Squirtle en los cuatro casos activos y Magikarp en los ocho controles. Comprueba también empates, supresión y la conservación de los aumentos de Ataque y Defensa. [Referencia de Carga Cuark y Paleosíntesis](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+
+### Termoconversión permite la quemadura de Chorro de Vapor
+
+- **Esperado.** Chorro de Vapor sigue infligiendo daño de tipo Agua. Termoconversión y Velo Agua impiden la quemadura. El control ordinario recibe la quemadura. Ascuas sin quemadura sube un nivel el Ataque con Termoconversión.
+- **Observado.** Chorro deja a Squirtle en 39/40 PS y con estado 4 de quemadura tanto con Termoconversión como con la habilidad de control. Con Velo Agua queda sin estado. Ascuas conserva la subida de Ataque de etapa 6 a 7. B2 y W2. Gravedad media. Falta la inmunidad de la habilidad.
+- **Reproducción.** `plan-cierre-combate-lote-1.json`, casos `vapor-*` y `ascuas-*`. El fixture conserva el tipo y efecto de Chorro y fija al 100 % su tirada de quemadura. El caso Ascuas fija la tirada en 0 para aislar la subida de Ataque.
+- **Evidencia y ruta.** `cierre-lote1-b4db5de/*-vapor-*/battle.json` y `screens/frame-14400.png`. El cliente de ambas ediciones muestra «QUE» con Termoconversión. Ver `hit_raise`, `justified_type` y los eventos de estado en `src/nds/abilities.rs`.
+
+> Incorpora la inmunidad a quemadura de Termoconversión por la ruta nativa de condiciones. Conserva el daño y la subida al recibir ataques de Fuego. Verifica Chorro de Vapor, Fuego Fatuo, Ascuas, habilidades suprimidas y el control con Velo Agua. En ambos juegos, confirma estado efectivo del servidor y marcador del cliente. [Referencia de Termoconversión](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+
+### Cola Armadura deja pasar la prioridad de Alas Vendaval
+
+- **Esperado.** El Picotazo de un rival sano con Alas Vendaval tiene prioridad +1 y Cola Armadura lo bloquea. Picotazo sin aumento acierta y Ataque Rápido sigue bloqueado.
+- **Observado.** Alas Vendaval registra `priority 7->8` y Cola Armadura registra `blocked false`. El objetivo baja de 40 a 39 PS en B2 y de 40 a 36 PS en W2 en la pasada auditada. El cliente conserva esos PS al abrir el menú. Ataque Rápido y los controles pasan. Gravedad media. Fallo del motor.
+- **Reproducción.** `plan-cierre-combate-lote-1.json`, casos `armadura-prioridad-alas`, `armadura-prioridad-nativa`, `armadura-sin-prioridad` y `armadura-control-alas`. Magikarp con Alas Vendaval y Picotazo es una combinación admisible de Randomlocke.
+- **Evidencia y ruta.** `cierre-lote1-b4db5de/*-armadura-*/report.txt` y `battle.json`. `src/nds/abilities.rs`, `soundproof_flag` lee la prioridad del registro del movimiento. El cálculo efectivo se registra en `move_priority`.
+
+> Haz que Cola Armadura, Regia Presencia y Majestad compartan la prioridad efectiva de la acción y comprueben que el objetivo pertenece al bando protegido. Conserva la distinción entre prioridad de un movimiento y adelantamientos de orden como Garra Rápida. Prueba Picotazo con Alas Vendaval y sin ella, Ataque Rápido y ataques a un aliado del portador en dobles y triples. Comprueba el daño, el mensaje y los PS del cliente. [Referencia de Cola Armadura](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+
+### Cuerpo Áureo bloqueaba Fuego Fatuo con Rompemoldes
+
+- **Esperado.** Cuerpo Áureo bloquea Fuego Fatuo de un rival con una habilidad ordinaria. Rompemoldes permite que Fuego Fatuo queme al objetivo.
+- **Observado en `b4db5de`.** El estado sigue vacío al terminar la acción del rival con Rompemoldes en ambos juegos. El control sin Cuerpo Áureo recibe estado 4. Gravedad media. Fallo del motor corregido en `6bbd3cf`.
+- **Reproducción y ruta.** `plan-cierre-combate-lote-2.json`, casos `aureo-fatuo`, `aureo-rompemoldes` y `fatuo-control`. `src/nds/abilities.rs`, `move_condition_fails` aplicaba un bloqueo ajeno a la supresión nativa de habilidades.
+- **Evidencia y aceptación.** Doce casos pasan con el runtime corregido en `cierre-aureo-regresion`. Rompemoldes, Turbollama, Terravoltaje y Micelio permiten la quemadura. El atacante ordinario sigue bloqueado y el control sin Cuerpo Áureo se quema. `screens/frame-14400.png` confirma «QUE» con Rompemoldes y su ausencia en el control con Cuerpo Áureo.
+- **Control múltiple.** En cuatro replays de dobles de `cierre-aureo-dobles`, dos Gruñidos rivales dejan al aliado en etapa 4. El portador de Cuerpo Áureo queda en 6 frente a rivales ordinarios y en 4 con Rompemoldes. Las etapas coinciden en servidor y cliente en ambos juegos.
+
+> Si reaparece, revisa que el bloqueo de Cuerpo Áureo respete la habilidad activa del usuario. Mantén el bloqueo para el atacante ordinario y repite Fuego Fatuo y el control de Gruñido en dobles en ambas ediciones. Añade un control con la habilidad del atacante suprimida. [Referencia de Cuerpo Áureo](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+
+### Incidencias de las pruebas y cobertura restante
+
+- **Fallo de la herramienta.** El patrón de Desahogo omitía la frase `power ratio`. Se corrigió el plan y se reevaluaron las cuatro trazas originales. Gruñido deja el Ataque en etapa 5 y duplica la potencia. Respondón deja la etapa en 7 y mantiene el factor base. El cliente muestra las etapas correspondientes al abrir el siguiente menú. Ver `cierre-lote2-b4db5de/desahogo-recomprobado.json`.
+- **Prueba inconclusa original.** El primer fixture de Carga Cuark en Blanco 2 dejó a Magikarp en Velocidad 11 en una variante. Su rival con 12 ya podía ganar sin aumento. El rango revisado deja al rival por encima de 17 y por debajo del umbral con ×1,5. Solo esta tanda sustenta el defecto de Velocidad.
+- **Fallo de la herramienta y límite confirmado.** El primer plan del ID 639 carecía del campo `item` y también falló su control. Tras insertarlo y decodificar los dos bancos antes del replay, el 50 se conserva y el 639 se convierte en 0. La lectura, escritura e inicialización de combate tienen límites independientes. [Frontera](INVENTARIO_OBJETOS.md#primera-incorporación-y-frontera-del-motor)
+- **Combinaciones verificadas.** Dinamo y Baya Aranja en Squirtle. Placaje activa la carga, consume una sola Aranja y deja 30 PS en servidor y cliente. Impactrueno aplica ×2. Los controles con Gruñido o Pistola Agua conservan el factor base. Homenaje Póstumo ejecuta el golpe y consume un PP con cero, uno y dos debilitados. Se observaron factores ×1, ×2 y ×3 respectivamente. Rueda Aural de Morpeko alcanza dos veces y cambia de Eléctrico a Siniestro después de Mutapetito. Pikachu con la misma habilidad no cambia de forma ni inflige daño con ese movimiento.
+- **Cobertura abierta.** Quedan Plegaria Vital en múltiples, cambios de forma durante rotaciones consecutivas, acumulación de Puño Furia tras cambios, activación y cese de campos, reacciones de contacto y reglas que copian habilidades. Los inventarios conservan los estados de las mecánicas que todavía carecen de su implementación definitiva.
+
 ## Revalidación de 5d2959c
 
 Se recompiló el runtime `5d2959c`, que incluye `e17a6c0`, y se reutilizaron los overlays españoles con los ganchos 105 y 106. El launcher `16d74e3` registra los primeros resultados del relevo.
