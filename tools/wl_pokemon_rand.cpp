@@ -281,11 +281,13 @@ int main(int argc, char** argv) {
     const bool medicines = cmd == "append-medicines" && (argc == 7 || (argc == 8 && std::string(argv[7]) == "--qa-shop"));
     const bool widen = cmd == "widen-items" && argc == 5;
     const bool qa_alias = cmd == "qa-alias-items" && argc >= 7;
-    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias) {
+    // append-booster <rom> <parche G5IT v5> <directorio nuevo> <ID> <icono 4bpp>: Energía Potenciadora (Gen5 108)
+    const bool booster = cmd == "append-booster" && argc == 7;
+    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -308,7 +310,14 @@ int main(int argc, char** argv) {
         }
         const auto old_items = read_bytes(sidecar(previous, ".objetos"));
         bool prepared;
-        if (qa_alias) {
+        if (booster) {
+            // Nombre de PokéAPI (1696, español). La descripción abrevia la oficial para caber en tres líneas.
+            // Donante: Piedra Eterna (229), sin efectos en combate; el efecto lo aplica gen5. Precio 0: no se vende.
+            AliasItem energy{std::atoi(argv[5]), 229, 0, "E. Potenciadora",  // el nombre admite 16 caracteres
+                             "Tanque lleno de energía. Potencia a un Pokémon con Paleosíntesis o Carga Cuark.",
+                             std::string(argv[6]) == "-" ? Bytes{} : read_bytes(fs::u8path(argv[6])), -1, kAliasBoosterEnergy};
+            prepared = append_alias_items(installed, old_items, {energy}, false, patch, items, error);
+        } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);
             const int donor = from > 0 && from < 1024 && old_items.size() == 16 + 8 * 1024
@@ -352,7 +361,7 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 " << (items[4] >= 5 ? 107 : 106) << ".\n";
+        std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 " << ((items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106) << ".\n";
         return 0;
     }
     NdsRom rom;

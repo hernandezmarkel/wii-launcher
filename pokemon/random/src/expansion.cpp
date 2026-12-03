@@ -896,6 +896,11 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
             return false;
         active.push_back(static_cast<int>(id));
     }
+    // Bytes 14-15: ID de Energía Potenciadora (G5IT v5), un alias activo con donante.
+    if (const auto booster = static_cast<int>(u16(table, 14));
+        booster && (table[4] < 5 || booster <= static_cast<int>(kLastNativeItem) ||
+                    !std::binary_search(active.begin(), active.end(), booster)))
+        return false;
     ids = std::move(active);
     return true;
 }
@@ -1220,9 +1225,10 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
                     std::to_string(item.id);
             return false;
         }
-        if (item.donor < 1 || item.donor > static_cast<int>(kLastNativeItem) || item.price <= 0 || item.price % 10 ||
+        if (item.donor < 1 || item.donor > static_cast<int>(kLastNativeItem) || item.price < 0 || item.price % 10 ||
             item.price / 10 > 65535 || item.name.empty() || utf8_length(item.name) > 16 || item.description.empty() ||
-            (item.graphic.empty() == (item.icon_from < 0)) ||
+            (!item.graphic.empty() && item.icon_from >= 0) || item.effect < 0 || item.effect > kAliasBoosterEnergy ||
+            (item.effect == kAliasBoosterEnergy && (u16(current_items, 14) || version < 5)) ||
             (!item.graphic.empty() && item.graphic.size() != kItemGraphicsSize + 32)) {
             error = "Datos incompletos o fuera de rango para el objeto " + std::to_string(item.id);
             return false;
@@ -1247,13 +1253,21 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         error = "Faltan los bancos nativos de datos, gráficos, texto o bolsa de combate, o no siguen a la tabla.";
         return false;
     }
-    auto icon_map = std::move(art.files.back());
-    art.files.pop_back();
-    if (icon_map.size() < 8 || std::memcmp(icon_map.data(), "G5IO\x01\0", 6) ||
-        icon_map.size() != 8 + 6 * static_cast<std::size_t>(u16(icon_map, 6)) ||
-        art.files[2].size() != kItemCharsData + kItemGraphicsSize ||
-        art.files[3].size() != kItemPaletteData + kItemGraphicsSize ||
-        nitro_format(art.files[2]) != "RGCN" || nitro_format(art.files[3]) != "RLCN") {
+    // El atlas G5IO solo hace falta si algún objeto trae icono propio o comparte uno ampliado.
+    const bool own_icons = std::any_of(additions.begin(), additions.end(),
+                                       [](const AliasItem& a) { return !a.graphic.empty() || a.icon_from >= 0; });
+    const auto& last_art = art.files.back();
+    const bool atlas = last_art.size() >= 8 && std::memcmp(last_art.data(), "G5IO\x01\0", 6) == 0;
+    Bytes icon_map;
+    if (atlas) {
+        icon_map = std::move(art.files.back());
+        art.files.pop_back();
+    }
+    if ((own_icons && !atlas) ||
+        (atlas && (icon_map.size() != 8 + 6 * static_cast<std::size_t>(u16(icon_map, 6)) ||
+                   art.files[2].size() != kItemCharsData + kItemGraphicsSize ||
+                   art.files[3].size() != kItemPaletteData + kItemGraphicsSize ||
+                   nitro_format(art.files[2]) != "RGCN" || nitro_format(art.files[3]) != "RLCN"))) {
         error = "La expansión anterior debe incluir el atlas de objetos G5IO.";
         return false;
     }
@@ -1277,8 +1291,10 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
     for (const auto& item : additions) {
         const auto& donor_row = data.files.at(static_cast<std::size_t>(item.donor));
         if (donor_row.size() != 36) { error = "El donante no tiene una fila de datos nativa."; return false; }
-        std::uint32_t graphic, palette;
-        if (item.graphic.empty()) {
+        std::uint32_t graphic = 0, palette = 0;
+        if (item.graphic.empty() && item.icon_from < 0) {
+            // Icono nativo del donante: sin entrada G5IO.
+        } else if (item.graphic.empty()) {
             const auto shared = icon_of(item.icon_from);
             if (!shared) { error = "No hay icono G5IO para " + std::to_string(item.icon_from); return false; }
             std::tie(graphic, palette) = *shared;
@@ -1292,11 +1308,14 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
             art.files.push_back(std::move(chars));
             art.files.push_back(std::move(colors));
         }
-        const auto icon_at = icon_map.size();
-        icon_map.resize(icon_at + 6);
-        put16(icon_map, icon_at, static_cast<std::uint32_t>(item.id));
-        put16(icon_map, icon_at + 2, graphic);
-        put16(icon_map, icon_at + 4, palette);
+        if (graphic) {
+            const auto icon_at = icon_map.size();
+            icon_map.resize(icon_at + 6);
+            put16(icon_map, icon_at, static_cast<std::uint32_t>(item.id));
+            put16(icon_map, icon_at + 2, graphic);
+            put16(icon_map, icon_at + 4, palette);
+        }
+        if (item.effect == kAliasBoosterEnergy) put16(table, 14, static_cast<std::uint32_t>(item.id));
 
         // Las filas intermedias sin objeto copian la fila 0 (ningún objeto), como el banco nativo.
         if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());
@@ -1323,8 +1342,10 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
                 ++counts.files.front()[s];
             }
     }
-    put16(icon_map, 6, static_cast<std::uint32_t>((icon_map.size() - 8) / 6));
-    art.files.push_back(std::move(icon_map));
+    if (atlas) {
+        put16(icon_map, 6, static_cast<std::uint32_t>((icon_map.size() - 8) / 6));
+        art.files.push_back(std::move(icon_map));
+    }
     for (std::size_t i = 0; i < banks.size(); ++i)
         text.files[banks[i]] = encode_gen5_raw(labels[i], text.files[banks[i]]);
     RomPatch output(rom);

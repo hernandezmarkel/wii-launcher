@@ -1018,6 +1018,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         }
         if (!expansion_items.empty() && expansion_items[4] == 4) minimum_expansion = 106;
         if (!expansion_items.empty() && expansion_items[4] == 5) minimum_expansion = 107;  // IDs hasta 1023
+        // Energía Potenciadora (cabecera de G5IT, bytes 14-15).
+        if (expansion_items.size() > 15 && expansion_items[4] == 5 && (expansion_items[14] | expansion_items[15]))
+            minimum_expansion = 108;
         if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
     }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))

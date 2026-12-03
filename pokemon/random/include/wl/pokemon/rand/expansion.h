@@ -163,10 +163,15 @@ struct AliasItem {
     std::string name, description;  // español; nombre de 16 caracteres como máximo y descripción de tres líneas
     Bytes graphic;                   // 4bpp 32×32 más 16 colores BGR555, o vacío para compartir el icono de icon_from
     int icon_from = -1;              // objeto con entrada G5IO cuyo icono se reutiliza
+    int effect = 0;                  // efecto propio del runtime (kAliasBoosterEnergy); 0 = solo el donante
 };
 
+// Energía Potenciadora: la cabecera de G5IT (bytes 14-15) guarda su ID. Requiere Gen5 108.
+constexpr int kAliasBoosterEnergy = 1;
+
 // Añade objetos con efecto donante tras el último ID activo, en orden creciente y sin mover los existentes.
-// Admite huecos (las filas intermedias quedan sin objeto). Con qa_shop los pone en seis tiendas.
+// Admite huecos (las filas intermedias quedan sin objeto). Con qa_shop los pone en seis tiendas. Sin gráfico
+// ni icon_from, el objeto muestra el icono nativo de su donante. Un precio 0 no se puede vender.
 bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std::vector<AliasItem>& additions,
                         bool qa_shop, Bytes& patch, Bytes& items, std::string& error);
 
