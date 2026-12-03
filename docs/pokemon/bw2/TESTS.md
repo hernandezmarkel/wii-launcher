@@ -1615,7 +1615,7 @@ El primer piloto perdió los IDs en la creación del combatiente. Un segundo pil
 
 La extracción de los cuatro iconos se reprodujo byte a byte. El backend activó el paquete 112 desde 111 en ambas ediciones y conservó las huellas previas. Los manifiestos de generación indican capacidad 112 y `itemsFormat: 5`, con G5IT SHA-256 `fb85479c6bd2d32275b77c7aec266bf86e0f429fbe79ebd990db39e2b1cf4551`.
 
-En cada edición se generó dos veces `relevo-gen5-112` con los mismos datos. La inspección del parche generado encontró diez apariciones de las semillas en los scripts de objetos visibles y ocultos y dos en la tabla de Pokémon equipados, además de cero semillas en el inventario de las tiendas. La comprobación de obtención en partida sigue pendiente.
+En cada edición se generó dos veces `relevo-gen5-112` con los mismos datos. La inspección del parche generado encontró diez apariciones de las semillas en los scripts de objetos visibles y ocultos y dos en la tabla de Pokémon equipados, además de cero semillas en el inventario de las tiendas. La obtención en partida se comprobó después, en la [fase 3 del relevo](#obtención-real-en-campo-fase-3-del-relevo-gen5-112).
 
 La corrección del comando de mensaje se verificó visualmente en `equipables/codex-texto`. El cliente muestra Ataque de Bola de Nieve y Ataque Especial de Seguro Debilidad con el nombre del Pokémon. Cuatro replays de esos equipables, cuatro de semillas y dos de Coránima pasaron sus comprobaciones semánticas después de corregir el texto. Las capturas comprueban lo que ve el jugador. La lectura independiente de las etapas internas del cliente sigue pendiente. Rust aprobó 222 pruebas unitarias y tres de integración, con seis unitarias ignoradas. CTest aprobó 5/5.
 
@@ -1633,3 +1633,18 @@ Runtime `a08b7b0`. Rust aprobó las pruebas de `held_items`, entre ellas la nuev
 | Seguro Debilidad en Rattata contra Golpe Kárate: se consume, Ataque y At. Esp. +2 | Pasa | Pasa |
 
 El corte por debilitamiento usa los PS del portador al reaccionar. Un movimiento múltiple que acaba antes de lo previsto (fallo por precisión en cada golpe, el atacante debilitado o dormido) no come la baya. Showdown sí la come tras el movimiento. Es un caso marginal que queda documentado.
+## Obtención real en campo (fase 3 del relevo Gen5 112)
+
+Runtime `a08b7b0` (`gen5-fase2.exe`, `cache-fase2`). Herramientas en `tools/campo` y ejecuciones en `build-pokemon/qa-auditoria-combate/campo/runs`. Se partió de la partida de QA `g5it-v5-107/<edición>/sano-671`, en la Ruta 19 (zona 437). `situar.py` coloca al jugador junto a la bola visible del script 7001 (casilla 61,676, entidad 558 de `a/1/2/6`). Para ello reescribe la posición del bloque 0x19500 en los dos bancos y rehace sus CRC y los de la tabla. `dar.py` copia el paquete y cambia solo el objeto de ese script (orden `0x28` con `0x800C`). Las semillas se probaron sobre el paquete 112 y los IDs 672 y 1023 sobre `g5it-v5-107/<edición>/v5-qa`, el único con alias por encima de 671. La recogida es la del juego: el jugador pulsa A ante la bola, aparece el mensaje y guarda desde el menú.
+
+| Comprobación | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida de Semilla Electro, Hierba, Bruma y Psique (663–666) con su nombre en el mensaje, y guardado | 4 de 4 | 4 de 4 |
+| Recogida de 672 y 1023, y guardado | 2 de 2 | 2 de 2 |
+| `bolsa.py`: cantidad 1 en el bolsillo de Objetos (semillas) o Botiquín (672 y 1023) de los dos bancos | 6 de 6 | 6 de 6 |
+| Tras recargar, la bolsa muestra nombre, icono, cantidad y descripción de cada objeto | 6 de 6 | 6 de 6 |
+| Dar la Semilla Electro recogida a Charizard desde la bolsa y guardar: `equipo.py` lee 663 en el equipo de los dos bancos y la semilla sale de la bolsa | Pasa | Pasa |
+| Combate con ese Charizard (`trasplantar.py` lo lleva a la partida de combate `mov-plegaria-vital-solo`) contra un rival con Campo Eléctrico (645): Defensa +1, objeto 0 y consumido 663 | Pasa | Pasa |
+| Terminar el combate y guardar en el campo: Charizard queda sin objeto en los dos bancos y la semilla no vuelve a la bolsa | Pasa | Pasa |
+
+La bola 7002 (79,674) está en lo alto de un risco de altura 6 y no se alcanza desde la posición guardada: la altura se recalcula al cargar. La 7323 (85,687) funciona igual que la 7001. El caso de combate no emite la traza `terrain seed`, porque no lleva la variable de depuración. Las etapas y el consumo se leen del estado del servidor. Las hojas de capturas están en `campo/hoja-bolsa.png`, `hoja-medicinas.png` y `hoja-terminar.png`.
