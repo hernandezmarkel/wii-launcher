@@ -1648,3 +1648,16 @@ Runtime `a08b7b0` (`gen5-fase2.exe`, `cache-fase2`). Herramientas en `tools/camp
 | Terminar el combate y guardar en el campo: Charizard queda sin objeto en los dos bancos y la semilla no vuelve a la bolsa | Pasa | Pasa |
 
 La bola 7002 (79,674) está en lo alto de un risco de altura 6 y no se alcanza desde la posición guardada: la altura se recalcula al cargar. La 7323 (85,687) funciona igual que la 7001. El caso de combate no emite la traza `terrain seed`, porque no lleva la variable de depuración. Las etapas y el consumo se leen del estado del servidor. Las hojas de capturas están en `campo/hoja-bolsa.png`, `hoja-medicinas.png` y `hoja-terminar.png`.
+
+### Baya Lupu desde la bolsa
+
+`tools/campo/lupu.ps1`. La Baya Lupu (662) se recogió de la bola 7001 sobre el paquete 112 y entró en el bolsillo de Bayas (0x18c98) de los dos bancos. El caso de uso válido parte de la partida guardada tras el combate de la semilla, con PP gastados, y recibe la baya con `meter.py`.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| PP llenos: «No tendría ningún efecto», la baya se conserva y los PP no cambian | Pasa | Pasa |
+| Cancelar en «¿Restaurar qué movimiento?»: la baya se conserva | Pasa | Pasa |
+| Uso válido en Conversión: «¡PP restaurados!» y «Ya no tienes Baya Lupu...»; 20 → 30 y 21 → 30 (tope) | Pasa | Pasa |
+| Guardado y lectura de los dos bancos en los tres casos | Pasa | Pasa |
+
+El paquete 112 se generó antes de corregir la descripción y muestra «Restablece 10 PP de un movimiento de un Pokémon.». El texto oficial llegará al regenerar el paquete con el launcher `4feed4d` o posterior.

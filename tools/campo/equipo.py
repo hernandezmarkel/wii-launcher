@@ -15,7 +15,8 @@ def decrypt(raw):
     data = struct.pack('<64H', *words)
     order = ORDERS[((pid >> 13) & 31) % 24]
     a = order.index('A')
-    return struct.unpack_from('<HH', data, a * 32)
+    b = order.index('B')
+    return struct.unpack_from('<HH', data, a * 32) + (struct.unpack_from('<4H', data, b * 32), struct.unpack_from('<4B', data, b * 32 + 8))
 
 
 s = open(sys.argv[1], 'rb').read()
@@ -23,4 +24,4 @@ for bank in (0, 0x26000):
     base = 0x18E00 + bank
     n = struct.unpack_from('<I', s, base + 4)[0]
     mons = [decrypt(s[base + 8 + i * 0xDC: base + 8 + i * 0xDC + 0x88]) for i in range(min(n, 6))]
-    print(f'banco{1 if bank else 0}: ' + ' '.join(f'especie {sp} objeto {it}' for sp, it in mons))
+    print(f'banco{1 if bank else 0}: ' + ' '.join(f'especie {m[0]} objeto {m[1]} movimientos {m[2]} PP {m[3]}' for m in mons))

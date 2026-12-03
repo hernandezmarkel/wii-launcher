@@ -854,4 +854,6 @@ La Baya Lupu toma la descripción oficial española de Leyendas: Arceus. La fuen
 
 Fase 3 cerrada: obtención real en campo, en las dos ediciones. En la Ruta 19, el jugador recoge de una bola visible las cuatro semillas, 672 y 1023, y guarda. Al recargar, cada objeto sale en su bolsillo con nombre, icono y descripción. La Semilla Electro recogida se da desde la bolsa y se activa en combate con Campo Eléctrico. Tras el combate se guarda consumida en los dos bancos. Herramientas en `tools/campo`. [Pruebas](TESTS.md#obtención-real-en-campo-fase-3-del-relevo-gen5-112)
 
-**Siguiente acción.** Uso de la Baya Lupu desde la bolsa. Después, Gafa Protectora.
+La Baya Lupu recogida se usa desde la bolsa en las dos ediciones. Con PP llenos no tiene efecto y se conserva, al cancelar también se conserva y en un uso válido restaura 10 PP y se consume. Los tres casos se guardan en los dos bancos. El paquete 112 aún muestra la descripción anterior y la oficial llegará al regenerarlo. [Pruebas](TESTS.md#baya-lupu-desde-la-bolsa)
+
+**Siguiente acción.** Gafa Protectora (fase 4).

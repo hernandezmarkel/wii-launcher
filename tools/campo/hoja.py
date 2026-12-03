@@ -1,4 +1,4 @@
-"""hoja.py <salida.png> <cols> <png>...: une las pantallas superiores (256x192) de varias capturas en una hoja."""
+"""hoja.py <salida.png> <cols> <png>... [--completa]: une las pantallas superiores (256x192), o las dos, de varias capturas en una hoja."""
 import struct, sys, zlib
 
 
@@ -31,8 +31,10 @@ def read(p):
     return w, bpp, rows
 
 
-out, cols, paths = sys.argv[1], int(sys.argv[2]), sys.argv[3:]
-W, H = 256, 192
+full = '--completa' in sys.argv
+args = [a for a in sys.argv[1:] if a != '--completa']
+out, cols, paths = args[0], int(args[1]), args[2:]
+W, H = 256, 384 if full else 192
 nrows = (len(paths) + cols - 1) // cols
 canvas = [bytearray(W * cols * 3) for _ in range(H * nrows)]
 for k, p in enumerate(paths):
