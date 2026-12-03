@@ -205,3 +205,12 @@ Tras compilar el runtime hay que actualizar las cachés (gancho 125). `gen5 vers
 ```powershell
 & $tool append-candies $rom $expansionV5 $directorioNuevo $primerId   # --qa-shop los pone en seis tiendas
 ```
+
+## Mochis (Gen5 110)
+
+`gen5 version --json` debe declarar `expansion: 110` para el Mochi Reinicio. No hay ganchos nuevos. Los seis mochis de estadística no piden versión nueva.
+
+```powershell
+& $tool append-mochis $rom $expansion $directorioNuevo $primerId        # seis IDs consecutivos; --qa-shop para la QA
+& $tool append-fresh-start $rom $expansionV5 $directorioNuevo $id      # Mochi Reinicio
+```

@@ -396,3 +396,7 @@ El efecto se activa con un campo de la cabecera G5IT v5 (bytes 14–15), no con 
 ## Caramelos Exp. (Gen5 109)
 
 Los caramelos son alias de G5IT v5 con tipo 0x42–0x46, el único caso en que una fila por encima de 638 lleva tipo. El mensaje de experiencia es el 27 tras la base de mensajes de la lista del equipo, así que el lote exige que la lista tenga los 27 mensajes de mentas, Cápsula y Parche. Solo se usan desde la bolsa fuera de combate, como el Caramelo Raro. Un caramelo que cruza varios niveles muestra el nivel final y las estadísticas una vez, y pregunta por cada movimiento nuevo en orden de nivel.
+
+## Mochis (Gen5 110)
+
+Los seis mochis de estadística son filas de datos con el bit sin límite (byte 22, 0x02), así que no gastan tipos de G5IT. El Mochi Reinicio usa el tipo 0x47 y el mensaje 28 de la lista del equipo, que exige el 27 de los caramelos: el lote añade los dos si faltan, en orden, para que los índices no cambien.

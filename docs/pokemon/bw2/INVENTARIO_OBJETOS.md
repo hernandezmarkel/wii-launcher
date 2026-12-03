@@ -65,6 +65,11 @@ Los registros ampliados llegan ahora hasta 1023. Siguen ocupados 639–642 y que
 ### Energía Potenciadora (ID 643)
 
 Alias de Piedra Eterna (229) en el ID 643, con efecto por la cabecera G5IT y capacidad 108. Quedan 380 IDs libres: 28 entre 644 y 671 y 352 entre 672 y 1023. Estado: Verificado en QA; nombre, precio e icono Provisionales.
+
 ### Caramelos Exp. (IDs de QA 644–648)
 
 Cinco alias del Caramelo Raro (50) con tipo 0x42–0x46 y capacidad 109. En la QA ocupan 644–648 tras la Energía Potenciadora; el ID definitivo lo fija el lote de producción. Estado: Verificado en QA; icono, precios y obtención Provisionales.
+
+### Mochis (IDs de QA 649–655)
+
+Seis alias de datos de las vitaminas (649–654) y el Mochi Reinicio (655, tipo 0x47, capacidad 110). Estado: Verificado en QA; iconos, precio y obtención Provisionales. Chapa Plateada y Chapa Dorada: Aplazadas hasta la decisión del usuario sobre el entrenamiento extremo.

@@ -1564,3 +1564,20 @@ Paquetes `build-pokemon/qa-auditoria-combate/caramelos-exp/<edición>/base` (`ap
 | Caramelo XS a nivel 17: solo experiencia (3125 → 3225) y mensaje propio | Pasa | Pasa |
 
 En los tres casos el guardado tiene checksums válidos y el contador baja en uno. El mensaje de subida muestra el nivel final aunque la partida de prueba tenía menos experiencia de la que pide su nivel.
+
+## Mochis y Gen5 110
+
+Launcher `73f585e` y `bdfcde9`, runtime `b165394`. Rust aprobó las pruebas de `items` (incluida la del tipo 0x47 en v5 y su rechazo en v4); CTest 1 de 1 en `wl_pokemon_rand_tests`, con el tipo 0x47 aceptado con cualquier donante y el 0x48 rechazado.
+
+Paquetes `build-pokemon/qa-auditoria-combate/mochis/<edición>/base` (`append-mochis` sobre los caramelos, IDs 649–654) y `reinicio` (`append-fresh-start`, ID 655). Partidas: `sano-<ID>` copiadas de `g5it-v5-107/<edición>/sano-671` con `estado.py`, y variantes con puntos de base escritos por `mochis/ev.py`, que rehace la suma del Pokémon y el checksum del equipo. `equipo.py` imprime ahora puntos de base, amistad y estadísticas.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Cada uno de los seis mochis desde 0: +10 en su estadística, amistad +5, contador 3 → 2 | Pasa | Pasa |
+| Mochi Vigor con 100 en PS (donde la vitamina se para): 110 | Pasa | Pasa |
+| Mochi Vigor con 250 en PS: 255 | Pasa | Pasa |
+| Mochi Vigor con 510 en total: «No tendría ningún efecto», sin consumo | Pasa | Pasa |
+| Mochi Reinicio con 100/20/0/30/0/4: todo a 0, mensaje propio, contador 3 → 2 | Pasa | Pasa |
+| Mochi Reinicio sin puntos de base: «No tendría ningún efecto», sin consumo | Pasa | Pasa |
+
+Todos los guardados tienen checksums válidos. Las partidas de prueba tienen menos experiencia de la que pide su nivel, así que el recálculo nativo de estadísticas baja el nivel guardado de 5 a 4; es un efecto de la partida de QA, no de los objetos.

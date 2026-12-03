@@ -174,3 +174,7 @@ El nombre completo no cabe en 16 caracteres, así que se usa «E. Potenciadora»
 ## 03/12/2026 · Caramelos Exp. (Provisional)
 
 Un único sistema para los cinco tamaños: el tipo de la fila G5IT fija los puntos y el runtime aplica las reglas de experiencia, movimientos y evolución del Caramelo Raro. No se añade ninguna restricción del Level Cap, que sigue informativo. Nombres «Caramelo Exp. XS» a «XL». Precios 20, 240, 1000, 3000 y 10 000, sin tienda hasta decidir cómo se obtienen. Comparten el icono del Caramelo Raro porque no hay arte propio con permiso. Todo esto queda pendiente de la decisión del usuario.
+
+## 03/12/2026 · Mochis (Provisional)
+
+Los mochis de estadística reutilizan la regla nativa de las plumas en lugar de la de Gen IX: suben 10 puntos hasta 255 por estadística y 510 en total. Copiar el tope de 252 obligaría a tocar el código nativo de los puntos de base y cambiaría también las plumas, así que se deja la desviación documentada. Precio 9800 ₽ como las vitaminas, iconos de las vitaminas y sin tienda hasta decidir la obtención. Las chapas quedan Aplazadas: el entrenamiento extremo cambia los IV y su forma en este port es una decisión de diseño pendiente del usuario.
