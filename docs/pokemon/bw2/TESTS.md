@@ -1474,7 +1474,7 @@ Runtime `b8f0c3d`. Rust: 217 aprobadas, 6 omitidas y 3 de integración. CTest: 5
 | Botiquín y texto | Nombre, icono local y cantidad 3 visibles. | Mismo resultado. |
 | Comprar y guardar | Compra a 350 ₽ en el vendedor de QA. ID 639 y cantidad 1 en ambos bancos. | Mismo resultado. |
 | Venta | El vendedor paga 175 ₽. La cantidad baja de 1 a 0 y se valida el guardado. | Mismo resultado. |
-| Uso fuera de combate y guardado | QUEMADURA presente, mensaje de cura, estado 0 y cantidad 2 en ambos bancos. | Mismo resultado. |
+| Uso fuera de combate y guardado | Quemadura, parálisis, sueño, congelación y veneno curados por separado. Estado 0 y cantidad 2 en ambos bancos. | Mismo resultado. |
 | Recarga | Nuevo arranque con el guardado resultante. Botiquín muestra cantidad 2. | Mismo resultado. |
 | Pokémon sano | El juego indica que no tendría efecto. Cantidad 3 en ambos bancos. | Mismo resultado. |
 | Cancelación | Estado de quemadura y cantidad 3 conservados y verificados en ambos bancos. | Mismo resultado. |
@@ -1487,4 +1487,6 @@ Evidencia local en `build-pokemon/qa-auditoria-combate/crepe-luminalia-106/repla
 
 Compilación incremental de ambas DLL, CTest 5/5 y Rust 221 pruebas aprobadas, seis omitidas por requisitos de escritorio o gráficos. Las pruebas unitarias comprueban compatibilidad con v3, el límite 671 y el rechazo de 672. Los escenarios ejecutados con el binario de relevo anterior a los cambios pueden consultarse en [QA](QA_RELEVO_CLAUDE.md#verificación-independiente-de-b8f0c3d).
 
-Compatibilidad: el adaptador real con proceso sintético rechaza G5IT v4 en capacidad 105, lo arranca en 106 y rechaza el auxiliar truncado sin escribir el guardado. Además, los dos replays `legado-105-en-106` abren una semilla G5IT v3 derivada de la base completa de 135 objetos, con el runtime `c9352a1`. Se conservaron las huellas de semilla y guardado de entrada. Falta probar la migración del paquete completo desde la interfaz del launcher.
+El adaptador real con proceso sintético rechaza G5IT v4 en capacidad 105, lo arranca en 106 y rechaza el auxiliar truncado sin escribir el guardado. Los dos replays `legado-105-en-106` abren una semilla G5IT v3 derivada de la base completa de 135 objetos, con el runtime `c9352a1`. Se conservaron las huellas de semilla y guardado de entrada.
+
+La superposición `migracion-136.g5rp` conserva los 135 registros y los 133 iconos originales de la expansión, con los bancos de Pokémon, habilidades y paletas intactos. Se comparó cada archivo de las dos ROM con su parche v3, y los cambios se limitaron a los seis archivos esperados de objetos y texto. Una copia de guardado de 105 compró Crêpe Luminalia y guardó una unidad en ambos bancos en cada edición de la semilla migrada. Falta probar la actualización del paquete desde la interfaz del launcher.

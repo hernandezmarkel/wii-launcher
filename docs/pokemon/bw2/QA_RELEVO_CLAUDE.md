@@ -314,7 +314,9 @@ Se compiló la revisión exacta de Claude `b8f0c3d`, con la caché española de 
 | Paleosíntesis | Con Velocidad 17 y sol, el portador actuó antes que el rival más rápido. Los controles sin sol o sin habilidad conservaron el orden anterior. Pasaron los controles con parálisis y Pañuelo Elegido. |
 | Carga Cuark | Con Velocidad 17 y campo eléctrico, el portador pasó a actuar primero. Los controles sin fuente de campo o sin la habilidad actuaron después. |
 
-Las aserciones de esta tanda leen el servidor. Las capturas son evidencia de la interfaz y del curso del combate. La igualdad de todos los campos entre servidor y cliente requiere una sonda independiente de PS, etapas y estados. Quedan por ampliar Escaldar, Espacio Raro y los cambios de clima o campo de varios turnos. Energía Potenciadora sigue como mecánica pendiente.
+Gen5 106 superó además seis escenarios de Escaldar. Con la probabilidad de QA al 100 %, quema en el control y ambas habilidades, Velo Agua y Termoconversión, impiden el estado en las dos ediciones. En conjunto se obtuvieron 90 PASS con guardados de entrada intactos.
+
+Las aserciones leen el servidor. Las capturas son evidencia de la interfaz y del curso del combate. La igualdad de todos los campos entre servidor y cliente requiere una sonda independiente de PS, etapas y estados. Quedan por ampliar Espacio Raro y los cambios de clima o campo de varios turnos. Energía Potenciadora sigue como mecánica pendiente.
 
 ## 03/12/2026 · La bolsa de combate omitía Crêpe Luminalia
 

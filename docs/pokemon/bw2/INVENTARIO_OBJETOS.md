@@ -2,6 +2,8 @@
 
 La base instalada G5IT v3 contiene 135 identidades en las dos ediciones. El catálogo de PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619` aporta 91 candidatas en el alcance revisado, 44 de ellas en el primer lote. Una ya figura en la base instalada (Baya Hibis), una está en QA (Crêpe Luminalia) y quedan 89 sin incorporar. Las cifras siguientes reflejan las 90 ausencias de la instalación actual, incluida la entrada de QA. El catálogo definitivo requiere resolver las formas especiales y las reglas de obtención pendientes.
 
+El paquete local de migración contiene 136 objetos en las dos ediciones. El ID 639 añade el par gráfico número 134 de origen Boundless. Los 135 objetos anteriores y sus 133 iconos locales se compararon byte a byte.
+
 | Familia | Ausentes | Implementación a verificar |
 | --- | ---: | --- |
 | Competitivos | 18 | Eventos de combate, por ejemplo Seguro Debilidad, semillas de campo y Energía Potenciadora. |
