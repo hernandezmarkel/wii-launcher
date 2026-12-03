@@ -1463,3 +1463,7 @@ Runtime `2e68b2a`. En dos copias de las cachés españolas se regeneraron las fu
 En dos procesos nuevos, los guardados resultantes vuelven a entrar en combate con el ID 639. Pasaron 217 pruebas de Rust, con seis omitidas y cero fallos, y las cinco suites CTest del launcher.
 
 Las rutas de bolsa e instalación del launcher siguen pendientes de ampliación. El canario permanece en el directorio de QA. [Plan, controles y ubicaciones](INVENTARIO_OBJETOS.md#persistencia-del-primer-id-ampliado)
+
+### Corrección del motor de combate (03/12/2026)
+
+Runtime `b8f0c3d`. Rust: 217 aprobadas, 6 omitidas y 3 de integración. CTest: 5 de 5. `plan-claude-prioridad-estados-velocidad.json`: 90 de 90 en Blanco 2 y Negro 2, con un caso repetido por un arranque sin combate. Cubre individuales, dobles, triples y rotatorio. Regresiones en `claude-reg`: Cuerpo Áureo 26/26 (regresión 12, dobles 4, suprimido 2 y tres plazas 8). `plan-cierre-velocidad-rival-fijado` pasa 12/12 y `plan-regresiones-5d2959c` 8/8. El lote 1 pasa 28/30: fallan dos controles de Paleosíntesis en Blanco 2 porque el Magikarp sin fijar sacó Velocidad 11 contra 12. Es el fixture que la auditoría ya descartó. [Detalle](QA_RELEVO_CLAUDE.md#corrección-del-03122026)
