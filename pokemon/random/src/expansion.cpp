@@ -1234,7 +1234,9 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
             item.effect >= kAliasExpCandy + kExpCandySizes ||
             (item.effect == kAliasBoosterEnergy && (u16(current_items, 14) || version < 5)) ||
             (item.effect >= kAliasExpCandy && (version < 5 || item.donor != kRareCandy)) ||
-            (!item.graphic.empty() && item.graphic.size() != kItemGraphicsSize + 32)) {
+            (!item.graphic.empty() && item.graphic.size() != kItemGraphicsSize + 32) ||
+            std::any_of(item.row_bits.begin(), item.row_bits.end(),
+                        [](const auto& bit) { return bit.first < 16 || bit.first >= 36 || !bit.second; })) {
             error = "Datos incompletos o fuera de rango para el objeto " + std::to_string(item.id);
             return false;
         }
@@ -1341,6 +1343,7 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());
         Bytes row = donor_row;
         put16(row, 0, static_cast<std::uint32_t>(item.price / 10));
+        for (const auto& [at, mask] : item.row_bits) row[static_cast<std::size_t>(at)] |= mask;
         data.files.push_back(std::move(row));
         bits.at(static_cast<std::size_t>(item.id)) = bits.at(static_cast<std::size_t>(item.donor));
         const auto at = kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id);

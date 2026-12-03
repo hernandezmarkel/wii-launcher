@@ -286,11 +286,14 @@ int main(int argc, char** argv) {
     // append-candies <rom> <parche G5IT v5> <directorio nuevo> <primer ID> [--qa-shop]: Caramelos Exp. XS–XL
     // en IDs consecutivos (Gen5 109)
     const bool candies = cmd == "append-candies" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
-    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies) {
+    // append-mochis <rom> <parche G5IT v4/v5> <directorio nuevo> <primer ID> [--qa-shop]: los seis mochis de
+    // estadística en IDs consecutivos, como vitaminas sin el tope de 100 (sin runtime nuevo)
+    const bool mochis = cmd == "append-mochis" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
+    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -333,6 +336,26 @@ int main(int argc, char** argv) {
                                     " puntos de experiencia a un Pokémon.",
                                 {}, -1, kAliasExpCandy + s});
             prepared = append_alias_items(installed, old_items, list, argc == 7, patch, items, error);
+        } else if (mochis) {
+            // Nombres de PokéAPI (2112–2117, español); descripción abreviada a tres líneas. Donantes: las vitaminas
+            // de la misma estadística, con +10 puntos de base, su amistad y el bit sin límite de 100: el tope es
+            // el nativo de Gen V (255 por estadística, 510 en total), no el de 252 de Gen IX. Precios provisionales.
+            struct Mochi { const char* name; int donor; const char* stat; };
+            constexpr Mochi list[] = {{"Mochi Vigor", 45, "los PS"},
+                                      {"Mochi Músculo", 46, "el Ataque"},
+                                      {"Mochi Aguante", 47, "la Defensa"},
+                                      {"Mochi Intelecto", 49, "el Ataque Especial"},
+                                      {"Mochi Mente", 52, "la Defensa Especial"},
+                                      {"Mochi Ímpetu", 48, "la Velocidad"}};
+            std::vector<AliasItem> aliases;
+            for (std::size_t m = 0; m < std::size(list); ++m) {
+                AliasItem item{std::atoi(argv[5]) + static_cast<int>(m), list[m].donor, 9800, list[m].name,
+                               std::string("Mochi hecho con bayas. Aumenta ") + list[m].stat +
+                                   " de base de un Pokémon."};
+                item.row_bits = {{kItemRowNoEvLimit, kItemNoEvLimitBit}};
+                aliases.push_back(std::move(item));
+            }
+            prepared = append_alias_items(installed, old_items, aliases, argc == 7, patch, items, error);
         } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);

@@ -164,7 +164,14 @@ struct AliasItem {
     Bytes graphic;                   // 4bpp 32×32 más 16 colores BGR555, o vacío para compartir el icono de icon_from
     int icon_from = -1;              // objeto con entrada G5IO cuyo icono se reutiliza
     int effect = 0;                  // efecto propio del runtime (kAliasBoosterEnergy, kAliasExpCandy…); 0 = solo el donante
+    // Bits que se suman a la fila de datos del donante (desplazamiento 16–35, máscara): parámetros de uso propios
+    // sin runtime nuevo, p. ej. el bit de límite 255 de las plumas en los mochis (byte 22, 0x02).
+    std::vector<std::pair<int, std::uint8_t>> row_bits;
 };
+
+// Mochis: alias de las vitaminas (45–49 y Zinc 52) con el bit sin límite de 100.
+constexpr int kItemRowNoEvLimit = 22;
+constexpr std::uint8_t kItemNoEvLimitBit = 0x02;
 
 // Energía Potenciadora: la cabecera de G5IT (bytes 14-15) guarda su ID. Requiere Gen5 108.
 constexpr int kAliasBoosterEnergy = 1;
