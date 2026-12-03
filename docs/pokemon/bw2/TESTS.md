@@ -1533,3 +1533,21 @@ Paquetes de QA en `build-pokemon/qa-auditoria-combate/g5it-v5-107`: `widen-items
 | Paquete v4 anterior (640) con el runtime 107 | 1 de 1 | 1 de 1 |
 
 El verificador leyó IDs, cantidades, el bit de Espacio Libre y checksums válidos en los dos bancos. Con 671 el bit queda activo; con 672 y 1023 el mapa no cambia. En el Botiquín lleno, los 48 huecos conservaron ID y cantidad y el mapa del Espacio Libre siguió vacío. La activación por CLI sobre copias de dos instalaciones v4 publicó una generación v5 nueva y conservó la anterior. Una semilla nueva en cada edición declaró `itemsFormat: 5` y `minimumExpansion: 107`.
+
+## Energía Potenciadora y Gen5 108
+
+Runtime `ad797ab` y launcher `c714e0e`. Rust aprobó 218 pruebas unitarias y 3 de integración, incluidas las de la cabecera (válida en el último ID de bolsa; rechazada en 638, sin alias y en v4). CTest 5 de 5.
+
+Plan `build-pokemon/qa-auditoria-combate/plan-energia-potenciadora.json` (generado por `energia-potenciadora/plan.py`), ejecución `energia-potenciadora/final-108`, con paquetes `base` (objeto 643 sobre `v5-base`) y `sequia` (rival con Sequía, objeto 639 con icono del donante):
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Paleosíntesis: consume al entrar y sube Velocidad | Pasa | Pasa |
+| Carga Cuark: consume y sube Ataque | Pasa | Pasa |
+| Sin la habilidad: no consume | Pasa | Pasa |
+| Con sol del rival: no consume, efecto del clima | Pasa | Pasa |
+| Con Campo Eléctrico (Electrogénesis): no consume | Pasa | Pasa |
+| Gas Reactivo del rival: no consume ni activa | Pasa | Pasa |
+| Bilis tras consumir: el efecto termina | Pasa | Pasa |
+
+Cada caso comprobó en la traza el objeto llevado, el consumido y la entrada Paradoja (estadística y origen). Sin probar en juego: cambio y reentrada, persistencia tras el combate y el guardado, la IA y Truco/Desarme.

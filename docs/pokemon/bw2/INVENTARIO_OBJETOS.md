@@ -61,3 +61,7 @@ De los registros nuevos entre 639 y 671, cuatro están ocupados y quedan 29 libr
 ### Capacidad tras G5IT v5 (Gen5 107)
 
 Los registros ampliados llegan ahora hasta 1023. Siguen ocupados 639–642 y quedan 381 IDs libres: 29 entre 643 y 671, que pueden usar el Bolsillo extra, y 352 entre 672 y 1023, que no. Los IDs existentes no se renumeran. Las altas nuevas se asignan en orden tras el último activo con `append_alias_items`, que reutiliza el efecto, la categoría de combate y el icono de un donante o un gráfico propio. [Límites](LIMITES_EXPANSION.md#objetos-hasta-el-id-1023-gen5-107-g5it-v5) · [Pruebas](TESTS.md#g5it-v5-y-gen5-107)
+
+### Energía Potenciadora (ID 643)
+
+Alias de Piedra Eterna (229) en el ID 643, con efecto por la cabecera G5IT y capacidad 108. Quedan 380 IDs libres: 28 entre 644 y 671 y 352 entre 672 y 1023. Estado: Verificado en QA; nombre, precio e icono Provisionales.

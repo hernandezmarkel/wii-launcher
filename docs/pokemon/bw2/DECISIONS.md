@@ -167,3 +167,7 @@ Se usan PNG de referencia de PokéSprite para preparar el lote local. La paleta 
 ## 03/12/2026 · G5IT v5 y Gen5 107
 
 Para superar 671 no se amplía el mapa del Espacio Libre ni se reutiliza espacio del guardado. Los objetos por encima de 671 viven solo en su bolsillo y el menú no ofrece moverlos al Bolsillo extra. Así se conservan el bloque de bolsa, sus checksums y la compatibilidad de los guardados de 105 y 106. La capacidad sube a 107 por el gancho 124 y el cambio de límites; las partidas v4 siguen funcionando con 107. Una expansión v3 o v4 pasa a v5 con `widen-items`, que solo amplía la tabla de bolsillos de combate y cambia la versión. Las semillas existentes conservan su parche y su huella de objetos.
+
+## 03/12/2026 · Energía Potenciadora (Provisional)
+
+El nombre completo no cabe en 16 caracteres, así que se usa «E. Potenciadora». Donante Piedra Eterna, porque no tiene efecto en combate ni fuera. Precio 0 y fuera de tiendas hasta decidir cómo se obtiene. El icono viene de Boundless (miembros 1235 y 1236, comprobados por SHA) y solo se usa en local hasta confirmar el permiso de redistribución. Todo esto queda pendiente de la decisión del usuario.

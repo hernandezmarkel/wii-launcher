@@ -190,3 +190,11 @@ Compila el runtime y actualiza cada caché con `gen5 update <caché> --cc=$env:W
 ```
 
 La salida conserva los auxiliares de habilidades y paletas y todos los objetos. Para QA, `qa-alias-items <rom> <expansión v4/v5> <directorio nuevo> <ID modelo> <IDs...>` añade copias numeradas del objeto modelo con su icono y las pone en seis tiendas. Los scripts de la ronda están en `build-pokemon/qa-auditoria-combate/g5it-v5-107` (`estado.py`, `lleno.py`, `tienda.py`, `repetir.ps1`). En el launcher, un paquete v5 con un port anterior se rechaza al activarlo y pide «Actualizar port».
+
+## Energía Potenciadora (Gen5 108)
+
+`gen5 version --json` debe declarar `expansion: 108`. Para añadir el objeto a una expansión v5:
+
+```powershell
+& $tool append-booster $rom $expansionV5 $directorioNuevo 643 $icono4bpp   # o - para usar el icono del donante
+```

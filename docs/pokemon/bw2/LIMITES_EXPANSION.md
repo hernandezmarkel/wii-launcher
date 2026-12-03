@@ -389,3 +389,7 @@ G5IT v5 admite alias con donante nativo hasta 1023 sin cambiar el formato del gu
 - La tabla de bolsillos de combate `a/2/2/8` pasa de 672 a 1024 bytes, un byte por ID.
 
 Un guardado que contenga IDs por encima de 671 necesita la expansión con su tabla para mostrarlos. Sin ella, el juego trata la fila como un objeto sin datos, igual que antes con 639–671. La capacidad 106 sigue abriendo las partidas v4; las v5 piden 107. Quedan 352 IDs libres (672–1023) además de los 29 de la ventana anterior.
+
+## Energía Potenciadora (Gen5 108)
+
+El efecto se activa con un campo de la cabecera G5IT v5 (bytes 14–15), no con un efecto de objeto nuevo: el objeto es un alias de Piedra Eterna y el runtime reconoce su ID. Solo puede haber un objeto con este efecto por expansión. Diferencias conocidas con Gen IX: si un rival entra a la vez con Sequía o una habilidad de campo, su clima o campo se resuelve primero aunque el portador sea más rápido, y el objeto no se consume. El objeto no se puede vender (precio 0) y no está en tiendas.
