@@ -1010,6 +1010,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             if (last.size() >= 4 && std::memcmp(last.data(), "G5IO", 4) == 0)
                 minimum_expansion = 105;
         }
+        if (!expansion_items.empty() && expansion_items[4] == 4) minimum_expansion = 106;
         if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
     }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))

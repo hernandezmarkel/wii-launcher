@@ -465,6 +465,8 @@ constexpr int kVitaminShop = 26, kHeldItemShop = 22;
 constexpr int kStonePrice = 5000, kAutoShop = -2;
 constexpr int kAutoShops[] = {kHeldItemShop, 20, 21};
 constexpr std::size_t kItemTableHeader = 16, kItemTableEntry = 8, kItemTableCount = 1024;
+constexpr std::size_t kLastNativeItem = 638, kLastBagItem = 21 * 32 - 1;
+constexpr int kFullHeal = 27, kLumioseGalette = 639;
 constexpr std::size_t kItemDescriptions = 63, kItemNames = 64, kItemPlurals = 482, kPartyListText = 178,
                       kHealedMessage = 52;
 
@@ -676,7 +678,7 @@ bool append_stone_icon(Narc& graphics, const Bytes& form, int item, std::string&
 
 bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& personal, Narc& text, RomPatch& patch, ExpansionResult& out,
                std::string& error) {
-    Narc data, shops, counts;
+    Narc data, shops, counts, battle_pockets;
     Bytes b;
     const auto load = [&](const char* path, Narc& n) {
         const auto id = rom.file_id(path);
@@ -734,6 +736,19 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
     all_items.insert(all_items.end(), stones.begin(), stones.end());
     const auto silvally_memories = memories(sources, out, stones.size(), out.warnings);
     all_items.insert(all_items.end(), silvally_memories.begin(), silvally_memories.end());
+    if (sources.qa_wide_items) {
+        if (!names.count(728) || !descriptions.count(728) || data.files.size() != kLastNativeItem + 1) {
+            error = "Faltan los datos en español de Crêpe Luminalia o la fila 639 ya está ocupada.";
+            return false;
+        }
+        if (!load("a/2/2/8", battle_pockets) || battle_pockets.files.size() != 1 ||
+            battle_pockets.files.front().size() < kLastNativeItem + 1) {
+            error = "Falta la tabla de bolsillos de la bolsa de combate.";
+            return false;
+        }
+        battle_pockets.files.front().resize(kLastBagItem + 1, 0);
+        all_items.push_back({kLumioseGalette, 728, kFullHeal, 0, kFullHeal, -1, kFullHeal, 350, -1});
+    }
     Narc item_graphics;
     if (!stones.empty() && (!load("a/0/2/5", item_graphics) || item_graphics.files.size() < 4)) {
         error = "No se encuentra el banco gráfico de objetos a/0/2/5.";
@@ -746,7 +761,8 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
         Bytes d = data.files.at(static_cast<std::size_t>(item.data_donor));
         if (d.size() < 36) continue;
         put16(d, 0, static_cast<std::uint32_t>(sources.qa_shop ? 1 : item.price / 10));
-        if (sources.qa_shop)
+        const bool extended = n > kLastNativeItem;
+        if (sources.qa_shop || extended)
             for (std::size_t s = 0; s <= 5 && s < shops.files.size() && s < shop_counts.size(); ++s)
                 if (shop_counts[s] < 45) {
                     shops.files.at(s).push_back(static_cast<std::uint8_t>(item.number & 0xFF));
@@ -756,6 +772,14 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
         if (item.kind) std::fill(d.begin() + 16, d.begin() + 36, 0);  // sin efectos propios: los aplica gen5
         if (item.kind != kMegaStoneKind && item.battle_type >= 0 && d[7] != 0)  // tipo de Don Natural de las bayas
             put16(d, 8, (u16(d, 8) & ~0x1Fu) | static_cast<std::uint32_t>(item.battle_type));
+        if (extended) {
+            auto& bits = battle_pockets.files.front();
+            bits.at(n) = bits.at(static_cast<std::size_t>(item.data_donor));
+            data.files.resize(n + 1, data.files.front());
+            if (name_bank.size() <= n) name_bank.resize(n + 1, name_bank.front());
+            if (plural_bank.size() <= n) plural_bank.resize(n + 1, plural_bank.front());
+            if (description_bank.size() <= n) description_bank.resize(n + 1, description_bank.front());
+        }
         data.files.at(n) = d;
         std::string name = names[item.pokeapi];
         if (utf8_length(name) > 16) name = utf8_prefix(name, 16);
@@ -815,10 +839,15 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
         table[4] = 3;
         out.warnings.push_back("iconos de megapiedras: " + std::to_string(stone_icons));
     }
+    if (sources.qa_wide_items) {
+        if (!patch.replace_file(*rom.file_id("a/2/2/8"), battle_pockets.build(), error)) return false;
+        table[4] = 4;
+    }
     out.item_table = std::move(table);
     out.warnings.push_back("objetos: " + std::to_string(added) +
                            " añadidos (21 mentas, Cápsula y Parche Habilidad, Tabla Duende, Gema Hada, Baya Hibis y " +
-                           std::to_string(stones.size()) + " megapiedras y " + std::to_string(silvally_memories.size()) + " Discos)");
+                           std::to_string(stones.size()) + " megapiedras y " + std::to_string(silvally_memories.size()) +
+                           " Discos" + (sources.qa_wide_items ? " y Crêpe Luminalia para QA)" : ")"));
     return true;
 }
 
@@ -827,7 +856,7 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     ids.clear();
     if (table.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
-        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] < 1 || table[4] > 3)
+        std::memcmp(table.data(), "G5IT", 4) != 0 || table[4] < 1 || table[4] > 4)
         return false;
 
     std::vector<int> active;
@@ -836,6 +865,16 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         const auto kind = table[entry];
         const auto type = table[entry + 1];
         const auto donor = u16(table, entry + 2);
+        const auto icon = u16(table, entry + 4);
+        const auto palette = u16(table, entry + 6);
+        if (table[4] == 4 && id > kLastNativeItem) {
+            if (!kind && !type && !donor && !icon && !palette) continue;
+            if (id > kLastBagItem || kind || type || !donor || donor > kLastNativeItem ||
+                !icon || (!palette && icon > kLastNativeItem))
+                return false;
+            active.push_back(static_cast<int>(id));
+            continue;
+        }
         if (!kind && !donor && !type) continue;
         // El motor actual solo tiene datos e índices gráficos para 1–638.
         const bool party = (kind >= 1 && kind <= 25) || kind == 0x40 || kind == 0x41;
@@ -843,11 +882,9 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
         // Megapiedra y Disco: «donante» = especie (índice interno) y «tipo» = forma.
         const bool stone = kind == kMegaStoneKind || kind == kMemoryKind;
         if (kind == kMegaStoneKind && table[4] >= 3) {
-            const auto icon = u16(table, entry + 4);
-            const auto palette = u16(table, entry + 6);
             if (!icon || !palette || icon == palette) return false;
         }
-        if (id == 0 || id > 638 ||
+        if (id == 0 || id > kLastNativeItem ||
             (stone ? !donor || donor > expansion_index(kExpansionLastNational) || !type || type >= kMaxStoredForms
                    : type > kGen5FairyType + 1 || donor > 638 || (kind ? !party || donor || type : !donor)))
             return false;

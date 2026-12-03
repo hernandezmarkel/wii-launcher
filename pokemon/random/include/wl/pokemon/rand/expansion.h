@@ -92,6 +92,7 @@ struct ExpansionSources {
     int qa_starter = 0;                       // solo QA: número nacional que sustituye a los tres iniciales
     std::vector<int> qa_moves;                // solo QA: movimientos (número nacional) que aprende al nivel 1 el inicial de QA
     bool qa_shop = false;                     // solo QA: los objetos añadidos también en las tiendas 0–5 (Pokémarts por medallas) a 10 ₽
+    bool qa_wide_items = false;               // solo QA: incorpora el primer objeto por encima de 638
     bool megas = true;                        // megaevoluciones como formas persistentes de su especie (WL_EXPAND_MEGAS=0 las quita)
     std::vector<int> qa_wild;                 // solo QA: especie, forma y nivel de todos los encuentros en hierba
     std::vector<int> qa_rival;                // solo QA: especie (número nacional), objeto, movimiento (número nacional) y, opcional, forma del primer rival

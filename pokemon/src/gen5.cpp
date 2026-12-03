@@ -488,7 +488,7 @@ struct Shared {
     bool verified = false;
     bool rom_patch = false;
     std::int64_t expansion_capacity = 0;
-    int items_format = 0;  // 1: legado, 2: modificadores de menta, 3: iconos de megapiedras
+    int items_format = 0;  // 1: legado, 2: mentas, 3: iconos de megapiedras, 4: IDs ampliados en la bolsa
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
     bool expanded_forms = false;  // capacidad 14: un cambio de forma temporal no reescribe la habilidad guardada
@@ -669,6 +669,14 @@ bool has_wide_ability_header(const fs::path& path) {
     return in.read(header, sizeof header) && std::string_view(header, sizeof header) == "G5AB";
 }
 
+bool has_wide_item_table(const fs::path& path) {
+    std::error_code ec;
+    if (fs::file_size(path, ec) != 16 + 1024 * 8 || ec) return false;
+    std::ifstream in(path, std::ios::binary);
+    char header[5];
+    return in.read(header, sizeof header) && std::string_view(header, sizeof header) == "G5IT\x04";
+}
+
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch;
@@ -781,11 +789,12 @@ void do_play(Shared& s, PortRequest r) {
         }
         if (fs::is_regular_file(ability_table, ec)) ability_map = ability_table.wstring();
         const auto item_table = random_dir / "objetos.bin";
-        if (manifest.has("itemsSha256")) {
+        if (manifest.has("itemsSha256") || manifest["itemsFormat"].num() == 4) {
             const auto expected_items = manifest["itemsSha256"].str();
             // Los primeros manifiestos con huella usaban G5IT v1.
             const auto items_format = manifest.has("itemsFormat") ? manifest["itemsFormat"].num() : 1;
-            if ((items_format != 1 && items_format != 2 && items_format != 3) || items_format > runtime_items_format ||
+            if (items_format < 1 || items_format > 4 || items_format > runtime_items_format ||
+                (items_format == 4 && !has_wide_item_table(item_table)) ||
                 expected_items.size() != 64 || expected_items != sha256_file(item_table)) {
                 s.emit({EventKind::PlayRejected, r.edition, r.operation,
                     "La tabla de objetos falta, está dañada o requiere actualizar Gen5. La partida se conserva."});
@@ -857,7 +866,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         if (j["romPatch"].num() >= 2) {
             const auto expansion = j["expansion"].num();
             s->expansion_capacity = expansion;
-            s->items_format = expansion >= 20 ? 3 : expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
+            s->items_format = expansion >= 106 ? 4 : expansion >= 20 ? 3 : expansion >= 8 ? 2 : expansion >= 6 ? 1 : 0;
             s->expanded_move_animations = expansion >= 10;
             // 13: ningún llamador conocido estrecha a un byte una habilidad mayor que 255.
             // 23: efecto propio de Transistor, Sal Purificadora, Carga Rocosa y Cortante, que se sortean.

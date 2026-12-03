@@ -336,7 +336,7 @@ bool import_item_icons(const NdsRom& target, const NdsRom& source, std::istream&
             return false;
         }
         const auto label = to_gen5_chars(spanish);
-        const auto end = names.begin() + 639;
+        const auto end = names.begin() + std::min<std::size_t>(names.size(), 21 * 32);
         const auto found = std::find(names.begin() + 1, end, label);
         if (found == end) continue;  // La base puede ser anterior a este objeto.
         const auto id = static_cast<std::size_t>(found - names.begin());
@@ -363,7 +363,8 @@ bool import_item_icons(const NdsRom& target, const NdsRom& source, std::istream&
     put16(map, 6, static_cast<std::uint32_t>(mapped.size()));
     bank.files.push_back(std::move(map));
     if (!patch.replace_file(*target_file, bank.build(), error)) return false;
-    std::cout << mapped.size() << " iconos de objetos de Boundless (Gen5 105).\n";
+    const auto capability = *mapped.rbegin() > 638 ? 106 : 105;
+    std::cout << mapped.size() << " iconos de objetos de Boundless (Gen5 " << capability << ").\n";
     return true;
 }
 }  // namespace

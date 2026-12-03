@@ -426,6 +426,7 @@ int main(int argc, char** argv) {
         if (const char* starter = std::getenv("WL_EXPAND_STARTER")) sources.qa_starter = std::atoi(starter);
         if (const char* list = std::getenv("WL_EXPAND_QA_MOVES")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_moves.push_back(std::atoi(t.c_str())); }
         if (std::getenv("WL_EXPAND_QA_SHOP")) sources.qa_shop = true;
+        if (std::getenv("WL_EXPAND_QA_WIDE_ITEMS")) sources.qa_wide_items = true;
         if (const char* megas = std::getenv("WL_EXPAND_MEGAS")) sources.megas = std::string(megas) == "1";
         if (const char* list = std::getenv("WL_EXPAND_QA_RIVAL")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_rival.push_back(std::atoi(t.c_str())); }
         if (const char* list = std::getenv("WL_EXPAND_QA_WILD")) { std::istringstream in(list); for (std::string t; std::getline(in, t, ',');) sources.qa_wild.push_back(std::atoi(t.c_str())); }

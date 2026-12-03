@@ -338,6 +338,55 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(fs::exists(h.state_root / "pokemon-white-2" / "perfil____malo" / "save.bin"));  // S02: guardado intacto
     }
     {
+        const auto dir = root / "guardados" / "pokemon-white-2" / "random-4" / "random";
+        const auto save = dir.parent_path() / "save.bin";
+        fs::create_directories(dir);
+        std::ofstream(dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
+        std::string items(16 + 1024 * 8, '\0');
+        items.replace(0, 5, "G5IT\x04");
+        items[16 + 639 * 8 + 2] = 27;
+        items[16 + 639 * 8 + 4] = 27;
+        std::ofstream(dir / "objetos.bin", std::ios::binary) << items;
+        std::ofstream(dir / "run.json")
+            << R"({"kind":"wii-launcher.pokemon.randomrun","edition":"pokemon-white-2","gameCode":"IRDO",)"
+            << R"("patchSha256":"1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4",)"
+            << R"("itemsFormat":4,"itemsSha256":"e1a04054c99801506d2ca69ffb7a3660a464fff390916d098ad6535c040c75e1","minimumExpansion":106})";
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_EXPANSION", "105");
+#else
+        setenv("WL_TEST_GEN5_EXPANSION", "105", 1);
+#endif
+        {
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-4"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.message.find("capacidad 106") != std::string::npos && !fs::exists(save));
+        }
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_EXPANSION", "106");
+#else
+        setenv("WL_TEST_GEN5_EXPANSION", "106", 1);
+#endif
+        {
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-4"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.state == PortState::Ready && fs::exists(save));
+            const auto time = fs::last_write_time(save);
+            std::ofstream(dir / "objetos.bin", std::ios::binary) << "G5IT\x04";
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-4"));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.message.find("tabla de objetos") != std::string::npos && fs::last_write_time(save) == time);
+        }
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_EXPANSION", "");
+#else
+        unsetenv("WL_TEST_GEN5_EXPANSION");
+#endif
+    }
+    {
         // Sin runtime verificable: todo desactivado.
         Gen5Config c{root / "no-existe.exe", {}, root / "c", root / "s", root / "l"};
         auto none = make_gen5_adapter(c);
