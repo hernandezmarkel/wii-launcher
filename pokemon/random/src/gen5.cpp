@@ -1025,7 +1025,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (expansion_items.size() >= 16 + 8 * 1024 && expansion_items[4] == 5)
             for (std::size_t id = 639; id < 1024; ++id) {
                 const auto kind = expansion_items[16 + id * 8];
-                if (kind == 0x47) minimum_expansion = 110;
+                // Objetos equipables con regla propia (0x60–0x64) o con tipo propio en un alias: Gen5 111.
+                if ((kind >= 0x60 && kind <= 0x64) || expansion_items[16 + id * 8 + 1]) minimum_expansion = 111;
+                else if (kind == 0x47) minimum_expansion = std::max(minimum_expansion, 110);
                 else if (kind >= 0x42 && kind <= 0x46) minimum_expansion = std::max(minimum_expansion, 109);
             }
         if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);

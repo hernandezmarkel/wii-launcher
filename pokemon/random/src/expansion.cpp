@@ -878,8 +878,11 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
             // G5IT v5: un alias puede ser un Caramelo Exp. (tipo 0x42–0x46, donante Caramelo Raro) o el
             // Mochi Reinicio (tipo 0x47).
             const bool candy = table[4] >= 5 && ((kind >= kExpCandyKind && kind < kExpCandyKind + kExpCandySizes &&
-                                                  donor == kRareCandy) || kind == kFreshStartKind);
-            if (id > last_item_for(table[4]) || (kind && !candy) || type || !donor || donor > kLastNativeItem ||
+                                                  donor == kRareCandy) || kind == kFreshStartKind ||
+                                                 (kind >= kHeldKindFirst && kind <= kHeldKindLast));
+            // Un alias de tipo 0 de v5 puede fijar el tipo que comprueba el manejador del donante (tipo + 1).
+            const bool type_ok = !type || (table[4] >= 5 && !kind && type <= 19);
+            if (id > last_item_for(table[4]) || (kind && !candy) || !type_ok || !donor || donor > kLastNativeItem ||
                 !icon || (!palette && icon > kLastNativeItem))
                 return false;
             active.push_back(static_cast<int>(id));
@@ -1237,6 +1240,10 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
             (item.effect >= kAliasExpCandy && item.effect < kAliasFreshStart &&
              (version < 5 || item.donor != kRareCandy)) ||
             (item.effect == kAliasFreshStart && version < 5) ||
+            (item.held_kind && (version < 5 || item.effect || item.held_kind < kHeldKindFirst ||
+                                item.held_kind > kHeldKindLast)) ||
+            (item.battle_type && (version < 5 || item.effect || item.held_kind || item.battle_type < 0 ||
+                                  item.battle_type > 19)) ||
             (!item.graphic.empty() && item.graphic.size() != kItemGraphicsSize + 32) ||
             std::any_of(item.row_bits.begin(), item.row_bits.end(),
                         [](const auto& bit) { return bit.first < 16 || bit.first >= 36 || !bit.second; })) {
@@ -1348,6 +1355,9 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (item.effect >= kAliasExpCandy)
             table[kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id)] = static_cast<std::uint8_t>(
                 item.effect == kAliasFreshStart ? kFreshStartKind : kExpCandyKind + item.effect - kAliasExpCandy);
+        const auto row_at = kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id);
+        if (item.held_kind) table[row_at] = static_cast<std::uint8_t>(item.held_kind);
+        if (item.battle_type) table[row_at + 1] = static_cast<std::uint8_t>(item.battle_type);
 
         // Las filas intermedias sin objeto copian la fila 0 (ningún objeto), como el banco nativo.
         if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());

@@ -167,6 +167,8 @@ struct AliasItem {
     // Bits que se suman a la fila de datos del donante (desplazamiento 16–35, máscara): parámetros de uso propios
     // sin runtime nuevo, p. ej. el bit de límite 255 de las plumas en los mochis (byte 22, 0x02).
     std::vector<std::pair<int, std::uint8_t>> row_bits;
+    int held_kind = 0;    // kHeldSnowball…kHeldMarangaBerry (G5IT v5); 0 = ninguno
+    int battle_type = 0;  // tipo + 1 que comprueba el manejador del donante (G5IT v5); 0 = el del donante
 };
 
 // Mochis: alias de las vitaminas (45–49 y Zinc 52) con el bit sin límite de 100.
@@ -181,6 +183,11 @@ constexpr int kAliasExpCandy = 2, kExpCandySizes = 5, kExpCandyKind = 0x42, kRar
 // Mochi Reinicio: tipo 0x47 en G5IT v5; pone a 0 los puntos de base. Lleva el mensaje 28 de la lista del equipo,
 // tras el de los caramelos (que se añade también si falta). Requiere Gen5 110.
 constexpr int kAliasFreshStart = kAliasExpCandy + kExpCandySizes, kFreshStartKind = 0x47;
+// Objetos equipables con regla propia (G5IT v5, Gen5 111), sobre los manejadores del donante: Bola de Nieve,
+// Musgo Brillante y Seguro Debilidad con la Pila (546); Baya Biglia con la Jaboca (211) y Maranga con la Rowap (212).
+constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolicy = 0x62, kHeldKeeBerry = 0x63,
+              kHeldMarangaBerry = 0x64, kHeldKindFirst = 0x60, kHeldKindLast = 0x64;
+constexpr int kCellBattery = 546, kJabocaBerry = 211, kRowapBerry = 212;
 
 // Añade objetos con efecto donante tras el último ID activo, en orden creciente y sin mover los existentes.
 // Admite huecos (las filas intermedias quedan sin objeto). Con qa_shop los pone en seis tiendas. Sin gráfico

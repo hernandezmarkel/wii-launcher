@@ -216,6 +216,17 @@ static void expansion_items() {
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
     table[entry(1022)] = kFreshStartKind + 1;
     CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022)] = kHeldWeaknessPolicy;  // equipable con regla propia (Gen5 111)
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kHeldKindLast + 1;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022)] = 0;
+    table[entry(1022) + 1] = 19;  // alias de tipo 0 con el tipo Hada
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022) + 1] = 20;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022) + 1] = 0;
+    table[entry(1022)] = kExpCandyKind;
     table[entry(1022)] = kExpCandyKind;
     put16(table, entry(1022) + 2, 27);
     CHECK(!expansion_item_ids(table, ids));

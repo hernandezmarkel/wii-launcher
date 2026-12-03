@@ -291,12 +291,15 @@ int main(int argc, char** argv) {
     const bool mochis = cmd == "append-mochis" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
     // append-fresh-start <rom> <parche G5IT v5> <directorio nuevo> <ID> [--qa-shop]: Mochi Reinicio (Gen5 110)
     const bool fresh = cmd == "append-fresh-start" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
+    // append-held <rom> <parche G5IT v5> <directorio nuevo> <primer ID> [--qa-shop]: Bola de Nieve, Musgo Brillante,
+    // Seguro Debilidad, Baya Biglia, Baya Maranga, Pluma Feérica y Baya Lupu en IDs consecutivos (Gen5 111)
+    const bool held = cmd == "append-held" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh) {
+        fresh || held) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -366,6 +369,32 @@ int main(int argc, char** argv) {
                            "Mochi hecho con bayas. Restablece todos los puntos de base de un Pokémon.", {}, -1,
                            kAliasFreshStart};
             prepared = append_alias_items(installed, old_items, {item}, argc == 7, patch, items, error);
+        } else if (held) {
+            // Nombres españoles de PokéAPI (689, 688, 682, 724, 725, 2105) y de la Baya Lupu (2278, sin traducción
+            // en la fuente: nombre del juego de origen). Descripciones abreviadas a tres líneas. Iconos y precios de
+            // los donantes, provisionales. El efecto lo aplica gen5 sobre los manejadores del donante.
+            const int first = std::atoi(argv[5]);
+            std::vector<AliasItem> list = {
+                {first, kCellBattery, 200, "Bola de Nieve",
+                 "Si lo alcanza un ataque de tipo Hielo, sube su Ataque. Se gasta al usarse."},
+                {first + 1, kCellBattery, 200, "Musgo Brillante",
+                 "Si lo alcanza un ataque de tipo Agua, sube su Def. Esp. Se gasta al usarse."},
+                {first + 2, kCellBattery, 200, "Seguro Debilidad",
+                 "Si recibe un ataque supereficaz, sube mucho su Ataque y su Ataque Especial."},
+                {first + 3, kJabocaBerry, 200, "Baya Biglia",
+                 "Si la lleva un Pokémon, aumenta su Defensa tras recibir un ataque físico."},
+                {first + 4, kRowapBerry, 200, "Baya Maranga",
+                 "Si la lleva un Pokémon, aumenta su Def. Esp. tras recibir un ataque especial."},
+                {first + 5, 251, 1000, "Pluma Feérica",
+                 "Pluma que potencia los movimientos de tipo Hada. Debe llevarla un Pokémon."},
+                {first + 6, 154, 200, "Baya Lupu", "Restablece 10 PP de un movimiento de un Pokémon."}};
+            list[0].held_kind = kHeldSnowball;
+            list[1].held_kind = kHeldLuminousMoss;
+            list[2].held_kind = kHeldWeaknessPolicy;
+            list[3].held_kind = kHeldKeeBerry;
+            list[4].held_kind = kHeldMarangaBerry;
+            list[5].battle_type = 18 + 1;  // Hada
+            prepared = append_alias_items(installed, old_items, list, argc == 7, patch, items, error);
         } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);
@@ -410,13 +439,15 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        bool candy_rows = false, fresh_rows = false;
+        bool candy_rows = false, fresh_rows = false, held_rows = false;
         for (std::size_t id = 639; items.size() >= 16 + 8 * 1024 && id < 1024; ++id) {
             candy_rows |= items[16 + 8 * id] >= kExpCandyKind && items[16 + 8 * id] < kExpCandyKind + kExpCandySizes;
             fresh_rows |= items[16 + 8 * id] == kFreshStartKind;
+            held_rows |= (items[16 + 8 * id] >= kHeldKindFirst && items[16 + 8 * id] <= kHeldKindLast) ||
+                         items[16 + 8 * id + 1];
         }
         std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
-                  << (fresh_rows ? 110 : candy_rows ? 109 : (items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106)
+                  << (held_rows ? 111 : fresh_rows ? 110 : candy_rows ? 109 : (items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106)
                   << ".\n";
         return 0;
     }
