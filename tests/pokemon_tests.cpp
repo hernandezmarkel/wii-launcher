@@ -80,6 +80,16 @@ void random_rules() {
     const std::string before = export_random(b, true);
     CHECK(!import_random("{\"schema\":2}", b, error) && export_random(b, true) == before);
     CHECK(!import_random(std::string(65537, 'x'), b, error));
+    auto expanded = a;
+    expanded.expansion = true;
+    expanded.items_sha256 = std::string(64, 'b');
+    auto imported = b;
+    CHECK(import_random(export_random(expanded, true), imported, error));
+    CHECK(imported.items_sha256 == expanded.items_sha256);
+    CHECK(import_random(export_random(expanded, false), imported, error));
+    CHECK(imported.items_sha256.empty() && imported.seed == expanded.seed);
+    expanded.items_sha256.back() = 'x';
+    CHECK(!import_random(export_random(expanded, true), imported, error));
     a.bst_exceptions = {1};
     CHECK(!validate(a).empty());
     a.bst_exceptions.clear();

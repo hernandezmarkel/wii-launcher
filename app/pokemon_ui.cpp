@@ -201,6 +201,9 @@ void PokemonUi::View::go(Screen destination) {
     if (screen == destination) return;
     screen = destination;
     focus_screen = true;
+    // Las tarjetas de altura automática se miden en el fotograma que las abre.
+    // El bucle en reposo debe dibujarlas otra vez con la altura calculada.
+    settle_until = std::max(settle_until, ImGui::GetTime() + 0.10);
     notice.clear();
 }
 void PokemonUi::View::status(const char* text, bool attention) { caption(text, attention ? colors.danger : colors.accent); }

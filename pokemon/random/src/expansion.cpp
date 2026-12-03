@@ -1054,6 +1054,150 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
     return true;
 }
 
+bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
+                            const std::filesystem::path& csv, const std::filesystem::path& icons, bool qa_shop,
+                            Bytes& patch, Bytes& items, std::string& error) {
+    struct Medicine { int id, pokeapi; const char* canonical; };
+    constexpr Medicine medicines[] = {
+        {640, 765, "shalour-sable"}, {641, 888, "big-malasada"}, {642, 1039, "pewter-crunchies"},
+    };
+    std::vector<int> active;
+    if (rom.overlay().empty() || !expansion_item_ids(current_items, active) || current_items[4] != 4 ||
+        active.empty() || active.back() != kLumioseGalette) {
+        error = "El lote requiere una expansión G5IT v4 que termine en Crêpe Luminalia (639).";
+        return false;
+    }
+
+    constexpr char data_path[] = "a/0/2/4", art_path[] = "a/0/2/5", battle_path[] = "a/2/2/8",
+                   text_path[] = "a/0/0/2", shop_path[] = "a/2/8/2", count_path[] = "a/2/8/3";
+    Narc data, art, battle, text, shops, counts;
+    const auto load = [&](const char* path, Narc& bank) {
+        Bytes raw;
+        const auto id = rom.file_id(path);
+        return id && rom.read_file(*id, raw) && bank.parse(raw) && !bank.files.empty();
+    };
+    if (!load(data_path, data) || data.files.size() != medicines[0].id || data.files[kFullHeal].size() != 36 ||
+        !load(art_path, art) || art.files.size() < 5 || art.files.size() + 2 * std::size(medicines) >= 65535 ||
+        !load(battle_path, battle) || battle.files.size() != 1 || battle.files.front().size() != kLastBagItem + 1 ||
+        !load(text_path, text) || text.files.size() <= kItemPlurals ||
+        (qa_shop && (!load(shop_path, shops) || !load(count_path, counts) ||
+                     counts.files.front().size() != shops.files.size() || shops.files.size() < 6))) {
+        error = "Faltan los bancos nativos de datos, gráficos, texto o bolsa de combate.";
+        return false;
+    }
+    auto icon_map = std::move(art.files.back());
+    art.files.pop_back();
+    if (icon_map.size() < 8 || std::memcmp(icon_map.data(), "G5IO\x01\0", 6) ||
+        icon_map.size() != 8 + 6 * static_cast<std::size_t>(u16(icon_map, 6)) ||
+        art.files[2].size() != kItemCharsData + kItemGraphicsSize ||
+        art.files[3].size() != kItemPaletteData + kItemGraphicsSize ||
+        nitro_format(art.files[2]) != "RGCN" || nitro_format(art.files[3]) != "RLCN" ||
+        u32(art.files[2], 0x1c) != 3 || u32(art.files[3], 0x18) != 3) {
+        error = "La expansión anterior debe incluir el atlas de objetos G5IO.";
+        return false;
+    }
+    std::array banks{kItemDescriptions, kItemNames, kItemPlurals};
+    using Messages = decltype(decode_gen5_raw(Bytes{}));
+    std::array<Messages, 3> labels;
+    for (std::size_t i = 0; i < banks.size(); ++i) {
+        labels[i] = decode_gen5_raw(text.files[banks[i]]);
+        if (labels[i].size() < medicines[0].id) { error = "Faltan los textos ampliados de objetos."; return false; }
+        const auto required = static_cast<std::size_t>(medicines[std::size(medicines) - 1].id) + 1;
+        if (labels[i].size() < required) labels[i].resize(required, to_gen5_chars(""));
+    }
+
+    const auto api_items = read_csv(read_file_text(csv / "items.csv"));
+    const auto api_names = read_csv(read_file_text(csv / "item_names.csv"));
+    const auto api_descriptions = read_csv(read_file_text(csv / "item_flavor_text.csv"));
+    Bytes table = current_items;
+    for (const auto& med : medicines) {
+        const auto api = std::to_string(med.pokeapi);
+        const auto identity = std::find_if(api_items.begin(), api_items.end(), [&](const auto& row) {
+            return row.size() >= 5 && row[0] == api && row[1] == med.canonical && row[2] == "30" && row[4] == "30";
+        });
+        const auto name = std::find_if(api_names.begin(), api_names.end(), [&](const auto& row) {
+            return row.size() >= 3 && row[0] == api && row[1] == "7";
+        });
+        std::string description;
+        int newest = -1;
+        for (const auto& row : api_descriptions) {
+            if (row.size() < 4 || row[0] != api || row[2] != "7" || to_int(row[1]) < newest) continue;
+            newest = to_int(row[1]);
+            description = row[3];
+        }
+        const int price = identity == api_items.end() ? -1 : to_int((*identity)[3], -1);
+        if (name == api_names.end() || (*name)[2].empty() || utf8_length((*name)[2]) > 16 ||
+            description.empty() || price <= 0 || price % 10 || price / 10 > 65535) {
+            error = std::string("Faltan datos españoles verificables para ") + med.canonical;
+            return false;
+        }
+        const auto graphic = read_file_text(icons / (std::string(med.canonical) + ".4bpp"));
+        if (graphic.size() != kItemGraphicsSize + 32 ||
+            std::none_of(graphic.begin(), graphic.begin() + kItemGraphicsSize, [](char p) { return p != 0; })) {
+            error = std::string("Falta el icono local en 4bpp de ") + med.canonical;
+            return false;
+        }
+        Bytes chars = art.files[2], palette = art.files[3];
+        std::copy_n(graphic.begin(), kItemGraphicsSize, chars.begin() + kItemCharsData);
+        std::fill(palette.begin() + kItemPaletteData, palette.end(), 0);
+        std::copy(graphic.begin() + kItemGraphicsSize, graphic.end(), palette.begin() + kItemPaletteData);
+        const auto icon_at = icon_map.size();
+        icon_map.resize(icon_at + 6);
+        put16(icon_map, icon_at, med.id);
+        put16(icon_map, icon_at + 2, static_cast<std::uint32_t>(art.files.size()));
+        put16(icon_map, icon_at + 4, static_cast<std::uint32_t>(art.files.size() + 1));
+        art.files.push_back(std::move(chars));
+        art.files.push_back(std::move(palette));
+
+        Bytes row = data.files[kFullHeal];
+        put16(row, 0, static_cast<std::uint32_t>(price / 10));
+        data.files.push_back(std::move(row));
+        battle.files.front()[med.id] = battle.files.front()[kFullHeal];
+        const auto at = kItemTableHeader + kItemTableEntry * med.id;
+        put16(table, at + 2, kFullHeal);
+        put16(table, at + 4, kFullHeal);
+        labels[1][med.id] = labels[2][med.id] = to_gen5_chars((*name)[2]);
+        // Omite «típico» en el texto de Rokikos para mantener el efecto completo
+        // dentro de las tres líneas de la bolsa de combate.
+        if (med.id == 642)
+            description = "Tentempié de Ciudad Plateada. Cura todos los problemas de estado de un Pokémon.";
+        const std::string wrapped = wrap_text(description, 30);
+        auto third_newline = wrapped.find('\n');
+        for (int line = 1; line < 3 && third_newline != std::string::npos; ++line)
+            third_newline = wrapped.find('\n', third_newline + 1);
+        if (third_newline != std::string::npos) {
+            error = std::string("La descripción no cabe en la bolsa de combate: ") + med.canonical;
+            return false;
+        }
+        labels[0][med.id] = to_gen5_chars(wrapped);
+        if (qa_shop) {
+            for (std::size_t s = 0; s < 6; ++s) {
+                if (counts.files.front()[s] >= 45) continue;
+                auto& row = shops.files[s];
+                row.resize(row.size() + 2);
+                put16(row, row.size() - 2, med.id);
+                ++counts.files.front()[s];
+            }
+        }
+    }
+    put16(icon_map, 6, static_cast<std::uint32_t>((icon_map.size() - 8) / 6));
+    art.files.push_back(std::move(icon_map));
+    for (std::size_t i = 0; i < banks.size(); ++i)
+        text.files[banks[i]] = encode_gen5_raw(labels[i], text.files[banks[i]]);
+    RomPatch output(rom);
+    const std::array<std::pair<const char*, Narc*>, 4> archives{{
+        {data_path, &data}, {art_path, &art}, {battle_path, &battle}, {text_path, &text},
+    }};
+    for (const auto& [path, bank] : archives)
+        if (!output.replace_file(*rom.file_id(path), bank->build(), error)) return false;
+    if (qa_shop && (!output.replace_file(*rom.file_id(shop_path), shops.build(), error) ||
+                    !output.replace_file(*rom.file_id(count_path), counts.build(), error)))
+        return false;
+    patch = output.serialize();
+    items = std::move(table);
+    return true;
+}
+
 // Formas regionales y alternativas que se añaden como filas de su especie (datos y gráficos), en el mismo
 // bloque que las megas y en el orden de pokemon.csv. Tener la fila no las hace obtenibles: los encuentros,
 // los objetos que las activan y los cambios de forma son aparte. Quedan fuera las formas de mecánicas

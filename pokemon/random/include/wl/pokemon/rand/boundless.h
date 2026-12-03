@@ -53,6 +53,11 @@ std::string install_boundless_expansion(const std::filesystem::path& rom_path,
                                         const std::filesystem::path& directory,
                                         std::istream& identities, std::istream& item_icons);
 
+// Incorpora las altas de objetos a la generación activa de la edición.
+std::string activate_expansion_items(const std::filesystem::path& rom_path,
+                                     const std::filesystem::path& active,
+                                     const std::filesystem::path& candidate);
+
 // Comprueba que las cuatro partes activas coincidan con el identificador de su generación.
 bool verify_boundless_generation(const std::filesystem::path& patch, const Bytes& patch_bytes);
 

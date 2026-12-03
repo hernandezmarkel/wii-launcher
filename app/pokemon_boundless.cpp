@@ -55,16 +55,24 @@ void boundless_picked(void* data, const char* const* files, int) {
 }
 }  // namespace
 
-void PokemonUi::View::choose_boundless_rom() {
+void PokemonUi::View::choose_expansion_source(bool items) {
     auto* port = adapter();
     const auto patch = port ? port->expansion_patch(game().id) : std::nullopt;
     const auto rom = port ? port->rom_image(game().id) : std::nullopt;
     {
         std::lock_guard lock(boundless->mutex);
         if (boundless->pending_pick || boundless->picked || boundless->running) return;
+        boundless->edition = game().id;
+        boundless->message.clear();
+        boundless->error = false;
         if (random_job && !random_job->done) {
             boundless->error = true;
             boundless->message = "Espera a que termine la creación de la Randomlocke.";
+            return;
+        }
+        if (items && !capabilities().expanded_items) {
+            boundless->error = true;
+            boundless->message = "Actualizar port para importar objetos. Se necesita Gen5 106 o posterior.";
             return;
         }
         if (!patch || !rom) {
@@ -74,33 +82,42 @@ void PokemonUi::View::choose_boundless_rom() {
         }
         boundless->rom = *rom;
         boundless->patch = *patch;
+        boundless->import_items = items;
         boundless->pending_pick = true;
     }
-    static constexpr SDL_DialogFileFilter filter{"Boundless Black 2 (.nds)", "nds"};
-    SDL_ShowOpenFileDialog(boundless_picked, new std::shared_ptr<BoundlessJob>(boundless), window, &filter, 1, nullptr, false);
+    static constexpr SDL_DialogFileFilter rom_filter{"Boundless Black 2 (.nds)", "nds"};
+    static constexpr SDL_DialogFileFilter item_filter{"Paquete de expansión (.g5rp)", "g5rp"};
+    SDL_ShowOpenFileDialog(boundless_picked, new std::shared_ptr<BoundlessJob>(boundless), window,
+                           items ? &item_filter : &rom_filter, 1, nullptr, false);
 }
 
 void PokemonUi::View::tick_boundless() {
     std::optional<fs::path> picked;
     fs::path rom, patch;
+    bool items;
     {
         std::lock_guard lock(boundless->mutex);
         picked = std::exchange(boundless->picked, {});
         if (!picked) return;
         rom = boundless->rom;
         patch = boundless->patch;
+        items = boundless->import_items;
         boundless->running = true;
         boundless->error = false;
-        boundless->message = "Aplicando animaciones, iconos y gritos de Boundless…";
+        boundless->message = items ? "Comprobando los objetos y sus archivos auxiliares…"
+                                  : "Aplicando animaciones, iconos y gritos de Boundless…";
     }
-    std::thread([job = boundless, rom, source = *picked, target = patch] {
-        const auto error = prepare(rom, source, target);
+    std::thread([job = boundless, rom, source = *picked, target = patch, items] {
+        const auto error = items ? pokemon::rand::activate_expansion_items(rom, target, source)
+                                 : prepare(rom, source, target);
         std::lock_guard lock(job->mutex);
         job->running = false;
         job->error = !error.empty();
-        job->message = job->error ? error
-                                  : "Listo. Las nuevas Randomlockes con expansión usarán las animaciones, los iconos y los gritos. "
-                                    "Las partidas existentes conservan su parche.";
+        job->message = job->error ? error : items
+                         ? "Paquete activo. Las nuevas Randomlockes con expansión pueden incluir estos objetos. "
+                           "Las partidas existentes conservan su parche."
+                         : "Listo. Las nuevas Randomlockes con expansión usarán las animaciones, los iconos y los gritos. "
+                           "Las partidas existentes conservan su parche.";
         SDL_Event event{};
         event.type = SDL_EVENT_USER;
         SDL_PushEvent(&event);
@@ -112,15 +129,18 @@ void PokemonUi::View::boundless_card() {
     if (!port || !port->expansion_patch(game().id)) return;
     bool busy = false, applying = false, error = false;
     std::string message;
+    const bool expanded_items = capabilities().expanded_items;
     {
         std::lock_guard lock(boundless->mutex);
-        applying = boundless->running;
-        busy = applying || boundless->pending_pick || boundless->picked.has_value();
-        error = boundless->error;
-        message = boundless->message;
+        busy = boundless->running || boundless->pending_pick || boundless->picked.has_value();
+        if (boundless->edition == game().id) {
+            applying = boundless->running;
+            error = boundless->error;
+            message = boundless->message;
+        }
     }
     card("##boundless", 0, [&] {
-        caption("ANIMACIONES DE BOUNDLESS");
+        caption("RECURSOS DE LA EXPANSIÓN");
         body("Con tu copia de Boundless Black 2 v1.0.4, la expansión usa sus sprites animados (especies, megas y "
              "formas), los iconos de objetos y los gritos. Para los iconos de objetos se necesita Gen5 105.");
         if (!message.empty()) body(message.c_str(), !error);
@@ -129,8 +149,10 @@ void PokemonUi::View::boundless_card() {
                 ImGui::ProgressBar(static_cast<float>(-ImGui::GetTime()), ImVec2(-FLT_MIN, 0), "Progreso indeterminado");
             else body("Progreso indeterminado");
         }
-        if (button("Seleccionar ROM de Boundless", false, !busy && !(random_job && !random_job->done)))
-            choose_boundless_rom();
+        const bool available = !busy && !(random_job && !random_job->done);
+        if (button("Seleccionar ROM de Boundless", false, available)) choose_expansion_source(false);
+        if (button("Activar paquete de objetos", false, available && expanded_items)) choose_expansion_source(true);
+        if (!expanded_items) body("Actualizar port a Gen5 106 para activar paquetes de objetos.");
     });
 }
 

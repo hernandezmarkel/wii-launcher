@@ -19,13 +19,13 @@
 
 namespace wl {
 
-// Estado compartido con el hilo que aplica las animaciones de Boundless.
+// Estado compartido con el hilo que prepara los recursos de la expansión.
 struct BoundlessJob {
     std::mutex mutex;
     std::optional<std::filesystem::path> picked;
     std::filesystem::path rom, patch;
-    bool pending_pick = false, running = false, error = false;
-    std::string message;
+    bool pending_pick = false, running = false, error = false, import_items = false;
+    std::string edition, message;
 };
 
 struct PokemonUi::View {
@@ -161,7 +161,7 @@ struct PokemonUi::View {
     void tick_library();
     void installation_page();
     void boundless_card();
-    void choose_boundless_rom();
+    void choose_expansion_source(bool items);
     void tick_boundless();
     void ds_page();
     void saves();
@@ -211,6 +211,7 @@ struct PokemonUi::View {
     void choose_rom();
     void inspect(FileSelection selection);
     pokemon::Capabilities capabilities() const;
+    pokemon::RandomConfig seed_config() const;
     pokemon::PortAdapter* adapter();
     bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false);
     void toggle_favorite();

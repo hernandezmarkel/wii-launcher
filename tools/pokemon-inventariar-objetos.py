@@ -58,8 +58,8 @@ FAMILY_SUPPORT = {
 
 def existing(table_path, identity_path, api):
     table = table_path.read_bytes()
-    if len(table) != 16 + 1024 * 8 or table[:5] != b"G5IT\x03":
-        raise ValueError(f"Se esperaba G5IT v3 en {table_path}")
+    if len(table) != 16 + 1024 * 8 or table[:5] not in (b"G5IT\x03", b"G5IT\x04"):
+        raise ValueError(f"Se esperaba G5IT v3 o v4 en {table_path}")
     records = [json.loads(line) for line in identity_path.read_text(encoding="utf-8-sig").splitlines()]
     active = {i: table[16 + i * 8] for i in range(1, 1024) if any(table[16 + i * 8:24 + i * 8])}
     if len(records) != len(active) or {row["objeto"] for row in records} != active.keys():

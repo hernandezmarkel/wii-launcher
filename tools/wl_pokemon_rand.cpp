@@ -267,12 +267,22 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
-    // migrate-items <rom española> <parche instalado> <parche candidato G5IT v4> <directorio nuevo>
-    if (cmd == "migrate-items" && argc == 6) {
+    // migrate-items <rom> <parche instalado> <candidato G5IT v4> <directorio nuevo>
+    // activate-items <rom> <parche activo> <candidato G5IT v4>
+    if (cmd == "activate-items" && argc == 5) {
+        const auto result = activate_expansion_items(std::filesystem::u8path(argv[2]), std::filesystem::u8path(argv[3]),
+                                                    std::filesystem::u8path(argv[4]));
+        if (result.empty()) return 0;
+        std::cerr << result << '\n';
+        return 1;
+    }
+    // append-medicines <rom> <parche 136> <csv PokeAPI> <iconos 4bpp> <directorio nuevo> [--qa-shop]
+    const bool medicines = cmd == "append-medicines" && (argc == 7 || (argc == 8 && std::string(argv[7]) == "--qa-shop"));
+    if ((cmd == "migrate-items" && argc == 6) || medicines) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
-        const auto previous = fs::u8path(argv[3]), next = fs::u8path(argv[4]);
-        const auto root = fs::u8path(argv[5]);
+        const auto previous = fs::u8path(argv[3]);
+        const auto root = fs::u8path(argv[medicines ? 6 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -281,7 +291,7 @@ int main(int argc, char** argv) {
         const auto palettes = read_bytes(sidecar(previous, ".paletas"));
         const auto abilities = read_bytes(sidecar(previous, ".habilidades"));
         const auto original = read_bytes(previous);
-        NdsRom installed, candidate;
+        NdsRom installed;
         Bytes patch, items;
         if (palettes.empty() || abilities.empty() ||
             (wl::pokemon::is_boundless_generation(previous.parent_path().filename().u8string()) &&
@@ -289,10 +299,23 @@ int main(int argc, char** argv) {
             std::cerr << "El conjunto anterior falta o está dañado.\n";
             return 1;
         }
-        if (!installed.open(source, error) || !installed.apply_patch(original, error) ||
-            !candidate.open(source, error) || !candidate.apply_patch(read_bytes(next), error) ||
-            !migrate_expansion_items(installed, read_bytes(sidecar(previous, ".objetos")),
-                                     candidate, read_bytes(sidecar(next, ".objetos")), patch, items, error)) {
+        if (!installed.open(source, error) || !installed.apply_patch(original, error)) {
+            std::cerr << error << '\n';
+            return 1;
+        }
+        const auto old_items = read_bytes(sidecar(previous, ".objetos"));
+        bool prepared;
+        if (medicines) {
+            prepared = append_status_medicine(installed, old_items, fs::u8path(argv[4]), fs::u8path(argv[5]),
+                                               argc == 8, patch, items, error);
+        } else {
+            const auto next = fs::u8path(argv[4]);
+            NdsRom candidate;
+            prepared = candidate.open(source, error) && candidate.apply_patch(read_bytes(next), error) &&
+                       migrate_expansion_items(installed, old_items, candidate, read_bytes(sidecar(next, ".objetos")),
+                                               patch, items, error);
+        }
+        if (!prepared) {
             std::cerr << error << '\n';
             return 1;
         }

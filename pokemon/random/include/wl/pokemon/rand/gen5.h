@@ -34,6 +34,7 @@ struct Gen5FormEntry {
 
 struct Gen5Catalog {
     std::string game_code, hash;  // hash: SHA-256 de los NARC que usa el randomizador
+    std::string items_sha256;     // edición del catálogo G5IT v4 que lee el launcher
     int base_species = 0;          // especies base (sin formas), deducido de los datos
     std::vector<SpeciesEntry> species;
     std::vector<Gen5FormEntry> forms;   // formas con fila propia, ordenadas por índice personal

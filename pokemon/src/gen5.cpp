@@ -980,6 +980,7 @@ public:
             c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = true;
             c.random = s_->rom_patch;
             c.expansion = c.random && expansion_file(edition.id).has_value();
+            c.expanded_items = c.random && s_->items_format >= 4;
         }
         return c;
     }

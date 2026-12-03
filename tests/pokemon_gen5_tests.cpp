@@ -359,6 +359,7 @@ static void adapter_flow(const fs::path& exe) {
         {
             Harness h(exe, root);
             h.pump([&] { return h.white.state == PortState::Ready; });
+              CHECK(!h.adapter->capabilities(editions[0]).expanded_items);
             CHECK(h.send(h.white, PortAction::Play, {}, "random-4"));
             h.pump([&] { return !h.white.operation; });
             CHECK(h.white.message.find("capacidad 106") != std::string::npos && !fs::exists(save));
@@ -371,6 +372,7 @@ static void adapter_flow(const fs::path& exe) {
         {
             Harness h(exe, root);
             h.pump([&] { return h.white.state == PortState::Ready; });
+              CHECK(h.adapter->capabilities(editions[0]).expanded_items);
             CHECK(h.send(h.white, PortAction::Play, {}, "random-4"));
             h.pump([&] { return !h.white.operation; });
             CHECK(h.white.state == PortState::Ready && fs::exists(save));

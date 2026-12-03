@@ -3,6 +3,7 @@
 #include "pokemon_view.h"
 #include "wl/pokemon/gen5.h"
 #include "wl/pokemon/rand/boundless.h"
+#include "wl/pokemon/rand/core.h"
 
 #include <SDL3/SDL_events.h>
 
@@ -66,6 +67,13 @@ void PokemonUi::View::sanitize_random() {
     random.rom_revision = rom ? rom->code + "-" + std::to_string(rom->revision) + "-" + rom->crc32 : catalog->game_code;
 }
 
+RandomConfig PokemonUi::View::seed_config() const {
+    auto settings = random;
+    if (settings.expansion && settings.items_sha256.empty() && catalog)
+        settings.items_sha256 = catalog->items_sha256;
+    return settings;
+}
+
 namespace {
 std::string catalog_key(const std::string& crc, const std::optional<fs::path>& expansion) {
     return expansion ? crc + '|' + expansion->u8string() : crc;
@@ -106,6 +114,13 @@ void PokemonUi::View::start_catalog() {
         std::string error;
         rand::Gen5Catalog c;
         const bool ok = open_rom(image, path, expansion, error) && rand::load_gen5_catalog(image, c, error);
+        if (ok && expansion) {
+            auto items = *expansion;
+            items += ".objetos";
+            std::ifstream in(items, std::ios::binary);
+            const std::string table((std::istreambuf_iterator<char>(in)), {});
+            if (table.compare(0, 5, "G5IT\x04") == 0) c.items_sha256 = rand::sha256_hex(table);
+        }
         {
             std::lock_guard lock(job->m);
             job->catalog = std::move(c);
@@ -135,19 +150,24 @@ void PokemonUi::View::start_random_slot() {
         notice = "Verifica la instalación de la edición antes de crear una Randomlocke.";
         return;
     }
-    const auto errors = validate(random);
+    auto config = seed_config();
+    const auto errors = validate(config);
     if (!errors.empty()) { notice = errors.front(); return; }
+    if (!config.items_sha256.empty() && config.items_sha256 != catalog->items_sha256) {
+        notice = "La semilla pertenece a otro catálogo de objetos. Usa el paquete con el que se generó.";
+        return;
+    }
     auto job = std::make_shared<RandomJob>();
     job->edition = game().id;
     job->catalog = *catalog;
     SaveSlot slot{store.new_id("random"), game().id, new_name.data(), "", Mode::Randomlocke, SlotState::Active, new_icon, new_color, 0, 0, {}};
     if (slot.name.empty()) slot.name = "Randomlocke";
-    slot.config_json = export_random(random, true);
+    slot.config_json = export_random(config, true);
     job->slot = slot;
     random_job = job;
     notice = "Generando la partida aleatoria…";
     const auto folder = store.folder(slot);
-    std::thread([job, path = *rom, config = random, crc = identity->crc32, folder, expansion] {
+    std::thread([job, path = *rom, config = std::move(config), crc = identity->crc32, folder, expansion] {
         rand::NdsRom image;
         std::string error;
         rand::Gen5Result result;

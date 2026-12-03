@@ -120,6 +120,7 @@ void PokemonUi::View::random_advanced_page() {
         const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
         ImGui::EndDisabled();
         if (toggled) {
+            random.items_sha256.clear();
             if (!random.expansion) random.generations &= static_cast<std::uint16_t>((1u << game().generation) - 1);
             random.preset = "custom";
         }
@@ -293,7 +294,7 @@ void PokemonUi::View::random_exchange() {
     if (button("Copiar preset JSON", false, valid)) ImGui::SetClipboardText(export_random(random, false).c_str());
     ImGui::SameLine();
     if (button("Compartir reglas y semilla", false, valid && !random.seed.empty()))
-        ImGui::SetClipboardText(export_random(random, true).c_str());
+        ImGui::SetClipboardText(export_random(seed_config(), true).c_str());
     const char* names[] = {"Mi preset 1", "Mi preset 2", "Mi preset 3"};
     ImGui::SetNextItemWidth(px(180));
     ImGui::Combo("Presets propios", &preset_slot, names, IM_ARRAYSIZE(names));

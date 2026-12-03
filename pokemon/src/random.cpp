@@ -104,6 +104,12 @@ std::vector<std::string> validate(const RandomConfig& c, const std::vector<Speci
     if (!token(c.seed, 64)) errors.emplace_back("Semilla inválida. Usa hasta 64 letras ASCII, números, puntos, guiones o +.");
     if (!token(c.algorithm, 64) || !token(c.catalog, 64) || !token(c.rom_revision, 64))
         errors.emplace_back("Identidad de algoritmo, catálogo o revisión inválida.");
+    if (!c.items_sha256.empty() &&
+        (!c.expansion || c.items_sha256.size() != 64 ||
+         !std::all_of(c.items_sha256.begin(), c.items_sha256.end(), [](char ch) {
+            return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f');
+         })))
+        errors.emplace_back("Huella del catálogo de objetos inválida.");
     if (c.preset != "classic" && c.preset != "balanced" && c.preset != "chaos" && c.preset != "custom")
         errors.emplace_back("Preset desconocido.");
     for (const auto& field : fields)
@@ -140,7 +146,10 @@ std::string export_random(const RandomConfig& c, bool include_seed) {
     json.set("romRevision", c.rom_revision);
     json.set("expansion", c.expansion);
     json.set("generations", c.generations);
-    if (include_seed) json.set("seed", c.seed);
+    if (include_seed) {
+        json.set("seed", c.seed);
+        if (!c.items_sha256.empty()) json.set("itemsSha256", c.items_sha256);
+    }
     for (const auto& field : fields) options.set(field.key, c[field.option]);
     json.set("options", std::move(options));
     for (const auto& [key, member] : lists) {
@@ -163,7 +172,8 @@ bool import_random(std::string_view data, RandomConfig& settings, std::string& e
     const auto fail = [&error](const char* detail) { error = detail; return false; };
     if (!json.is_object() || json["schema"].num() != schema_version || json["kind"].str() != "wii-launcher.pokemon.random")
         return fail("Formato o versión de configuración no compatible.");
-    if (json.size() != 14u + json.has("seed")) return fail("Campos desconocidos o ausentes en la configuración.");
+    if (json.size() != 14u + json.has("seed") + json.has("itemsSha256"))
+        return fail("Campos desconocidos o ausentes en la configuración.");
 
     RandomConfig incoming;
     for (const auto* key : {"edition", "preset", "algorithm", "catalog", "romRevision"})
@@ -174,6 +184,11 @@ bool import_random(std::string_view data, RandomConfig& settings, std::string& e
     incoming.catalog = json["catalog"].str();
     incoming.rom_revision = json["romRevision"].str();
     if (json.has("seed") && !json["seed"].is_string()) return fail("La semilla debe ser texto.");
+    if (json.has("itemsSha256")) {
+        if (!json.has("seed") || !json["itemsSha256"].is_string() || json["itemsSha256"].str().empty())
+            return fail("La huella de objetos requiere una configuración con semilla.");
+        incoming.items_sha256 = json["itemsSha256"].str();
+    }
     incoming.seed = json["seed"].str();
     const auto generations = json["generations"].num(-1);
     if (!json["expansion"].is_bool() || generations < 1 || generations > 0x1ff)

@@ -29,6 +29,7 @@ struct Capabilities {
     bool inspect = false, install = false, update = false, cancel = false, play = false;
     bool settings = false, saves = false, cloud = false;
     bool random = false, expansion = false, dual = false, presence = false;
+    bool expanded_items = false;
 };
 enum class PortState {
     Unavailable, MissingRom, Inspecting, Incompatible, NotInstalled, Installing,
@@ -149,6 +150,7 @@ struct RandomConfig {
     std::string seed;
     std::string preset = "classic";
     std::string algorithm, catalog, rom_revision;
+    std::string items_sha256;
     bool expansion = false;
     std::uint16_t generations = 0x1f;
     std::array<int, static_cast<std::size_t>(Option::Count)> options{};

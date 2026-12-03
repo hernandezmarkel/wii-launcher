@@ -1,11 +1,13 @@
 #include "wl/pokemon/gen5.h"
 #include "wl/pokemon/rand/boundless.h"
 #include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/expansion.h"
 
 #include <array>
 #include <chrono>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 #include <system_error>
 
 namespace wl::pokemon::rand {
@@ -36,46 +38,17 @@ std::string generation_id(const Bytes& patch, const Bytes& palettes, const Bytes
         digests += sha256_hex(bytes->data(), bytes->size());
     return "boundless-" + sha256_hex(digests);
 }
-}  // namespace
-
-bool verify_boundless_generation(const fs::path& patch, const Bytes& patch_bytes) {
-    const auto generation = patch.parent_path().filename().u8string();
-    Bytes palettes, items, abilities;
-    return read_all(auxiliary(patch, ".paletas"), palettes) &&
-           read_all(auxiliary(patch, ".objetos"), items) &&
-           read_all(auxiliary(patch, ".habilidades"), abilities) &&
-           generation == generation_id(patch_bytes, palettes, items, abilities);
+bool matches_edition(const fs::path& directory, const NdsRom& target) {
+    const auto edition = directory.filename();
+    return (edition != "pokemon-black-2" || target.game_code() == "IRES") &&
+           (edition != "pokemon-white-2" || target.game_code() == "IRDS");
 }
 
-std::string install_boundless_expansion(const fs::path& rom_path, const fs::path& boundless_path,
-                                        const fs::path& directory, std::istream& identities,
-                                        std::istream& item_icons) {
-    const auto legacy = directory / "expansion.g5rp";
-    const auto saved_base = directory / "expansion-base.g5rp";
+std::string publish_generation(const fs::path& directory, const fs::path& previous, const Bytes& output,
+                               const Bytes& icons, const Bytes& items, const Bytes& abilities) {
+    static std::mutex publication;
+    std::lock_guard lock(publication);
     std::error_code ec;
-    const auto base = fs::is_regular_file(saved_base, ec) ? saved_base : legacy;
-    std::ifstream report(auxiliary(base, ".txt"), std::ios::binary);
-    const auto forms = read_form_index(report);
-    if (forms.empty()) return "La base de esta edición debe prepararse antes de importar Boundless.";
-
-    Bytes base_patch, icons, items, abilities, output;
-    if (!read_all(base, base_patch) || !read_all(auxiliary(base, ".paletas"), icons) ||
-        !read_all(auxiliary(legacy, ".objetos"), items) || !read_all(auxiliary(legacy, ".habilidades"), abilities))
-        return "Falta el parche base o alguna tabla de la expansión.";
-
-    std::string error;
-    NdsRom target, source;
-    if (!target.open(rom_path, error)) return error;
-    const auto edition = directory.filename();
-    if ((edition == "pokemon-black-2" && target.game_code() != "IRES") ||
-        (edition == "pokemon-white-2" && target.game_code() != "IRDS"))
-        return "La ROM española no corresponde a la edición que se está actualizando.";
-    if (!target.apply_patch(base_patch, error) ||
-        !source.open(boundless_path, error) ||
-        !overlay_boundless_sprites(target, source, identities, std::nullopt, true, output, error,
-                                   &forms, &icons, &item_icons))
-        return error.empty() ? "No se pudo aplicar Boundless a esta edición." : error;
-
     const std::array files{
         std::pair{"expansion.g5rp", &output},
         std::pair{"expansion.g5rp.paletas", &icons},
@@ -90,7 +63,7 @@ std::string install_boundless_expansion(const fs::path& rom_path, const fs::path
     if (!fs::create_directory(staging, ec))
         return "No se pudo preparar una carpeta temporal de Boundless.";
 
-    const auto prepared = staging / generation;
+    const auto prepared = staging / "datos";
     const auto finish = [&](std::string message) {
         for (const auto& file : files) fs::remove(prepared / file.first, ec);
         fs::remove(prepared, ec);
@@ -119,8 +92,89 @@ std::string install_boundless_expansion(const fs::path& rom_path, const fs::path
     }
     if (!write_all(staging / "activa", Bytes(generation.begin(), generation.end())))
         return finish("No se pudo escribir la referencia de Boundless.");
+    if (active_expansion_file(directory) != previous)
+        return finish("La expansión activa cambió durante la preparación. Vuelve a seleccionar el paquete.");
     fs::rename(staging / "activa", directory / boundless_active_file, ec);
     return finish(ec ? "No se pudo activar el conjunto de Boundless: " + ec.message() : std::string{});
+}
+}  // namespace
+
+bool verify_boundless_generation(const fs::path& patch, const Bytes& patch_bytes) {
+    const auto generation = patch.parent_path().filename().u8string();
+    Bytes palettes, items, abilities;
+    return read_all(auxiliary(patch, ".paletas"), palettes) &&
+           read_all(auxiliary(patch, ".objetos"), items) &&
+           read_all(auxiliary(patch, ".habilidades"), abilities) &&
+           generation == generation_id(patch_bytes, palettes, items, abilities);
+}
+
+std::string install_boundless_expansion(const fs::path& rom_path, const fs::path& boundless_path,
+                                        const fs::path& directory, std::istream& identities,
+                                        std::istream& item_icons) {
+    const auto previous = active_expansion_file(directory);
+    const auto legacy = directory / "expansion.g5rp";
+    const auto saved_base = directory / "expansion-base.g5rp";
+    std::error_code ec;
+    const auto base = fs::is_regular_file(saved_base, ec) ? saved_base : legacy;
+    std::ifstream report(auxiliary(base, ".txt"), std::ios::binary);
+    const auto forms = read_form_index(report);
+    if (forms.empty()) return "La base de esta edición debe prepararse antes de importar Boundless.";
+
+    Bytes base_patch, icons, items, abilities, output;
+    if (!read_all(base, base_patch) || !read_all(auxiliary(base, ".paletas"), icons) ||
+        !read_all(auxiliary(legacy, ".objetos"), items) || !read_all(auxiliary(legacy, ".habilidades"), abilities))
+        return "Falta el parche base o alguna tabla de la expansión.";
+
+    Bytes active_items;
+    if (previous != legacy && read_all(auxiliary(previous, ".objetos"), active_items) &&
+        active_items.size() >= 5 && active_items[4] == 4 && active_items != items)
+        return "Esta edición tiene un paquete de objetos ampliado activo. Repara sus archivos desde la importación de objetos.";
+
+    std::string error;
+    NdsRom target, source;
+    if (!target.open(rom_path, error)) return error;
+    if (!matches_edition(directory, target))
+        return "La ROM española no corresponde a la edición que se está actualizando.";
+    if (!target.apply_patch(base_patch, error) ||
+        !source.open(boundless_path, error) ||
+        !overlay_boundless_sprites(target, source, identities, std::nullopt, true, output, error,
+                                   &forms, &icons, &item_icons))
+        return error.empty() ? "No se pudo aplicar Boundless a esta edición." : error;
+    return publish_generation(directory, previous, output, icons, items, abilities);
+}
+
+std::string activate_expansion_items(const fs::path& rom_path, const fs::path& active, const fs::path& candidate) {
+    auto directory = active.parent_path();
+    const bool versioned = is_boundless_generation(directory.filename().u8string());
+    if (versioned) directory = directory.parent_path();
+    if (active_expansion_file(directory) != active) return "Selecciona la expansión activa de esta edición.";
+    Bytes patch, items, icons, abilities;
+    if (!read_all(candidate, patch) || !read_all(auxiliary(candidate, ".objetos"), items) ||
+        !read_all(auxiliary(candidate, ".paletas"), icons) || !read_all(auxiliary(candidate, ".habilidades"), abilities))
+        return "Selecciona expansion.g5rp junto con sus tres archivos auxiliares.";
+    if (is_boundless_generation(candidate.parent_path().filename().u8string()) &&
+        generation_id(patch, icons, items, abilities) != candidate.parent_path().filename().u8string())
+        return "Los archivos del paquete no coinciden con la huella de su generación.";
+
+    std::string error;
+    NdsRom installed, proposed;
+    if (!installed.open(rom_path, error) || !matches_edition(directory, installed) ||
+        !proposed.open(rom_path, error) || !proposed.apply_patch(patch, error))
+        return error.empty() ? "La ROM no corresponde a la edición activa." : error;
+    if (versioned && active.parent_path().filename().u8string() == generation_id(patch, icons, items, abilities))
+        return publish_generation(directory, active, patch, icons, items, abilities);
+
+    Bytes old_patch, old_items, old_icons, old_abilities, merged, merged_items;
+    if (!read_all(active, old_patch) || !read_all(auxiliary(active, ".objetos"), old_items) ||
+        !read_all(auxiliary(active, ".paletas"), old_icons) || !read_all(auxiliary(active, ".habilidades"), old_abilities) ||
+        (versioned && !verify_boundless_generation(active, old_patch)))
+        return "La expansión activa está dañada. Selecciona una copia válida del paquete activo para repararla.";
+    if (icons != old_icons || abilities != old_abilities)
+        return "El paquete de objetos requiere los mismos recursos de Pokémon y habilidades que la expansión activa.";
+    if (!installed.apply_patch(old_patch, error) ||
+        !migrate_expansion_items(installed, old_items, proposed, items, merged, merged_items, error))
+        return error;
+    return publish_generation(directory, active, merged, icons, merged_items, abilities);
 }
 
 }  // namespace wl::pokemon::rand

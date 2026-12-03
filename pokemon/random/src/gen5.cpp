@@ -525,6 +525,12 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         error = "La tabla de objetos de la expansión no es válida para esta partida.";
         return false;
     }
+    const auto items_sha256 = expansion_items.empty() ? std::string{}
+                              : sha256_hex(expansion_items.data(), expansion_items.size());
+    if (!cfg.items_sha256.empty() && cfg.items_sha256 != items_sha256) {
+        error = "La semilla pertenece a otro catálogo de objetos. Usa el paquete con el que se generó.";
+        return false;
+    }
     const auto eligible_item = [&](int id) {
         return allowed_item(id) || std::binary_search(added_items.begin(), added_items.end(), id);
     };
@@ -1022,7 +1028,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     if (!expansion_palettes.empty())
         m.set("palettesSha256", sha256_hex(expansion_palettes.data(), expansion_palettes.size()));
     if (!expansion_items.empty()) {
-        m.set("itemsSha256", sha256_hex(expansion_items.data(), expansion_items.size()));
+        m.set("itemsSha256", items_sha256);
         m.set("itemsFormat", static_cast<int>(expansion_items[4]));
     }
     if (cfg.expansion) {

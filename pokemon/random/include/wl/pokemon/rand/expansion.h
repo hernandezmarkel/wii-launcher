@@ -150,6 +150,12 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
                              const NdsRom& candidate, const Bytes& candidate_items,
                              Bytes& patch, Bytes& items, std::string& error);
 
+// Añade los curativos modernos sobre la expansión preparada. Los iconos locales
+// son planos 4bpp de 32×32 y 16 colores BGR555, empaquetados por el preparador.
+bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
+                            const std::filesystem::path& csv, const std::filesystem::path& icons, bool qa_shop,
+                            Bytes& patch, Bytes& items, std::string& error);
+
 // 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.
 int expansion_ability_format(const Bytes& table);
 
