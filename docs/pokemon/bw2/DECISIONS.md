@@ -151,3 +151,9 @@ Las animaciones propias de los movimientos modernos quedan **APLAZADAS POR DECIS
 Se conservan los 119 recursos B2MA validados, los 113 enlaces del banco de Boundless, los extractores, los inventarios y la investigación técnica para una futura actualización audiovisual. Los sprites animados, megaformas, iconos y gritos ya incorporados siguen formando parte de la expansión.
 
 El orden vigente figura en el [plan de la expansión](PLAN_EXPANSION.md#prioridades-vigentes-del-cierre-v2). Dualocke y los demás ports siguen fuera de esta etapa.
+
+## 03/12/2026 · Objetos fuera de la tabla nativa
+
+G5IT v4 declara objetos compatibles con el bolsillo y el flujo de uso de un objeto nativo. El ID propio conserva su fila de datos, texto, icono, cantidad y persistencia. El máximo de esta etapa es 671, el último bit del Espacio Libre ya serializado. El launcher exige capacidad 106 para las partidas v4 y mantiene los requisitos de las tablas anteriores.
+
+Crêpe Luminalia es el objeto 639. Los 350 ₽ y las listas básicas de compra pertenecen al paquete de QA. El script de preparación habitual sigue generando los paquetes ya aprobados. El icono se prepara desde la copia local de Boundless y su redistribución requiere verificar los permisos de la fuente gráfica. [Inventario](INVENTARIO_OBJETOS.md)

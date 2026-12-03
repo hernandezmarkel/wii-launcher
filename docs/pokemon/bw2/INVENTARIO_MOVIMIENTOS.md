@@ -288,3 +288,6 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 917 | 958 | Psicorruido | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 918 | 959 | Palma Rauda | Donante nativo verificado | manejadores del movimiento 389; falla si el objetivo no ataca, sin exigir que use prioridad; el 100 % de retroceso viene de los datos; Blanco 2 y Negro 2: contra Salpicadura «¡Pero ha fallado!» |
 | 919 | 960 | Cadena Virulenta | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+### Control de Chorro de Vapor en el relevo de Gen5 105
+
+Chorro de Vapor (633) tiene quemadura como efecto secundario. Las dos ediciones aplican la quemadura al control y conservan al objetivo sin estado con Velo Agua o Termoconversión. El caso usa una probabilidad de QA del 100 % para forzar la comprobación. La descongelación como efecto distinto queda pendiente de una prueba semántica. Las animaciones donantes siguen vigentes. [Pruebas](QA_RELEVO_CLAUDE.md#verificación-independiente-de-b8f0c3d)

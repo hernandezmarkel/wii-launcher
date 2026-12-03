@@ -100,6 +100,8 @@ Auditoría del 03/12/2026. Cola Armadura pasa a parcial al reproducir el daño d
 
 Corrección del 03/12/2026 (runtime `b8f0c3d`). Cola Armadura, Regia Presencia, Cuerpo Vívido y Termoconversión pasan a propias. Paleosíntesis y Carga Cuark siguen parciales por Energía Potenciadora. Mano Rápida usa la prioridad especial. El recuento vigente es de 67 implementaciones propias, 55 parciales, 17 provisionales, 8 sin prueba jugable y 3 no aplicables. [Pruebas](QA_RELEVO_CLAUDE.md#corrección-del-03122026)
 
+La verificación independiente repitió los casos originales y sus controles en Blanco 2 y Negro 2. El recuento se mantiene. Faltan Energía Potenciadora, la cobertura de Espacio Raro y los cambios de clima o campo en turnos sucesivos. [Evidencia](QA_RELEVO_CLAUDE.md#verificación-independiente-de-b8f0c3d)
+
 Para el efecto esperado se contrastaron las descripciones y eventos de Showdown. Las diferencias de generación se indican donde afectan al diseño. Las reglas modernas del motor que requieran aprobación se mantienen como referencia hasta decidirlas. Los Pokémon incompatibles con una mecánica de especie o forma permanecen inactivos para esa habilidad. El criterio de salida para cada habilidad incluye efecto real, controles negativos, sorteo y persistencia en ambos ports.
 
 - **S** · Sin anuncio ni gráfico específico del efecto pasivo. Se usa la animación normal del movimiento cuando procede.

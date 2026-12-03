@@ -303,3 +303,23 @@ Directorio `build-pokemon/qa-relevo-claude-105` en el launcher. Cada carpeta de 
 & .\build-pokemon\qa-relevo-claude-105\reproducir.ps1 -Repo (Get-Location).Path -Gen5 'C:/Users/herna/Documents/GitHub/gen5-recomp/target/release/gen5.exe'
 & .\build-pokemon\qa-relevo-claude-105\reproducir-controles.ps1 -Repo (Get-Location).Path -Gen5 'C:/Users/herna/Documents/GitHub/gen5-recomp/target/release/gen5.exe'
 ```
+## Verificación independiente de b8f0c3d
+
+Se compiló la revisión exacta de Claude `b8f0c3d`, con la caché española de cada edición recompilada con el gancho de Velocidad 110. La primera tanda dio 52 PASS semánticos. Los 24 casos adicionales cubrieron Gas Reactivo, Rompemoldes, protección lateral en triples, rotatorios, la ausencia de Carga Cuark sin campo y la elección de Ataque en Paleosíntesis. El total fue de 76 PASS, 38 por edición. La regresión con Gen5 106 añadió ocho PASS, cuatro por edición. Los 84 replays conservaron el guardado de entrada. Los planes están en `build-pokemon/qa-auditoria-combate` junto a `relevo-b8f0c3d`, `relevo-b8f0c3d-formatos` y `regresion-106`.
+
+| Mecánica | Resultado semántico de la primera tanda en las dos ediciones |
+| --- | --- |
+| Cola Armadura | Bloqueó Ataque Rápido, Picotazo con Alas Vendaval, Gruñido con Bromista y Absorber con Triaje. El control sin prioridad pasó. Se comprobó la cobertura de un aliado en dobles y controles con Regia Presencia, Cuerpo Vívido y Campo Psíquico. |
+| Termoconversión | Impidió la quemadura de Chorro de Vapor y Fuego Fatuo. Ascuas recibió el control de daño y aumentó el Ataque con la habilidad. Se comprobó la curación de un Pokémon que entra quemado y la interacción con Rompemoldes. |
+| Paleosíntesis | Con Velocidad 17 y sol, el portador actuó antes que el rival más rápido. Los controles sin sol o sin habilidad conservaron el orden anterior. Pasaron los controles con parálisis y Pañuelo Elegido. |
+| Carga Cuark | Con Velocidad 17 y campo eléctrico, el portador pasó a actuar primero. Los controles sin fuente de campo o sin la habilidad actuaron después. |
+
+Las aserciones de esta tanda leen el servidor. Las capturas son evidencia de la interfaz y del curso del combate. La igualdad de todos los campos entre servidor y cliente requiere una sonda independiente de PS, etapas y estados. Quedan por ampliar Escaldar, Espacio Raro y los cambios de clima o campo de varios turnos. Energía Potenciadora sigue como mecánica pendiente.
+
+## 03/12/2026 · La bolsa de combate omitía Crêpe Luminalia
+
+- **Mecánica y gravedad.** El ID 639 era utilizable fuera de combate y faltaba en Curación de estados en las dos ediciones. Impedía usar el objeto durante cualquier combate de la expansión de QA.
+- **Reproducción.** Cargar la copia de `estado-quemadura` con tres Crêpes, entrar en un combate salvaje y abrir Bolsa → Curación de estados. El replay `crepe-lista-combate` muestra solo Revivir con el primer paquete 106.
+- **Causa y corrección.** `BBagItem_MakePocketLists` lee la categoría desde el miembro 0 de `a/2/2/8`. Se amplía la tabla junto con los datos del objeto y se toma la categoría de Cura Total. Los huecos se mantienen a cero. [Implementación](../../../pokemon/random/src/expansion.cpp)
+- **Evidencia.** Con el paquete corregido, `crepe-usar-combate` muestra nombre, icono, descripción y cantidad. `crepe-confirmar-combate` muestra la quemadura antes de elegir el Pokémon y su desaparición tras usar el objeto. En las dos ediciones, `crepe-consumo-combate` abre de nuevo la bolsa y muestra dos unidades, con el Pokémon curado.
+- **Criterio para futuras altas.** Enviar al campo un Pokémon con un estado válido, comprobar la categoría, confirmar un uso, constatar el cambio de estado y que se consume una sola unidad. El control sano y la cancelación deben conservar la cantidad.

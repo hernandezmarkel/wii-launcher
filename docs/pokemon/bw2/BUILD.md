@@ -149,3 +149,10 @@ wl_pokemon_rand boundless-install <rom-española> <copia-v104.nds> pokemon/rando
 ```
 
 Para generar los atlas, ejecutar `py -B -X utf8 tools/pokemon-auditar-iconos.py <ROM española> <caché/code/arm9.bin> <Boundless.nds> <antes.g5rp> <después.g5rp> pokemon/random/data/boundless-v104-iconos.jsonl <salida>`. Las dos copias deben tener su auxiliar `.objetos` al lado. El comparador solo modifica mapas privados de memoria y rechaza cualquier cambio fuera del banco de objetos.
+## Gen5 106 y objetos ampliados
+
+Tras compilar el runtime con `cargo build --release --locked`, copiar cada caché de QA a un directorio nuevo. Ejecutar `gen5 codegen <caché>` y `gen5 build <caché> <gcc>`. La primera compilación reaprovechó 258 unidades de cada edición y recompiló solo ARM9, ov036 y ov142. La DLL anterior queda en su caché. `gen5 version --json` debe declarar `expansion: 106`.
+
+Para preparar la prueba de Crêpe Luminalia, ejecutar `wl_pokemon_rand expand` con `WL_EXPAND_QA_WIDE_ITEMS=1` y las copias españolas. Aplicar `boundless-sprite-overlay --iconos pokemon/random/data/boundless-v104-iconos.jsonl` como en el procedimiento habitual, desde la copia local de Boundless v1.0.4. Conservar los auxiliares de la expansión. En `generate`, `WL_BASE_PATCH` apunta a esa salida y `WL_RAND_EXPANSION=1` activa el catálogo expandido. El manifiesto de semilla debe declarar `itemsFormat: 4`, `minimumExpansion: 106` y la huella de los objetos.
+
+Las ejecuciones de esta ronda se prepararon en `build-pokemon/qa-auditoria-combate/crepe-luminalia-106`. La prueba usó el catálogo de especies y omitió las megapiedras al faltar la copia fijada de `items.js`. La fuente dinámica devolvió un SHA-256 distinto. Los paquetes instalados con las 92 piedras se conservaron. La reproducción de guardados usa `py -3 tools/pokemon-qa-guardado.py <save.bin> --bolsa 639 --cantidad 2 --estado 0` tras el escenario de quemadura.
