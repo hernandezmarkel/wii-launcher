@@ -1,5 +1,6 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/expansion.h"
+#include "wl/pokemon/gen5.h"
 
 #include "wl/mods/json.h"
 #include "wl/pokemon/rand/core.h"
@@ -947,6 +948,17 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             summary.push_back("Objetos equipados de salvajes y entrenadores aleatorios.");
         }
         if (cfg[O::Shops]) {
+            std::vector<int> shop_items = pools.items;
+            // Las semillas se pueden obtener en el suelo y de Pokémon. Su venta queda pendiente
+            // de precio, para que una tienda aleatoria no las ofrezca por cero.
+            if (expansion_items.size() == 16 + 1024 * 8 && expansion_items[4] == 5) {
+                const auto unsellable = [&](int id) {
+                    if (id < 639 || id >= 1024) return false;
+                    const auto kind = expansion_items[16 + 8 * id];
+                    return kind >= kHeldElectricSeed && kind <= kHeldPsychicSeed;
+                };
+                shop_items.erase(std::remove_if(shop_items.begin(), shop_items.end(), unsellable), shop_items.end());
+            }
             int count = 0;
             for (std::size_t s = 0; s < d.shops.files.size(); ++s) {
                 if (among(kProtectedShops, static_cast<int>(s))) continue;
@@ -956,7 +968,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                     const int item = u16(f, at);
                     if (!eligible_item(item)) continue;
                     int chosen, guard = 0;
-                    do chosen = rng.pick(pools.items); while (taken.count(chosen) && ++guard < 50);
+                    do chosen = rng.pick(shop_items); while (taken.count(chosen) && ++guard < 50);
                     taken.insert(chosen);
                     put16(f, at, static_cast<std::uint32_t>(chosen));
                     ++count;
@@ -1016,20 +1028,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             if (last.size() >= 4 && std::memcmp(last.data(), "G5IO", 4) == 0)
                 minimum_expansion = 105;
         }
-        if (!expansion_items.empty() && expansion_items[4] == 4) minimum_expansion = 106;
-        if (!expansion_items.empty() && expansion_items[4] == 5) minimum_expansion = 107;  // IDs hasta 1023
-        // Energía Potenciadora (cabecera de G5IT, bytes 14-15).
-        if (expansion_items.size() > 15 && expansion_items[4] == 5 && (expansion_items[14] | expansion_items[15]))
-            minimum_expansion = 108;
-        // Caramelos Exp. (alias de v5 con tipo 0x42–0x46, Gen5 109) y Mochi Reinicio (tipo 0x47, Gen5 110).
-        if (expansion_items.size() >= 16 + 8 * 1024 && expansion_items[4] == 5)
-            for (std::size_t id = 639; id < 1024; ++id) {
-                const auto kind = expansion_items[16 + id * 8];
-                // Objetos equipables con regla propia (0x60–0x64) o con tipo propio en un alias: Gen5 111.
-                if ((kind >= 0x60 && kind <= 0x64) || expansion_items[16 + id * 8 + 1]) minimum_expansion = 111;
-                else if (kind == 0x47) minimum_expansion = std::max(minimum_expansion, 110);
-                else if (kind >= 0x42 && kind <= 0x46) minimum_expansion = std::max(minimum_expansion, 109);
-            }
+        if (!expansion_items.empty())
+            minimum_expansion = std::max(minimum_expansion, item_table_minimum_capacity(
+                std::string_view(reinterpret_cast<const char*>(expansion_items.data()), expansion_items.size())));
         if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
     }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))

@@ -294,12 +294,14 @@ int main(int argc, char** argv) {
     // append-held <rom> <parche G5IT v5> <directorio nuevo> <primer ID> [--qa-shop]: Bola de Nieve, Musgo Brillante,
     // Seguro Debilidad, Baya Biglia, Baya Maranga, Pluma Feérica y Baya Lupu en IDs consecutivos (Gen5 111)
     const bool held = cmd == "append-held" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
+    // append-terrain-seeds <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>
+    const bool seeds = cmd == "append-terrain-seeds" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held) {
+        fresh || held || seeds) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -395,6 +397,29 @@ int main(int argc, char** argv) {
             list[4].held_kind = kHeldMarangaBerry;
             list[5].battle_type = 18 + 1;  // Hada
             prepared = append_alias_items(installed, old_items, list, argc == 7, patch, items, error);
+        } else if (seeds) {
+            struct Seed { const char* canonical; const char* name; const char* field; const char* stat; int kind; };
+            const Seed list[] = {
+                {"electric-seed", "Semilla Electro", "Eléctrico", "Defensa", kHeldElectricSeed},
+                {"grassy-seed", "Semilla Hierba", "de Hierba", "Defensa", kHeldGrassySeed},
+                {"misty-seed", "Semilla Bruma", "de Niebla", "Defensa Especial", kHeldMistySeed},
+                {"psychic-seed", "Semilla Psique", "Psíquico", "Defensa Especial", kHeldPsychicSeed},
+            };
+            int id = std::atoi(argv[5]);
+            std::vector<AliasItem> aliases;
+            for (const auto& seed : list) {
+                auto graphic = read_bytes(fs::u8path(argv[6]) / (std::string(seed.canonical) + ".4bpp"));
+                if (graphic.size() != 544) {
+                    std::cerr << "Falta el icono nativo (544 bytes) de " << seed.name << ".\n";
+                    return 1;
+                }
+                AliasItem item{id++, 229, 0, seed.name,
+                               std::string("Si hay Campo ") + seed.field + ", aumenta la " + seed.stat +
+                                   " del portador. Se consume.", std::move(graphic)};
+                item.held_kind = seed.kind;
+                aliases.push_back(std::move(item));
+            }
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);
@@ -439,16 +464,10 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        bool candy_rows = false, fresh_rows = false, held_rows = false;
-        for (std::size_t id = 639; items.size() >= 16 + 8 * 1024 && id < 1024; ++id) {
-            candy_rows |= items[16 + 8 * id] >= kExpCandyKind && items[16 + 8 * id] < kExpCandyKind + kExpCandySizes;
-            fresh_rows |= items[16 + 8 * id] == kFreshStartKind;
-            held_rows |= (items[16 + 8 * id] >= kHeldKindFirst && items[16 + 8 * id] <= kHeldKindLast) ||
-                         items[16 + 8 * id + 1];
-        }
+        const auto capacity = wl::pokemon::item_table_minimum_capacity(
+            std::string_view(reinterpret_cast<const char*>(items.data()), items.size()));
         std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
-                  << (held_rows ? 111 : fresh_rows ? 110 : candy_rows ? 109 : (items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106)
-                  << ".\n";
+                  << (capacity ? capacity : 106) << ".\n";
         return 0;
     }
     NdsRom rom;

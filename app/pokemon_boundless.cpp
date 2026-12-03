@@ -109,19 +109,19 @@ void PokemonUi::View::tick_boundless() {
         boundless->message = items ? "Comprobando los objetos y sus archivos auxiliares…"
                                   : "Aplicando animaciones, iconos y gritos de Boundless…";
     }
-    const int items_format = capabilities().items_format;
-    std::thread([job = boundless, rom, source = *picked, target = patch, items, items_format] {
+    const auto cap = capabilities();
+    std::thread([job = boundless, rom, source = *picked, target = patch, items, cap] {
         std::string error;
         if (items) {
-            // Un paquete G5IT v5 (IDs por encima de 671) solo funciona con Gen5 107 o posterior.
             auto table = source;
             table += ".objetos";
             std::ifstream in(table, std::ios::binary);
-            char header[5]{};
-            if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" &&
-                static_cast<unsigned char>(header[4]) > items_format)
-                error = "Este paquete usa G5IT v" + std::to_string(static_cast<unsigned char>(header[4])) +
-                        ". Pulsa Actualizar port para usar Gen5 107 o posterior.";
+            std::string bytes(16 + 1024 * 8, '\0');
+            if (in.read(bytes.data(), bytes.size()) && in.peek() == std::char_traits<char>::eof()) {
+                const int minimum = pokemon::item_table_minimum_capacity(bytes);
+                if (minimum > cap.expansion_capacity)
+                    error = "Este paquete requiere Gen5 " + std::to_string(minimum) + ". Pulsa Actualizar port.";
+            }
         }
         if (error.empty())
             error = items ? pokemon::rand::activate_expansion_items(rom, target, source) : prepare(rom, source, target);

@@ -53,6 +53,8 @@ std::string profile_folder(std::string_view profile_id);
 inline constexpr auto boundless_active_file = "boundless.activa";
 bool is_boundless_generation(std::string_view directory);
 std::filesystem::path active_expansion_file(const std::filesystem::path& directory);
+// Capacidad de los alias ampliados de una tabla G5IT v4 o v5. Las tablas antiguas devuelven 0.
+int item_table_minimum_capacity(std::string_view table);
 
 std::unique_ptr<PortAdapter> make_gen5_adapter(Gen5Config config);
 

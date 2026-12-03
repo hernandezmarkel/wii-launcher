@@ -192,6 +192,22 @@ bool is_boundless_generation(std::string_view directory) {
     });
 }
 
+int item_table_minimum_capacity(std::string_view table) {
+    if (table.size() != 16 + 1024 * 8 || table.compare(0, 4, "G5IT") != 0) return 0;
+    if (table[4] == 4) return 106;
+    if (table[4] != 5) return 0;
+    int capacity = (table[14] || table[15]) ? 108 : 107;
+    for (std::size_t id = 639; id < 1024; ++id) {
+        const auto row = 16 + id * 8;
+        const auto kind = static_cast<unsigned char>(table[row]);
+        if (kind >= 0x65 && kind <= 0x68) return 112;
+        if ((kind >= 0x60 && kind <= 0x64) || table[row + 1]) capacity = std::max(capacity, 111);
+        else if (kind == 0x47) capacity = std::max(capacity, 110);
+        else if (kind >= 0x42 && kind <= 0x46) capacity = std::max(capacity, 109);
+    }
+    return capacity;
+}
+
 std::filesystem::path active_expansion_file(const std::filesystem::path& directory) {
     std::ifstream reference(directory / boundless_active_file, std::ios::binary);
     char buffer[sizeof("boundless-") - 1 + 64]{};
@@ -669,12 +685,12 @@ bool has_wide_ability_header(const fs::path& path) {
     return in.read(header, sizeof header) && std::string_view(header, sizeof header) == "G5AB";
 }
 
-bool has_wide_item_table(const fs::path& path, int format) {
-    std::error_code ec;
-    if (fs::file_size(path, ec) != 16 + 1024 * 8 || ec) return false;
+int wide_item_table_capacity(const fs::path& path, int format) {
     std::ifstream in(path, std::ios::binary);
-    char header[5];
-    return in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" && header[4] == format;
+    char table[16 + 1024 * 8];
+    if (!in.read(table, sizeof table) || in.peek() != std::char_traits<char>::eof() || table[4] != format)
+        return 0;
+    return item_table_minimum_capacity(std::string_view(table, sizeof table));
 }
 
 void do_play(Shared& s, PortRequest r) {
@@ -793,8 +809,10 @@ void do_play(Shared& s, PortRequest r) {
             const auto expected_items = manifest["itemsSha256"].str();
             // Los primeros manifiestos con huella usaban G5IT v1.
             const auto items_format = manifest.has("itemsFormat") ? manifest["itemsFormat"].num() : 1;
+            const auto capacity = items_format == 4 || items_format == 5
+                ? wide_item_table_capacity(item_table, static_cast<int>(items_format)) : 0;
             if (items_format < 1 || items_format > 5 || items_format > runtime_items_format ||
-                (items_format >= 4 && !has_wide_item_table(item_table, static_cast<int>(items_format))) ||
+                (items_format >= 4 && (!capacity || capacity > runtime_expansion_capacity)) ||
                 expected_items.size() != 64 || expected_items != sha256_file(item_table)) {
                 s.emit({EventKind::PlayRejected, r.edition, r.operation,
                     "La tabla de objetos falta, está dañada o requiere actualizar Gen5. La partida se conserva."});
@@ -982,6 +1000,7 @@ public:
             c.expansion = c.random && expansion_file(edition.id).has_value();
             c.expanded_items = c.random && s_->items_format >= 4;
             c.items_format = c.random ? s_->items_format : 0;
+            c.expansion_capacity = c.random ? static_cast<int>(s_->expansion_capacity) : 0;
         }
         return c;
     }
@@ -1040,9 +1059,14 @@ public:
         items += ".objetos";
         std::ifstream in(items, std::ios::binary);
         char header[5]{};
-        if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT" &&
-            static_cast<unsigned char>(header[4]) > s_->items_format)
-            return std::nullopt;
+        if (in.read(header, sizeof header) && std::string_view(header, 4) == "G5IT") {
+            const auto format = static_cast<unsigned char>(header[4]);
+            if (format > s_->items_format) return std::nullopt;
+            if (format >= 4) {
+                const int capacity = wide_item_table_capacity(items, format);
+                if (!capacity || capacity > s_->expansion_capacity) return std::nullopt;
+            }
+        }
         return file;
     }
     std::optional<fs::path> expansion_patch(std::string_view edition) const override {

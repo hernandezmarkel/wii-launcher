@@ -504,6 +504,27 @@ TextChars message_with_variable(const TextChars& original, const std::string& be
     return out;
 }
 
+bool add_item_party_messages(Narc& text, const Bytes& items, std::size_t extra, std::string& error) {
+    if (!extra) return true;
+    auto& bank = text.files.at(kPartyListText);
+    auto party = decode_gen5_raw(bank);
+    const auto already = static_cast<std::size_t>(u16(items, 6)) + 27;
+    if (party.size() < already || party.size() > already + 2 || party.size() <= kHealedMessage) {
+        error = "La lista del equipo no tiene los mensajes esperados para los objetos.";
+        return false;
+    }
+    const std::pair<const char*, const char*> added[] = {
+        {"¡", " ha ganado\npuntos de experiencia!"},
+        {"¡Se han restablecido los\npuntos de base de ", "!"},
+    };
+    if (party.size() >= already + extra) return true;
+    const auto healed = party.at(kHealedMessage);
+    for (auto next = party.size() - already; next < extra; ++next)
+        party.push_back(message_with_variable(healed, added[next].first, added[next].second));
+    bank = encode_gen5_raw(party, bank);
+    return true;
+}
+
 
 // Números de objeto que Blanco 2 y Negro 2 no usan, para las megapiedras: los libres (120–133, 426–427, 528–531)
 // y los objetos clave de Cuarta Generación y HeartGold/SoulSilver que el juego conserva sin poder obtenerlos
@@ -930,6 +951,13 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
     }
     const auto added = [&](int id) { return std::binary_search(additions.begin(), additions.end(), id); };
     const auto entry = [](int id) { return kItemTableHeader + static_cast<std::size_t>(id) * kItemTableEntry; };
+    const auto previous_booster = installed_items[4] == 5 ? u16(installed_items, 14) : 0;
+    const auto candidate_booster = candidate_items[4] == 5 ? u16(candidate_items, 14) : 0;
+    if ((previous_booster && candidate_booster != previous_booster) ||
+        (!previous_booster && candidate_booster && !added(candidate_booster))) {
+        error = "El candidato cambia la identidad de Energía Potenciadora en el catálogo anterior.";
+        return false;
+    }
     for (int id : current) {
         const auto at = entry(id);
         if (!std::equal(installed_items.begin() + at, installed_items.begin() + at + kItemTableEntry,
@@ -972,13 +1000,17 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
         !std::equal(old_art.files.begin(), old_art.files.end() - 1, new_art.files.begin()) ||
         !valid_icons(old_icons) || !valid_icons(new_icons) || old_icons.size() > new_icons.size() ||
         !std::equal(old_icons.begin() + 8, old_icons.end(), new_icons.begin() + 8) ||
-        new_icons.size() - old_icons.size() != additions.size() * 6) {
+        new_icons.size() - old_icons.size() > additions.size() * 6) {
         error = "La base candidata debe conservar los datos y los iconos anteriores.";
         return false;
     }
     for (int id : additions) {
         const auto& row = new_data.files[id];
-        const auto& donor = old_data.files.at(u16(candidate_items, entry(id) + 2));
+        const auto donor_id = u16(candidate_items, entry(id) + 2);
+        auto donor = old_data.files.at(donor_id);
+        if (row.size() == 36 && donor.size() == 36 && candidate_items[entry(id)] == 0 &&
+            ((donor_id >= 45 && donor_id <= 49) || donor_id == 52))
+            donor[kItemRowNoEvLimit] |= row[kItemRowNoEvLimit] & kItemNoEvLimitBit;
         if (row.size() < 36 || row.size() != donor.size() || !std::equal(row.begin() + 2, row.end(), donor.begin() + 2)) {
             error = "Los datos de un objeto ampliado no coinciden con su efecto nativo.";
             return false;
@@ -994,6 +1026,12 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
             return false;
         }
     }
+    for (int id : additions)
+        if (!icons.count(id) && u16(candidate_items, entry(id) + 6) == 0 &&
+            u16(candidate_items, entry(id) + 4) != u16(candidate_items, entry(id) + 2)) {
+            error = "Un objeto ampliado carece del icono de su donante.";
+            return false;
+        }
     const auto& old_bits = old_battle.files.front();
     const auto& new_bits = new_battle.files.front();
     if (old_battle.files.size() != 1 || new_battle.files.size() != 1 || old_bits.size() < kLastNativeItem + 1 ||
@@ -1053,6 +1091,14 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
         }
         old_text.files[bank] = encode_gen5_raw(previous, old_text.files[bank]);
     }
+    std::size_t party_messages = 0;
+    for (int id : additions) {
+        const auto kind = candidate_items[entry(id)];
+        if (kind == kFreshStartKind) party_messages = 2;
+        else if (kind >= kExpCandyKind && kind < kFreshStartKind)
+            party_messages = std::max<std::size_t>(party_messages, 1);
+    }
+    if (!add_item_party_messages(old_text, installed_items, party_messages, error)) return false;
     if (!output.replace_file(*installed.file_id(data), data_bytes, error) ||
         !output.replace_file(*installed.file_id(art), art_bytes, error) ||
         !output.replace_file(*installed.file_id(battle), battle_bytes, error) ||
@@ -1062,6 +1108,7 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
         return false;
     items = installed_items;
     items[4] = candidate_items[4];
+    if (items[4] == 5) put16(items, 14, candidate_booster);
     for (int id : additions) {
         const auto at = entry(id);
         std::copy_n(candidate_items.begin() + at, kItemTableEntry, items.begin() + at);
@@ -1307,20 +1354,7 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
     std::size_t messages = 0;
     for (const auto& a : additions)
         messages = std::max<std::size_t>(messages, a.effect == kAliasFreshStart ? 2 : a.effect >= kAliasExpCandy ? 1 : 0);
-    if (messages) {
-        auto party = decode_gen5_raw(text.files.at(kPartyListText));
-        const auto base = static_cast<std::size_t>(u16(current_items, 6));
-        if (party.size() < base + 27 || party.size() > base + 29 || party.size() <= kHealedMessage) {
-            error = "La lista del equipo no tiene los mensajes esperados para los caramelos.";
-            return false;
-        }
-        const std::pair<const char*, const char*> added[] = {{"¡", " ha ganado\npuntos de experiencia!"},
-                                                             {"¡Se han restablecido los\npuntos de base de ", "!"}};
-        const auto healed = party.at(kHealedMessage);
-        for (auto next = party.size() - base - 27; next < messages; ++next)
-            party.push_back(message_with_variable(healed, added[next].first, added[next].second));
-        text.files.at(kPartyListText) = encode_gen5_raw(party, text.files.at(kPartyListText));
-    }
+    if (!add_item_party_messages(text, current_items, messages, error)) return false;
 
     Bytes table = current_items;
     auto& bits = battle.files.front();

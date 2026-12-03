@@ -15,6 +15,31 @@ namespace fs = std::filesystem;
 
 #define CHECK(expr) do { if (!(expr)) { std::cerr << __FILE__ << ":" << __LINE__ << ": " << #expr << '\n'; std::exit(1); } } while (false)
 
+static void item_table_capabilities() {
+    std::string table(16 + 1024 * 8, '\0');
+    table.replace(0, 5, "G5IT\x04");
+    CHECK(item_table_minimum_capacity(table) == 106);
+    table[4] = 5;
+    CHECK(item_table_minimum_capacity(table) == 107);
+    table[14] = static_cast<char>(643 & 255);
+    table[15] = 643 >> 8;
+    CHECK(item_table_minimum_capacity(table) == 108);
+    table[16 + 644 * 8] = 0x42;
+    CHECK(item_table_minimum_capacity(table) == 109);
+    table[16 + 655 * 8] = 0x47;
+    CHECK(item_table_minimum_capacity(table) == 110);
+    table[16 + 656 * 8 + 1] = 19;
+    CHECK(item_table_minimum_capacity(table) == 111);
+    table[16 + 656 * 8 + 1] = 0;
+    table[16 + 1023 * 8] = 0x64;
+    CHECK(item_table_minimum_capacity(table) == 111);
+    table[16 + 656 * 8 + 1] = 19;
+    table[16 + 667 * 8] = 0x68;
+    CHECK(item_table_minimum_capacity(table) == 112);
+    table.pop_back();
+    CHECK(item_table_minimum_capacity(table) == 0);
+}
+
 static void protocol() {
     auto id = parse_gen5_inspect(R"({"path":"roms/x.nds","title":"POKEMON W2","game_code":"IRDO","game":"pokemon-white-2","game_name":"Pokémon White Version 2","revision":0,"size":536870912,"rom_crc32":"95AB5437","support":"supported"})");
     CHECK(id && id->edition == "pokemon-white-2" && id->code == "IRDO" && id->crc32 == "95AB5437");
@@ -496,6 +521,7 @@ static int real(char** a) {
 int main(int argc, char** argv) {
     if (argc == 8 && std::string(argv[1]) == "--real") return real(argv + 2);
     protocol();
+    item_table_capabilities();
     if (argc > 1) adapter_flow(fs::u8path(argv[1]));
     std::cout << "Proveedor Gen5: protocolo, snapshot, inspección, instalación, cancelación, update y perfiles.\n";
 }
