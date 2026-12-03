@@ -289,11 +289,14 @@ int main(int argc, char** argv) {
     // append-mochis <rom> <parche G5IT v4/v5> <directorio nuevo> <primer ID> [--qa-shop]: los seis mochis de
     // estadística en IDs consecutivos, como vitaminas sin el tope de 100 (sin runtime nuevo)
     const bool mochis = cmd == "append-mochis" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
-    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis) {
+    // append-fresh-start <rom> <parche G5IT v5> <directorio nuevo> <ID> [--qa-shop]: Mochi Reinicio (Gen5 110)
+    const bool fresh = cmd == "append-fresh-start" && (argc == 6 || (argc == 7 && std::string(argv[6]) == "--qa-shop"));
+    if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
+        fresh) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -356,6 +359,13 @@ int main(int argc, char** argv) {
                 aliases.push_back(std::move(item));
             }
             prepared = append_alias_items(installed, old_items, aliases, argc == 7, patch, items, error);
+        } else if (fresh) {
+            // Nombre de PokéAPI (2118, español). Donante Más PS (45): bolsillo, uso en la lista del equipo e icono
+            // provisional; el efecto entero lo aplica gen5. Precio provisional.
+            AliasItem item{std::atoi(argv[5]), 45, 9800, "Mochi Reinicio",
+                           "Mochi hecho con bayas. Restablece todos los puntos de base de un Pokémon.", {}, -1,
+                           kAliasFreshStart};
+            prepared = append_alias_items(installed, old_items, {item}, argc == 7, patch, items, error);
         } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);
@@ -400,11 +410,14 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        bool candy_rows = false;
-        for (std::size_t id = 639; items.size() >= 16 + 8 * 1024 && id < 1024; ++id)
+        bool candy_rows = false, fresh_rows = false;
+        for (std::size_t id = 639; items.size() >= 16 + 8 * 1024 && id < 1024; ++id) {
             candy_rows |= items[16 + 8 * id] >= kExpCandyKind && items[16 + 8 * id] < kExpCandyKind + kExpCandySizes;
+            fresh_rows |= items[16 + 8 * id] == kFreshStartKind;
+        }
         std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
-                  << (candy_rows ? 109 : (items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106) << ".\n";
+                  << (fresh_rows ? 110 : candy_rows ? 109 : (items[14] | items[15]) ? 108 : items[4] >= 5 ? 107 : 106)
+                  << ".\n";
         return 0;
     }
     NdsRom rom;

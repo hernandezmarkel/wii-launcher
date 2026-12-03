@@ -1021,13 +1021,13 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         // Energía Potenciadora (cabecera de G5IT, bytes 14-15).
         if (expansion_items.size() > 15 && expansion_items[4] == 5 && (expansion_items[14] | expansion_items[15]))
             minimum_expansion = 108;
-        // Caramelos Exp.: alias de v5 con tipo 0x42–0x46 en la tabla.
+        // Caramelos Exp. (alias de v5 con tipo 0x42–0x46, Gen5 109) y Mochi Reinicio (tipo 0x47, Gen5 110).
         if (expansion_items.size() >= 16 + 8 * 1024 && expansion_items[4] == 5)
-            for (std::size_t id = 639; id < 1024; ++id)
-                if (const auto kind = expansion_items[16 + id * 8]; kind >= 0x42 && kind <= 0x46) {
-                    minimum_expansion = 109;
-                    break;
-                }
+            for (std::size_t id = 639; id < 1024; ++id) {
+                const auto kind = expansion_items[16 + id * 8];
+                if (kind == 0x47) minimum_expansion = 110;
+                else if (kind >= 0x42 && kind <= 0x46) minimum_expansion = std::max(minimum_expansion, 109);
+            }
         if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
     }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))

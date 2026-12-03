@@ -212,7 +212,9 @@ static void expansion_items() {
     put16(table, entry(1022) + 4, kRareCandy);
     table[entry(1022)] = kExpCandyKind + 4;
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
-    table[entry(1022)] = kExpCandyKind + 5;
+    table[entry(1022)] = kFreshStartKind;  // Mochi Reinicio (Gen5 110), con cualquier donante
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kFreshStartKind + 1;
     CHECK(!expansion_item_ids(table, ids));
     table[entry(1022)] = kExpCandyKind;
     put16(table, entry(1022) + 2, 27);

@@ -178,6 +178,9 @@ constexpr int kAliasBoosterEnergy = 1;
 // Caramelos Exp. XS, S, M, L y XL: kAliasExpCandy + 0…4. La fila del alias lleva el tipo 0x42–0x46, el
 // donante es el Caramelo Raro y la lista del equipo recibe un mensaje propio. Requiere G5IT v5 y Gen5 109.
 constexpr int kAliasExpCandy = 2, kExpCandySizes = 5, kExpCandyKind = 0x42, kRareCandy = 50;
+// Mochi Reinicio: tipo 0x47 en G5IT v5; pone a 0 los puntos de base. Lleva el mensaje 28 de la lista del equipo,
+// tras el de los caramelos (que se añade también si falta). Requiere Gen5 110.
+constexpr int kAliasFreshStart = kAliasExpCandy + kExpCandySizes, kFreshStartKind = 0x47;
 
 // Añade objetos con efecto donante tras el último ID activo, en orden creciente y sin mover los existentes.
 // Admite huecos (las filas intermedias quedan sin objeto). Con qa_shop los pone en seis tiendas. Sin gráfico
