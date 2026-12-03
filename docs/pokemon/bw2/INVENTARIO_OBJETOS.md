@@ -32,4 +32,12 @@ Asignar un ID nuevo exige resolver primero la frontera 638. `expansion_item_ids`
 
 La prueba de guardado de ambas ediciones escribe 639 en los dos bancos de una copia de QA y coteja sus checksums. Al entrar en combate la lectura efectiva devuelve 0 y el guardado posterior escribe 0 en ambos bancos. El control con ID 50 conserva el objeto. `poke_tool.c` filtra `PKM_PARAM_ITEM` a la lectura y a la escritura. `BattleMon_Create` aplica un segundo filtro y `BattleMon_WriteToSrc` vuelca su resultado al Pokémon. Los casos están en `cierre-objeto-frontera-ajustado`. [Pruebas](TESTS.md#auditoría-de-combate-y-frontera-de-objetos--03122026)
 
-La primera incorporación debe permitir el ID asignado en esas rutas, proteger el acceso a las tablas y comprobar los límites con IDs vecinos y guardados anteriores. Después se puede usar un candidato con un efecto nativo equivalente, comprobarlo en bolsa y tienda y validar consumo y recarga en cada edición.
+### Persistencia del primer ID ampliado
+
+El runtime `2e68b2a` reconoce una entrada de G5IT con donante nativo en las tres comparaciones de objeto equipado. En ARM9 son las instrucciones `0201E0F6` y `0201E636` para Negro 2, y `0201E122` y `0201E662` para Blanco 2. En ov167 son `021BA59A` y `021BA5BA` respectivamente. Las firmas Thumb acotan los ganchos 108 y 109 a esas rutas.
+
+El canario de QA registra 639 con donante 28 en G5IT. En ambas ediciones, el combate y los dos bancos guardados conservan 639. Los controles conservan el ID nativo 50 y descartan 639 y 640 cuando carecen de registro. Los ocho resultados se guardan en `objetos-639-b2` y `objetos-639-w2`. La entrada de prueba se genera localmente, en el desplazamiento `16 + 8 × 639` del auxiliar G5IT v3, con los bytes `00 00 1c 00 1c 00 00 00`. El plan `plan-objetos-639-registrado.json` usa copias de estado y dos variantes de la tabla.
+
+El plan `plan-objetos-639-recarga-hierba.json` carga las dos partidas resultantes en otra ejecución y confirma el 639 en el siguiente combate, con el guardado intacto. Los primeros replays de recarga salieron de la hierba sin combatir. Se corrigieron los desplazamientos. Informes en `objetos-639-recarga` y `objetos-639-recarga-hierba`.
+
+La integración de Crêpe Luminalia sigue en desarrollo. Además de datos, nombre e icono, se deben adaptar `sItemPockets`, `sItemNameOrder` y la tabla `inBag` que llena `BagSave_GetOwnedItemFlags`. El Espacio Libre tiene 21 palabras de 32 bits en el guardado y varios recorridos terminan en 638. La ampliación debe tener en cuenta el tamaño de esas estructuras. Después se podrá validar obtención, uso, consumo y recarga desde bolsa y tienda en ambas ediciones.

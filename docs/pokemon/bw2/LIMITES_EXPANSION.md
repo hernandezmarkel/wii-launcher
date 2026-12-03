@@ -352,6 +352,8 @@ Las 92 megapiedras y 17 discos ocupan las 109 entradas de `mega_stone_numbers()`
 
 El 03/12/2026 se ejecutó el alcance ampliado sobre ambas tablas. El inventario registra 90 ausencias entre 91 identidades candidatas, con 18 competitivos y ocho equipables. La siguiente incorporación está condicionada por las lecturas nativas de datos, bolsillo, nombre e icono para IDs superiores a 638. [Inventario y frontera](INVENTARIO_OBJETOS.md)
 
+El runtime `2e68b2a` habilita el trayecto de objeto equipado entre el Pokémon guardado y el combate para IDs ampliados registrados con donante nativo. Ocho controles reproducen la frontera en ambas ediciones. La bolsa todavía requiere adaptar sus tablas de bolsillo, orden, posesión y Espacio Libre. [Evidencia](INVENTARIO_OBJETOS.md#persistencia-del-primer-id-ampliado)
+
 El primer piloto con IDs nuevos deberá probar al menos un objeto por cada ruta afectada. Para la bolsa y el equipo, entran la lectura de parámetros, cantidades, uso, consumo, equipar y recarga. Para los encuentros y el suelo, entran los límites de los formatos de personal y scripts, la generación de tienda y los filtros de Randomlocke. Para la Pokédex ampliada sigue vigente el límite del bloque 0x36. Antes de ampliar las listas de la interfaz, el registro de visto, capturado y forma deberá pasar un piloto persistente con Pecharunt y una mega, probado en las dos ediciones.
 
 ### Etiqueta de Plegaria Vital en G5IT

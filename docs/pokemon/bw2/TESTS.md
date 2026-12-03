@@ -1440,14 +1440,14 @@ La sonda, los planes y `valida-etapas-cliente.py` están en `build-pokemon/qa-au
 
 ### Auditoría de combate y frontera de objetos · 03/12/2026
 
-Se ejecutaron 92 replays con las dos ROM españolas, incluidos controles, repeticiones por problemas del fixture y dieciséis pruebas de la corrección `6bbd3cf`. El resumen de cada carpeta registra el estado del guardado y criterios semánticos. La sonda de la sesión anterior registra PS y etapas del cliente. El estado de quemadura se verificó también en la pantalla de combate.
+Se ejecutaron 102 replays con las dos ROM españolas, incluidos controles, repeticiones por problemas del fixture y 26 pruebas de la corrección `6bbd3cf`. El resumen de cada carpeta registra el estado del guardado y criterios semánticos. La sonda de la sesión anterior registra PS y etapas del cliente. El estado de quemadura se verificó también en la pantalla de combate.
 
 | Bloque | Resultado de combate |
 | --- | --- |
 | Chorro de Vapor | El registro de ambas expansiones indica Agua y 30 % de quemadura. Con la tirada fijada al 100 % en QA, quema al objetivo y Velo Agua lo protege. Termoconversión aún permite la quemadura. |
 | Cola Armadura | Bloquea Ataque Rápido. Picotazo con Alas Vendaval a PS completos obtiene +1 y todavía inflige daño. Los PS se cotejan en el cliente. |
 | Paleosíntesis y Carga Cuark | En ambas ediciones el rival con Velocidad entre 19 y 22 actúa antes del portador con 17 pese al clima o campo activo. Los controles confirman el orden base. |
-| Cuerpo Áureo | La corrección permite la quemadura con Rompemoldes, Turbollama, Terravoltaje o Micelio. El atacante ordinario sigue bloqueado. En dobles Gruñido baja al aliado y protege al portador frente al atacante ordinario. Las etapas del cliente coinciden con el servidor. |
+| Cuerpo Áureo | Fuego Fatuo quema con Rompemoldes, Turbollama, Terravoltaje o Micelio activos. Si Bilis suprime Rompemoldes, vuelve el bloqueo. En dobles Gruñido baja al compañero y protege al portador frente al atacante ordinario. En triples y rotatorios se comprueba la plaza atacada y se cotejan las etapas en servidor y cliente. |
 | Dinamo y Baya Aranja | Placaje deja al portador bajo el umbral, activa Dinamo y consume una Aranja. Acaba con 30 PS en servidor y cliente. Impactrueno recibe ×2. Los controles con Gruñido y Pistola Agua conservan el factor base. |
 | Desahogo | Gruñido baja a etapa 5 y activa ×2. Respondón sube a 7 y mantiene ×1. El cliente refleja ambas etapas. El patrón del primer verificador omite dos palabras de la traza y el resultado se corrige al reevaluarla. |
 | Homenaje Póstumo | Cero, uno y dos debilitados dan factores ×1, ×2 y ×3. El ataque acierta y consume un PP en todos los casos. |
@@ -1455,3 +1455,11 @@ Se ejecutaron 92 replays con las dos ROM españolas, incluidos controles, repeti
 | Objeto equipado 639 | Tras añadir el campo al fixture, el control 50 conserva su objeto y el 639 pierde el suyo al entrar y guardar en ambos juegos. Las dos copias tienen checksums válidos. El primer plan omitía el campo y se conserva como incidencia del generador. |
 
 `cargo build --release --locked` completado. `cargo test --locked --lib` sobre `6bbd3cf` da 217 aprobadas, seis omitidas y cero fallos. [Trazas y pendientes para Claude](QA_RELEVO_CLAUDE.md#auditoría-del-03122026) · [Inventario de objetos](INVENTARIO_OBJETOS.md)
+
+### Persistencia de un objeto equipado con ID 639
+
+Runtime `2e68b2a`. En dos copias de las cachés españolas se regeneraron las fuentes y se verificaron los dos ganchos del ARM9 y el gancho de ov167. Los ocho replays confirman en estado de combate y en ambos bancos de guardado que un objeto con ID 639 y donante nativo registrado se conserva. El control con el objeto 50 conserva su valor y los IDs 639 y 640 sin registro se descartan.
+
+En dos procesos nuevos, los guardados resultantes vuelven a entrar en combate con el ID 639. Pasaron 217 pruebas de Rust, con seis omitidas y cero fallos, y las cinco suites CTest del launcher.
+
+Las rutas de bolsa e instalación del launcher siguen pendientes de ampliación. El canario permanece en el directorio de QA. [Plan, controles y ubicaciones](INVENTARIO_OBJETOS.md#persistencia-del-primer-id-ampliado)

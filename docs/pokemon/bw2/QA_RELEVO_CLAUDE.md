@@ -4,6 +4,8 @@
 
 Punto de partida del launcher `058fb91` y runtime `b4db5de`. Los escenarios nuevos usan Blanco 2 y Negro 2 españoles, equipos de QA y parches locales. Las trazas `gen5-qa` registran el servidor. Las líneas `gen5-client-qa` leen el cliente visible y las capturas muestran sus mensajes y estados. Los planes e informes están en `build-pokemon/qa-auditoria-combate`.
 
+`cobertura-cierre-2026-12-03.json` cruza las 150 habilidades, los 275 movimientos y las 135 altas de objetos con la matriz. En las habilidades quedan 59 parciales, 17 provisionales y ocho sin prueba jugable. En movimientos hay 180 fichas que requieren implementar o validar el efecto. El resultado identifica cada ficha con su ID y su ubicación en el inventario.
+
 ### Paleosíntesis y Carga Cuark omiten el aumento de Velocidad
 
 - **Esperado.** Con sol o Campo Eléctrico respectivamente, la Velocidad más alta recibe ×1,5 y determina el orden. El portador con Velocidad 17 debe actuar antes de Magikarp con 19–22. En los controles gana Magikarp.
@@ -38,8 +40,9 @@ Punto de partida del launcher `058fb91` y runtime `b4db5de`. Los escenarios nuev
 - **Reproducción y ruta.** `plan-cierre-combate-lote-2.json`, casos `aureo-fatuo`, `aureo-rompemoldes` y `fatuo-control`. `src/nds/abilities.rs`, `move_condition_fails` aplicaba un bloqueo ajeno a la supresión nativa de habilidades.
 - **Evidencia y aceptación.** Doce casos pasan con el runtime corregido en `cierre-aureo-regresion`. Rompemoldes, Turbollama, Terravoltaje y Micelio permiten la quemadura. El atacante ordinario sigue bloqueado y el control sin Cuerpo Áureo se quema. `screens/frame-14400.png` confirma «QUE» con Rompemoldes y su ausencia en el control con Cuerpo Áureo.
 - **Control múltiple.** En cuatro replays de dobles de `cierre-aureo-dobles`, dos Gruñidos rivales dejan al aliado en etapa 4. El portador de Cuerpo Áureo queda en 6 frente a rivales ordinarios y en 4 con Rompemoldes. Las etapas coinciden en servidor y cliente en ambos juegos.
+- **Supresión y tres plazas.** Bilis anula Rompemoldes y Fuego Fatuo vuelve a bloquearse. En triples, el combatiente central conserva la etapa 6 con Cuerpo Áureo y el control cae a 3 tras tres Gruñidos. En rotatorios, la plaza 1 rota al frente, conserva la etapa 6 con Cuerpo Áureo y cae a 5 sin la habilidad. Se comprobaron las etapas del cliente en ambas ediciones. Ver `cierre-aureo-suprimido` y `cierre-aureo-tres-plazas`.
 
-> Si reaparece, revisa que el bloqueo de Cuerpo Áureo respete la habilidad activa del usuario. Mantén el bloqueo para el atacante ordinario y repite Fuego Fatuo y el control de Gruñido en dobles en ambas ediciones. Añade un control con la habilidad del atacante suprimida. [Referencia de Cuerpo Áureo](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
+> Si reaparece, revisa que el bloqueo de Cuerpo Áureo respete la habilidad activa del usuario. Repite Fuego Fatuo con Rompemoldes activo y suprimido por Bilis y los controles dirigidos de Gruñido en dobles, triples y rotatorios. Coteja el estado o las etapas en servidor y cliente en ambas ediciones. [Referencia de Cuerpo Áureo](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/abilities.ts)
 
 ### Incidencias de las pruebas y cobertura restante
 
