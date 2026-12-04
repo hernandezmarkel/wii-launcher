@@ -1,10 +1,11 @@
 # Uso en campo de un objeto evolutivo nuevo, en las dos ediciones (copias de QA de la Ruta 19). Solo QA: el Charizard
 # del equipo recibe en su primer hueco de evolución el método -Metodo con el objeto -Id hacia el archivo -Destino
 # (evo-qa.py). Parte de la recogida de objeto.ps1 (-Paso recoger) del mismo -Paquete, abre la bolsa, baja -Abajo
-# huecos, usa el objeto sobre el primer Pokémon, deja correr la evolución y guarda.
+# huecos, usa el objeto sobre el primer Pokémon, deja correr la evolución y guarda. -Parametro pone otro objeto en la
+# evolución (prueba negativa: el objeto usado no debe tener efecto ni gastarse).
 param([Parameter(Mandatory)][int]$Id, [Parameter(Mandatory)][string]$Paquete, [Parameter(Mandatory)][int]$Destino,
       [Parameter(Mandatory)][string]$Gen5, [Parameter(Mandatory)][string]$CacheDir, [int]$Abajo=9, [int]$Metodo=8,
-      [string]$Nombre='evolucion')
+      [string]$Nombre='evolucion', [int]$Parametro=0)
 $ErrorActionPreference='Stop'
 $q='build-pokemon/qa-auditoria-combate'
 $c="$q/campo"
@@ -12,7 +13,7 @@ $roms=@{'pokemon-black-2'="$env:LOCALAPPDATA/WiiLauncher/pokemon/cache/pokemon-b
         'pokemon-white-2'="$env:LOCALAPPDATA/WiiLauncher/pokemon/cache/pokemon-white-2/EA70C572/rom.nds"}
 foreach ($ed in 'pokemon-black-2','pokemon-white-2') {
     $pq="$c/paquetes/$ed-$Paquete-$Nombre/expansion.g5rp"
-    py -3 tools/campo/evo-qa.py $roms[$ed] "$c/paquetes/$ed-$Paquete/expansion.g5rp" $pq "6=$($Metodo):$($Id):$Destino" | Out-Null
+    py -3 tools/campo/evo-qa.py $roms[$ed] "$c/paquetes/$ed-$Paquete/expansion.g5rp" $pq "6=$($Metodo):$(if ($Parametro) { $Parametro } else { $Id }):$Destino" | Out-Null
     $estado="$((Get-ChildItem "$c/runs" -Directory -Filter "*-$Paquete-recogida-$ed" | Sort-Object Name | Select-Object -Last 1).FullName)/state"
     $downs=0..($Abajo-1) | % { $f=5500+$_*40; "$f-$($f+4):down" }
     # Objeto, «Usar», primer Pokémon; la evolución avanza sola con A cada 300 fotogramas; después, guardar.

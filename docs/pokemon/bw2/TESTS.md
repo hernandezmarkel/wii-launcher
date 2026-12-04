@@ -1888,6 +1888,7 @@ Paquete en `build-pokemon/qa-auditoria-combate/evolutivos/<edición>/paquete`, s
 | --- | --- | --- | --- |
 | Manzana Ácida (690) | Recogida, bolsa con icono y texto, «Usar», evolución a Flapple (947), objeto gastado y guardado | PASS | PASS |
 | Cordón Unión (702) | Lo mismo, hacia Alakazam (65) | PASS | PASS |
+| Manzana Ácida con la evolución puesta para la Manzana Dulce | «NO APTO» en la lista y «No tendría ningún efecto.»; Charizard y la manzana siguen igual | PASS | PASS |
 
 Hoja: `campo/hoja-evolutivos.png`. Sin prueba en campo: los métodos equipados (19, 20 y 6).
 
