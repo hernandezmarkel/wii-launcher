@@ -258,6 +258,7 @@ py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless build-pokemo
 & $tool append-evolution $rom $expansion129 $directorioNuevo 689 $iconosLocales   # 689–705, sigue en Gen5 129
 & $tool append-gold-cap $rom $expansionEvolutivos $directorioNuevo 706 $iconosLocales   # Chapa Dorada, Gen5 130
 & $tool append-fossils $rom $expansionChapa $directorioNuevo 707 $iconosLocales   # 707–712, sigue en Gen5 130
+& $tool append-beast-ball $rom $expansionFosiles $directorioNuevo 713 $iconosLocales   # Ente Ball, Gen5 131
 ```
 
 Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.

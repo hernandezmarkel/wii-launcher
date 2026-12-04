@@ -33,6 +33,8 @@ public:
     std::size_t file_count() const { return fat_.size(); }
     // Huecos libres (rellenos de 0xFF o 0x00) entre el final de los datos NTR y la región DSi.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_space() const;
+    // Lo que la cabecera o la FAT (con el parche superpuesto) referencian, ordenado.
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> used_space() const;
     bool read(std::uint64_t at, std::size_t n, Bytes& out) const;
     // Superpone un parche G5RP ya generado (p. ej. la expansión): las lecturas y la FAT lo ven, el espacio
     // libre empieza tras sus datos y un RomPatch creado después lo incluye al serializar.
@@ -83,8 +85,11 @@ public:
     std::size_t ranges() const { return ranges_.size(); }
     // El parche usa el espacio tras la región TWL: necesita gen5 con «romPatch» 2 (frontera en la cabecera).
     bool moves_twl_boundary() const { return boundary_ != 0; }
+    // Huecos recuperados de rangos de un parche anterior que ya nada referencia.
+    std::size_t reclaimed() const { return reclaimed_; }
 
 private:
+    std::size_t reclaimed_ = 0;
     const NdsRom& rom_;
     std::map<std::uint64_t, Bytes> ranges_;
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_;

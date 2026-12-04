@@ -309,12 +309,14 @@ int main(int argc, char** argv) {
     // append-fossils <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>: Fósil Mandíbula,
     // Fósil Aleta y los cuatro fósiles de Galar, restaurables en el Museo de Ciudad Gres (sin runtime nuevo).
     const bool fossils = cmd == "append-fossils" && argc == 7;
+    // append-beast-ball <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp>: Ente Ball (Gen5 131)
+    const bool beast_ball = cmd == "append-beast-ball" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils) {
+        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -529,6 +531,22 @@ int main(int argc, char** argv) {
             AliasItem item{std::atoi(argv[5]), 45, 0, "Chapa Dorada",
                            "Bonita chapa dorada, menos común que la plateada. Hay gente que las aprecia mucho.",
                            std::move(graphic), -1, kAliasGoldBottleCap};
+            std::vector<AliasItem> aliases;
+            aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (beast_ball) {
+            // Nombre y texto oficiales españoles de PokéAPI (887). Donante Poké Ball (4): bolsillo, lanzamiento y
+            // registro como Poké Ball; gen5 cambia el multiplicador de captura. Boundless no tiene su icono: si
+            // falta beast-ball.4bpp, usa el del donante (provisional). Precio 0: no se vende.
+            const auto icon = fs::u8path(argv[6]) / "beast-ball.4bpp";
+            auto graphic = fs::exists(icon) ? read_bytes(icon) : Bytes{};
+            if (!graphic.empty() && graphic.size() != 544) {
+                std::cerr << "El icono de la Ente Ball no mide 544 bytes.\n";
+                return 1;
+            }
+            AliasItem item{std::atoi(argv[5]), kPokeBall, 0, "Ente Ball",
+                           "Poké Ball algo distinta a las demás con la que resulta difícil capturar Pokémon.",
+                           std::move(graphic), -1, kAliasBeastBall};
             std::vector<AliasItem> aliases;
             aliases.push_back(std::move(item));
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);

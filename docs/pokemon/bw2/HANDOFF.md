@@ -1033,3 +1033,15 @@ QA nueva (solo QA): `tools/campo/fosil.ps1`, `bolsa-poner.py` (objetos en la bol
 **Chapa Plateada.** Aplazada por decisión del usuario (04/12/2026).
 
 **Siguiente acción.** Fase 5: Ente Ball; después Mochila Escape, consumibles, bayas y formas.
+
+## 04/12/2026 · Relevo Gen5 112: Ente Ball 713 (fase 5) y huecos del generador
+
+**Ente Ball (713, Gen5 131).** Alias de la Poké Ball (4) con el tipo 0x49 de G5IT v5. Nombre y texto oficiales de PokéAPI (887), precio 0, icono del donante (Boundless no lo tiene; provisional). Gancho nuevo `BattleBallModifier` (156) en ov167 + 0x15eb8, justo después de que `CheckBallCapture` llame a `GetBallCaptureMod`: con la Ente Ball pone el multiplicador a ×5 (0x5000) si el objetivo es un Ultraente (nacional 793–799 y 803–806, índices internos 899–905 y 909–912) y a ×0,1 (410/4096) si no. El juego la registra como **Poké Ball**: `BattleMon_SetCaughtBall` convierte el objeto con `PML_ItemMonsBallConvID`, que da 0 para 713, y el juego pone 4. Una ball propia (número 26) necesitaría gráficos de ball en combate, resumen y caja: no se ha hecho.
+
+**Huecos del generador.** Cada `append-*` reubicaba al final de la imagen los archivos que crecen (textos 349, datos de objetos 371) y dejaba las copias anteriores en el parche sin que nada las referenciara. Tras unas cuarenta ampliaciones, Negro 2 se quedó sin espacio («No hay espacio libre en la imagen»). `RomPatch` ahora quita del parche los rangos de un parche anterior que ni la FAT ni la cabecera referencian y usa esos huecos antes que el final de la imagen; la frontera NTR/TWL de la cabecera nunca retrocede. El paquete pasa de 236 a 54 MB. Comprobado archivo a archivo contra el paquete de los fósiles: cabecera igual y solo cambian los archivos 349, 371 y 575, en las dos ediciones.
+
+**Fallo previo (no de la Ente Ball).** Capturar cualquier especie de la expansión acaba en «Se ha producido un error. Apaga la consola.» justo tras «Los datos de…» (registro en la Pokédex), en las dos ediciones: Nihilego con Poké Ball y el paquete de los fósiles, Nihilego y Chespin con Ente Ball. Las especies nativas se capturan bien. Corresponde a la fase de Pokédex; es lo siguiente que miro.
+
+QA nueva (solo QA): `tools/campo/salvajes-qa.py` (encuentros de hierba de una zona; copia del paquete con una especie en los doce huecos y tasa 50), `bolsa-cambiar.py` (cambia un objeto de la bolsa por otro), `captura.ps1` (captura en la Ruta 19 con los toques de la QA de megas) y `GEN5_QA_BALL_CATCH` en gen5 (toda ball captura, con tres sacudidas). `correr.ps1` admite `-Seconds`. [Pruebas](TESTS.md#ente-ball-713-gen5-131)
+
+**Siguiente acción.** El error al capturar especies de la expansión; después, Mochila Escape, Confites, Galanuez, máscaras y objetos de forma.

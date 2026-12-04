@@ -1931,3 +1931,19 @@ Sin caso propio: Dracovish y Arctozolt (mismo código que las otras dos parejas)
 **Aleatorización.** Seis semillas `relevo-fosiles-N` por edición, con `build-pokemon/qa-randomizer-relevo/bin/wl_pokemon_rand.exe`. Suelo/salvajes/tiendas por edición, iguales en las dos: 706 5/5/0, 707 7/5/0, 708 2/5/0, 709 7/6/0, 710 5/3/0, 711 7/6/0, 712 4/4/0. Ninguno en tiendas (precio 0). Se conservan los `.json`; los `.g5rp` se regeneran con la misma orden.
 
 CTest 5/5.
+
+## Ente Ball 713 (Gen5 131)
+
+Runtime `gen5-ente.exe` (Gen5 131, con `GEN5_QA_BALL_CATCH`), caché `cache-ente` (recompilada con `gen5 update`). Paquete en `ente/<edición>/paquete`, sobre el de los fósiles, con `append-beast-ball`. Encuentros de la Ruta 19 (zona 437, tabla 128) cambiados con `salvajes-qa.py` al nivel 30; estado `20261125-130924-<ed>-guardar-en-ruta19` con sus Poké Balls cambiadas por Ente Balls (`bolsa-cambiar.py`). Rust: 234 pruebas (tipo 0x49 válido, 0x4a no; ×5 para Ultraentes, ×0,1 para Necrozma, Magearna y nativos). CTest 5/5 (capacidad 131; tipo 0x49 solo con la Poké Ball de donante).
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Bolsa de combate: la Ente Ball sale en Poké Balls con su nombre y texto | PASS | PASS |
+| Contra Nihilego: traza `beast ball 713 species 899 modifier 0x5000` | PASS | PASS |
+| Contra Patrat: traza `modifier 0x19a`; sin forzar, se escapa | PASS | — |
+| Patrat capturado (forzado con `GEN5_QA_BALL_CATCH`): registro en la Pokédex, al equipo y guardado; la ball guardada es la 4 (Poké Ball) | PASS | PASS |
+| Capturar una especie de la expansión (Nihilego, Chespin) | FAIL previo | FAIL previo |
+
+El último caso falla igual con una Poké Ball y el paquete de los fósiles (Nihilego en Negro 2): no lo causa la Ente Ball. Pantalla de error tras «Los datos de…».
+
+**Paquete.** Comparado archivo a archivo con el de los fósiles (`comparar_g5rp.py` de la sesión): cabecera igual y solo cambian los archivos 349 (textos), 371 (datos de objetos) y 575, los tres en huecos recuperados. 54 343 508 bytes frente a 236 479 816.

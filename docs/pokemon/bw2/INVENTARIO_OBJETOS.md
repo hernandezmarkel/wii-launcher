@@ -65,7 +65,15 @@ Estado: verificado en QA; precio y obtención sin decidir (no se vende). [Prueba
 | 711 | `fossilized-drake` | Dracofósil | mitad de abajo | del donante, provisional |
 | 712 | `fossilized-dino` | Plesiofósil | mitad de abajo | del donante, provisional |
 
-Estado: verificado en QA; precio y obtención sin decidir (no se venden). Quedan **22 identidades pendientes** (Mochila Escape, los siete Confites, Brazal y Corona Galanuez, la Chapa Plateada, aplazada, la Ente Ball, seis objetos de forma y cuatro máscaras) y 316 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 311 entre 713 y 1023. [Pruebas](TESTS.md#fósiles-707712-fase-5-del-relevo-gen5-112)
+Estado: verificado en QA; precio y obtención sin decidir (no se venden).
+
+### Ente Ball (713)
+
+| ID | Identidad | Nombre | Efecto | Icono |
+| --- | --- | --- | --- | --- |
+| 713 | `beast-ball` | Ente Ball | ×5 contra Ultraentes, ×0,1 contra el resto (Gen5 131); se guarda como Poké Ball | del donante, provisional |
+
+Estado: verificada en QA; precio y obtención sin decidir (no se vende). Quedan **21 identidades pendientes** (Mochila Escape, los siete Confites, Brazal y Corona Galanuez, la Chapa Plateada, aplazada, seis objetos de forma y cuatro máscaras) y 315 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 310 entre 714 y 1023. [Pruebas](TESTS.md#ente-ball-713-gen5-131) [Pruebas](TESTS.md#fósiles-707712-fase-5-del-relevo-gen5-112)
 
 ### Regenerar el catálogo comparado
 

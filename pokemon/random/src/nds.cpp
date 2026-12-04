@@ -116,6 +116,20 @@ std::uint64_t NdsRom::twl_start() const {
     return static_cast<std::uint64_t>(u16(header_, 0x92)) * 0x80000;
 }
 
+std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::used_space() const {
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> used{{0, 0x8000}};
+    for (const auto& [start, end] : fat_) if (end > start) used.push_back({start, end});
+    for (std::size_t at : {0x20u, 0x30u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 0xC)});
+    for (std::size_t at : {0x40u, 0x48u, 0x50u, 0x58u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 4)});
+    if (u32(header_, 0x68)) used.push_back({u32(header_, 0x68), u32(header_, 0x68) + 0x2400});
+    if (header_[0x12] & 0x02) {
+        for (std::size_t at : {0x1C0u, 0x1D0u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 0xC)});
+        for (std::size_t at : {0x1E0u, 0x1E8u, 0x1F0u, 0x1F8u}) used.push_back({u32(header_, at), u32(header_, at) + u32(header_, at + 4)});
+    }
+    std::sort(used.begin(), used.end());
+    return used;
+}
+
 std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::free_space() const {
     // Todo lo que la cabecera o la FAT referencian está ocupado.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> used{{0, 0x8000}};
@@ -411,7 +425,36 @@ Bytes lz_compress(const Bytes& in) {
     return out;
 }
 
-RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), ranges_(rom.overlay()), free_(rom.free_space()) {}
+RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), ranges_(rom.overlay()), free_(rom.free_space()) {
+    // Un archivo que un parche anterior reubicó y otro volvió a mover deja su rango sin referencia: ni la FAT ni
+    // la cabecera lo nombran. Se quita del parche y su sitio vuelve a estar libre (las ampliaciones encadenadas,
+    // de un objeto en cada paso, agotaban la imagen de Negro 2).
+    const auto used = rom.used_space();
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> dead;
+    for (auto it = ranges_.begin(); it != ranges_.end();) {
+        const std::uint64_t start = it->first, end = start + it->second.size();
+        const bool referenced = start < 0x8000 || it->second.empty() ||
+            std::any_of(used.begin(), used.end(), [&](const auto& u) { return u.first < end && u.second > start; });
+        if (referenced || start % 0x200) { ++it; continue; }
+        dead.push_back({start, (end + 0x1FF) & ~std::uint64_t{0x1FF}});
+        it = ranges_.erase(it);
+    }
+    // Los huecos contiguos se unen; ninguno llega a un dato que siga en uso ni a otro rango del parche.
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> merged;
+    for (const auto& gap : dead) {
+        if (!merged.empty() && merged.back().second >= gap.first) merged.back().second = std::max(merged.back().second, gap.second);
+        else merged.push_back(gap);
+    }
+    // Van delante del espacio que queda al final, que se guarda para los archivos que no quepan en ellos.
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> holes;
+    for (auto& [start, end] : merged) {
+        for (const auto& u : used) if (u.first >= start && u.first < end) end = u.first & ~std::uint64_t{0x1FF};
+        if (auto next = ranges_.lower_bound(start); next != ranges_.end() && next->first < end) end = next->first & ~std::uint64_t{0x1FF};
+        if (end > start) holes.push_back({start, end});
+    }
+    free_.insert(free_.begin(), holes.begin(), holes.end());
+    reclaimed_ = merged.size();
+}
 
 bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& error) {
     if (id >= rom_.file_count()) { error = "Archivo fuera de rango."; return false; }
@@ -468,10 +511,14 @@ Bytes RomPatch::serialize() const {
     Bytes out{'G', '5', 'R', 'P', 1, 0, 0, 0, 0, 0, 0, 0};
     auto ranges = ranges_;
     if (boundary_) {
-        // Cabecera 0x90 (fin de la región NTR) y 0x92 (inicio de la TWL), en unidades de 512 KiB.
+        // Cabecera 0x90 (fin de la región NTR) y 0x92 (inicio de la TWL), en unidades de 512 KiB. Un hueco
+        // recuperado puede quedar antes de la frontera que ya movió un parche anterior: nunca se retrocede.
+        std::uint32_t units = static_cast<std::uint32_t>(boundary_ / 0x80000);
+        if (const auto old = ranges.find(0x90); old != ranges.end() && old->second.size() == 4)
+            units = std::max<std::uint32_t>(units, u16(old->second, 2));
         Bytes edge(4);
-        put16(edge, 0, static_cast<std::uint32_t>(boundary_ / 0x80000));
-        put16(edge, 2, static_cast<std::uint32_t>(boundary_ / 0x80000));
+        put16(edge, 0, units);
+        put16(edge, 2, units);
         ranges[0x90] = edge;
     }
     put32(out, 8, static_cast<std::uint32_t>(ranges.size()));

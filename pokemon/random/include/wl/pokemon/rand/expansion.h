@@ -201,6 +201,10 @@ constexpr int kAliasFreshStart = kAliasExpCandy + kExpCandySizes, kFreshStartKin
 // Entrenamiento Extremo de Escarlata y Púrpura). Lleva el mensaje 29 de la lista del equipo, tras el del Mochi
 // Reinicio (que se añade también si falta). Requiere Gen5 130.
 constexpr int kAliasGoldBottleCap = kAliasFreshStart + 1, kGoldBottleCapKind = 0x48;
+// Ente Ball: tipo 0x49 en G5IT v5, alias de la Poké Ball. El runtime multiplica la captura por 5 contra un Ultraente
+// y por 0,1 contra cualquier otro (Sol y Luna en adelante). El juego la registra como Poké Ball: no tiene número de
+// ball ni gráficos propios. Requiere Gen5 131.
+constexpr int kAliasBeastBall = kAliasGoldBottleCap + 1, kBeastBallKind = 0x49, kPokeBall = 4;
 // Objetos equipables con regla propia (G5IT v5, Gen5 111), sobre los manejadores del donante: Bola de Nieve,
 // Musgo Brillante y Seguro Debilidad con la Pila (546); Baya Biglia con la Jaboca (211) y Maranga con la Rowap (212).
 constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolicy = 0x62, kHeldKeeBerry = 0x63,
