@@ -454,6 +454,10 @@ int main(int argc, char** argv) {
                 // cuyo manejador de potencia sustituye el runtime.
                 {"punching-glove", 266, kHeldPunchingGlove, "Guante de Boxeo",
                  "Aumenta la potencia de los puñetazos del portador y evita que hagan contacto."},
+                // 1176, Escarlata y Púrpura: «Aumenta el Ataque Especial al emplear un movimiento que usa sonido».
+                // Donante Piedra Eterna.
+                {"throat-spray", 229, kHeldThroatSpray, "Espray Bucal",
+                 "Aumenta el Ataque Especial al emplear un movimiento que usa sonido. Se consume."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
