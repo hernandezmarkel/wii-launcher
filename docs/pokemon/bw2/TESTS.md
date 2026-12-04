@@ -1755,3 +1755,34 @@ Hoja: `campo/hoja-botas.png`.
 **Aleatorización.** Seis semillas `relevo-botas-N` por edición en `botas/aleatorio`, Caos con `WL_RAND_EXPANSION=1` y `WL_BASE_PATCH` absoluto, con `qa-randomizer-relevo/bin/wl_pokemon_rand.exe`. Las Botas salieron 8 veces en el suelo, 5 en salvajes y ninguna en tiendas en cada edición; el Chaleco, 3, 7 y 0. Cada generación es determinista.
 
 **Regresiones con `gen5-botas.exe`.** Gafa 12/12, Chaleco 12/12, semillas 16/16, fase 2 12/12, clima y prioridad 8/8, lote 106 8/8. `b2-chaleco-fisico` y `b2-chaleco-estado` necesitaron una repetición porque su primer combate no empezó. CTest 5/5 y `cargo test held_items` 6/6.
+
+## Capa Furtiva (fase 5 del relevo Gen5 112)
+
+Runtime `7b27ec4` (`gen5-capa.exe`, `cache-capa`, capacidad 116, con `gen5 update` por los ganchos nuevos). Paquete `capa/<edición>/paquete`, generado con `append-competitive ... 675 competitivos/iconos covert-cloak` sobre el de las Botas.
+
+**Combate.** Plan `capa/plan-capa.json` (de `capa/plan.py`), ejecución final `capa/r2`. Dos turnos; el rival ataca y el jugador usa Salpicadura. El plan fuerza al 100 % el efecto secundario de Golpe Cuerpo, Burbuja y Golpe Cabeza; Golpe Cabeza lleva prioridad +1 para que el rival ataque antes. Se comprueba al final del turno 2.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Golpe Cuerpo contra la Capa: sin estado, traza `blocks Condition` y el objeto se conserva | Pasa | Pasa |
+| Golpe Cuerpo sin Capa: paralizado y sin traza | Pasa | Pasa |
+| Burbuja contra la Capa: Velocidad intacta y traza `blocks StatChange` | Pasa | Pasa |
+| Burbuja sin Capa: Velocidad −2 tras dos golpes | Pasa | Pasa |
+| Golpe Cabeza contra la Capa: Salpicadura se usa los dos turnos (PP 3) y traza `blocks Flinch` | Pasa | Pasa |
+| Golpe Cabeza sin Capa: retrocede los dos turnos (PP 5) | Pasa | Pasa |
+| Placaje con Toque Tóxico contra la Capa: sin estado y traza `blocks PoisonTouch` | Pasa | Pasa |
+| Golpe Cuerpo contra la Capa con Torpeza: paralizado y sin traza | Pasa | Pasa |
+
+**Campo.** `tools/campo/objeto.ps1 -Id 675 -Paquete capa -Gen5 gen5-capa.exe -CacheDir cache-capa`, pasos `recoger`, `ver -Abajo 9` y `dar -Abajo 9`.
+
+| Comprobación | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida en la bola 7001 y guardado: 675 en la bolsa de los dos bancos | Pasa | Pasa |
+| Tras recargar, la bolsa muestra «Capa Furtiva», el icono del donante, «x 1» y la descripción | Pasa | Pasa |
+| Dársela a Charizard desde la bolsa y guardar: 675 equipado en los dos bancos y fuera de la bolsa | Pasa | Pasa |
+
+Hoja: `campo/hoja-capa.png`.
+
+**Aleatorización.** Seis semillas `relevo-capa-N` por edición en `capa/aleatorio`, como las de las Botas. La Capa salió 7 veces en el suelo, 2 en salvajes y ninguna en tiendas en cada edición; las Botas, 4, 3 y 0. Cada generación es determinista.
+
+**Regresiones con `gen5-capa.exe`.** Gafa 12/12, Chaleco 12/12, Botas 14/14, semillas 16/16, fase 2 12/12, clima y prioridad 8/8, lote 106 8/8. CTest 5/5 y `cargo test held_items` 7/7.

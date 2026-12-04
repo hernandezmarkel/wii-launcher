@@ -896,4 +896,18 @@ La expectativa de Hidrovapor sin sol de `plan-clima-prioridad.json` buscaba una 
 
 El binario `build-pokemon/wl_pokemon_rand.exe` es antiguo (24/11). El actual está en `build-pokemon/qa-randomizer-relevo/bin/`.
 
-**Siguiente acción.** Fase 5: Capa Furtiva y Amuleto Puro, después Hierba Copia, Dado Trucado, Guante de Boxeo y Espray Bucal.
+## 04/12/2026 · Relevo Gen5 112: Capa Furtiva (fase 5)
+
+Runtime `7b27ec4`, capacidad 116. El tipo 0x6C, alias de la Piedra Eterna (229), da la Capa Furtiva en el ID 675. Aplica las reglas de Polvo Escudo de Gen V con cuatro ganchos de entrada en ov167:
+- 140 (`ServerEvent_CheckMoveAddCondition`): sin problema de estado secundario, salvo los de atrapar (Constricción, Atadura…), que son efecto principal.
+- 141 (`ServerEvent_RollStatDropEffectChance`): sin cambios de características secundarios, salvo los que el atacante se aplica a sí mismo.
+- 142 (`ServerEvent_CheckFlinch`): sin retroceso, también el de la Roca del Rey.
+- 143 (`HandlerPoisonTouch`): Toque Tóxico no envenena al portador.
+
+Torpeza, Embargo y Zona Mágica la anulan. Sin caso propio: Daño Secreto y Lanzamiento, que en Polvo Escudo leen la marca de efecto bloqueado; con la Capa siguen con la ruta nativa.
+
+Launcher: `append-competitive ... 675 ... covert-cloak`, con el nombre oficial y el texto de Escarlata y Púrpura resumido. Boundless no tiene icono: lleva el de la Piedra Eterna, provisional.
+
+Verificado en las dos ediciones: 16/16 combates, recogida, bolsa, equipar y guardar, y aleatorización. Regresiones con el runtime nuevo: Gafa 12/12, Chaleco 12/12, Botas 14/14, semillas 16/16, fase 2 12/12, clima y prioridad 8/8 y lote 106 8/8. [Pruebas](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112)
+
+**Siguiente acción.** Fase 5: Amuleto Puro, después Hierba Copia, Dado Trucado, Guante de Boxeo y Espray Bucal.

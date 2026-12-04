@@ -240,6 +240,7 @@ Los competitivos de la fase 5 se añaden de uno en uno, sobre el paquete anterio
 ```powershell
 & $tool append-competitive $rom $expansion113 $directorioNuevo 673 $iconosLocales assault-vest   # Gen5 114
 & $tool append-competitive $rom $expansion114 $directorioNuevo 674 $iconosLocales heavy-duty-boots   # Gen5 115
+& $tool append-competitive $rom $expansion115 $directorioNuevo 675 $iconosLocales covert-cloak   # Gen5 116
 ```
 
 Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.

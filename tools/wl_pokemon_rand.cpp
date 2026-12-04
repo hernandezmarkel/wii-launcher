@@ -433,6 +433,10 @@ int main(int argc, char** argv) {
                 // obstaculizarlo, como las trampas». Donante Piedra Eterna, sin efectos en combate.
                 {"heavy-duty-boots", 229, kHeldHeavyDutyBoots, "Botas Gruesas",
                  "Anulan los efectos de las trampas que se colocan a los pies de su portador."},
+                // 1701, Escarlata y Púrpura: «Capa con capucha que engaña al rival. Oculta a quien la lleve y lo
+                // protege de los efectos secundarios de los movimientos de sus rivales». Donante Piedra Eterna.
+                {"covert-cloak", 229, kHeldCovertCloak, "Capa Furtiva",
+                 "Protege al portador de los efectos secundarios de los movimientos rivales."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),

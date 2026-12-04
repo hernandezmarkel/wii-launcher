@@ -409,6 +409,8 @@ El Chaleco Asalto usa el tipo 0x6A (capacidad 114) y el ID 673. Su aviso de comb
 
 Las Botas Gruesas usan el tipo 0x6B (capacidad 115) y el ID 674. Sus ganchos viven en ov169, que se carga en la VRAM LCDC; desde `4ee322a` el análisis del recompilador acepta punteros a 0x06800000–0x068A4000 para recompilar esos manejadores.
 
+La Capa Furtiva usa el tipo 0x6C (capacidad 116) y el ID 675.
+
 Las capacidades físicas del guardado son 310 objetos, 83 claves, 109 MT/MO, 48 medicinas y 64 bayas distintas. El límite por entrada es 999 unidades, salvo las MT/MO con una unidad. El Bolsillo extra selecciona entradas de esos bolsillos y su mapa de 21 palabras solo representa IDs hasta 671. Se conservaron `BagSave` y los dos bancos. El caso real de 48 medicinas reutiliza la evidencia de Gen5 107. El resto de capacidades se contrastó con `include/save/bag.h` y el lector de QA.
 
 La Pokédex ampliada sigue pendiente. En `include/system/savedata/pokedex_savedata.h`, el bloque 0x36 ocupa 0x4DC bytes. Registra capturas en 84 bytes y vistos y mostrados en cuatro listas del mismo tamaño diferenciadas por sexo y shiny. Las formas usan listas de 11 bytes, con índices de la tabla nativa. El puntero de selección guarda 10 bits y la lista de interfaz declara 649 filas. Las 1025 especies requieren al menos 129 bytes por lista y 11 bits para expresar el último nacional. Antes de cambiar el tamaño del bloque, el primer piloto debe registrar originales, Pecharunt y una mega con identidades distintas, recargar los dos bancos y comprobar que el guardado anterior sigue abriendo. [Auditoría previa](LIMITES_EXPANSION.md#décima-ronda-número-de-pokédex-26112026)
