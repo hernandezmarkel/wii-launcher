@@ -97,6 +97,66 @@ static void slots() {
     fs::remove_all(root, ec);
 }
 
+static void rom_padding_between_relocated_files() {
+    const auto path = fs::temp_directory_path() / "wl-rand-padding.nds";
+    Bytes image(0xe000, 0xff);
+    std::fill_n(image.begin(), 0x1000, 0);
+    put32(image, 0x40, 0x4000);
+    put32(image, 0x44, 9);
+    put32(image, 0x48, 0x4200);
+    put32(image, 0x4c, 16);
+    put32(image, 0x80, 0x9000);
+    put32(image, 0x4000, 8);
+    put16(image, 0x4004, 0);
+    put16(image, 0x4006, 1);
+    image[0x4008] = 0;
+    put32(image, 0x4200, 0x8800);
+    put32(image, 0x4204, 0x8a00);
+    put32(image, 0x4208, 0x8a00);
+    put32(image, 0x420c, 0x8c00);
+    image[0x9800] = 0x29;  // dato ajeno a la FAT que corta el primer tramo de relleno
+    std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(image.data()), image.size());
+
+    {
+        NdsRom rom;
+        std::string error;
+        CHECK(rom.open(path, error));
+        Bytes previous{'G', '5', 'R', 'P', 1, 0, 0, 0, 3, 0, 0, 0};
+        const auto append = [&](std::uint32_t at, const Bytes& data) {
+            Bytes record(12);
+            put32(record, 0, at);
+            put32(record, 8, static_cast<std::uint32_t>(data.size()));
+            previous.insert(previous.end(), record.begin(), record.end());
+            previous.insert(previous.end(), data.begin(), data.end());
+        };
+        Bytes entry(8);
+        put32(entry, 0, 0xd800);
+        put32(entry, 4, 0xe000);
+        append(0x4208, entry);
+        append(0xa040, Bytes(0x1c0, 0x12));  // rango protegido del parche, fuera de la FAT
+        append(0xd800, Bytes(0x800, 0x36));
+        CHECK(rom.apply_patch(previous, error));
+        RomPatch patch(rom);
+        const Bytes grown(0x900, 0x55);
+        CHECK(patch.replace_file(0, grown, error));
+        CHECK(rom.apply_patch(patch.serialize(), error));
+        CHECK(rom.file_range(0).first == 0xa200);
+        Bytes got;
+        CHECK(rom.read_file(0, got) && got == grown);
+        CHECK(rom.read_file(1, got) && got == Bytes(0x800, 0x36));
+        CHECK(rom.read(0x9800, 1, got) && got == Bytes{0x29});
+        CHECK(rom.read(0xa040, 0x1c0, got) && got == Bytes(0x1c0, 0x12));
+
+        RomPatch again(rom);
+        const Bytes larger(0xa00, 0x56);
+        CHECK(again.replace_file(0, larger, error));
+        CHECK(rom.apply_patch(again.serialize(), error));
+        CHECK(rom.overlay().count(0xa200) == 0);
+        CHECK(rom.read_file(0, got) && got == larger);
+    }
+    fs::remove(path);
+}
+
 static void expansion_sprite_bounds() {
     constexpr std::size_t donor = 11 * 20;
     constexpr std::size_t slot = 12;
@@ -220,8 +280,11 @@ static void expansion_items() {
     CHECK(!expansion_item_ids(table, ids));
     put16(table, entry(1022) + 2, kPokeBall);
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kNectarKind;
+    CHECK(!expansion_item_ids(table, ids));
     put16(table, entry(1022) + 2, kRareCandy);
-    table[entry(1022)] = kBeastBallKind + 1;
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kNectarKind + kNectarCount;
     CHECK(!expansion_item_ids(table, ids));
     table[entry(1022)] = kHeldWeaknessPolicy;  // equipable con regla propia (Gen5 111)
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
@@ -312,6 +375,7 @@ int main() {
     reference_catalog();
     rng();
     formats();
+    rom_padding_between_relocated_files();
     expansion_sprite_bounds();
     expansion_items();
     slots();

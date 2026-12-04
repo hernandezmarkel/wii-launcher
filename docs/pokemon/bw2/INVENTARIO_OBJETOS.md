@@ -1,6 +1,15 @@
 # Objetos modernos pendientes
 
-Las tablas de producción examinadas en el cierre de Gen5 131 tienen **205 entradas activas por edición**, 70 de ellas en los IDs ampliados. G5IT v5 deja **315 IDs libres** (667–671 y 714–1023). Este recuento procede de los dos auxiliares `.objetos` del paquete de Ente Ball. La lista de ausencias de la fase sigue más abajo, con la Chapa Plateada aplazada. Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas](TESTS.md#captura-y-registro-ampliado-gen5-132)
+Las tablas de Gen5 133 tienen **209 entradas activas por edición**, 74 de ellas en los IDs ampliados. G5IT v5 deja **311 IDs libres** (667–671 y 718–1023). El paquete anterior, de Ente Ball, tiene 205 entradas y 315 IDs libres. La lista histórica de ausencias se mantiene más abajo, con la Chapa Plateada aplazada. Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132) · [Pruebas de néctares](TESTS.md#néctares-de-oricorio-gen5-133)
+
+| ID | Identidad | Nombre | Forma de Oricorio | Icono de Boundless |
+| ---: | --- | --- | --- | ---: |
+| 714 | `red-nectar` | Néctar Rojo | Flamenco (Fuego/Volador) | 1363 |
+| 715 | `yellow-nectar` | Néctar Amarillo | Animado (Eléctrico/Volador) | 1365 |
+| 716 | `pink-nectar` | Néctar Rosa | Plácido (Psíquico/Volador) | 1367 |
+| 717 | `purple-nectar` | Néctar Violeta | Refinado (Fantasma/Volador) | 1369 |
+
+Se usan desde el Botiquín. Se consumen solo cuando cambia el estilo y se registra la nueva forma. Son elegibles para el Randomlocke. Precio 0 y fuera de tiendas hasta decidir su obtención en la aventura. Quedan los dos objetos de Zacian y Zamazenta en la familia de cambio de forma.
 
 El catálogo combinado de Gen5 111 contiene 159 identidades por edición. Al contrastarlo con PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619`, 25 de las 91 candidatas están incorporadas y quedan 66 pendientes del alcance revisado. Antes del relevo, el paquete G5IT v3 contenía 135 identidades y el v4 contenía 139. Las cifras cuentan entradas activas del catálogo. La comprobación de cada efecto y recurso sigue en [Pruebas](TESTS.md).
 

@@ -35,6 +35,8 @@ public:
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_space() const;
     // Lo que la cabecera o la FAT (con el parche superpuesto) referencian, ordenado.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> used_space() const;
+    // Relleno comprobado entre archivos reubicados, después del final lógico de la ROM original.
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> tail_padding_gaps() const;
     bool read(std::uint64_t at, std::size_t n, Bytes& out) const;
     // Superpone un parche G5RP ya generado (p. ej. la expansión): las lecturas y la FAT lo ven, el espacio
     // libre empieza tras sus datos y un RomPatch creado después lo incluye al serializar.
@@ -93,6 +95,7 @@ private:
     const NdsRom& rom_;
     std::map<std::uint64_t, Bytes> ranges_;
     std::vector<std::pair<std::uint64_t, std::uint64_t>> free_;
+    bool checked_tail_padding_ = false;
     std::uint64_t boundary_ = 0;  // nueva frontera NTR/TWL (múltiplo de 512 KiB) o 0
 };
 

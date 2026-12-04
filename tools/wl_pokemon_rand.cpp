@@ -311,12 +311,14 @@ int main(int argc, char** argv) {
     const bool fossils = cmd == "append-fossils" && argc == 7;
     // append-beast-ball <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp>: Ente Ball (Gen5 131)
     const bool beast_ball = cmd == "append-beast-ball" && argc == 7;
+    // append-nectars <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>
+    const bool nectars = cmd == "append-nectars" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball) {
+        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : cmd == "migrate-items" ? 5 : 4]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -549,6 +551,28 @@ int main(int argc, char** argv) {
                            std::move(graphic), -1, kAliasBeastBall};
             std::vector<AliasItem> aliases;
             aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (nectars) {
+            struct Nectar { const char* canonical; const char* name; const char* style; };
+            constexpr Nectar list[] = {
+                {"red-nectar", "Néctar Rojo", "Flamenco"},
+                {"yellow-nectar", "Néctar Amarillo", "Animado"},
+                {"pink-nectar", "Néctar Rosa", "Plácido"},
+                {"purple-nectar", "Néctar Violeta", "Refinado"},
+            };
+            const int first = std::atoi(argv[5]);
+            std::vector<AliasItem> aliases;
+            for (int i = 0; i < kNectarCount; ++i) {
+                const auto& nectar = list[i];
+                auto graphic = read_bytes(fs::u8path(argv[6]) / (std::string(nectar.canonical) + ".4bpp"));
+                if (graphic.size() != 544) {
+                    std::cerr << "Falta el icono nativo (544 bytes) de " << nectar.name << ".\n";
+                    return 1;
+                }
+                aliases.push_back({first + i, kRareCandy, 0, nectar.name,
+                                   std::string("Cambia el estilo de Oricorio al estilo ") + nectar.style + ".",
+                                   std::move(graphic), -1, kAliasNectar + i});
+            }
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (fossils) {
             // Nombres y textos oficiales españoles de PokéAPI (729, 730, 1163–1166); los de Galar sin «Su apariencia

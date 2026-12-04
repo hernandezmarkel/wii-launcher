@@ -188,6 +188,41 @@ std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::free_space() const 
     return out;
 }
 
+std::vector<std::pair<std::uint64_t, std::uint64_t>> NdsRom::tail_padding_gaps() const {
+    const auto tail = twl_start() && u32(header_, 0x210) ? u32(header_, 0x210) : u32(header_, 0x80);
+    if (tail < 0x8000 || tail >= size_) return {};
+    auto used = used_space();
+    // También se conservan los rangos superpuestos que no sean archivos de la FAT.
+    for (const auto& [start, data] : overlay_) {
+        if (!data.empty()) used.emplace_back(start, start + data.size());
+    }
+    std::sort(used.begin(), used.end());
+    const auto aligned = [](std::uint64_t n) { return (n + 0x1ff) & ~std::uint64_t{0x1ff}; };
+    std::vector<std::pair<std::uint64_t, std::uint64_t>> out;
+    std::uint64_t cursor = aligned(tail);
+    Bytes probe;
+    for (const auto& [start, end] : used) {
+        if (start >= size_) break;
+        // El espacio posterior al último rango ya lo considera free_space().
+        const auto limit = std::min(start & ~std::uint64_t{0x1ff}, cursor + (std::uint64_t{64} << 20));
+        auto free_end = cursor;
+        if (limit > cursor && read(cursor, 1, probe) && (probe[0] == 0xff || probe[0] == 0)) {
+            const auto pad = probe[0];
+            while (free_end < limit) {
+                const auto n = static_cast<std::size_t>(std::min<std::uint64_t>(1 << 20, limit - free_end));
+                if (!read(free_end, n, probe)) break;
+                const auto mismatch = std::find_if(probe.begin(), probe.end(), [pad](std::uint8_t b) { return b != pad; });
+                free_end += static_cast<std::uint64_t>(mismatch - probe.begin());
+                if (mismatch != probe.end()) break;
+            }
+            free_end &= ~std::uint64_t{0x1ff};
+            if (free_end > cursor) out.emplace_back(cursor, free_end);
+        }
+        cursor = std::max(cursor, aligned(end));
+    }
+    return out;
+}
+
 bool Narc::parse(const Bytes& d) {
     files.clear();
     names.clear();
@@ -462,8 +497,19 @@ bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& er
     std::uint64_t at = start;
     if (data.size() > end - start) {
         // No cabe en su sitio: al primer hueco libre suficiente, alineado a 0x200.
-        auto it = std::find_if(free_.begin(), free_.end(), [&](const auto& gap) { return gap.second - gap.first >= data.size(); });
-        if (it == free_.end()) { error = "No hay espacio libre en la imagen para el archivo modificado."; return false; }
+        const auto fits = [&](const auto& gap) { return gap.second - gap.first >= data.size(); };
+        auto it = std::find_if(free_.begin(), free_.end(), fits);
+        if (it == free_.end() && !checked_tail_padding_) {
+            checked_tail_padding_ = true;
+            const auto padding = rom_.tail_padding_gaps();
+            free_.insert(free_.end(), padding.begin(), padding.end());
+            it = std::find_if(free_.begin(), free_.end(), fits);
+        }
+        if (it == free_.end()) {
+            error = "No hay espacio libre para el archivo " + std::to_string(id) + " (" +
+                    std::to_string(data.size()) + " bytes).";
+            return false;
+        }
         at = it->first;
         it->first = (at + data.size() + 0x1FF) & ~std::uint64_t{0x1FF};
         if (it->first >= it->second) free_.erase(it);
@@ -472,6 +518,17 @@ bool RomPatch::replace_file(std::uint16_t id, const Bytes& data, std::string& er
         const std::uint64_t twl = rom_.twl_start();
         if (twl && at + data.size() > twl)
             boundary_ = std::max(boundary_, (at + data.size() + 0x7FFFF) & ~std::uint64_t{0x7FFFF});
+
+        // Si el parche traía el archivo entero como rango propio, su copia
+        // anterior queda sobrante al moverlo. Las referencias compartidas se conservan.
+        const auto old = ranges_.find(start);
+        if (old != ranges_.end() && old->second.size() == end - start) {
+            const auto used = rom_.used_space();
+            const auto references = std::count_if(used.begin(), used.end(), [&](const auto& range) {
+                return range.first < end && range.second > start;
+            });
+            if (references == 1) ranges_.erase(old);
+        }
     }
     ranges_[at] = data;
     Bytes entry(8);
