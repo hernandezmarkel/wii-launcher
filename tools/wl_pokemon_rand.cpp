@@ -458,6 +458,10 @@ int main(int argc, char** argv) {
                 // Donante Piedra Eterna.
                 {"throat-spray", 229, kHeldThroatSpray, "Espray Bucal",
                  "Aumenta el Ataque Especial al emplear un movimiento que usa sonido. Se consume."},
+                // 897, Escarlata y Púrpura: «Protege al Pokémon de los efectos que le produciría el contacto directo
+                // en combate». Donante Piedra Eterna.
+                {"protective-pads", 229, kHeldProtectivePads, "Paracontacto",
+                 "Protege al portador de los efectos que le produciría el contacto directo."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
