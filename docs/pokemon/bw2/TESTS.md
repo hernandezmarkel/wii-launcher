@@ -1786,3 +1786,26 @@ Hoja: `campo/hoja-capa.png`.
 **Aleatorización.** Seis semillas `relevo-capa-N` por edición en `capa/aleatorio`, como las de las Botas. La Capa salió 7 veces en el suelo, 2 en salvajes y ninguna en tiendas en cada edición; las Botas, 4, 3 y 0. Cada generación es determinista.
 
 **Regresiones con `gen5-capa.exe`.** Gafa 12/12, Chaleco 12/12, Botas 14/14, semillas 16/16, fase 2 12/12, clima y prioridad 8/8, lote 106 8/8. CTest 5/5 y `cargo test held_items` 7/7.
+
+## Amuleto Puro (fase 5 del relevo Gen5 112)
+
+Runtime `d3c750d` (`gen5-amuleto.exe`, `cache-amuleto`, capacidad 117, con `gen5 update`). Paquete `amuleto/<edición>/paquete`, generado con `append-competitive ... 676 competitivos/iconos clear-amulet` sobre el de la Capa.
+
+**Combate.** Plan `amuleto/plan-amuleto.json` (de `amuleto/plan.py`), ejecución `amuleto/r1`. Dos turnos; el jugador usa Salpicadura. Se comprueba al final del turno 2.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Gruñido contra el Amuleto: Ataque intacto, traza `refuses stat change -1 from mon 12` y el objeto se conserva | Pasa | Pasa |
+| Gruñido sin Amuleto: Ataque −2 | Pasa | Pasa |
+| Burbuja al 100 % contra el Amuleto: Velocidad intacta | Pasa | Pasa |
+| Intimidación al entrar contra el Amuleto: Ataque intacto | Pasa | Pasa |
+| Intimidación sin Amuleto: Ataque −1 | Pasa | Pasa |
+| Gruñido contra el Amuleto con Torpeza: Ataque −2 y sin traza | Pasa | Pasa |
+
+En Blanco 2, tras el Gruñido rechazado sale «¡Las características de … no bajan!» (`amuleto/hoja-mensaje.png`).
+
+**Campo.** `tools/campo/objeto.ps1 -Id 676 -Paquete amuleto -Gen5 gen5-amuleto.exe -CacheDir cache-amuleto`, pasos `recoger`, `ver -Abajo 9` y `dar -Abajo 9`: recogida y guardado, bolsa con nombre, icono del donante y descripción, y equiparlo a Charizard y guardar, en las dos ediciones. Hoja: `campo/hoja-amuleto.png`.
+
+**Aleatorización.** Seis semillas `relevo-amuleto-N` por edición en `amuleto/aleatorio`. El Amuleto salió 14 veces en el suelo, 8 en salvajes y ninguna en tiendas en cada edición; la Capa, 6, 5 y 0. Cada generación es determinista.
+
+**Regresiones con `gen5-amuleto.exe`.** Gafa 12/12, Chaleco 12/12, Botas 14/14, Capa 16/16, semillas 16/16, fase 2 12/12, clima y prioridad 8/8, lote 106 8/8. CTest 5/5 y `cargo test held_items` 8/8.

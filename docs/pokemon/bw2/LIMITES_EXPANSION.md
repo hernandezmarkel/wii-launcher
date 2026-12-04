@@ -409,7 +409,7 @@ El Chaleco Asalto usa el tipo 0x6A (capacidad 114) y el ID 673. Su aviso de comb
 
 Las Botas Gruesas usan el tipo 0x6B (capacidad 115) y el ID 674. Sus ganchos viven en ov169, que se carga en la VRAM LCDC; desde `4ee322a` el análisis del recompilador acepta punteros a 0x06800000–0x068A4000 para recompilar esos manejadores.
 
-La Capa Furtiva usa el tipo 0x6C (capacidad 116) y el ID 675.
+La Capa Furtiva usa el tipo 0x6C (capacidad 116) y el ID 675. El Amuleto Puro usa el tipo 0x6D (capacidad 117) y el ID 676; su aviso reutiliza el texto 198 del banco SET.
 
 Las capacidades físicas del guardado son 310 objetos, 83 claves, 109 MT/MO, 48 medicinas y 64 bayas distintas. El límite por entrada es 999 unidades, salvo las MT/MO con una unidad. El Bolsillo extra selecciona entradas de esos bolsillos y su mapa de 21 palabras solo representa IDs hasta 671. Se conservaron `BagSave` y los dos bancos. El caso real de 48 medicinas reutiliza la evidencia de Gen5 107. El resto de capacidades se contrastó con `include/save/bag.h` y el lector de QA.
 

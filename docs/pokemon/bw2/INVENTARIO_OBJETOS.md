@@ -9,7 +9,7 @@ Crêpe Luminalia (639) añade el par gráfico número 134 de origen Boundless. L
 | Familia | Ausentes | Implementación a verificar |
 | --- | ---: | --- |
 | Competitivos | 10 | Efectos de combate, incluidos Chaleco Asalto, Gafa Protectora y Hierba Copia. |
-| Equipables | 5 | Efectos pasivos, inmunidades y persistencia, por ejemplo Amuleto Puro y Dado Trucado. |
+| Equipables | 4 | Efectos pasivos, inmunidades y persistencia, por ejemplo Dado Trucado y Guante de Boxeo. |
 | Consumibles | 0 | Los cuatro curativos del alcance revisado usan el efecto nativo de Cura Total. |
 | Evolución | 26 | Especies, método, consumo y continuidad del objeto en guardado. |
 | Caramelos de experiencia | 0 | Los cinco tamaños están en el catálogo. Queda por probar su uso en más escenarios. |
@@ -101,7 +101,7 @@ Se conservan los iconos previos. Los siete equipables localmente incorporados ma
 | 665 | `misty-seed` | Semilla Bruma | de Niebla | +1 Defensa Especial | 821 |
 | 666 | `psychic-seed` | Semilla Psique | Psíquico | +1 Defensa Especial | 820 |
 
-### Competitivos de Gen5 113–116
+### Competitivos de Gen5 113–117
 
 | Port | Identidad | Nombre en español | Efecto | Icono en Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -109,7 +109,8 @@ Se conservan los iconos previos. Los siete equipables localmente incorporados ma
 | 673 | `assault-vest` | Chaleco Asalto | Def. Esp. ×1,5 ante ataques especiales; sin movimientos de estado | 813 |
 | 674 | `heavy-duty-boots` | Botas Gruesas | Sin daño ni efectos de Trampa Rocas, Púas y Púas Tóxicas al entrar | miembros 1379 y 1380 |
 | 675 | `covert-cloak` | Capa Furtiva | Sin efectos secundarios de los movimientos rivales ni Toque Tóxico | sin icono; el de la Piedra Eterna, provisional |
+| 676 | `clear-amulet` | Amuleto Puro | Sin bajadas de características causadas por otros | sin icono; el de la Piedra Eterna, provisional |
 
-Con ellos son **167 entradas y 58 pendientes**. Quedan 353 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 348 entre 676 y 1023. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112)
+Con ellos son **168 entradas y 57 pendientes**. Quedan 352 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 347 entre 677 y 1023. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112) · [Pruebas del Amuleto](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
 
 Las semillas se consumen al aplicar su aumento en el campo correspondiente. Llevan su icono nativo verificado por huella y obtenido localmente. Su precio personalizado y obtención en tiendas siguen pendientes. Los inventarios por edición están en `build-pokemon/qa-auditoria-combate/gen5-112/<edición>/inventario.jsonl`. [Referencias de combate](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)

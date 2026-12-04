@@ -200,6 +200,7 @@ int item_table_minimum_capacity(std::string_view table) {
     for (std::size_t id = 639; id < 1024; ++id) {
         const auto row = 16 + id * 8;
         const auto kind = static_cast<unsigned char>(table[row]);
+        if (kind == 0x6d) capacity = std::max(capacity, 117);
         if (kind == 0x6c) capacity = std::max(capacity, 116);
         if (kind == 0x6b) capacity = std::max(capacity, 115);
         if (kind == 0x6a) capacity = std::max(capacity, 114);

@@ -437,6 +437,10 @@ int main(int argc, char** argv) {
                 // protege de los efectos secundarios de los movimientos de sus rivales». Donante Piedra Eterna.
                 {"covert-cloak", 229, kHeldCovertCloak, "Capa Furtiva",
                  "Protege al portador de los efectos secundarios de los movimientos rivales."},
+                // 1698, Escarlata y Púrpura: «Amuleto que protege al Pokémon que lo lleva. Impide que los movimientos
+                // o habilidades de otros Pokémon reduzcan las características del Pokémon que lo lleva».
+                {"clear-amulet", 229, kHeldClearAmulet, "Amuleto Puro",
+                 "Impide que los movimientos o habilidades de otros Pokémon reduzcan sus características."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),

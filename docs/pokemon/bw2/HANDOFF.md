@@ -910,4 +910,14 @@ Launcher: `append-competitive ... 675 ... covert-cloak`, con el nombre oficial y
 
 Verificado en las dos ediciones: 16/16 combates, recogida, bolsa, equipar y guardar, y aleatorización. Regresiones con el runtime nuevo: Gafa 12/12, Chaleco 12/12, Botas 14/14, semillas 16/16, fase 2 12/12, clima y prioridad 8/8 y lote 106 8/8. [Pruebas](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112)
 
-**Siguiente acción.** Fase 5: Amuleto Puro, después Hierba Copia, Dado Trucado, Guante de Boxeo y Espray Bucal.
+## 04/12/2026 · Relevo Gen5 112: Amuleto Puro (fase 5)
+
+Runtime `d3c750d`, capacidad 117. El tipo 0x6D, alias de la Piedra Eterna (229), da el Amuleto Puro en el ID 676. Dos ganchos en ov167:
+- 144 (`ServerEvent_CheckStatChange`): rechaza las bajadas que causa otro combatiente, como Cuerpo Puro. Las que el portador se causa a sí mismo siguen.
+- 145 (`ServerEvent_StatChangeFailed`): tras un rechazo del amuleto, muestra el aviso nativo 198 del banco SET, «¡Las características de X no bajan!», con `ServerDisplay_SkyDropTargetAppear`. No es el texto oficial con el nombre del objeto; añadirlo exigiría tres variantes nuevas en el banco SET.
+
+Launcher: `append-competitive ... 676 ... clear-amulet`, con el nombre y el texto oficiales de Escarlata y Púrpura. Boundless no tiene icono: lleva el de la Piedra Eterna, provisional.
+
+Verificado en las dos ediciones: 12/12 combates (Gruñido, Burbuja, Intimidación y Torpeza), recogida, bolsa, equipar y guardar, y aleatorización. Regresiones: Gafa 12/12, Chaleco 12/12, Botas 14/14, Capa 16/16, semillas 16/16, fase 2 12/12, clima y prioridad 8/8 y lote 106 8/8. [Pruebas](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
+
+**Siguiente acción.** Fase 5: Hierba Copia (runtime en curso), después Dado Trucado, Guante de Boxeo y Espray Bucal.
