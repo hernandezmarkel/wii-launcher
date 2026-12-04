@@ -882,4 +882,18 @@ Los combates de Negro 2 a veces no empiezan (`battle.json` vacío) al lanzar cua
 
 Nombres oficiales del lote: Dado Trucado y Espray Bucal, no «Dados Trucados» ni «Spray Bucal». Solo el Chaleco y las Botas tienen icono en Boundless. Los demás llevarán el del donante, de forma provisional.
 
-**Siguiente acción.** Fase 5: Capa Furtiva, Amuleto Puro y Botas Gruesas, después Hierba Copia, Dado Trucado, Guante de Boxeo y Espray Bucal.
+## 04/12/2026 · Relevo Gen5 112: Botas Gruesas (fase 5)
+
+Runtime `4ee322a`, capacidad 115. El tipo 0x6B, alias de la Piedra Eterna (229), da las Botas Gruesas en el ID 674. Tres ganchos de entrada en ov169, uno por manejador de trampa al entrar: 137 (Trampa Rocas), 138 (Púas) y 139 (Púas Tóxicas). Si el Pokémon que entra lleva las Botas y el objeto funciona, el manejador termina sin efecto. Un portador de tipo Veneno sigue absorbiendo las Púas Tóxicas. Torpeza anula las Botas.
+
+**Cambio del recompilador.** ov169 se carga en la VRAM LCDC (0x06898020). El análisis solo aceptaba punteros entre 0x01FF8000 y 0x02400000, así que los manejadores de ov169 referenciados desde tablas de datos nunca se recompilaban y los ganchos no saltaban. Ahora también acepta 0x06800000–0x068A4000: `ov169.c` pasa de 0,71 a 1,39 MB y 1296 funciones. Afecta a todos los combates, así que se repitieron las regresiones (abajo). Las instalaciones necesitan `gen5 update`.
+
+Launcher: `append-competitive ... 674 ... heavy-duty-boots`, con el nombre oficial y el texto oficial de Espada y Escudo resumido, e icono nativo de Boundless (miembros 1379 y 1380).
+
+Verificado en las dos ediciones: 14/14 combates, recogida, bolsa, equipar y guardar, y aleatorización. Regresiones con el runtime nuevo: Gafa 12/12, Chaleco 12/12, semillas 16/16, fase 2 12/12, clima y prioridad 8/8 y lote 106 8/8. [Pruebas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112)
+
+La expectativa de Hidrovapor sin sol de `plan-clima-prioridad.json` buscaba una traza que el runtime nunca emite sin sol; ya fallaba en `lote-4`, antes de este cambio. Ahora comprueba el factor 4096 y que no haya traza con sol.
+
+El binario `build-pokemon/wl_pokemon_rand.exe` es antiguo (24/11). El actual está en `build-pokemon/qa-randomizer-relevo/bin/`.
+
+**Siguiente acción.** Fase 5: Capa Furtiva y Amuleto Puro, después Hierba Copia, Dado Trucado, Guante de Boxeo y Espray Bucal.

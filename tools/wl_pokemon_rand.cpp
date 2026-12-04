@@ -299,7 +299,7 @@ int main(int argc, char** argv) {
     // append-safety-goggles <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp> (Gen5 113)
     const bool goggles = cmd == "append-safety-goggles" && argc == 7;
     // append-competitive <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp> <identidad>:
-    // un objeto competitivo de la fase 5 (assault-vest: Gen5 114)
+    // un objeto competitivo de la fase 5 (assault-vest: Gen5 114; heavy-duty-boots: Gen5 115)
     const bool competitive = cmd == "append-competitive" && argc == 8;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
         fresh || held || seeds || goggles || competitive) {
@@ -429,6 +429,10 @@ int main(int argc, char** argv) {
                 // le impide usar movimientos de estado».
                 {"assault-vest", kEviolite, kHeldAssaultVest, "Chaleco Asalto",
                  "Aumenta la Def. Esp. del portador, pero le impide usar movimientos de estado."},
+                // 1178, Espada y Escudo: «Anula los efectos de aquello que se coloca a los pies del Pokémon para
+                // obstaculizarlo, como las trampas». Donante Piedra Eterna, sin efectos en combate.
+                {"heavy-duty-boots", 229, kHeldHeavyDutyBoots, "Botas Gruesas",
+                 "Anulan los efectos de las trampas que se colocan a los pies de su portador."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),

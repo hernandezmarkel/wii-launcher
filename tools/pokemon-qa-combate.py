@@ -148,6 +148,7 @@ def prepare_patch(rom_path, original, output, edits):
 def check(combat, trace, probe):
     if not probe:
         yield "El caso carece de criterios semánticos"
+        return
     for pattern in probe.get("match", []):
         if not re.search(pattern, combat, re.MULTILINE):
             yield f"Falta traza {pattern}"

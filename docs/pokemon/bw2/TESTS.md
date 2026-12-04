@@ -1725,3 +1725,33 @@ Hoja: `campo/hoja-chaleco.png`.
 **Aleatorización.** Seis semillas `relevo-chaleco-N` por edición en `chaleco/aleatorio`, Caos con `WL_RAND_EXPANSION=1`. El Chaleco salió 10 veces en el suelo, 6 en salvajes y ninguna en tiendas en cada edición. Repetir una semilla da el mismo parche.
 
 **Regresiones con `gen5-chaleco.exe`.** Gafa 12/12, fase 2 12/12 y semillas 16/16. `b2-semilla-psique` necesitó una repetición porque su primer combate no empezó. CTest 5/5 y `cargo test held_items` 5/5.
+
+## Botas Gruesas (fase 5 del relevo Gen5 112)
+
+Runtime `4ee322a` (`gen5-botas.exe`, `cache-botas`, capacidad 115, con `gen5 update` por el cambio del análisis y los ganchos de ov169). Paquete `botas/<edición>/paquete`, generado con `append-competitive ... 674 competitivos/iconos heavy-duty-boots` sobre el del Chaleco.
+
+**Combate.** Plan `botas/plan-botas.json` (de `botas/plan.py`), ejecución final `botas/r3`. Turno 1: el rival, más rápido, coloca la trampa mientras el jugador usa Salpicadura. Turno 2: el jugador cambia al segundo Pokémon, que entra sobre la trampa. Se comprueba al final del turno 2.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Trampa Rocas con Botas: PS intactos (40), traza `ignore StealthRock` y el objeto se conserva | Pasa | Pasa |
+| Trampa Rocas sin Botas: 20 PS y sin traza | Pasa | Pasa |
+| Púas con Botas (Blastoise): PS intactos y traza `ignore Spikes` | Pasa | Pasa |
+| Púas sin Botas: 35 PS y sin traza | Pasa | Pasa |
+| Púas Tóxicas con Botas: sin estado y traza `ignore ToxicSpikes` | Pasa | Pasa |
+| Púas Tóxicas con Botas en Venusaur (Veneno): absorbe las púas, sin estado y sin traza | Pasa | Pasa |
+| Trampa Rocas con Botas y Torpeza: 20 PS, el objeto se conserva y sin traza | Pasa | Pasa |
+
+**Campo.** `tools/campo/objeto.ps1 -Id 674 -Paquete botas -Gen5 gen5-botas.exe -CacheDir cache-botas`, pasos `recoger`, `ver -Abajo 9` y `dar -Abajo 9`.
+
+| Comprobación | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida en la bola 7001 y guardado: 674 en la bolsa de los dos bancos | Pasa | Pasa |
+| Tras recargar, la bolsa muestra «Botas Gruesas», su icono, «x 1» y la descripción | Pasa | Pasa |
+| Dárselas a Charizard desde la bolsa y guardar: 674 equipado en los dos bancos y fuera de la bolsa | Pasa | Pasa |
+
+Hoja: `campo/hoja-botas.png`.
+
+**Aleatorización.** Seis semillas `relevo-botas-N` por edición en `botas/aleatorio`, Caos con `WL_RAND_EXPANSION=1` y `WL_BASE_PATCH` absoluto, con `qa-randomizer-relevo/bin/wl_pokemon_rand.exe`. Las Botas salieron 8 veces en el suelo, 5 en salvajes y ninguna en tiendas en cada edición; el Chaleco, 3, 7 y 0. Cada generación es determinista.
+
+**Regresiones con `gen5-botas.exe`.** Gafa 12/12, Chaleco 12/12, semillas 16/16, fase 2 12/12, clima y prioridad 8/8, lote 106 8/8. `b2-chaleco-fisico` y `b2-chaleco-estado` necesitaron una repetición porque su primer combate no empezó. CTest 5/5 y `cargo test held_items` 6/6.
