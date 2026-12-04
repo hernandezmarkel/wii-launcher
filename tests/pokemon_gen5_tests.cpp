@@ -48,6 +48,8 @@ static void item_table_capabilities() {
     CHECK(item_table_minimum_capacity(table) == 117);
     table[16 + 670 * 8] = 0x6e;
     CHECK(item_table_minimum_capacity(table) == 118);
+    table[16 + 670 * 8] = 0x6f;
+    CHECK(item_table_minimum_capacity(table) == 119);
     table[16 + 670 * 8] = 0;
     table[16 + 669 * 8] = 0;
     CHECK(item_table_minimum_capacity(table) == 113);

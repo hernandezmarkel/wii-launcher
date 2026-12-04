@@ -445,6 +445,10 @@ int main(int argc, char** argv) {
                 // imitarlo y aumentar las suyas también, pero solo una vez».
                 {"mirror-herb", 229, kHeldMirrorHerb, "Hierba Copia",
                  "Si el rival aumenta sus características, el portador lo imita una vez."},
+                // Escarlata y Púrpura, texto por confirmar: «Aumenta las probabilidades de que los movimientos que
+                // golpean varias veces seguidas lo hagan más veces».
+                {"loaded-dice", 229, kHeldLoadedDice, "Dado Trucado",
+                 "Los movimientos de varios golpes del portador golpean más veces."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
