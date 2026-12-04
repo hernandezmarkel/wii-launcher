@@ -248,6 +248,12 @@ Los competitivos de la fase 5 se añaden de uno en uno, sobre el paquete anterio
 & $tool append-competitive $rom $expansion120 $directorioNuevo 680 $iconosLocales throat-spray   # Gen5 121
 & $tool append-competitive $rom $expansion121 $directorioNuevo 681 $iconosLocales protective-pads   # Gen5 122
 & $tool append-competitive $rom $expansion122 $directorioNuevo 682 $iconosLocales room-service   # Gen5 123
+& $tool append-competitive $rom $expansion123 $directorioNuevo 683 $iconosLocales blunder-policy   # Gen5 124
+& $tool append-competitive $rom $expansion124 $directorioNuevo 684 $iconosLocales adrenaline-orb   # Gen5 125
+& $tool append-competitive $rom $expansion125 $directorioNuevo 685 $iconosLocales terrain-extender   # Gen5 126
+& $tool append-competitive $rom $expansion126 $directorioNuevo 686 $iconosLocales roseli-berry   # Gen5 127
+& $tool append-competitive $rom $expansion127 $directorioNuevo 687 $iconosLocales utility-umbrella   # Gen5 128
+& $tool append-competitive $rom $expansion128 $directorioNuevo 688 $iconosLocales ability-shield   # Gen5 129
 ```
 
 Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.

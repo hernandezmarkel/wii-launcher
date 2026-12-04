@@ -58,6 +58,18 @@ static void item_table_capabilities() {
     CHECK(item_table_minimum_capacity(table) == 122);
     table[16 + 670 * 8] = 0x73;
     CHECK(item_table_minimum_capacity(table) == 123);
+    table[16 + 670 * 8] = 0x74;
+    CHECK(item_table_minimum_capacity(table) == 124);
+    table[16 + 670 * 8] = 0x75;
+    CHECK(item_table_minimum_capacity(table) == 125);
+    table[16 + 670 * 8] = 0x76;
+    CHECK(item_table_minimum_capacity(table) == 126);
+    table[16 + 670 * 8] = 0x77;
+    CHECK(item_table_minimum_capacity(table) == 127);
+    table[16 + 670 * 8] = 0x78;
+    CHECK(item_table_minimum_capacity(table) == 128);
+    table[16 + 670 * 8] = 0x79;
+    CHECK(item_table_minimum_capacity(table) == 129);
     table[16 + 670 * 8] = 0;
     table[16 + 669 * 8] = 0;
     CHECK(item_table_minimum_capacity(table) == 113);

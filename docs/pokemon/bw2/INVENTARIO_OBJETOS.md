@@ -101,7 +101,7 @@ Se conservan los iconos previos. Los siete equipables localmente incorporados ma
 | 665 | `misty-seed` | Semilla Bruma | de Niebla | +1 Defensa Especial | 821 |
 | 666 | `psychic-seed` | Semilla Psique | Psíquico | +1 Defensa Especial | 820 |
 
-### Competitivos de Gen5 113–123
+### Competitivos de Gen5 113–129
 
 | Port | Identidad | Nombre en español | Efecto | Icono en Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -116,7 +116,13 @@ Se conservan los iconos previos. Los siete equipables localmente incorporados ma
 | 680 | `throat-spray` | Espray Bucal | +1 At. Esp. tras un movimiento de sonido; se consume | sin icono; el de la Piedra Eterna, provisional |
 | 681 | `protective-pads` | Paracontacto | Sus movimientos no hacen contacto | sin icono; el de la Piedra Eterna, provisional |
 | 682 | `room-service` | Servicio Raro | −1 Velocidad con Espacio Raro; se consume | sin icono; el de la Piedra Eterna, provisional |
+| 683 | `blunder-policy` | Seguro Fallo | +2 Velocidad si falla por precisión; se consume | sin icono; el de la Piedra Eterna, provisional |
+| 684 | `adrenaline-orb` | Nerviosfera | +1 Velocidad al ser intimidado; se consume | sin icono; el de la Piedra Eterna, provisional |
+| 685 | `terrain-extender` | Cubresuelos | Sus campos duran 8 turnos | sin icono; el de la Piedra Eterna, provisional |
+| 686 | `roseli-berry` | Baya Hibis | Reduce un ataque supereficaz de tipo Hada; se consume | sin icono; el de la Baya Caoca, provisional |
+| 687 | `utility-umbrella` | Parasol Multiuso | Ignora el sol y la lluvia | sin icono; el de la Piedra Eterna, provisional |
+| 688 | `ability-shield` | Escudo Habilidad | Su habilidad no se puede cambiar ni suprimir con Bilis | sin icono; el de la Piedra Eterna, provisional |
 
-Con ellos son **174 entradas y 51 pendientes**. Quedan 346 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 341 entre 683 y 1023. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112) · [Pruebas del Amuleto](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
+Con ellos son **180 entradas y 45 pendientes**. Quedan 340 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 335 entre 689 y 1023. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112) · [Pruebas del Amuleto](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
 
 Las semillas se consumen al aplicar su aumento en el campo correspondiente. Llevan su icono nativo verificado por huella y obtenido localmente. Su precio personalizado y obtención en tiendas siguen pendientes. Los inventarios por edición están en `build-pokemon/qa-auditoria-combate/gen5-112/<edición>/inventario.jsonl`. [Referencias de combate](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)

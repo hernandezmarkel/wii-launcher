@@ -1847,3 +1847,31 @@ Cada objeto tiene su carpeta en `build-pokemon/qa-auditoria-combate`, con `plan.
 - `gen5-guante.exe`: 131/132. `w2-semilla-campo-en-turno` no llegó a empezar el combate; se repitió en la batería final.
 - Final con `gen5-servicio.exe` y `cache-paracontacto`: 170/170 (los once planes de objetos y los cuatro generales).
 - CTest 5/5 y `cargo test held_items` 12/12.
+
+## Seguro Fallo, Nerviosfera, Cubresuelos, Baya Hibis, Parasol Multiuso y Escudo Habilidad (fase 5 del relevo Gen5 112)
+
+Misma estructura que el lote anterior: carpeta por objeto en `build-pokemon/qa-auditoria-combate`, paquetes encadenados de 683 a 688 con `append-competitive`, y trazas de `GEN5_BATTLE_ITEM_DEBUG=1` (más `GEN5_BATTLE_ABILITY_DEBUG=1` para el Cubresuelos).
+
+| Objeto | Casos | Negro 2 | Blanco 2 |
+| --- | --- | --- | --- |
+| Seguro Fallo (683) | Fallo por precisión: +2 Velocidad y consumo; acierto; sin objeto; Torpeza. Planes extra: Fisura (fallo de OHKO) y movimiento de varios golpes | 4/4 | 4/4 |
+| Nerviosfera (684) | Intimidación: +1 Velocidad y consumo; con Cuerpo Puro; sin Intimidación; sin objeto; Torpeza | 5/5 | 5/5 |
+| Cubresuelos (685) | Electrogénesis y Campo Eléctrico: 8 turnos; sin objeto: 5; Torpeza: 5 | 5/5 | 5/5 |
+| Baya Hibis (686) | Hada supereficaz: daño reducido y consumo; Hada neutro: no se usa; Baya Caoca contra Hada: no se usa; Torpeza | 4/4 | 4/4 |
+| Parasol Multiuso (687) | Sol con Sequía: Ascuas recibido sin ×1,5; Ascuas del portador sin cambio; sin objeto; Torpeza | 4/4 | 4/4 |
+| Escudo Habilidad (688) | Abatidoras, Intercambio y Bilis bloqueados; sin objeto: cambian; Escudo con Torpeza: sigue bloqueando | 6/6 | 6/6 |
+
+**Campo.** `tools/campo/objeto.ps1`, pasos `recoger`, `ver -Abajo 9` y `dar -Abajo 9`, en las dos ediciones: recogida y guardado, bolsa con nombre, icono y descripción, y equiparlo y guardar. La Baya Hibis se mira en el bolsillo de bayas (`bolsa-bayas.touches`). Hojas: `campo/hoja-seguro.png`, `hoja-nerviosfera.png`, `hoja-cubresuelos.png`, `hoja-hibis.png`, `hoja-parasol.png` y `hoja-escudo.png`.
+
+**Aleatorización.** Seis semillas `relevo-<carpeta>-N` por edición, deterministas. Apariciones iguales en las dos ediciones:
+
+| Objeto | Suelo | Salvajes | Tiendas |
+| --- | ---: | ---: | ---: |
+| Seguro Fallo | 5 | 7 | 0 |
+| Nerviosfera | 7 | 2 | 0 |
+| Cubresuelos | 5 | 3 | 0 |
+| Baya Hibis | 7 | 8 | 0 |
+| Parasol Multiuso | 9 | 5 | 0 |
+| Escudo Habilidad | 7 | 4 | 0 |
+
+**Regresión final** con `gen5-escudo.exe` (runtime `a0317a9`, sin Mochila Escape) y `cache-mochila`, 21 planes: 226/228 en la tanda conjunta; los dos casos restantes (`w2-fase2-maranga-rumia` y `w2-sin-servicio`, sin estado de combate por carga) pasan repetidos solos, 228/228. CTest 5/5 y `cargo test held_items` 14/14.

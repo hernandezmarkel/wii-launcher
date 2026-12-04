@@ -466,6 +466,30 @@ int main(int argc, char** argv) {
                 // Donante Piedra Eterna.
                 {"room-service", 229, kHeldRoomService, "Servicio Raro",
                  "Si lo lleva un Pokémon, reduce su Velocidad cuando se usa Espacio Raro. Se consume."},
+                // 1179, Escarlata y Púrpura: «Aumenta mucho la Velocidad cuando el Pokémon yerra el movimiento debido
+                // a la precisión». Donante Piedra Eterna.
+                {"blunder-policy", 229, kHeldBlunderPolicy, "Seguro Fallo",
+                 "Aumenta mucho la Velocidad si el portador falla un ataque. Se consume."},
+                // 883, Espada y Escudo: «Aumenta la Velocidad del portador si se siente intimidado». Donante
+                // Piedra Eterna.
+                {"adrenaline-orb", 229, kHeldAdrenalineOrb, "Nerviosfera",
+                 "Aumenta la Velocidad del portador si se siente intimidado. Se consume."},
+                // 896, Espada y Escudo: «Al llevarlo, prolonga la duración de los campos creados por el Pokémon
+                // en el terreno de combate mediante movimientos o su habilidad». Donante Piedra Eterna.
+                {"terrain-extender", 229, kHeldTerrainExtender, "Cubresuelos",
+                 "Prolonga la duración de los campos que crea el portador."},
+                // 723, Escarlata y Púrpura: «Si la lleva un Pokémon, debilita un ataque supereficaz de tipo Hada que
+                // reciba». Donante Baya Caoca (184), cuyo tipo cambia el runtime.
+                {"roseli-berry", 184, kHeldRoseliBerry, "Baya Hibis",
+                 "Si la lleva un Pokémon, debilita un ataque supereficaz de tipo Hada que reciba."},
+                // 1181, Escarlata y Púrpura: «El portador se vuelve invulnerable a los efectos de la lluvia y del
+                // sol». Donante Piedra Eterna.
+                {"utility-umbrella", 229, kHeldUtilityUmbrella, "Parasol Multiuso",
+                 "El portador se vuelve invulnerable a los efectos de la lluvia y del sol."},
+                // 1697, Escarlata y Púrpura: «Un escudo muy bonito de aspecto singular. Impide que otros Pokémon
+                // cambien la habilidad del Pokémon que lo lleva». Donante Piedra Eterna.
+                {"ability-shield", 229, kHeldAbilityShield, "Escudo Habilidad",
+                 "Impide que otros Pokémon cambien la habilidad del Pokémon que lo lleva."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),

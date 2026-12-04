@@ -947,4 +947,33 @@ Verificado en las dos ediciones: combate (Hierba 8/8, Dado 14/14, Guante 8/8, Es
 
 **Disco.** El 04/12 se llenó el disco C durante las regresiones. Cada caso de `pokemon-qa-combate.py` deja un `fixture.g5rp` de unos 120 MB. Se borraron 734 (81 GB), que se regeneran desde los planes. Ahora se borran al terminar cada tanda. No se tocaron ROM, guardados, semillas ni paquetes.
 
-**Siguiente acción.** Fase 5, resto de competitivos: Seguro Fallo (ganchos en `ServerControl_RemoveMissedTargets` 0x9ab8 y `ServerEvent_CheckHit` 0x9c44), Nerviosfera, Cubresuelos, Baya Hibis, Parasol Multiuso, Escudo Habilidad y Mochila Escape. Después, evolución, consumibles, bayas, balls y formas.
+**Hecho después.** Ver la sección siguiente.
+
+## 04/12/2026 · Relevo Gen5 112: Seguro Fallo, Nerviosfera, Cubresuelos, Baya Hibis, Parasol Multiuso y Escudo Habilidad (fase 5)
+
+Seis competitivos más, en un solo commit por repositorio (runtime `a0317a9`, Gen5 124–129). Nombres y textos oficiales de PokéAPI, abreviados donde no cabían en la bolsa de combate.
+
+| ID | Objeto | Tipo | Capacidad | Donante | Icono |
+| ---: | --- | --- | ---: | --- | --- |
+| 683 | Seguro Fallo | 0x74 | 124 | Piedra Eterna | del donante, provisional |
+| 684 | Nerviosfera | 0x75 | 125 | Piedra Eterna | del donante, provisional |
+| 685 | Cubresuelos | 0x76 | 126 | Piedra Eterna | del donante, provisional |
+| 686 | Baya Hibis | 0x77 | 127 | Baya Caoca (184) | del donante, provisional |
+| 687 | Parasol Multiuso | 0x78 | 128 | Piedra Eterna | del donante, provisional |
+| 688 | Escudo Habilidad | 0x79 | 129 | Piedra Eterna | del donante, provisional |
+
+Cómo funcionan en el runtime:
+- **Seguro Fallo.** Ganchos 149 (`ServerControl_RemoveMissedTargets`, 0x9ab8) y 150 (`ServerEvent_CheckHit`, 0x9c44). Anotan al portador cuando su movimiento falla por precisión (no por Protección ni inmunidad). En la frontera estable siguiente, +2 Velocidad y se consume. Un movimiento de golpe único que acierta no lo activa.
+- **Nerviosfera.** La rama de Intimidación de `pop_work` anota a los objetivos. En la frontera siguiente, +1 Velocidad y se consume. Se activa aunque Cuerpo Puro bloquee la bajada, como en Espada y Escudo.
+- **Cubresuelos.** El runtime recuerda quién creó el campo (Surge, Electrogénesis y los movimientos de campo pasan por `set_terrain`). Si el creador lleva el objeto, el campo dura 8 turnos en lugar de 5.
+- **Baya Hibis.** Gancho 151 en la entrada de `CommonResistBerry` (0x29c40). Si el portador tiene la baya nueva, el tipo comprobado pasa a Hada (18). El resto (supereficaz, consumo y mensaje) es el de la Baya Caoca.
+- **Parasol Multiuso.** Gancho 152 en `WeatherPowerMod` (0x23b8c). Si el defensor lleva el Parasol, el sol y la lluvia no cambian la potencia de los ataques de Fuego y Agua que recibe. Como en Showdown, los ataques del portador sí cambian con el clima.
+- **Escudo Habilidad.** Ganchos 153 (`BattleHandler_AbilityChange`, 0x13ce0), 154 (`ServerControl_SkillSwap`, 0xdffc) y 155 (`BattleHandler_AddCondition`, 0x133f8, solo Bilis). Bloquea Abatidoras y los demás cambios de habilidad, Intercambio y Bilis. Funciona con Torpeza en el portador, no con Embargo ni Zona Mágica.
+
+Todos ceden ante Torpeza salvo el Escudo, como en el juego original. Diferencias conocidas: ninguno muestra el aviso de uso del objeto, solo el efecto. El Escudo no muestra mensaje propio; el movimiento falla con el texto nativo.
+
+**Mochila Escape, aplazada.** El cambio forzado tras bajar una característica cuelga el juego en las dos ediciones (instrucción no definida; `lr` en `ServerControl_SwitchOutCore`+0x3e, dentro de `PushState`). Se probó con el manejador SWITCH (41) desde el final del movimiento y desde el cambio de característica, también con el cuerpo de los trabajos a cero. El Botón Escape nativo cambia bien en el mismo arnés. El intento está guardado en el scratchpad de la sesión (`gen5-con-mochila.diff` y `launcher-con-mochila.diff`); no queda nada en el código. El ID previsto (689) sigue libre.
+
+Verificado en las dos ediciones: combate, recogida, bolsa, equipar y guardar, y aleatorización (suelo y salvajes, nunca tiendas). Regresión final: 226/228 en la tanda conjunta; los dos casos restantes (`w2-fase2-maranga-rumia` y `w2-sin-servicio`, sin estado de combate por carga) pasan repetidos solos, 228/228. [Pruebas](TESTS.md#seguro-fallo-nerviosfera-cubresuelos-baya-hibis-parasol-multiuso-y-escudo-habilidad-fase-5-del-relevo-gen5-112)
+
+**Siguiente acción.** Fase 5: Mochila Escape (reintentar con un cambio en la cola de acciones en lugar del manejador SWITCH) y después objetos evolutivos, consumibles, bayas, balls y formas.
