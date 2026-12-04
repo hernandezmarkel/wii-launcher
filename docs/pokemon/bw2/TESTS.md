@@ -1910,4 +1910,24 @@ Runtime `17f4c60`, copiado como `build-pokemon/qa-auditoria-combate/gen5-chapa.e
 
 Runs `20261204-180014-chapa-negativo-*` y `20261204-175937-chapa-positivo-*` / `20261204-175953-chapa-positivo-*`. Sin caso propio: nivel 50 o más con los seis ya a 31 (lo cubre la prueba de Rust del efecto).
 
-**Aleatorización.** Seis semillas `relevo-chapa-N` por edición: la 706 no sale en el suelo, en salvajes ni en tiendas (precio 0). Se conservan los manifiestos `.json`; los `.g5rp` se borraron porque se regeneran igual con la misma orden.
+**Aleatorización.** Las semillas `relevo-chapa-N` se generaron por error con un `wl_pokemon_rand.exe` antiguo de `build-pokemon/` (el de la compilación está en `build-pokemon/qa-randomizer-relevo/bin/`) y no cuentan. Con el binario correcto, en las semillas `relevo-fosiles-N` (sección de los fósiles), la 706 sale 5 veces en el suelo y 5 en salvajes por edición, y ninguna en tiendas (precio 0).
+
+## Fósiles 707–712 (fase 5 del relevo Gen5 112)
+
+Paquete en `build-pokemon/qa-auditoria-combate/fosiles/<edición>/paquete`, sobre el de la Chapa Dorada, con `append-fossils`. El guion 1253 es idéntico en las dos ediciones españolas y coincide con la descompilación (`global_10280.s`).
+
+**Campo.** `tools/campo/fosil.ps1` parte del estado de la bola 7001, pone los fósiles en la bolsa y convierte la bola en la investigadora (guion 10280, actor 6). Runtime `gen5-chapa.exe`, caché `cache-mochila`.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Solo Fósil Mandíbula: sin menú, «¡Es un Tyrunt!», Tyrunt (802) en el equipo con sus movimientos, fósil gastado y guardado | PASS | PASS |
+| Mandíbula, Aleta, Ornitofósil y Dracofósil: lista con los tres primeros, segundo menú con el Dracofósil; Dracozolt (986), Ornitofósil y Dracofósil gastados, Mandíbula y Aleta intactos | PASS | PASS |
+| Ictiofósil y Plesiofósil (uno solo en la lista): segundo menú directo; Arctovish (989), los dos gastados | PASS | PASS |
+| Ornitofósil sin mitad de abajo: «¡Si tienes un fósil, tráemelo!»; nada gastado | PASS | PASS |
+| Mandíbula, Ornitofósil y Dracofósil, «Salir» en el segundo menú: «¿Seguro que no?»; nada gastado | PASS | PASS |
+| Ornitofósil y Dracofósil con el equipo lleno (`equipo-qa.py`, seis miembros): «Ah, vaya. Veo que ya tienes…», los dos fósiles gastados y guardado; con un hueco libre (cinco miembros), al hablar otra vez «¡Es un Dracozolt!» y «ha obtenido un Dracozolt» (la pareja guardada como 0xFF00 + n). El guardado de esta segunda parte no se hizo: las A abrieron el teclado del mote | PASS | sin probar |
+Sin caso propio: Dracovish y Arctozolt (mismo código que las otras dos parejas) y el Fósil Aleta (mismo camino que el de Mandíbula).
+
+**Aleatorización.** Seis semillas `relevo-fosiles-N` por edición, con `build-pokemon/qa-randomizer-relevo/bin/wl_pokemon_rand.exe`. Suelo/salvajes/tiendas por edición, iguales en las dos: 706 5/5/0, 707 7/5/0, 708 2/5/0, 709 7/6/0, 710 5/3/0, 711 7/6/0, 712 4/4/0. Ninguno en tiendas (precio 0). Se conservan los `.json`; los `.g5rp` se regeneran con la misma orden.
+
+CTest 5/5.

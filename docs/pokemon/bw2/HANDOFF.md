@@ -1021,3 +1021,15 @@ Orden: `append-gold-cap <rom> <paquete previo> <salida> 706 <iconos>`. Nombre y 
 QA nueva: `tools/campo/usar.ps1` (usa un objeto del equipo sobre el primer Pokémon, con `-Bolsillo 1` para el Botiquín y `-Nivel`/`-Experiencia` para subirlo antes), `tools/campo/nivel.py` (solo QA: nivel y experiencia del primer Pokémon, con sus sumas y los CRC de los dos bancos) y `tools/campo/iv.py` (nivel, experiencia, valores individuales y PS). [Pruebas](TESTS.md#chapa-dorada-706-gen5-130)
 
 **Siguiente acción.** Fase 5: Ente Ball y fósiles; después Mochila Escape, consumibles, bayas y formas.
+
+## 04/12/2026 · Relevo Gen5 112: fósiles 707–712 (fase 5)
+
+Lote `append-fossils`, sin runtime nuevo (sigue en Gen5 130). Seis alias del Fósil Hélix (101) con nombre y texto oficiales de PokéAPI, precio 0 e icono del donante (Boundless no tiene iconos de fósiles; provisional): Fósil Mandíbula (707, Tyrunt), Fósil Aleta (708, Amaura), Ornitofósil (709), Ictiofósil (710), Dracofósil (711) y Plesiofósil (712). Los de Galar se restauran por parejas, como en Espada y Escudo: Ornitofósil con Dracofósil da Dracozolt, con Plesiofósil Arctozolt; Ictiofósil con Dracofósil da Dracovish, con Plesiofósil Arctovish.
+
+**Restauración.** La hace la investigadora del Museo de Ciudad Gres, guion 1253 de `a/0/5/6` (global 10280 de la descompilación). `patch_fossil_script` comprueba que el guion es el original (tamaño, bytes y llamadas), añade el código al final y desvía cuatro puntos: la lista de fósiles, el recuento, la especie y la restauración. La lista muestra los fósiles enteros y las mitades de arriba que se tienen; al elegir una mitad de arriba sale un segundo menú con las de abajo que se tienen, y se gastan las dos. Sin mitad de abajo, la investigadora dice «¡Si tienes un fósil, tráemelo!» y no se gasta nada; al cancelar, «¿Seguro que no?». Con el equipo lleno guarda la pareja como 0xFF00 + n en la variable que ya usa el original para recogerlo más tarde. No hace falta ningún texto nuevo: el nombre del objeto va en el mensaje {0109:0} que ya tiene el guion.
+
+QA nueva (solo QA): `tools/campo/fosil.ps1`, `bolsa-poner.py` (objetos en la bolsa), `actor-qa.py` (cambia el guion de un actor guardado en la partida; la bola 7001 pasa a ser la investigadora), `equipo-qa.py` (número de miembros del equipo) y `fosil-qa.py` (lo mismo en los datos de la zona; no sirve si el estado ya está en la zona, porque los actores salen del guardado). [Pruebas](TESTS.md#fósiles-707712-fase-5-del-relevo-gen5-112)
+
+**Chapa Plateada.** Aplazada por decisión del usuario (04/12/2026).
+
+**Siguiente acción.** Fase 5: Ente Ball; después Mochila Escape, consumibles, bayas y formas.

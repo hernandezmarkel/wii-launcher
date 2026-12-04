@@ -306,12 +306,15 @@ int main(int argc, char** argv) {
     const bool evolution = cmd == "append-evolution" && argc == 7;
     // append-gold-cap <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp>: Chapa Dorada (Gen5 130)
     const bool gold_cap = cmd == "append-gold-cap" && argc == 7;
+    // append-fossils <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>: Fósil Mandíbula,
+    // Fósil Aleta y los cuatro fósiles de Galar, restaurables en el Museo de Ciudad Gres (sin runtime nuevo).
+    const bool fossils = cmd == "append-fossils" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive || evolution || gold_cap) {
+        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution || gold_cap) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -528,6 +531,41 @@ int main(int argc, char** argv) {
                            std::move(graphic), -1, kAliasGoldBottleCap};
             std::vector<AliasItem> aliases;
             aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (fossils) {
+            // Nombres y textos oficiales españoles de PokéAPI (729, 730, 1163–1166); los de Galar sin «Su apariencia
+            // sigue siendo una incógnita», que no cabe en la bolsa de combate. Donante Fósil Hélix (101): bolsillo y
+            // sin uso. Iconos nativos de Boundless si los hay; si no, el del donante, provisional. Precio 0: no se
+            // venden. Restauración como en Espada y Escudo para los de Galar: Ornitofósil o Ictiofósil (arriba) con
+            // Dracofósil o Plesiofósil (abajo).
+            const int first = std::atoi(argv[5]);
+            const int bird = first + 2, fish = first + 3, drake = first + 4, dino = first + 5;
+            struct Fossil { const char* canonical; const char* name; const char* text; std::vector<std::pair<int, int>> revival; };
+            const std::vector<Fossil> list = {
+                {"jaw-fossil", "Fósil Mandíbula", "Fósil de un Pokémon prehistórico terrestre. Parece parte de una enorme mandíbula.",
+                 {{0, 696}}},  // Tyrunt
+                {"sail-fossil", "Fósil Aleta", "Fósil de un Pokémon prehistórico terrestre. Parece la impresión de una aleta.",
+                 {{0, 698}}},  // Amaura
+                {"fossilized-bird", "Ornitofósil", "Parte del fósil de un Pokémon prehistórico que surcaba los cielos.",
+                 {{drake, 880}, {dino, 881}}},  // Dracozolt, Arctozolt
+                {"fossilized-fish", "Ictiofósil", "Parte del fósil de un Pokémon prehistórico que habitaba en el mar.",
+                 {{drake, 882}, {dino, 883}}},  // Dracovish, Arctovish
+                {"fossilized-drake", "Dracofósil", "Parte del fósil de un Pokémon prehistórico que habitaba en tierra firme.", {}},
+                {"fossilized-dino", "Plesiofósil", "Parte del fósil de un Pokémon prehistórico que habitaba en el mar.", {}},
+            };
+            int id = first;
+            std::vector<AliasItem> aliases;
+            for (const auto& f : list) {
+                const auto icon = fs::u8path(argv[6]) / (std::string(f.canonical) + ".4bpp");
+                auto graphic = fs::exists(icon) ? read_bytes(icon) : Bytes{};
+                if (!graphic.empty() && graphic.size() != 544) {
+                    std::cerr << "El icono de " << f.name << " no mide 544 bytes.\n";
+                    return 1;
+                }
+                AliasItem item{id++, 101, 0, f.name, f.text, std::move(graphic)};
+                item.fossil = f.revival;
+                aliases.push_back(std::move(item));
+            }
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (evolution) {
             // Nombres oficiales españoles de PokéAPI (fijado en de6760be); «Arm. Auspiciosa» y «Distintivo Líder»

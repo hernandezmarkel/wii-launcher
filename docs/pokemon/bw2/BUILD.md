@@ -257,6 +257,7 @@ Los competitivos de la fase 5 se añaden de uno en uno, sobre el paquete anterio
 py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless build-pokemon/qa-auditoria-combate/crepe-luminalia-106/candidatos-boundless.jsonl $iconosLocales ice-stone tart-apple sweet-apple syrupy-apple cracked-pot black-augurite peat-block auspicious-armor malicious-armor metal-alloy linking-cord sachet whipped-dream
 & $tool append-evolution $rom $expansion129 $directorioNuevo 689 $iconosLocales   # 689–705, sigue en Gen5 129
 & $tool append-gold-cap $rom $expansionEvolutivos $directorioNuevo 706 $iconosLocales   # Chapa Dorada, Gen5 130
+& $tool append-fossils $rom $expansionChapa $directorioNuevo 707 $iconosLocales   # 707–712, sigue en Gen5 130
 ```
 
 Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.

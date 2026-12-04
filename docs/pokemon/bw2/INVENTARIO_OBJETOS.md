@@ -52,7 +52,20 @@ Quedan **29 identidades pendientes** (la cuenta de 45 de la sección anterior se
 | --- | --- | --- | --- | --- |
 | 706 | `gold-bottle-cap` | Chapa Dorada | Desde el nivel 50, los seis valores individuales a 31 (tipo 0x48, Gen5 130) | nativo de Boundless |
 
-Estado: verificado en QA; precio y obtención sin decidir (no se vende). Quedan **28 identidades pendientes** y 322 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 317 entre 707 y 1023. [Pruebas](TESTS.md#chapa-dorada-706-gen5-130)
+Estado: verificado en QA; precio y obtención sin decidir (no se vende). [Pruebas](TESTS.md#chapa-dorada-706-gen5-130)
+
+### Fósiles (707–712)
+
+| ID | Identidad | Nombre | Restauración | Icono |
+| --- | --- | --- | --- | --- |
+| 707 | `jaw-fossil` | Fósil Mandíbula | Tyrunt | del donante, provisional |
+| 708 | `sail-fossil` | Fósil Aleta | Amaura | del donante, provisional |
+| 709 | `fossilized-bird` | Ornitofósil | con Dracofósil, Dracozolt; con Plesiofósil, Arctozolt | del donante, provisional |
+| 710 | `fossilized-fish` | Ictiofósil | con Dracofósil, Dracovish; con Plesiofósil, Arctovish | del donante, provisional |
+| 711 | `fossilized-drake` | Dracofósil | mitad de abajo | del donante, provisional |
+| 712 | `fossilized-dino` | Plesiofósil | mitad de abajo | del donante, provisional |
+
+Estado: verificado en QA; precio y obtención sin decidir (no se venden). Quedan **22 identidades pendientes** (Mochila Escape, los siete Confites, Brazal y Corona Galanuez, la Chapa Plateada, aplazada, la Ente Ball, seis objetos de forma y cuatro máscaras) y 316 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 311 entre 713 y 1023. [Pruebas](TESTS.md#fósiles-707712-fase-5-del-relevo-gen5-112)
 
 ### Regenerar el catálogo comparado
 
@@ -106,7 +119,7 @@ Cinco alias del Caramelo Raro (50) con tipo 0x42–0x46 y capacidad 109. En la Q
 
 ### Mochis (IDs de QA 649–655)
 
-Seis alias de datos de las vitaminas (649–654) y el Mochi Reinicio (655, tipo 0x47, capacidad 110). Estado: Verificado en QA; iconos, precio y obtención Provisionales. Chapa Dorada: hecha en el 706 (sección «Chapa Dorada»). Chapa Plateada: aplazada hasta la decisión del usuario sobre cómo elegir la estadística.
+Seis alias de datos de las vitaminas (649–654) y el Mochi Reinicio (655, tipo 0x47, capacidad 110). Estado: Verificado en QA; iconos, precio y obtención Provisionales. Chapa Dorada: hecha en el 706 (sección «Chapa Dorada»). Chapa Plateada: aplazada por decisión del usuario (04/12/2026).
 
 ### Equipables y catálogo combinado de Gen5 111
 

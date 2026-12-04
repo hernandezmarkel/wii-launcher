@@ -179,6 +179,10 @@ struct AliasItem {
     int held_kind = 0;    // kHeldKindFirst…kHeldKindLast (G5IT v5); 0 = ninguno
     int battle_type = 0;  // tipo + 1 que comprueba el manejador del donante (G5IT v5); 0 = el del donante
     std::vector<ItemEvolution> evolutions;
+    // Fósil que restaura la investigadora del Museo de Ciudad Gres (guion 1253 de a/0/5/6): pares (otra mitad,
+    // especie nacional). Un fósil entero lleva {0, especie}; la mitad de arriba de un fósil de Galar, una pareja
+    // por cada mitad de abajo, que no lleva lista propia. El primer lote de fósiles parte del guion original.
+    std::vector<std::pair<int, int>> fossil;
 };
 
 // Mochis: alias de las vitaminas (45–49 y Zinc 52) con el bit sin límite de 100.

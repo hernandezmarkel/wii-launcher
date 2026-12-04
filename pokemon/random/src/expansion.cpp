@@ -1264,6 +1264,165 @@ bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
     return true;
 }
 
+// Fósiles nuevos en el guion 1253 de a/0/5/6, el de la investigadora del Museo de Ciudad Gres (global 10280 de la
+// descompilación). El código nuevo va al final del archivo y se desvían cuatro puntos del original: la lista de
+// fósiles (0x2BD), el recuento (llamada de 0x4F), la especie (llamadas de 0x35A y 0x418) y la restauración (llamadas
+// de 0xF5 y 0x113). Una mitad de arriba de Galar pide la de abajo en un segundo menú con el mismo mensaje y gasta las
+// dos; la pareja queda en 0x8022 como 0xFF00 + n, que es lo que se guarda si el equipo está lleno.
+static bool patch_fossil_script(Bytes& s, const std::vector<AliasItem>& additions, std::string& error) {
+    constexpr std::size_t kList = 0x2BD, kListNext = 0x2C5, kMenuMessage = 0x127, kMenuMessageEnd = 0x133,
+                          kMenuAnchor = 0x139, kMenuAnchorEnd = 0x142;
+    constexpr std::uint32_t kCount = 0x426, kSpecies = 0x5C9, kRevive = 0x31F, kMessage = 0xB9;
+    constexpr std::uint32_t kCmpEq = 1, kCmpNe = 5, kHas = 0x802A, kSecond = 0x8029, kResult = 0x8010;
+    const auto sites = [&](std::uint32_t target) {
+        std::vector<std::size_t> found;
+        for (std::size_t p = 0; p + 6 <= s.size(); ++p)
+            if (u16(s, p) == 4 && p + 6 + static_cast<std::int32_t>(u32(s, p + 2)) == target) found.push_back(p);
+        return found;
+    };
+    const auto count_sites = sites(kCount), species_sites = sites(kSpecies), revive_sites = sites(kRevive);
+    const Bytes list_end{0xAF, 0x00, 0x14, 0x00, 0xFF, 0xFF, 0x00, 0x00};
+    if (s.size() != 1792 || !std::equal(list_end.begin(), list_end.end(), s.begin() + kList) || count_sites.size() != 1 ||
+        species_sites.size() != 2 || revive_sites.size() != 2 || s[kMenuMessage] != 0x3C || s[kMenuAnchor] != 0xB2) {
+        error = "El guion de fósiles (1253) no es el original.";
+        return false;
+    }
+    std::vector<int> wholes, tops, bottoms;
+    std::vector<std::pair<int, int>> whole_species;
+    std::vector<std::tuple<int, int, int>> pairs;  // arriba, abajo, especie
+    const auto species_of = [](int national) { return national <= 649 ? national : expansion_index(national); };
+    for (const auto& item : additions)
+        for (const auto& [other, national] : item.fossil) {
+            if (!other) {
+                wholes.push_back(item.id);
+                whole_species.push_back({item.id, species_of(national)});
+                continue;
+            }
+            if (std::find(tops.begin(), tops.end(), item.id) == tops.end()) tops.push_back(item.id);
+            if (std::find(bottoms.begin(), bottoms.end(), other) == bottoms.end()) bottoms.push_back(other);
+            pairs.push_back({item.id, other, species_of(national)});
+        }
+    for (int b : bottoms)
+        if (std::none_of(additions.begin(), additions.end(), [&](const AliasItem& a) { return a.id == b; })) {
+            error = "La mitad de fósil " + std::to_string(b) + " no está en el lote.";
+            return false;
+        }
+    if (pairs.size() > 0xFF) { error = "Demasiadas parejas de fósiles."; return false; }
+
+    const auto w16 = [&](std::uint32_t v) { s.push_back(v & 0xFF); s.push_back((v >> 8) & 0xFF); };
+    const auto w32 = [&](std::uint32_t v) { w16(v & 0xFFFF); w16(v >> 16); };
+    const auto here = [&] { return static_cast<std::uint32_t>(s.size()); };
+    const auto relative = [&](std::size_t at, std::uint32_t target) {
+        const auto rel = static_cast<std::uint32_t>(static_cast<std::int64_t>(target) - static_cast<std::int64_t>(at + 4));
+        put16(s, at, rel & 0xFFFF);
+        put16(s, at + 2, rel >> 16);
+    };
+    const auto call = [&](std::uint32_t target) { w16(4); w32(0); relative(s.size() - 4, target); };
+    const auto jump = [&](std::uint32_t target) { w16(30); w32(0); relative(s.size() - 4, target); };
+    const auto ret = [&] { w16(5); };
+    const auto set = [&](std::uint32_t var, std::uint32_t value) { w16(40); w16(var); w16(value); };
+    // Compara la variable con el valor y salta (más adelante, con land) si la comparación falla.
+    const auto unless = [&](std::uint32_t var, std::uint32_t value, std::uint32_t cmp) {
+        w16(9); w16(var); w16(8); w16(value); w16(17); w16(cmp); w16(31); s.push_back(0xFF); w32(0);
+        return s.size() - 4;
+    };
+    const auto land = [&](std::size_t at) { relative(at, here()); };
+    const auto unless_has = [&](int item) {
+        set(kHas, static_cast<std::uint32_t>(item));
+        w16(184); w16(kHas); w16(1); w16(kResult);  // ItemCheckAmount
+        return unless(kResult, 1, kCmpEq);
+    };
+    const auto list_add = [&](int item) {
+        w16(77); s.push_back(0); w16(static_cast<std::uint32_t>(item));  // WordSetItemName 0
+        w16(175); w16(11); w16(0xFFFF); w16(static_cast<std::uint32_t>(item));  // ListMenuAdd con el mensaje {0109:0}
+    };
+    std::vector<int> listed = wholes;
+    listed.insert(listed.end(), tops.begin(), tops.end());
+
+    // Lista: los fósiles nuevos que se tienen, antes de «Cancelar».
+    const auto list_code = here();
+    for (int item : listed) { const auto skip = unless_has(item); list_add(item); land(skip); }
+    w16(175); w16(20); w16(0xFFFF); w16(0);
+    jump(kListNext);
+    // Recuento: con uno solo se restaura sin menú.
+    const auto count_code = here();
+    call(kCount);
+    for (int item : listed) {
+        const auto skip = unless_has(item);
+        set(0x8022, static_cast<std::uint32_t>(item));
+        w16(38); w16(0x8021); w16(1);  // WorkAdd
+        land(skip);
+    }
+    ret();
+    // Especie: primero la pareja de Galar elegida pasa a su código; después, fósil entero o código.
+    const auto species_code = here();
+    call(kSpecies);
+    for (std::size_t k = 0; k < pairs.size(); ++k) {
+        const auto [top, bottom, species] = pairs[k];
+        const auto a = unless(0x8022, static_cast<std::uint32_t>(top), kCmpEq);
+        const auto b = unless(kSecond, static_cast<std::uint32_t>(bottom), kCmpEq);
+        set(0x8022, 0xFF00 + static_cast<std::uint32_t>(k));
+        land(a);
+        land(b);
+    }
+    for (const auto& [item, species] : whole_species) {
+        const auto skip = unless(0x8022, static_cast<std::uint32_t>(item), kCmpEq);
+        set(0x8023, static_cast<std::uint32_t>(species));
+        ret();
+        land(skip);
+    }
+    for (std::size_t k = 0; k < pairs.size(); ++k) {
+        const auto skip = unless(0x8022, 0xFF00 + static_cast<std::uint32_t>(k), kCmpEq);
+        set(0x8023, static_cast<std::uint32_t>(std::get<2>(pairs[k])));
+        ret();
+        land(skip);
+    }
+    ret();
+    // Restauración: una mitad de arriba pide la de abajo antes de la restauración original.
+    const auto revive_code = here();
+    std::vector<std::size_t> to_galar;
+    for (int top : tops) to_galar.push_back(unless(0x8022, static_cast<std::uint32_t>(top), kCmpNe));
+    call(kRevive);
+    ret();
+    for (auto at : to_galar) land(at);
+    set(kSecond, 0);
+    for (int bottom : bottoms) { const auto skip = unless_has(bottom); set(kSecond, 1); land(skip); }
+    {
+        const auto skip = unless(kSecond, 0, kCmpEq);
+        set(0x8020, 10);  // «Si tienes un fósil, tráemelo»
+        call(kMessage);
+        ret();
+        land(skip);
+    }
+    set(0x8024, 0);
+    const Bytes menu_message(s.begin() + kMenuMessage, s.begin() + kMenuMessageEnd),
+        menu_anchor(s.begin() + kMenuAnchor, s.begin() + kMenuAnchorEnd);
+    s.insert(s.end(), menu_message.begin(), menu_message.end());
+    s.insert(s.end(), menu_anchor.begin(), menu_anchor.end());
+    for (int bottom : bottoms) { const auto skip = unless_has(bottom); list_add(bottom); land(skip); }
+    w16(175); w16(20); w16(0xFFFF); w16(0);
+    w16(176);  // ListMenuShow
+    const auto cancelled = unless(0x8024, 65534, kCmpNe);
+    const auto nothing = unless(0x8024, 0, kCmpNe);
+    w16(41); w16(kSecond); w16(0x8024);  // WorkGet
+    w16(182); w16(kSecond); w16(1); w16(kResult);  // ItemSub
+    call(kRevive);
+    ret();
+    land(cancelled);
+    land(nothing);
+    set(0x8020, 4);  // «¿Prefieres quedarte el fósil?»
+    call(kMessage);
+    ret();
+
+    // Desvíos del original.
+    put16(s, kList, 30);
+    relative(kList + 2, list_code);
+    relative(count_sites[0] + 2, count_code);
+    for (auto at : species_sites) relative(at + 2, species_code);
+    for (auto at : revive_sites) relative(at + 2, revive_code);
+    return true;
+}
+
 bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std::vector<AliasItem>& additions,
                         bool qa_shop, Bytes& patch, Bytes& items, std::string& error) {
     std::vector<int> active;
@@ -1477,8 +1636,17 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
                 put16(file, slot + 4, static_cast<std::uint32_t>(to));
             }
     }
+    constexpr char script_path[] = "a/0/5/6";
+    constexpr std::size_t kFossilScript = 1253;
+    Narc scripts;
+    const bool fossils = std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return !a.fossil.empty(); });
+    if (fossils) {
+        if (!load(script_path, scripts) || scripts.files.size() <= kFossilScript) { error = "Faltan los guiones."; return false; }
+        if (!patch_fossil_script(scripts.files[kFossilScript], additions, error)) return false;
+    }
     RomPatch output(rom);
     if (evolves && !output.replace_file(*rom.file_id(evolution_path), evolutions.build(), error)) return false;
+    if (fossils && !output.replace_file(*rom.file_id(script_path), scripts.build(), error)) return false;
     const std::array<std::pair<const char*, Narc*>, 4> archives{{
         {data_path, &data}, {art_path, &art}, {battle_path, &battle}, {text_path, &text},
     }};
