@@ -866,4 +866,20 @@ Verificado en las dos ediciones: 12/12 combates, recogida en campo, bolsa, equip
 
 Pendiente de la Gafa, sin caso propio: Polvo Ira en dobles, Gas Reactivo (la habilidad 256 no cabe en el byte de los datos personales que edita el plan) y Truco o Desarme. Todos usan la ruta nativa del objeto equipado.
 
-**Siguiente acción.** Fase 5: objetos competitivos, empezando por Chaleco Asalto, Capa Furtiva y Amuleto Puro.
+## 04/12/2026 · Relevo Gen5 112: Chaleco Asalto (fase 5)
+
+Runtime `dd4bf2b`, capacidad 114. El tipo 0x6A, alias de la Mineral Evolutiva (538), da el Chaleco Asalto. Hay dos ganchos en ov167:
+- 135 (`HandlerEviolite`): multiplica la Def. Esp. por 1,5 ante movimientos especiales, sin comprobar la evolución.
+- 136 (`IsUnselectableMove`): impide elegir movimientos de estado mientras el objeto funciona. La misma comprobación arma el menú, decide Forcejeo y filtra la IA.
+
+Al intentarlo, el jugador ve «¡El Chaleco Asalto impide usar movimientos de estado!». Es el texto 1004 de los bancos estándar de combate (17 y 19). Lo añade `append_alias_items` tras los cuatro de los campos; la redacción es propia.
+
+Launcher: nueva orden `append-competitive <rom> <parche> <dir> <ID> <iconos> <identidad>`, que se ampliará con el resto de la fase 5. El Chaleco va en el ID 673, con nombre oficial, texto oficial de Escarlata y Púrpura abreviado a tres líneas e icono nativo de Boundless (miembros 1377 y 1378). El extractor también saca el icono de las Botas Gruesas (1379 y 1380). Las tiendas aleatorias excluyen ahora todos los equipables de tipo 0x65 en adelante hasta que se decida su precio.
+
+Verificado en las dos ediciones: 12/12 combates, recogida, bolsa, equipar y guardar, aleatorización, y regresiones de Gafa, semillas y fase 2. [Pruebas](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112)
+
+Los combates de Negro 2 a veces no empiezan (`battle.json` vacío) al lanzar cuatro casos en paralelo. Basta con repetir el caso. El planificador ya no da por bueno un caso así.
+
+Nombres oficiales del lote: Dado Trucado y Espray Bucal, no «Dados Trucados» ni «Spray Bucal». Solo el Chaleco y las Botas tienen icono en Boundless. Los demás llevarán el del donante, de forma provisional.
+
+**Siguiente acción.** Fase 5: Capa Furtiva, Amuleto Puro y Botas Gruesas, después Hierba Copia, Dado Trucado, Guante de Boxeo y Espray Bucal.

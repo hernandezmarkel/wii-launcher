@@ -298,12 +298,15 @@ int main(int argc, char** argv) {
     const bool seeds = cmd == "append-terrain-seeds" && argc == 7;
     // append-safety-goggles <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp> (Gen5 113)
     const bool goggles = cmd == "append-safety-goggles" && argc == 7;
+    // append-competitive <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp> <identidad>:
+    // un objeto competitivo de la fase 5 (assault-vest: Gen5 114)
+    const bool competitive = cmd == "append-competitive" && argc == 8;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles) {
+        fresh || held || seeds || goggles || competitive) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -414,6 +417,34 @@ int main(int argc, char** argv) {
                            "Gafa que protege de los efectos adversos del clima y del polvo.",
                            std::move(graphic)};
             item.held_kind = kHeldSafetyGoggles;
+            std::vector<AliasItem> aliases;
+            aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (competitive) {
+            // Nombre y texto oficiales españoles de PokéAPI (fijado en de6760be), abreviados a las tres líneas de
+            // la bolsa de combate. Icono nativo de Boundless si lo tiene; si no, el del donante, provisional.
+            struct Competitive { const char* canonical; int donor; int kind; const char* name; const char* text; };
+            static const Competitive list[] = {
+                // 683, Escarlata y Púrpura: «Chaleco que aumenta la Defensa Especial del Pokémon que lo lleva, pero
+                // le impide usar movimientos de estado».
+                {"assault-vest", kEviolite, kHeldAssaultVest, "Chaleco Asalto",
+                 "Aumenta la Def. Esp. del portador, pero le impide usar movimientos de estado."},
+            };
+            const std::string wanted = argv[7];
+            const auto found = std::find_if(std::begin(list), std::end(list),
+                                            [&](const Competitive& c) { return wanted == c.canonical; });
+            if (found == std::end(list)) {
+                std::cerr << "Objeto competitivo desconocido: " << wanted << '\n';
+                return 1;
+            }
+            const auto icon = fs::u8path(argv[6]) / (wanted + ".4bpp");
+            auto graphic = fs::exists(icon) ? read_bytes(icon) : Bytes{};
+            if (!graphic.empty() && graphic.size() != 544) {
+                std::cerr << "El icono de " << found->name << " no mide 544 bytes.\n";
+                return 1;
+            }
+            AliasItem item{std::atoi(argv[5]), found->donor, 0, found->name, found->text, std::move(graphic)};
+            item.held_kind = found->kind;
             std::vector<AliasItem> aliases;
             aliases.push_back(std::move(item));
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);

@@ -949,13 +949,13 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         }
         if (cfg[O::Shops]) {
             std::vector<int> shop_items = pools.items;
-            // Las semillas y la Gafa Protectora se pueden obtener en el suelo y de Pokémon. Su venta queda pendiente
+            // Las semillas, la Gafa Protectora y los competitivos de la fase 5 se pueden obtener en el suelo y de Pokémon. Su venta queda pendiente
             // de precio, para que una tienda aleatoria no las ofrezca por cero.
             if (expansion_items.size() == 16 + 1024 * 8 && expansion_items[4] == 5) {
                 const auto unsellable = [&](int id) {
                     if (id < 639 || id >= 1024) return false;
                     const auto kind = expansion_items[16 + 8 * id];
-                    return (kind >= kHeldElectricSeed && kind <= kHeldPsychicSeed) || kind == kHeldSafetyGoggles;
+                    return kind >= kHeldElectricSeed && kind <= kHeldKindLast;
                 };
                 shop_items.erase(std::remove_if(shop_items.begin(), shop_items.end(), unsellable), shop_items.end());
             }

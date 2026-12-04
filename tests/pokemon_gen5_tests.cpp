@@ -38,6 +38,10 @@ static void item_table_capabilities() {
     CHECK(item_table_minimum_capacity(table) == 112);
     table[16 + 668 * 8] = 0x69;
     CHECK(item_table_minimum_capacity(table) == 113);
+    table[16 + 669 * 8] = 0x6a;
+    CHECK(item_table_minimum_capacity(table) == 114);
+    table[16 + 669 * 8] = 0;
+    CHECK(item_table_minimum_capacity(table) == 113);
     table.pop_back();
     CHECK(item_table_minimum_capacity(table) == 0);
 }

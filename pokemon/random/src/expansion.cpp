@@ -1355,6 +1355,20 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
     for (const auto& a : additions)
         messages = std::max<std::size_t>(messages, a.effect == kAliasFreshStart ? 2 : a.effect >= kAliasExpCandy ? 1 : 0);
     if (!add_item_party_messages(text, current_items, messages, error)) return false;
+    // Chaleco Asalto: el runtime explica en combate por qué no se puede elegir un movimiento de estado con el
+    // texto kAssaultVestText de los bancos estándar (17 y 19), tras los cuatro de los campos (1000–1003). Redacción
+    // propia, que nombra el objeto como el aviso nativo de los objetos de elección.
+    if (std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return a.held_kind == kHeldAssaultVest; }))
+        for (const std::size_t file : {std::size_t{17}, std::size_t{19}}) {
+            auto bank = decode_gen5_raw(text.files.at(file));
+            if (bank.size() < kAssaultVestText) {
+                error = "Faltan los textos de combate de los campos (1000–1003) en el banco " + std::to_string(file) + ".";
+                return false;
+            }
+            if (bank.size() == kAssaultVestText) bank.push_back({});
+            bank[kAssaultVestText] = to_gen5_chars("¡El Chaleco Asalto impide usar\nmovimientos de estado!");
+            text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
+        }
 
     Bytes table = current_items;
     auto& bits = battle.files.front();

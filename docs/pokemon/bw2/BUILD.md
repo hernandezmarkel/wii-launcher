@@ -234,3 +234,11 @@ La Gafa Protectora (Gen5 113) se añade sobre el paquete 112. El extractor de ic
 ```
 
 La carpeta padre de `$directorioNuevo` debe existir. Instala Gen5 con capacidad 113 antes de activar el paquete.
+
+Los competitivos de la fase 5 se añaden de uno en uno, sobre el paquete anterior, con su identidad de PokéAPI:
+
+```powershell
+& $tool append-competitive $rom $expansion113 $directorioNuevo 673 $iconosLocales assault-vest   # Gen5 114
+```
+
+Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.

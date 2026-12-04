@@ -1694,3 +1694,34 @@ Hoja de capturas: `campo/hoja-gafa.png`.
 **Regresiones con `gen5-gafa.exe`.** `plan-semillas-g112` 16/16 y `plan-fase2-equipables` 12/12, en `gafa/regresion-*`. CTest 5/5 y `cargo test held_items` 5/5.
 
 Sin caso propio todavía: Polvo Ira en dobles (la lógica está en `bait_target` pero falta una partida doble sobre este paquete), Gas Reactivo (habilidad 256, fuera del byte de datos personales que edita el plan) y Truco o Desarme.
+
+## Chaleco Asalto (fase 5 del relevo Gen5 112)
+
+Runtime `dd4bf2b` (`gen5-chaleco.exe`, `cache-chaleco`, capacidad 114, con `gen5 update` por los ganchos nuevos). Paquete `chaleco/<edición>/paquete`, generado con `append-competitive ... 673 competitivos/iconos assault-vest` sobre el de la Gafa.
+
+**Combate.** Plan `chaleco/plan-chaleco.json` (de `chaleco/plan.py`), ejecución final `chaleco/r4`.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Pistola Agua del rival contra el Chaleco: traza `ratio 4096 -> 6144` y el objeto se conserva | Pasa | Pasa |
+| Pistola Agua sin Chaleco: sin traza | Pasa | Pasa |
+| Placaje (físico) contra el Chaleco: sin traza de Def. Esp. | Pasa | Pasa |
+| Solo Salpicadura con Chaleco: queda bloqueada, usa Forcejeo y los PP siguen en 5/5 | Pasa | Pasa |
+| Salpicadura y Arañazo con Chaleco: el jugador elige Salpicadura, sale el aviso y luego usa Arañazo (PP 5 y 34) | Pasa | Pasa |
+| Chaleco con Torpeza: Salpicadura se usa (PP 4) y no hay traza | Pasa | Pasa |
+
+En `r1` el mismo Pistola Agua quitó 2 PS con Chaleco y 4 sin él. Las estadísticas del rival cambian entre ejecuciones, así que los PS no son una expectativa fija; el multiplicador sí. La hoja `chaleco/hoja-mixto.png` muestra el aviso en Blanco 2.
+
+**Campo.** `tools/campo/objeto.ps1 -Id 673 -Paquete chaleco -Gen5 gen5-chaleco.exe -CacheDir cache-chaleco`, pasos `recoger`, `ver` y `dar`.
+
+| Comprobación | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida en la bola 7001 y guardado: 673 en el hueco 8 de Objetos de los dos bancos | Pasa | Pasa |
+| Tras recargar, la bolsa muestra «Chaleco Asalto», su icono, «x 1» y la descripción | Pasa | Pasa |
+| Dárselo a Charizard desde la bolsa y guardar: 673 equipado en los dos bancos y fuera de la bolsa | Pasa | Pasa |
+
+Hoja: `campo/hoja-chaleco.png`.
+
+**Aleatorización.** Seis semillas `relevo-chaleco-N` por edición en `chaleco/aleatorio`, Caos con `WL_RAND_EXPANSION=1`. El Chaleco salió 10 veces en el suelo, 6 en salvajes y ninguna en tiendas en cada edición. Repetir una semilla da el mismo parche.
+
+**Regresiones con `gen5-chaleco.exe`.** Gafa 12/12, fase 2 12/12 y semillas 16/16. `b2-semilla-psique` necesitó una repetición porque su primer combate no empezó. CTest 5/5 y `cargo test held_items` 5/5.
