@@ -1875,3 +1875,22 @@ Misma estructura que el lote anterior: carpeta por objeto en `build-pokemon/qa-a
 | Escudo Habilidad | 7 | 4 | 0 |
 
 **Regresión final** con `gen5-escudo.exe` (runtime `a0317a9`, sin Mochila Escape) y `cache-mochila`, 21 planes: 226/228 en la tanda conjunta; los dos casos restantes (`w2-fase2-maranga-rumia` y `w2-sin-servicio`, sin estado de combate por carga) pasan repetidos solos, 228/228. CTest 5/5 y `cargo test held_items` 14/14.
+
+## Objetos evolutivos 689–705 (fase 5 del relevo Gen5 112)
+
+Paquete en `build-pokemon/qa-auditoria-combate/evolutivos/<edición>/paquete`, sobre el 688, con `append-evolution` y los iconos de `evolutivos/iconos`. Los iconos salen de Boundless v1.0.4 con `tools/pokemon-extraer-iconos-candidatos.py`, que comprueba las huellas de `candidatos-boundless.jsonl`.
+
+**Tabla de evoluciones.** `py -3 tools/pokemon-evoluciones.py <rom> <paquete> <especies>` antes y después del lote, en las dos ediciones. Cada especie lleva el método y el ID esperados, y las evoluciones previas (Scyther → Scizor, el intercambio de Kadabra) siguen igual.
+
+**Campo.** `tools/campo/objeto.ps1 -Paso recoger` y después `tools/campo/evolucion.ps1`, que da al Charizard de la copia de QA una evolución con el objeto (`tools/campo/evo-qa.py`, solo QA), lo usa desde la bolsa, deja correr la evolución y guarda.
+
+| Objeto | Prueba | Negro 2 | Blanco 2 |
+| --- | --- | --- | --- |
+| Manzana Ácida (690) | Recogida, bolsa con icono y texto, «Usar», evolución a Flapple (947), objeto gastado y guardado | PASS | PASS |
+| Cordón Unión (702) | Lo mismo, hacia Alakazam (65) | PASS | PASS |
+
+Hoja: `campo/hoja-evolutivos.png`. Sin prueba en campo: los métodos equipados (19, 20 y 6).
+
+**Aleatorización.** Seis semillas `relevo-evolutivos-N` por edición, deterministas. Los 17 salen en el suelo y en salvajes, iguales en las dos ediciones, y ninguno en tiendas. La Energía Potenciadora tampoco (antes, 6 en tiendas). La Galleta Yantra (640, 350 ₽) sigue en tiendas.
+
+CTest 5/5.

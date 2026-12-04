@@ -959,6 +959,21 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 };
                 shop_items.erase(std::remove_if(shop_items.begin(), shop_items.end(), unsellable), shop_items.end());
             }
+            // Ni ningún otro objeto ampliado con precio 0 en su fila de datos (los evolutivos de la fase 5 y la
+            // Energía Potenciadora): sin precio decidido no se venden.
+            if (!added_items.empty()) {
+                Bytes raw;
+                Narc rows;
+                const auto id = rom.file_id("a/0/2/4");
+                if (id && rom.read_file(*id, raw) && rows.parse(raw)) {
+                    const auto free = [&](int item) {
+                        return item >= 639 && static_cast<std::size_t>(item) < rows.files.size() &&
+                               rows.files[static_cast<std::size_t>(item)].size() >= 2 &&
+                               !u16(rows.files[static_cast<std::size_t>(item)], 0);
+                    };
+                    shop_items.erase(std::remove_if(shop_items.begin(), shop_items.end(), free), shop_items.end());
+                }
+            }
             int count = 0;
             for (std::size_t s = 0; s < d.shops.files.size(); ++s) {
                 if (among(kProtectedShops, static_cast<int>(s))) continue;

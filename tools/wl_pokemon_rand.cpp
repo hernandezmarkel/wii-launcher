@@ -301,12 +301,15 @@ int main(int argc, char** argv) {
     // append-competitive <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp> <identidad>:
     // un objeto competitivo de la fase 5 (assault-vest: Gen5 114; heavy-duty-boots: Gen5 115)
     const bool competitive = cmd == "append-competitive" && argc == 8;
+    // append-evolution <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>: los 17
+    // objetos evolutivos cuya especie ya está en la expansión (fase 5), con su entrada en la tabla de evoluciones.
+    const bool evolution = cmd == "append-evolution" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive) {
+        fresh || held || seeds || goggles || competitive || evolution) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -508,6 +511,92 @@ int main(int argc, char** argv) {
             item.held_kind = found->kind;
             std::vector<AliasItem> aliases;
             aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (evolution) {
+            // Nombres oficiales españoles de PokéAPI (fijado en de6760be); «Arm. Auspiciosa» y «Distintivo Líder»
+            // abrevian los oficiales a 16 caracteres. Textos oficiales abreviados a las tres líneas de la bolsa.
+            // Donantes: la Piedra Fuego (82) para los que se usan, que trae el uso de evolución de la bolsa; el
+            // Mejora (252), sin efecto en combate, para los que se llevan equipados. Precio 0: no se venden.
+            // Iconos nativos de Boundless donde los hay; si no, el del donante, provisional.
+            constexpr int kFireStone = 82, kUpGrade = 252, kUse = 8, kTradeHeld = 6, kHeldDay = 19, kHeldNight = 20;
+            struct Evolutive {
+                const char* canonical; int donor; const char* name; const char* text;
+                std::vector<ItemEvolution> evolutions;
+            };
+            const auto use = [](int from, int to, bool replace = true) { return ItemEvolution{from, to, kUse, replace}; };
+            const std::vector<Evolutive> list = {
+                // 885. Crabrawler y Cetoddle; Eevee no tiene hueco libre (siete evoluciones) y la Vulpix de Alola
+                // y el Darumaka de Galar son formas, todavía no.
+                {"ice-stone", kFireStone, "Piedra Hielo",
+                 "Piedra que hace evolucionar a ciertos Pokémon. Tiene motivos de cristales de hielo.",
+                 {use(739, 740), use(974, 975)}},
+                {"tart-apple", kFireStone, "Manzana Ácida",  // 1175, Applin → Flapple
+                 "Manzana muy ácida que hace evolucionar a cierta especie de Pokémon.", {use(840, 841)}},
+                {"sweet-apple", kFireStone, "Manzana Dulce",  // 1174, Applin → Appletun
+                 "Manzana muy dulce que hace evolucionar a cierta especie de Pokémon.", {use(840, 842)}},
+                {"syrupy-apple", kFireStone, "Manzana Melosa",  // 2109, Applin → Dipplin
+                 "Manzana muy melosa que hace evolucionar a cierta especie de Pokémon.", {use(840, 1011)}},
+                // 1311 y 1312, Sinistea → Polteageist. Sin formas, las dos teteras dan la misma especie.
+                {"cracked-pot", kFireStone, "Tetera Agrietada",
+                 "Tetera agrietada que sirve un té exquisito. Hace evolucionar a cierto Pokémon.",
+                 {use(854, 855)}},
+                {"chipped-pot", kFireStone, "Tetera Rota",
+                 "Tetera rota que sirve un té exquisito. Hace evolucionar a cierto Pokémon.",
+                 {use(854, 855, false)}},
+                // 2110 y 2111, Poltchageist → Sinistcha, igual que las teteras.
+                {"unremarkable-teacup", kFireStone, "Cuenco Mediocre",
+                 "Cuenco agrietado que mejora el sabor del té. Hace evolucionar a cierto Pokémon.",
+                 {use(1012, 1013)}},
+                {"masterpiece-teacup", kFireStone, "Cuenco Exquisito",
+                 "Cuenco roto que mejora el sabor del té. Hace evolucionar a cierto Pokémon.",
+                 {use(1012, 1013, false)}},
+                {"black-augurite", kFireStone, "Mineral Negro",  // 2230, Scyther → Kleavor
+                 "Piedra negra parecida al cristal, muy afilada. Le encanta a cierto Pokémon.",
+                 {use(123, 900)}},
+                {"peat-block", kFireStone, "Bloque de Turba",  // 2231, Ursaring → Ursaluna (sin la luna llena)
+                 "Carbón parecido al lodo que sirve de combustible. Le encanta a cierto Pokémon.",
+                 {use(217, 901)}},
+                {"auspicious-armor", kFireStone, "Arm. Auspiciosa",  // 2045, Charcadet → Armarouge
+                 "Armadura con sentimientos auspiciosos. Hace evolucionar a cierto Pokémon.",
+                 {use(935, 936)}},
+                {"malicious-armor", kFireStone, "Armadura Maldita",  // 1677, Charcadet → Ceruledge
+                 "Armadura con sentimientos de rencor. Hace evolucionar a cierto Pokémon.",
+                 {use(935, 937)}},
+                {"metal-alloy", kFireStone, "Metal Compuesto",  // 2232, Duraludon → Archaludon
+                 "Metal de distintas capas que hace evolucionar a cierta especie de Pokémon.", {use(884, 1018)}},
+                // 2160. Como en Leyendas: Arceus, hace evolucionar a quien evoluciona por intercambio sin objeto,
+                // además del intercambio: Kadabra, Machoke, Graveler, Haunter, Boldore, Gurdurr, Phantump y
+                // Pumpkaboo.
+                {"linking-cord", kFireStone, "Cordón Unión",
+                 "Cordón que transmite una extraña sensación de conexión. Ciertos Pokémon lo adoran.",
+                 {use(64, 65, false), use(67, 68, false), use(75, 76, false), use(93, 94, false),
+                  use(525, 526, false), use(533, 534, false), use(708, 709, false), use(710, 711, false)}},
+                // 2046. Bisharp → Kingambit al subir de nivel con él equipado, en lugar de vencer a tres Bisharp;
+                // sustituye al nivel 62 provisional.
+                {"leaders-crest", kUpGrade, "Distintivo Líder",
+                 "Fragmento de cuchilla que solo llevan los Bisharp que lideran grupos de Pawniard.",
+                 {{625, 983, kHeldDay, true}, {625, 983, kHeldNight, false}}},
+                // 687 y 686: intercambio con el objeto equipado, como en el original.
+                {"sachet", kUpGrade, "Saquito Fragante",
+                 "Saquito aromático de perfume abrumador. Cierto Pokémon lo adora.",
+                 {{682, 683, kTradeHeld, true}}},
+                {"whipped-dream", kUpGrade, "Dulce de Nata",
+                 "Dulce de suave y esponjosa nata montada. Cierto Pokémon lo adora.",
+                 {{684, 685, kTradeHeld, true}}},
+            };
+            int id = std::atoi(argv[5]);
+            std::vector<AliasItem> aliases;
+            for (const auto& e : list) {
+                const auto icon = fs::u8path(argv[6]) / (std::string(e.canonical) + ".4bpp");
+                auto graphic = fs::exists(icon) ? read_bytes(icon) : Bytes{};
+                if (!graphic.empty() && graphic.size() != 544) {
+                    std::cerr << "El icono de " << e.name << " no mide 544 bytes.\n";
+                    return 1;
+                }
+                AliasItem item{id++, e.donor, 0, e.name, e.text, std::move(graphic)};
+                item.evolutions = e.evolutions;
+                aliases.push_back(std::move(item));
+            }
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (seeds) {
             struct Seed { const char* canonical; const char* name; const char* field; const char* stat; int kind; };

@@ -1439,7 +1439,41 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
     }
     for (std::size_t i = 0; i < banks.size(); ++i)
         text.files[banks[i]] = encode_gen5_raw(labels[i], text.files[banks[i]]);
+    // Evoluciones con objetos nuevos: entradas de 6 bytes (método, parámetro, especie) en a/0/1/9.
+    constexpr char evolution_path[] = "a/0/1/9";
+    Narc evolutions;
+    const bool evolves = std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return !a.evolutions.empty(); });
+    if (evolves) {
+        if (!load(evolution_path, evolutions)) { error = "Falta la tabla de evoluciones."; return false; }
+        const auto file_of = [](int national) {
+            return static_cast<std::size_t>(national <= 649 ? national : expansion_index(national));
+        };
+        for (const auto& item : additions)
+            for (const auto& e : item.evolutions) {
+                const auto from = file_of(e.from), to = file_of(e.to);
+                if (e.from < 1 || e.to < 1 || from >= evolutions.files.size() || to >= evolutions.files.size() ||
+                    !(e.method == 6 || e.method == 8 || e.method == 19 || e.method == 20)) {
+                    error = "Evolución fuera de rango para el objeto " + std::to_string(item.id);
+                    return false;
+                }
+                auto& file = evolutions.files[from];
+                std::size_t slot = file.size();
+                for (std::size_t at = 0; at + 6 <= file.size() && slot == file.size(); at += 6) {
+                    const bool target = u16(file, at) && u16(file, at + 4) == to;
+                    if (e.replace ? target : !u16(file, at)) slot = at;
+                }
+                if (slot == file.size()) {
+                    error = std::to_string(e.from) + " → " + std::to_string(e.to) +
+                            (e.replace ? ": no hay evolución que sustituir" : ": sin hueco libre de evolución");
+                    return false;
+                }
+                put16(file, slot, static_cast<std::uint32_t>(e.method));
+                put16(file, slot + 2, static_cast<std::uint32_t>(item.id));
+                put16(file, slot + 4, static_cast<std::uint32_t>(to));
+            }
+    }
     RomPatch output(rom);
+    if (evolves && !output.replace_file(*rom.file_id(evolution_path), evolutions.build(), error)) return false;
     const std::array<std::pair<const char*, Narc*>, 4> archives{{
         {data_path, &data}, {art_path, &art}, {battle_path, &battle}, {text_path, &text},
     }};

@@ -22,6 +22,30 @@ Crêpe Luminalia (639) añade el par gráfico número 134 de origen Boundless. L
 
 El generador excluye materiales, cocina, Teracristalización, Dinamax y cristales Z del alcance de cierre. Los nombres españoles y efectos descriptivos proceden del CSV fijado. Esa versión omite la traducción de `hopo-berry`. El juego de origen la muestra como **Baya Lupu** y describe la recuperación de PP. Falta trasladar a Gen V la interacción con la amistad y comprobar las condiciones de uso y equipamiento. La dificultad y las dependencias son estimaciones por familia. La obtención en el port se deja pendiente para las identidades ausentes. [Captura del juego en español](https://vandal.elespanol.com/guias/guia-leyendas-pokemon-arceus-trucos-consejos-y-secretos/bayas#baya-lupu) · [Referencia de efecto y amistad](https://www.wikidex.net/wiki/Baya_Lupu)
 
+### Evolutivos de la fase 5 (689–705)
+
+| ID | Identidad | Objeto | Evolución | Icono |
+| ---: | --- | --- | --- | --- |
+| 689 | `ice-stone` | Piedra Hielo | Crabrawler → Crabominable, Cetoddle → Cetitan (usar) | nativo de Boundless |
+| 690 | `tart-apple` | Manzana Ácida | Applin → Flapple (usar) | nativo de Boundless |
+| 691 | `sweet-apple` | Manzana Dulce | Applin → Appletun (usar) | nativo de Boundless |
+| 692 | `syrupy-apple` | Manzana Melosa | Applin → Dipplin (usar) | nativo de Boundless |
+| 693 | `cracked-pot` | Tetera Agrietada | Sinistea → Polteageist (usar) | nativo de Boundless |
+| 694 | `chipped-pot` | Tetera Rota | Sinistea → Polteageist (usar; sin forma Antigua) | el de la Piedra Fuego, provisional |
+| 695 | `unremarkable-teacup` | Cuenco Mediocre | Poltchageist → Sinistcha (usar) | el de la Piedra Fuego, provisional |
+| 696 | `masterpiece-teacup` | Cuenco Exquisito | Poltchageist → Sinistcha (usar; sin forma) | el de la Piedra Fuego, provisional |
+| 697 | `black-augurite` | Mineral Negro | Scyther → Kleavor (usar) | nativo de Boundless |
+| 698 | `peat-block` | Bloque de Turba | Ursaring → Ursaluna (usar, sin luna llena) | nativo de Boundless |
+| 699 | `auspicious-armor` | Arm. Auspiciosa | Charcadet → Armarouge (usar) | nativo de Boundless |
+| 700 | `malicious-armor` | Armadura Maldita | Charcadet → Ceruledge (usar) | nativo de Boundless |
+| 701 | `metal-alloy` | Metal Compuesto | Duraludon → Archaludon (usar) | nativo de Boundless |
+| 702 | `linking-cord` | Cordón Unión | Kadabra, Machoke, Graveler, Haunter, Boldore, Gurdurr, Phantump y Pumpkaboo (usar; el intercambio sigue valiendo) | nativo de Boundless |
+| 703 | `leaders-crest` | Distintivo Líder | Bisharp → Kingambit (subir de nivel equipado, de día o de noche) | el del Mejora, provisional |
+| 704 | `sachet` | Saquito Fragante | Spritzee → Aromatisse (intercambio equipado) | nativo de Boundless |
+| 705 | `whipped-dream` | Dulce de Nata | Swirlix → Slurpuff (intercambio equipado) | nativo de Boundless |
+
+Quedan **29 identidades pendientes** (la cuenta de 45 de la sección anterior se quedaba corta en una): Mochila Escape, los siete Confites, Brazal y Corona Galanuez, las dos Chapas, la Ente Ball, seis objetos de forma, cuatro máscaras y seis fósiles. Quedan 323 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 318 entre 706 y 1023. No se venden: su precio está sin decidir. [Pruebas](TESTS.md#objetos-evolutivos-689705-fase-5-del-relevo-gen5-112)
+
 ### Regenerar el catálogo comparado
 
 Ejecuta `tools/pokemon-inventariar-objetos.py <G5IT> <identidades> <items.csv> <salida.jsonl> --completo` con las dos tablas de `build-pokemon/qa-boundless/cierre-105`. Las identidades están en `build-pokemon/qa-boundless/inventario-objetos-prospectivo.jsonl`. El comando valida que cada ID de G5IT coincide con su identidad canónica y conserva la salida de 44 identidades cuando se omite `--completo`.
@@ -123,6 +147,6 @@ Se conservan los iconos previos. Los siete equipables localmente incorporados ma
 | 687 | `utility-umbrella` | Parasol Multiuso | Ignora el sol y la lluvia | sin icono; el de la Piedra Eterna, provisional |
 | 688 | `ability-shield` | Escudo Habilidad | Su habilidad no se puede cambiar ni suprimir con Bilis | sin icono; el de la Piedra Eterna, provisional |
 
-Con ellos son **180 entradas y 45 pendientes**. Quedan 340 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 335 entre 689 y 1023. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112) · [Pruebas del Amuleto](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
+Con ellos son **180 entradas y 45 pendientes**. Quedan 340 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 335 entre 689 y 1023. Los evolutivos de la sección siguiente los reducen. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112) · [Pruebas del Amuleto](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
 
 Las semillas se consumen al aplicar su aumento en el campo correspondiente. Llevan su icono nativo verificado por huella y obtenido localmente. Su precio personalizado y obtención en tiendas siguen pendientes. Los inventarios por edición están en `build-pokemon/qa-auditoria-combate/gen5-112/<edición>/inventario.jsonl`. [Referencias de combate](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)

@@ -158,6 +158,15 @@ bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
                             Bytes& patch, Bytes& items, std::string& error);
 
 // Objeto ampliado que reutiliza el efecto nativo de su donante (1–638).
+// Evolución que da un objeto nuevo (append-evolution): de la especie nacional `from` a `to` con el método nativo
+// `method` (8, usar; 6, intercambio con el objeto; 19 y 20, subir de nivel equipado de día o de noche) y el ID
+// del objeto como parámetro. `replace` sustituye la entrada de la tabla que ya lleva a `to` (la evolución
+// sustituta por nivel de la expansión); si no, ocupa un hueco libre de los siete de la especie.
+struct ItemEvolution {
+    int from = 0, to = 0, method = 0;
+    bool replace = false;
+};
+
 struct AliasItem {
     int id = 0, donor = 0, price = 0;
     std::string name, description;  // español; nombre de 16 caracteres como máximo y descripción de tres líneas
@@ -169,6 +178,7 @@ struct AliasItem {
     std::vector<std::pair<int, std::uint8_t>> row_bits;
     int held_kind = 0;    // kHeldKindFirst…kHeldKindLast (G5IT v5); 0 = ninguno
     int battle_type = 0;  // tipo + 1 que comprueba el manejador del donante (G5IT v5); 0 = el del donante
+    std::vector<ItemEvolution> evolutions;
 };
 
 // Mochis: alias de las vitaminas (45–49 y Zinc 52) con el bit sin límite de 100.

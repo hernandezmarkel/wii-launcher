@@ -254,6 +254,8 @@ Los competitivos de la fase 5 se añaden de uno en uno, sobre el paquete anterio
 & $tool append-competitive $rom $expansion126 $directorioNuevo 686 $iconosLocales roseli-berry   # Gen5 127
 & $tool append-competitive $rom $expansion127 $directorioNuevo 687 $iconosLocales utility-umbrella   # Gen5 128
 & $tool append-competitive $rom $expansion128 $directorioNuevo 688 $iconosLocales ability-shield   # Gen5 129
+py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless build-pokemon/qa-auditoria-combate/crepe-luminalia-106/candidatos-boundless.jsonl $iconosLocales ice-stone tart-apple sweet-apple syrupy-apple cracked-pot black-augurite peat-block auspicious-armor malicious-armor metal-alloy linking-cord sachet whipped-dream
+& $tool append-evolution $rom $expansion129 $directorioNuevo 689 $iconosLocales   # 689–705, sigue en Gen5 129
 ```
 
 Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.

@@ -976,4 +976,36 @@ Todos ceden ante Torpeza salvo el Escudo, como en el juego original. Diferencias
 
 Verificado en las dos ediciones: combate, recogida, bolsa, equipar y guardar, y aleatorización (suelo y salvajes, nunca tiendas). Regresión final: 226/228 en la tanda conjunta; los dos casos restantes (`w2-fase2-maranga-rumia` y `w2-sin-servicio`, sin estado de combate por carga) pasan repetidos solos, 228/228. [Pruebas](TESTS.md#seguro-fallo-nerviosfera-cubresuelos-baya-hibis-parasol-multiuso-y-escudo-habilidad-fase-5-del-relevo-gen5-112)
 
-**Siguiente acción.** Fase 5: Mochila Escape (reintentar con un cambio en la cola de acciones en lugar del manejador SWITCH) y después objetos evolutivos, consumibles, bayas, balls y formas.
+**Hecho después.** Ver la sección siguiente.
+
+## 04/12/2026 · Relevo Gen5 112: objetos evolutivos 689–705 (fase 5)
+
+Diecisiete evolutivos cuya especie ya está en la expansión, en un lote nuevo, `append-evolution`. No cambian el runtime: siguen pidiendo Gen5 129. Son alias de la Piedra Fuego (82), que trae el uso de evolución de la bolsa, o del Mejora (252), sin efecto en combate, los que se llevan equipados. El lote escribe además la tabla de evoluciones (`a/0/1/9`): sustituye la evolución por nivel provisional de la expansión por el método del objeto (8, usar; 6, intercambio equipado; 19 y 20, subir de nivel equipado) o, si la especie ya evolucionaba, ocupa un hueco libre. El Cordón Unión se suma al intercambio, como en Leyendas: Arceus. Nombres oficiales de PokéAPI; «Arm. Auspiciosa» y «Distintivo Líder» abrevian a 16 caracteres. Textos oficiales abreviados a la bolsa de combate. Precio 0.
+
+| ID | Identidad | Objeto | Evolución | Icono |
+| ---: | --- | --- | --- | --- |
+| 689 | `ice-stone` | Piedra Hielo | Crabrawler → Crabominable, Cetoddle → Cetitan (usar) | nativo de Boundless |
+| 690 | `tart-apple` | Manzana Ácida | Applin → Flapple (usar) | nativo de Boundless |
+| 691 | `sweet-apple` | Manzana Dulce | Applin → Appletun (usar) | nativo de Boundless |
+| 692 | `syrupy-apple` | Manzana Melosa | Applin → Dipplin (usar) | nativo de Boundless |
+| 693 | `cracked-pot` | Tetera Agrietada | Sinistea → Polteageist (usar) | nativo de Boundless |
+| 694 | `chipped-pot` | Tetera Rota | Sinistea → Polteageist (usar; sin forma Antigua) | el de la Piedra Fuego, provisional |
+| 695 | `unremarkable-teacup` | Cuenco Mediocre | Poltchageist → Sinistcha (usar) | el de la Piedra Fuego, provisional |
+| 696 | `masterpiece-teacup` | Cuenco Exquisito | Poltchageist → Sinistcha (usar; sin forma) | el de la Piedra Fuego, provisional |
+| 697 | `black-augurite` | Mineral Negro | Scyther → Kleavor (usar) | nativo de Boundless |
+| 698 | `peat-block` | Bloque de Turba | Ursaring → Ursaluna (usar, sin luna llena) | nativo de Boundless |
+| 699 | `auspicious-armor` | Arm. Auspiciosa | Charcadet → Armarouge (usar) | nativo de Boundless |
+| 700 | `malicious-armor` | Armadura Maldita | Charcadet → Ceruledge (usar) | nativo de Boundless |
+| 701 | `metal-alloy` | Metal Compuesto | Duraludon → Archaludon (usar) | nativo de Boundless |
+| 702 | `linking-cord` | Cordón Unión | Kadabra, Machoke, Graveler, Haunter, Boldore, Gurdurr, Phantump y Pumpkaboo (usar; el intercambio sigue valiendo) | nativo de Boundless |
+| 703 | `leaders-crest` | Distintivo Líder | Bisharp → Kingambit (subir de nivel equipado, de día o de noche) | el del Mejora, provisional |
+| 704 | `sachet` | Saquito Fragante | Spritzee → Aromatisse (intercambio equipado) | nativo de Boundless |
+| 705 | `whipped-dream` | Dulce de Nata | Swirlix → Slurpuff (intercambio equipado) | nativo de Boundless |
+
+El ID 689 ya no queda para la Mochila Escape: irá al siguiente libre, 706.
+
+**Tiendas.** La aleatorización vendía los evolutivos por 0 ₽, porque el filtro solo miraba el tipo G5IT. Ahora tampoco se vende ningún objeto ampliado con precio 0 en su fila de datos. Esto corrige también la Energía Potenciadora (643), que antes salía en tiendas a 0 ₽ (6 veces en 6 semillas por edición) y ya no sale. Los demás objetos con precio, como la Galleta Yantra, se siguen vendiendo. Cambia las tiendas de las semillas nuevas, no las de las Randomlockes ya creadas.
+
+**Pendiente.** Sin prueba en campo de los métodos equipados (Distintivo Líder, Saquito Fragante y Dulce de Nata); su comprobación es nativa y la tabla está verificada. Fuera del lote, por depender de formas: los siete Confites (Alcremie), Brazal y Corona Galanuez (Slowpoke de Galar) y la Piedra Hielo para Vulpix de Alola, Darumaka de Galar y Eevee (que no tiene hueco libre). [Pruebas](TESTS.md#objetos-evolutivos-689705-fase-5-del-relevo-gen5-112)
+
+**Siguiente acción.** Fase 5: Mochila Escape (cambio en la cola de acciones en lugar del manejador SWITCH), consumibles, bayas, Ente Ball y formas.
