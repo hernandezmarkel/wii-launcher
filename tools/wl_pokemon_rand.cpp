@@ -445,10 +445,15 @@ int main(int argc, char** argv) {
                 // imitarlo y aumentar las suyas también, pero solo una vez».
                 {"mirror-herb", 229, kHeldMirrorHerb, "Hierba Copia",
                  "Si el rival aumenta sus características, el portador lo imita una vez."},
-                // Escarlata y Púrpura, texto por confirmar: «Aumenta las probabilidades de que los movimientos que
-                // golpean varias veces seguidas lo hagan más veces».
+                // 1702, Escarlata y Púrpura: «Un dado que siempre cae favorablemente. Los movimientos de ataque múltiple
+                // de quien lo lleve golpearán más veces».
                 {"loaded-dice", 229, kHeldLoadedDice, "Dado Trucado",
-                 "Los movimientos de varios golpes del portador golpean más veces."},
+                 "Los movimientos de ataque múltiple del portador golpean más veces."},
+                // 1700, Escarlata y Púrpura: «Guante protector que aumenta la potencia de los movimientos con los puños del
+                // Pokémon que lo lleve y evita que hagan contacto directo con el rival». Donante Cinta Fuerte (266),
+                // cuyo manejador de potencia sustituye el runtime.
+                {"punching-glove", 266, kHeldPunchingGlove, "Guante de Boxeo",
+                 "Aumenta la potencia de los puñetazos del portador y evita que hagan contacto."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
