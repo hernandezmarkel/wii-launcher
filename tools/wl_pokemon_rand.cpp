@@ -441,6 +441,10 @@ int main(int argc, char** argv) {
                 // o habilidades de otros Pokémon reduzcan las características del Pokémon que lo lleva».
                 {"clear-amulet", 229, kHeldClearAmulet, "Amuleto Puro",
                  "Impide que los movimientos o habilidades de otros Pokémon reduzcan sus características."},
+                // 1699, Escarlata y Púrpura: «Si el rival aumenta sus características, permite al Pokémon que la lleva
+                // imitarlo y aumentar las suyas también, pero solo una vez».
+                {"mirror-herb", 229, kHeldMirrorHerb, "Hierba Copia",
+                 "Si el rival aumenta sus características, el portador lo imita una vez."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
