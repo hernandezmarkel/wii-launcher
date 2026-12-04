@@ -503,6 +503,36 @@ static void adapter_flow(const fs::path& exe) {
 #endif
     }
     {
+        // Una semilla de la expansión creada antes de Gen5 132 sigue siendo válida con el runtime corregido.
+        const auto dir = root / "guardados" / "pokemon-white-2" / "random-dex" / "random";
+        const auto save = dir.parent_path() / "save.bin";
+        fs::create_directories(dir);
+        std::ofstream(dir / "run.g5rp", std::ios::binary) << "G5RP-prueba";
+        std::ofstream(dir / "run.json")
+            << R"({"kind":"wii-launcher.pokemon.randomrun","edition":"pokemon-white-2","gameCode":"IRDO",)"
+            << R"("patchSha256":"1293c0528a4d2ffe74d95114d346bdac7c188ddf6d788123d8c82fafb4d08ab4",)"
+            << R"("minimumExpansion":131,"speciesLimit":1131})";
+        for (const char* capacity : {"131", "132"}) {
+#ifdef _WIN32
+            _putenv_s("WL_TEST_GEN5_EXPANSION", capacity);
+#else
+            setenv("WL_TEST_GEN5_EXPANSION", capacity, 1);
+#endif
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.send(h.white, PortAction::Play, {}, "random-dex"));
+            h.pump([&] { return !h.white.operation; });
+            const bool compatible = std::string_view(capacity) == "132";
+            CHECK(fs::exists(save) == compatible);
+            CHECK((h.white.message.find("capacidad 132") == std::string::npos) == compatible);
+        }
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_EXPANSION", "");
+#else
+        unsetenv("WL_TEST_GEN5_EXPANSION");
+#endif
+    }
+    {
         // Sin runtime verificable: todo desactivado.
         Gen5Config c{root / "no-existe.exe", {}, root / "c", root / "s", root / "l"};
         auto none = make_gen5_adapter(c);

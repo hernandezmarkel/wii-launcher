@@ -262,3 +262,7 @@ py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless build-pokemo
 ```
 
 Si `$iconosLocales` no trae `<identidad>.4bpp`, el objeto usa el icono del donante.
+
+## Gen5 132 y capturas ampliadas
+
+Runtime `79cc5b6`. Compilarlo con `cargo build --release --locked` en `gen5-recomp` y comprobar `gen5.exe version --json` (`expansion: 132`, `romPatch: 2`). Dejar el ejecutable en la ruta configurada del launcher y elegir «Actualizar port» para cada edición. Los ganchos nuevos requieren actualizar la caché recompilada. Los paquetes Gen5 131, G5IT v5 y las semillas guardadas se usan con los mismos archivos. [Pruebas](TESTS.md#captura-y-registro-ampliado-gen5-132)

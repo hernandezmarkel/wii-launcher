@@ -1026,27 +1026,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
     if (cfg.expansion) {
-        int minimum_expansion = 0;
-        for (const auto& file : d.poke_gfx.files) {
-            if (file.size() < 4) continue;
-            const std::string_view magic(reinterpret_cast<const char*>(file.data()), 4);
-            if (magic == "G5CR") {
-                minimum_expansion = 104;
-                break;
-            }
-            if (magic == "G5AF") minimum_expansion = 103;
-        }
-        Narc item_graphics;
-        if (!load_narc(rom, "a/0/2/5", item_graphics, error)) return false;
-        if (!item_graphics.files.empty()) {
-            const auto& last = item_graphics.files.back();
-            if (last.size() >= 4 && std::memcmp(last.data(), "G5IO", 4) == 0)
-                minimum_expansion = 105;
-        }
+        int minimum_expansion = gen5_dex_capacity;
         if (!expansion_items.empty())
             minimum_expansion = std::max(minimum_expansion, item_table_minimum_capacity(
                 std::string_view(reinterpret_cast<const char*>(expansion_items.data()), expansion_items.size())));
-        if (minimum_expansion) m.set("minimumExpansion", minimum_expansion);
+        m.set("minimumExpansion", minimum_expansion);
     }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))
         m.set("expandedMoveAnimations", true);

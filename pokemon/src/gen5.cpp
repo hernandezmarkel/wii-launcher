@@ -526,7 +526,6 @@ struct Shared {
     int items_format = 0;  // 1: legado, 2: mentas, 3: iconos de megapiedras, 4: IDs hasta 671, 5: hasta 1023
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
-    bool expanded_forms = false;  // capacidad 14: un cambio de forma temporal no reescribe la habilidad guardada
     std::string version;
 
     void emit(PortEvent e) {
@@ -717,7 +716,6 @@ void do_play(Shared& s, PortRequest r) {
     bool runtime_has_patch;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
-    bool runtime_has_expanded_forms;
     int runtime_items_format;
     std::int64_t runtime_expansion_capacity;
     {
@@ -726,7 +724,6 @@ void do_play(Shared& s, PortRequest r) {
         runtime_has_patch = s.rom_patch;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
-        runtime_has_expanded_forms = s.expanded_forms;
         runtime_items_format = s.items_format;
         runtime_expansion_capacity = s.expansion_capacity;
     }
@@ -774,7 +771,11 @@ void do_play(Shared& s, PortRequest r) {
             finish(s, r.edition);
             return;
         }
-        const auto minimum_expansion = manifest["minimumExpansion"].num();
+        const auto species_limit_id = manifest["speciesLimit"].num();
+        auto minimum_expansion = manifest["minimumExpansion"].num();
+        // Los manifests antiguos de expansión también necesitan registrar las capturas modernas.
+        if (species_limit_id > 649)
+            minimum_expansion = std::max(minimum_expansion, static_cast<std::int64_t>(gen5_dex_capacity));
         if (minimum_expansion > runtime_expansion_capacity) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation,
                 "Actualiza Gen5 y el port para usar los recursos de esta Randomlocke. Se necesita la capacidad " +
@@ -789,16 +790,9 @@ void do_play(Shared& s, PortRequest r) {
             return;
         }
         patch = patch_file.wstring();
-        // Las filas de forma de la expansión tienen habilidades propias: sin la capacidad 14 un cambio de forma
-        // temporal en combate dejaría al Pokémon con la habilidad de la otra forma para siempre.
-        if (manifest["speciesLimit"].num() > 649 && !runtime_has_expanded_forms) {
-            s.emit({EventKind::PlayRejected, r.edition, r.operation,
-                "Actualiza Gen5 para jugar esta Randomlocke con la expansión. La partida se conserva."});
-            finish(s, r.edition);
-            return;
-        }
         // Partida con la expansión: límite de especies y paletas de iconos para los ganchos del runtime.
-        if (const auto limit = manifest["speciesLimit"].num(); limit > 649 && limit < 2048) species_limit = std::to_wstring(static_cast<int>(limit));
+        if (species_limit_id > 649 && species_limit_id < 2048)
+            species_limit = std::to_wstring(static_cast<int>(species_limit_id));
         const auto palette_table = random_dir / "iconos.bin";
         if (manifest.has("palettesSha256")) {
             const auto expected_palettes = manifest["palettesSha256"].str();
@@ -973,7 +967,6 @@ void bootstrap(std::shared_ptr<Shared> s) {
             // 87: Aria Burbuja.
             // 88: Atiborramiento, Plegaria Vital y Poder Fúngico. 89: Cambio de Cancha. 90: Autotomía. 91: Hora del Té. 92: Rumia. 93: Geocontrol. 94: Pico Cañón y Coraza Trampa. 95: Mutapetito. 96: Cambio Heroico. 97: Hospitalidad. 98: Agrupamiento. 99: Hélice Caudal y Acérrimo. 100: Recogebolas. 101: Comandar. 102: formas de Zygarde, Palafin y Morpeko.
             s->expanded_ability_effects = expansion >= 102;
-            s->expanded_forms = expansion >= 19;  // 19: MEGA en los cuatro estilos de combate
         }
     }
     for (const auto& e : editions) {
@@ -1067,7 +1060,7 @@ public:
         return it->second / "rom.nds";
     }
     std::optional<fs::path> expansion_file(std::string_view edition) const {
-        if (!s_->items_format || !s_->expanded_forms) return std::nullopt;
+        if (!s_->items_format || s_->expansion_capacity < gen5_dex_capacity) return std::nullopt;
         const auto file = active_expansion_file(s_->config.data_dir / "expansion" / std::string(edition));
         std::error_code ec;
         if (!fs::is_regular_file(file, ec)) return std::nullopt;

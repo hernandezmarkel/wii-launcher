@@ -184,3 +184,7 @@ Los mochis de estadística reutilizan la regla nativa de las plumas en lugar de 
 El catálogo combinado conserva Energía Potenciadora, caramelos y mochis en 643–655. Los siete equipables se añaden en 656–662 y las cuatro semillas de campo en 663–666. Los IDs 643–649 del antiguo paquete de equipables quedan ligados a aquel fixture.
 
 Las semillas entran en la aleatorización de objetos del suelo y equipados. Se omiten en la selección de tiendas hasta fijar un precio. Los iconos de Boundless se generan desde una copia local. Su redistribución, los precios personalizados y la ubicación en tiendas requieren una decisión del usuario.
+
+## 04/12/2026 · Captura y compatibilidad Gen5 132
+
+Se mantiene la pantalla de primera captura. La huella usa el marcador nativo mientras falte un recurso propio. Los vistos y capturados ampliados se vinculan al cierre del banco en el espacio libre del mismo guardado. Se requiere Gen5 132 para jugar partidas con especies de la expansión, incluso con un manifiesto de semilla anterior. Los parches G5RP y las tablas G5IT existentes sirven con el runtime actualizado. [Pruebas](TESTS.md#captura-y-registro-ampliado-gen5-132)

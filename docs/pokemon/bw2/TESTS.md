@@ -1947,3 +1947,24 @@ Runtime `gen5-ente.exe` (Gen5 131, con `GEN5_QA_BALL_CATCH`), caché `cache-ente
 El último caso falla igual con una Poké Ball y el paquete de los fósiles (Nihilego en Negro 2): no lo causa la Ente Ball. Pantalla de error tras «Los datos de…».
 
 **Paquete.** Comparado archivo a archivo con el de los fósiles (`comparar_g5rp.py` de la sesión): cabecera igual y solo cambian los archivos 349 (textos), 371 (datos de objetos) y 575, los tres en huecos recuperados. 54 343 508 bytes frente a 236 479 816.
+
+## Captura y registro ampliado (Gen5 132)
+
+Prueba real en los dos ports españoles. Casos en `build-pokemon/qa-auditoria-combate/campo/runs`, runtime `79cc5b6`, cachés `cache-captura-p0`, paquete de Ente Ball y copias de Ruta 19. `GEN5_QA_BALL_CATCH=1` garantiza la captura en las pruebas positivas. `GEN5_DEX_DEBUG=1` registra consultas, altas y huellas. Los controles validan guardado y resultados de juego por separado; en la huida se usó la mecánica normal.
+
+| Caso | Resultado compartido en Negro 2 y Blanco 2 | Evidencia (`*-pokemon-*`) |
+| --- | --- | --- |
+| Patrat nuevo y recaptura | Ficha estándar la primera vez, mote directamente la segunda. Dos capturas confirmadas por especie y CRC del equipo. | `captura-nativo-p0`, `nativo-recaptura-p0` |
+| Nihilego nuevo con Ente Ball | Multiplicador 0x5000, ficha «Registro de Pokédex completo», equipo y dos bancos con visto y capturado. | `captura-registro-p0`, captura en `frame-14000.png` en Negro 2 |
+| Cerrar, recargar y capturar otro Nihilego | El runtime consulta capturado `true` antes de marcar. El ejemplar nuevo se guarda en la plaza 3. Se conserva G5D1 al guardar otra vez. | `captura-recarga-p0`, `recaptura-ub-p0` |
+| Nihilego visto sin capturarlo | Visto 1 y capturado 0 en los dos bancos. Negro 2 necesitó pulsaciones más tardías para guardar. | `huida-guardada-p0` en Negro 2, `huida-p0` en Blanco 2 |
+| Pecharunt y equipo lleno | El equipo se mantiene en seis. Pecharunt, interno 1131, aparece en caja 1 plaza 1 con CRC, visto y capturado válidos en ambos bancos. Con el acceso nacional ya habilitado, la primera ficha muestra 1025. | `captura-limite-pc-p0`, `captura-nacional-p0`, `frame-14000.png` |
+| Lycanroc Nocturno | Forma 1 en la ficha y en el equipo. Visto y capturado en las filas 851 y 1297. El intento con Flabébé produjo forma 0 y se contó solo como prueba de especie base. | `captura-lycanroc-p0`, `captura-forma-p0` |
+| Rattata de Alola y Mega-Charizard X | Formas 1 en los guardados de las dos ediciones. Filas 1138 y 1133 con visto y capturado. | `captura-alola-p0`, `captura-mega-p0` |
+| Bisharp con y sin Distintivo Líder | Ambos suben de 50 a 51. Con 703 se convierte en Kingambit, gasta el objeto y registra 1089. Sin 703 sigue siendo Bisharp. El Caramelo Raro se consume en ambos casos. | `distintivo-703`, `distintivo-0` |
+
+La prueba unitaria de G5D1 cubre el último byte del cierre, los dos mapas, un registro caducado o dañado y un espacio ocupado por datos externos. Rust 235 + 3 aprobadas y 6 ignoradas. CTest 5/5, incluida la prueba del adaptador que rechaza Gen5 131 y abre el mismo manifiesto con 132. La semilla `captura-regresion` (balanced) se generó dos veces por edición: parches idénticos dentro de cada edición, manifiesto con capacidad 132, escaneo sin OHKO, Metrónomo ni Superguarda en las categorías filtradas.
+
+Para reproducir el recorrido, usar `tools/campo/salvajes-qa.py` con zona 437 y los índices de especie y forma anteriores, seguido de `tools/campo/captura.ps1 -CacheDir cache-captura-p0 -Gen5 gen5-captura-pokedex.exe`. Para leer el resultado, `py -3 tools/campo/pokedex-qa.py <save.bin> <fila> --esperado capturado` y `py -3 tools/pokemon-qa-guardado.py <save.bin> --caja 1 --plaza 1 --especie 1131`. `pokedex-p0/nacional-fixture.py` habilita el acceso nacional en una copia de QA y actualiza CRC. Las copias y evidencias quedan fuera de Git.
+
+Queda pendiente acceder a las especies modernas desde la lista nacional y sus filtros, así como sus descripciones, huellas propias y medidas. No hay recorrido de la campaña ni migración de un guardado con historial de captura fuera de la pareja de fixtures comprobados.

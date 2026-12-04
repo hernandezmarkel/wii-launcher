@@ -55,6 +55,7 @@ bool is_boundless_generation(std::string_view directory);
 std::filesystem::path active_expansion_file(const std::filesystem::path& directory);
 // Capacidad de los alias ampliados de una tabla G5IT v4 o v5. Las tablas antiguas devuelven 0.
 int item_table_minimum_capacity(std::string_view table);
+inline constexpr int gen5_dex_capacity = 132;  // captura y registro persistente con la expansión de especies
 
 std::unique_ptr<PortAdapter> make_gen5_adapter(Gen5Config config);
 
