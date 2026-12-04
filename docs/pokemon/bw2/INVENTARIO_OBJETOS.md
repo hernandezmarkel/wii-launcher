@@ -46,6 +46,14 @@ El generador excluye materiales, cocina, Teracristalización, Dinamax y cristale
 
 Quedan **29 identidades pendientes** (la cuenta de 45 de la sección anterior se quedaba corta en una): Mochila Escape, los siete Confites, Brazal y Corona Galanuez, las dos Chapas, la Ente Ball, seis objetos de forma, cuatro máscaras y seis fósiles. Quedan 323 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 318 entre 706 y 1023. No se venden: su precio está sin decidir. [Pruebas](TESTS.md#objetos-evolutivos-689705-fase-5-del-relevo-gen5-112)
 
+### Chapa Dorada (706)
+
+| ID | Identidad | Nombre | Efecto | Icono |
+| --- | --- | --- | --- | --- |
+| 706 | `gold-bottle-cap` | Chapa Dorada | Desde el nivel 50, los seis valores individuales a 31 (tipo 0x48, Gen5 130) | nativo de Boundless |
+
+Estado: verificado en QA; precio y obtención sin decidir (no se vende). Quedan **28 identidades pendientes** y 322 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 317 entre 707 y 1023. [Pruebas](TESTS.md#chapa-dorada-706-gen5-130)
+
 ### Regenerar el catálogo comparado
 
 Ejecuta `tools/pokemon-inventariar-objetos.py <G5IT> <identidades> <items.csv> <salida.jsonl> --completo` con las dos tablas de `build-pokemon/qa-boundless/cierre-105`. Las identidades están en `build-pokemon/qa-boundless/inventario-objetos-prospectivo.jsonl`. El comando valida que cada ID de G5IT coincide con su identidad canónica y conserva la salida de 44 identidades cuando se omite `--completo`.
@@ -98,7 +106,7 @@ Cinco alias del Caramelo Raro (50) con tipo 0x42–0x46 y capacidad 109. En la Q
 
 ### Mochis (IDs de QA 649–655)
 
-Seis alias de datos de las vitaminas (649–654) y el Mochi Reinicio (655, tipo 0x47, capacidad 110). Estado: Verificado en QA; iconos, precio y obtención Provisionales. Chapa Plateada y Chapa Dorada: Aplazadas hasta la decisión del usuario sobre el entrenamiento extremo.
+Seis alias de datos de las vitaminas (649–654) y el Mochi Reinicio (655, tipo 0x47, capacidad 110). Estado: Verificado en QA; iconos, precio y obtención Provisionales. Chapa Dorada: hecha en el 706 (sección «Chapa Dorada»). Chapa Plateada: aplazada hasta la decisión del usuario sobre cómo elegir la estadística.
 
 ### Equipables y catálogo combinado de Gen5 111
 

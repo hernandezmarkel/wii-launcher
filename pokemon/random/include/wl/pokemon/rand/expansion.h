@@ -193,6 +193,10 @@ constexpr int kAliasExpCandy = 2, kExpCandySizes = 5, kExpCandyKind = 0x42, kRar
 // Mochi Reinicio: tipo 0x47 en G5IT v5; pone a 0 los puntos de base. Lleva el mensaje 28 de la lista del equipo,
 // tras el de los caramelos (que se añade también si falta). Requiere Gen5 110.
 constexpr int kAliasFreshStart = kAliasExpCandy + kExpCandySizes, kFreshStartKind = 0x47;
+// Chapa Dorada: tipo 0x48 en G5IT v5; desde el nivel 50 pone a 31 los seis valores individuales (el
+// Entrenamiento Extremo de Escarlata y Púrpura). Lleva el mensaje 29 de la lista del equipo, tras el del Mochi
+// Reinicio (que se añade también si falta). Requiere Gen5 130.
+constexpr int kAliasGoldBottleCap = kAliasFreshStart + 1, kGoldBottleCapKind = 0x48;
 // Objetos equipables con regla propia (G5IT v5, Gen5 111), sobre los manejadores del donante: Bola de Nieve,
 // Musgo Brillante y Seguro Debilidad con la Pila (546); Baya Biglia con la Jaboca (211) y Maranga con la Rowap (212).
 constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolicy = 0x62, kHeldKeeBerry = 0x63,

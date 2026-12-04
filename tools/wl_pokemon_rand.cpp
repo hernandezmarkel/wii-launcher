@@ -304,12 +304,14 @@ int main(int argc, char** argv) {
     // append-evolution <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>: los 17
     // objetos evolutivos cuya especie ya está en la expansión (fase 5), con su entrada en la tabla de evoluciones.
     const bool evolution = cmd == "append-evolution" && argc == 7;
+    // append-gold-cap <rom> <parche G5IT v5> <directorio nuevo> <ID> <directorio de iconos 4bpp>: Chapa Dorada (Gen5 130)
+    const bool gold_cap = cmd == "append-gold-cap" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive || evolution) {
+        fresh || held || seeds || goggles || competitive || evolution || gold_cap) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
-        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution) ? 4 : 5]);
+        const auto root = fs::u8path(argv[medicines ? 6 : (widen || qa_alias || booster || candies || mochis || fresh || held || seeds || goggles || competitive || evolution || gold_cap) ? 4 : 5]);
         const auto sidecar = [](fs::path path, const char* extension) { path += extension; return path; };
         const auto read_bytes = [&](const fs::path& path) {
             const auto payload = read_text(path);
@@ -509,6 +511,21 @@ int main(int argc, char** argv) {
             }
             AliasItem item{std::atoi(argv[5]), found->donor, 0, found->name, found->text, std::move(graphic)};
             item.held_kind = found->kind;
+            std::vector<AliasItem> aliases;
+            aliases.push_back(std::move(item));
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (gold_cap) {
+            // Nombre y texto oficiales españoles de PokéAPI (837), el texto abreviado a la bolsa de combate. Donante Más PS
+            // (45): bolsillo y uso en la lista del equipo; el efecto entero lo aplica gen5. Icono nativo de
+            // Boundless. Precio 0: no se vende.
+            auto graphic = read_bytes(fs::u8path(argv[6]) / "gold-bottle-cap.4bpp");
+            if (graphic.size() != 544) {
+                std::cerr << "Falta el icono nativo (544 bytes) de la Chapa Dorada.\n";
+                return 1;
+            }
+            AliasItem item{std::atoi(argv[5]), 45, 0, "Chapa Dorada",
+                           "Bonita chapa dorada, menos común que la plateada. Hay gente que las aprecia mucho.",
+                           std::move(graphic), -1, kAliasGoldBottleCap};
             std::vector<AliasItem> aliases;
             aliases.push_back(std::move(item));
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);

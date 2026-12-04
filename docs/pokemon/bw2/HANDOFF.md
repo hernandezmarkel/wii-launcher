@@ -1009,3 +1009,15 @@ El ID 689 ya no queda para la Mochila Escape: irá al siguiente libre, 706.
 **Pendiente.** Sin prueba en campo de los métodos equipados (Distintivo Líder, Saquito Fragante y Dulce de Nata); su comprobación es nativa y la tabla está verificada. Fuera del lote, por depender de formas: los siete Confites (Alcremie), Brazal y Corona Galanuez (Slowpoke de Galar) y la Piedra Hielo para Vulpix de Alola, Darumaka de Galar y Eevee (que no tiene hueco libre). [Pruebas](TESTS.md#objetos-evolutivos-689705-fase-5-del-relevo-gen5-112)
 
 **Siguiente acción.** Fase 5: Mochila Escape (cambio en la cola de acciones en lugar del manejador SWITCH), consumibles, bayas, Ente Ball y formas.
+
+## 04/12/2026 · Relevo Gen5 112: Chapa Dorada (706, Gen5 130)
+
+Runtime `17f4c60` (capacidad 130). La Chapa Dorada (`gold-bottle-cap`) usa el tipo nuevo 0x48 de G5IT v5. Es un alias de datos de Más PS (45): va al Botiquín y se usa desde la bolsa sobre un Pokémon del equipo. Desde el nivel 50, si algún valor individual es menor que 31, los pone todos a 31, recalcula las estadísticas y muestra «¡<mote> ha completado el Entrenamiento Extremo!» (mensaje 29 de la lista del equipo; el lote lo añade, y también el 28 del Mochi Reinicio si faltaba). Por debajo del nivel 50, o con los seis a 31, «No tendría ningún efecto.» y no se gasta. Es el efecto de Escarlata y Púrpura; no cambia el combate.
+
+Orden: `append-gold-cap <rom> <paquete previo> <salida> 706 <iconos>`. Nombre y texto oficiales de PokéAPI, precio 0 (sin tienda; precio y obtención sin decidir) e icono de Boundless (`gold-bottle-cap.4bpp`, obligatorio).
+
+**Chapa Plateada.** Sin hacer: elegir una sola estadística necesita una decisión de diseño (menú propio, la más baja o aplazarla), pendiente del usuario.
+
+QA nueva: `tools/campo/usar.ps1` (usa un objeto del equipo sobre el primer Pokémon, con `-Bolsillo 1` para el Botiquín y `-Nivel`/`-Experiencia` para subirlo antes), `tools/campo/nivel.py` (solo QA: nivel y experiencia del primer Pokémon, con sus sumas y los CRC de los dos bancos) y `tools/campo/iv.py` (nivel, experiencia, valores individuales y PS). [Pruebas](TESTS.md#chapa-dorada-706-gen5-130)
+
+**Siguiente acción.** Fase 5: Ente Ball y fósiles; después Mochila Escape, consumibles, bayas y formas.

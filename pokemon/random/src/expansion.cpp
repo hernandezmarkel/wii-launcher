@@ -509,13 +509,14 @@ bool add_item_party_messages(Narc& text, const Bytes& items, std::size_t extra, 
     auto& bank = text.files.at(kPartyListText);
     auto party = decode_gen5_raw(bank);
     const auto already = static_cast<std::size_t>(u16(items, 6)) + 27;
-    if (party.size() < already || party.size() > already + 2 || party.size() <= kHealedMessage) {
+    if (party.size() < already || party.size() > already + 3 || party.size() <= kHealedMessage) {
         error = "La lista del equipo no tiene los mensajes esperados para los objetos.";
         return false;
     }
     const std::pair<const char*, const char*> added[] = {
         {"¡", " ha ganado\npuntos de experiencia!"},
         {"¡Se han restablecido los\npuntos de base de ", "!"},
+        {"¡", " ha completado\nel Entrenamiento Extremo!"},
     };
     if (party.size() >= already + extra) return true;
     const auto healed = party.at(kHealedMessage);
@@ -900,6 +901,7 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
             // Mochi Reinicio (tipo 0x47).
             const bool candy = table[4] >= 5 && ((kind >= kExpCandyKind && kind < kExpCandyKind + kExpCandySizes &&
                                                   donor == kRareCandy) || kind == kFreshStartKind ||
+                                                 kind == kGoldBottleCapKind ||
                                                  (kind >= kHeldKindFirst && kind <= kHeldKindLast));
             // Un alias de tipo 0 de v5 puede fijar el tipo que comprueba el manejador del donante (tipo + 1).
             const bool type_ok = !type || (table[4] >= 5 && !kind && type <= 19);
@@ -1094,7 +1096,8 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
     std::size_t party_messages = 0;
     for (int id : additions) {
         const auto kind = candidate_items[entry(id)];
-        if (kind == kFreshStartKind) party_messages = 2;
+        if (kind == kGoldBottleCapKind) party_messages = 3;
+        else if (kind == kFreshStartKind) party_messages = std::max<std::size_t>(party_messages, 2);
         else if (kind >= kExpCandyKind && kind < kFreshStartKind)
             party_messages = std::max<std::size_t>(party_messages, 1);
     }
@@ -1282,11 +1285,11 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (item.donor < 1 || item.donor > static_cast<int>(kLastNativeItem) || item.price < 0 || item.price % 10 ||
             item.price / 10 > 65535 || item.name.empty() || utf8_length(item.name) > 16 || item.description.empty() ||
             (!item.graphic.empty() && item.icon_from >= 0) || item.effect < 0 ||
-            item.effect > kAliasFreshStart ||
+            item.effect > kAliasGoldBottleCap ||
             (item.effect == kAliasBoosterEnergy && (u16(current_items, 14) || version < 5)) ||
             (item.effect >= kAliasExpCandy && item.effect < kAliasFreshStart &&
              (version < 5 || item.donor != kRareCandy)) ||
-            (item.effect == kAliasFreshStart && version < 5) ||
+            (item.effect >= kAliasFreshStart && version < 5) ||
             (item.held_kind && (version < 5 || item.effect || item.held_kind < kHeldKindFirst ||
                                 item.held_kind > kHeldKindLast)) ||
             (item.battle_type && (version < 5 || item.effect || item.held_kind || item.battle_type < 0 ||
@@ -1353,7 +1356,8 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
     // de un caramelo sin subir de nivel y 28 para el Mochi Reinicio. Se añaden en orden y solo los que faltan.
     std::size_t messages = 0;
     for (const auto& a : additions)
-        messages = std::max<std::size_t>(messages, a.effect == kAliasFreshStart ? 2 : a.effect >= kAliasExpCandy ? 1 : 0);
+        messages = std::max<std::size_t>(messages, a.effect == kAliasGoldBottleCap ? 3 : a.effect == kAliasFreshStart ? 2
+                                                   : a.effect >= kAliasExpCandy ? 1 : 0);
     if (!add_item_party_messages(text, current_items, messages, error)) return false;
     // Chaleco Asalto: el runtime explica en combate por qué no se puede elegir un movimiento de estado con el
     // texto kAssaultVestText de los bancos estándar (17 y 19), tras los cuatro de los campos (1000–1003). Redacción
@@ -1402,7 +1406,8 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (item.effect == kAliasBoosterEnergy) put16(table, 14, static_cast<std::uint32_t>(item.id));
         if (item.effect >= kAliasExpCandy)
             table[kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id)] = static_cast<std::uint8_t>(
-                item.effect == kAliasFreshStart ? kFreshStartKind : kExpCandyKind + item.effect - kAliasExpCandy);
+                item.effect == kAliasGoldBottleCap ? kGoldBottleCapKind
+                : item.effect == kAliasFreshStart ? kFreshStartKind : kExpCandyKind + item.effect - kAliasExpCandy);
         const auto row_at = kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id);
         if (item.held_kind) table[row_at] = static_cast<std::uint8_t>(item.held_kind);
         if (item.battle_type) table[row_at + 1] = static_cast<std::uint8_t>(item.battle_type);

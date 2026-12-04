@@ -214,7 +214,9 @@ static void expansion_items() {
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
     table[entry(1022)] = kFreshStartKind;  // Mochi Reinicio (Gen5 110), con cualquier donante
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
-    table[entry(1022)] = kFreshStartKind + 1;
+    table[entry(1022)] = kGoldBottleCapKind;  // Chapa Dorada (Gen5 130)
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kGoldBottleCapKind + 1;
     CHECK(!expansion_item_ids(table, ids));
     table[entry(1022)] = kHeldWeaknessPolicy;  // equipable con regla propia (Gen5 111)
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);

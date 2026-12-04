@@ -1895,3 +1895,19 @@ Hoja: `campo/hoja-evolutivos.png`. Sin prueba en campo: los métodos equipados (
 **Aleatorización.** Seis semillas `relevo-evolutivos-N` por edición, deterministas. Los 17 salen en el suelo y en salvajes, iguales en las dos ediciones, y ninguno en tiendas. La Energía Potenciadora tampoco (antes, 6 en tiendas). La Galleta Yantra (640, 350 ₽) sigue en tiendas.
 
 CTest 5/5.
+
+## Chapa Dorada (706, Gen5 130)
+
+Runtime `17f4c60`, copiado como `build-pokemon/qa-auditoria-combate/gen5-chapa.exe` (`expansion: 130`). Paquete en `chapa/<edición>/paquete`, sobre el de los evolutivos, con `append-gold-cap` y los iconos de `chapa/iconos`. Rust: 20 pruebas de `items` (tipo 0x48 válido con el mensaje 29, 0x49 no). CTest 5/5 (capacidad 130 para el tipo 0x48; `kGoldBottleCapKind` válido y el siguiente no).
+
+**Campo.** `tools/campo/objeto.ps1 -Id 706 -Paquete chapa -Paso recoger` y después `tools/campo/usar.ps1 -Id 706 -Paquete chapa -Abajo 3 -Bolsillo 1`, con la caché `cache-mochila`. El Charizard de la copia de QA tiene nivel 4; la prueba positiva lo pone antes a nivel 60 con `-Nivel 60 -Experiencia 216000`.
+
+| Prueba | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida en la bola 7001: una unidad en el Botiquín, en los dos bancos | PASS | PASS |
+| Nivel 4: «No tendría ningún efecto.»; valores individuales iguales y la chapa sigue en la bolsa | PASS (1/20/2/0/10/5) | PASS (10/14/24/26/4/29) |
+| Nivel 60: «¡Ferroseed ha completado el Entrenamiento Extremo!»; los seis a 31, PS máximos 19 → 182, chapa gastada, suma del Pokémon correcta y guardado | PASS | PASS |
+
+Runs `20261204-180014-chapa-negativo-*` y `20261204-175937-chapa-positivo-*` / `20261204-175953-chapa-positivo-*`. Sin caso propio: nivel 50 o más con los seis ya a 31 (lo cubre la prueba de Rust del efecto).
+
+**Aleatorización.** Seis semillas `relevo-chapa-N` por edición: la 706 no sale en el suelo, en salvajes ni en tiendas (precio 0). Se conservan los manifiestos `.json`; los `.g5rp` se borraron porque se regeneran igual con la misma orden.
