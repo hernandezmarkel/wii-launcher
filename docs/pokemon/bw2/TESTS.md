@@ -1809,3 +1809,41 @@ En Blanco 2, tras el Gruñido rechazado sale «¡Las características de … no 
 **Aleatorización.** Seis semillas `relevo-amuleto-N` por edición en `amuleto/aleatorio`. El Amuleto salió 14 veces en el suelo, 8 en salvajes y ninguna en tiendas en cada edición; la Capa, 6, 5 y 0. Cada generación es determinista.
 
 **Regresiones con `gen5-amuleto.exe`.** Gafa 12/12, Chaleco 12/12, Botas 14/14, Capa 16/16, semillas 16/16, fase 2 12/12, clima y prioridad 8/8, lote 106 8/8. CTest 5/5 y `cargo test held_items` 8/8.
+
+## Hierba Copia, Dado Trucado, Guante de Boxeo, Espray Bucal, Paracontacto y Servicio Raro (fase 5 del relevo Gen5 112)
+
+Cada objeto tiene su carpeta en `build-pokemon/qa-auditoria-combate`, con `plan.py`, el plan JSON, las ejecuciones, `aleatorio` y el paquete en `<edición>/paquete`. Cada paquete se genera con `append-competitive` sobre el anterior. En todos los planes el rival es Patrat o Purrloin, el jugador lleva el objeto y se comprueba con trazas de `GEN5_BATTLE_ITEM_DEBUG=1` y el estado del combate.
+
+| Objeto | Runtime y caché | Casos | Negro 2 | Blanco 2 |
+| --- | --- | --- | --- | --- |
+| Hierba Copia (677) | `gen5-hierba.exe`, `cache-hierba` | Aullido rival: copia +1 Ataque y se consume; Danza Espada: +2; sin Hierba; con Torpeza | 4/4 | 4/4 |
+| Dado Trucado (678) | `gen5-dado.exe`, `cache-dado` | Ataque Furia y Semilladora: 4 o 5 golpes; sin Dado; Torpeza; Encadenado (5→5); Doble Patada (2→2); Triple Patada (3→3) | 7/7 | 7/7 |
+| Guante de Boxeo (679) | `gen5-guante.exe`, `cache-guante` | Megapuño contra Piel Tosca: sin daño de contacto y potencia ×1,1; sin Guante: −5 PS; Placaje con Guante: −5 PS; Torpeza: −5 PS | 4/4 | 4/4 |
+| Espray Bucal (680) | `gen5-espray.exe`, `cache-espray` | Gruñido y Vozarrón: +1 At. Esp. y consumo; sin Espray; Placaje; Torpeza | 5/5 | 5/5 |
+| Paracontacto (681) | `gen5-servicio.exe`, `cache-paracontacto` | Placaje y Megapuño contra Piel Tosca: sin daño; sin objeto: −5 PS; Burbuja: sin traza; Torpeza: −5 PS | 5/5 | 5/5 |
+| Servicio Raro (682) | `gen5-servicio.exe`, `cache-paracontacto` | Espacio Raro propio o del rival: −1 Velocidad y consumo; sin objeto; sin Espacio Raro; Torpeza | 5/5 | 5/5 |
+
+**En pantalla.**
+- `dado/hoja-golpes.png`: «N.º de golpes: 5.» con y sin Dado en Negro 2, cuyo valor nativo ya era 5. En Blanco 2, «N.º de golpes: 4.» con Dado y «3.» sin él.
+- `hierba/hoja-copia.png`: «¡El Ataque de Ferroseed ha subido!» tras el Aullido rival.
+- `espray/hoja-subida.png`: el Gruñido y después «¡El Ataque Especial de Ferroseed ha subido!», en las dos ediciones.
+
+**Campo.** `tools/campo/objeto.ps1 -Id <ID> -Paquete <carpeta>`, pasos `recoger`, `ver -Abajo 9` y `dar -Abajo 9`. Para los seis, en las dos ediciones: recogida y guardado, bolsa con nombre, icono y descripción, y equiparlo a Charizard y guardar. Hojas: `campo/hoja-hierba.png`, `hoja-dado.png`, `hoja-dado-texto.png` (texto oficial final), `hoja-guante.png`, `hoja-espray.png`, `hoja-paracontacto.png` y `hoja-servicio.png`.
+
+**Aleatorización.** Seis semillas `relevo-<carpeta>-N` por edición, deterministas. Apariciones del objeto nuevo en suelo, salvajes y tiendas, iguales en las dos ediciones:
+
+| Objeto | Suelo | Salvajes | Tiendas |
+| --- | ---: | ---: | ---: |
+| Hierba Copia | 4 | 5 | 0 |
+| Dado Trucado | 8 | 2 | 0 |
+| Guante de Boxeo | 7 | 3 | 0 |
+| Espray Bucal | 5 | 2 | 0 |
+| Paracontacto | 7 | 2 | 0 |
+| Servicio Raro | 6 | 7 | 0 |
+
+**Regresiones.**
+- `gen5-hierba.exe`: los nueve planes anteriores, 110/110.
+- `gen5-dado.exe`: más Hierba, 118/118.
+- `gen5-guante.exe`: 131/132. `w2-semilla-campo-en-turno` no llegó a empezar el combate; se repitió en la batería final.
+- Final con `gen5-servicio.exe` y `cache-paracontacto`: 170/170 (los once planes de objetos y los cuatro generales).
+- CTest 5/5 y `cargo test held_items` 12/12.

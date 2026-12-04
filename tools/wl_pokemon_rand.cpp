@@ -462,6 +462,10 @@ int main(int argc, char** argv) {
                 // en combate». Donante Piedra Eterna.
                 {"protective-pads", 229, kHeldProtectivePads, "Paracontacto",
                  "Protege al portador de los efectos que le produciría el contacto directo."},
+                // 1180, Escarlata y Púrpura: «Si lo lleva un Pokémon, reduce su Velocidad cuando se usa Espacio Raro».
+                // Donante Piedra Eterna.
+                {"room-service", 229, kHeldRoomService, "Servicio Raro",
+                 "Si lo lleva un Pokémon, reduce su Velocidad cuando se usa Espacio Raro. Se consume."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),

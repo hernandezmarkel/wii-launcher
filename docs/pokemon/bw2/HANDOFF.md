@@ -920,4 +920,31 @@ Launcher: `append-competitive ... 676 ... clear-amulet`, con el nombre y el text
 
 Verificado en las dos ediciones: 12/12 combates (Gruñido, Burbuja, Intimidación y Torpeza), recogida, bolsa, equipar y guardar, y aleatorización. Regresiones: Gafa 12/12, Chaleco 12/12, Botas 14/14, Capa 16/16, semillas 16/16, fase 2 12/12, clima y prioridad 8/8 y lote 106 8/8. [Pruebas](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
 
-**Siguiente acción.** Fase 5: Hierba Copia (runtime en curso), después Dado Trucado, Guante de Boxeo y Espray Bucal.
+## 04/12/2026 · Relevo Gen5 112: Hierba Copia, Dado Trucado, Guante de Boxeo, Espray Bucal, Paracontacto y Servicio Raro (fase 5)
+
+Seis competitivos más, cada uno con su tipo G5IT, su capacidad y su ID. Nombres y textos oficiales de PokéAPI, abreviados a tres líneas.
+
+| ID | Objeto | Tipo | Capacidad | Runtime | Launcher | Donante | Icono |
+| ---: | --- | --- | ---: | --- | --- | --- | --- |
+| 677 | Hierba Copia | 0x6E | 118 | `3673ad3` | `7b33467` | Piedra Eterna | del donante, provisional |
+| 678 | Dado Trucado | 0x6F | 119 | `2030dff` | `9390ba6` | Piedra Eterna | del donante, provisional |
+| 679 | Guante de Boxeo | 0x70 | 120 | `c92889d` | `d9af352` | Cinta Fuerte (266) | nativo de Boundless |
+| 680 | Espray Bucal | 0x71 | 121 | `c92889d` | `a8127c6` | Piedra Eterna | del donante, provisional |
+| 681 | Paracontacto | 0x72 | 122 | `c92889d` | `3c8dcba` | Piedra Eterna | del donante, provisional |
+| 682 | Servicio Raro | 0x73 | 123 | `c92889d` | este commit | Piedra Eterna | del donante, provisional |
+
+Cómo funcionan en el runtime:
+- **Hierba Copia.** El gancho 146 (`ServerEvent_StatChangeApplied`) anota las subidas. En cada frontera estable (fin de movimiento, fin de entrada y fin de turno), el portador copia las subidas del otro bando desde la última frontera, una vez, y la consume. `use_terrain_seed` pasa a usar `use_stage_item`, que aplica varias características a la vez.
+- **Dado Trucado.** El gancho 147 (entrada de `ServerControl_DamageMultiHit`) cambia los golpes ya planificados: un movimiento de dos a cinco golpes que iba a dar menos de cuatro da 4 o 5, mitad y mitad (`BattleRandom(2)`), como Showdown. Encadenado sigue dando 5. También quita la comprobación de precisión de cada golpe (Triple Patada). No se consume.
+- **Guante de Boxeo.** El gancho 148 sustituye el manejador de potencia del donante (`HandlerMuscleBand`): ×1,1 (4506/4096) a los puñetazos del portador. El gancho `getMoveFlag` de Remoto contesta «sin contacto» a sus puñetazos.
+- **Espray Bucal.** En `ServerControl_MoveSeqEnd`, si el movimiento de sonido del portador funcionó, +1 At. Esp. y se consume. Se ve «¡El Ataque Especial de X ha subido!».
+- **Paracontacto.** El mismo gancho de contacto contesta «sin contacto» a todos los movimientos de contacto del portador. Una guarda evita la recursión al leer el indicador nativo.
+- **Servicio Raro.** En cada frontera estable, si Espacio Raro está activo, −1 Velocidad y se consume, tanto si lo usa el portador como el rival.
+
+Todos ceden ante Torpeza (`BtlServerFlow_CanUseHeldItem`). Diferencias conocidas: ni la Hierba ni el Espray ni el Servicio muestran el aviso de uso del objeto, solo el cambio de característica. Si la característica ya está al tope, no se consumen.
+
+Verificado en las dos ediciones: combate (Hierba 8/8, Dado 14/14, Guante 8/8, Espray 10/10, Paracontacto 10/10, Servicio 10/10), recogida, bolsa, equipar y guardar, y aleatorización (suelo y salvajes, nunca tiendas). Regresiones finales con el runtime de los cuatro últimos: 170/170 (los once planes de objetos y los cuatro generales). [Pruebas](TESTS.md#hierba-copia-dado-trucado-guante-de-boxeo-espray-bucal-paracontacto-y-servicio-raro-fase-5-del-relevo-gen5-112)
+
+**Disco.** El 04/12 se llenó el disco C durante las regresiones. Cada caso de `pokemon-qa-combate.py` deja un `fixture.g5rp` de unos 120 MB. Se borraron 734 (81 GB), que se regeneran desde los planes. Ahora se borran al terminar cada tanda. No se tocaron ROM, guardados, semillas ni paquetes.
+
+**Siguiente acción.** Fase 5, resto de competitivos: Seguro Fallo (ganchos en `ServerControl_RemoveMissedTargets` 0x9ab8 y `ServerEvent_CheckHit` 0x9c44), Nerviosfera, Cubresuelos, Baya Hibis, Parasol Multiuso, Escudo Habilidad y Mochila Escape. Después, evolución, consumibles, bayas, balls y formas.

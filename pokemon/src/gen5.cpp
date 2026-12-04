@@ -205,6 +205,7 @@ int item_table_minimum_capacity(std::string_view table) {
         if (kind == 0x70) capacity = std::max(capacity, 120);
         if (kind == 0x71) capacity = std::max(capacity, 121);
         if (kind == 0x72) capacity = std::max(capacity, 122);
+        if (kind == 0x73) capacity = std::max(capacity, 123);
         if (kind == 0x6d) capacity = std::max(capacity, 117);
         if (kind == 0x6c) capacity = std::max(capacity, 116);
         if (kind == 0x6b) capacity = std::max(capacity, 115);
