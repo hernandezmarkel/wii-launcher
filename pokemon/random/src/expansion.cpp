@@ -315,8 +315,8 @@ static int native_move_template(int num) {
     static const std::map<int, int> donors{
         {681, 500}, {717, 162}, {802, 153}, {812, 369}, {813, 167}, {820, 284}, {839, 474}, {844, 506},
         {853, 136}, {877, 162}, {894, 368}, {916, 136}, {588, 182}, {596, 182}, {661, 182}, {792, 182},
-        {852, 182}, {908, 182}, {610, 206}, {666, 505}, {671, 266}, {846, 542}, {847, 87}, {848, 542},
-        {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {621, 364}, {566, 467}, {669, 76}, {604, 150}, {580, 150}, {581, 150}, {678, 150},
+        {852, 182}, {908, 182}, {610, 206}, {666, 505}, {671, 266}, {847, 87}, {848, 542},
+        {866, 229}, {873, 280}, {883, 258}, {881, 258}, {706, 280}, {912, 378}, {663, 498}, {593, 364}, {566, 467}, {669, 76}, {604, 150}, {580, 150}, {581, 150}, {678, 150},
         {909, 389}, {918, 389}, {882, 349}, {850, 347}, {800, 13}, {905, 13}, {659, 105},
         {829, 379}, {867, 272}, {660, 252}, {816, 105}, {849, 105}, {561, 182}, {694, 115}, {775, 187}, {868, 187}, {747, 187}, {752, 187}, {880, 226}, {668, 220}, {685, 220}};
     const auto it = donors.find(num);
@@ -369,6 +369,8 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     else if (!status && drain) templ = kGigaDrain;
     else if (!status && condition && !flinch) templ = kThunderbolt;
     else if (!status && !boosts.empty()) templ = boosts_self ? kChargeBeam : kPsychic;
+    // Cerco Dimensión y Vendaval Gélido conservan sus manejadores de Amago y
+    // Vendaval en el runtime. Sus datos usan las calidades nativas de etapas.
     if (const int native = native_move_template(static_cast<int>(m["num"].num()))) templ = native;
     Bytes d = moves.files.at(static_cast<std::size_t>(templ));
     d.resize(36, 0);
