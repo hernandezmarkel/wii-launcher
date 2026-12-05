@@ -509,6 +509,10 @@ int main(int argc, char** argv) {
                  "Impide que otros Pokémon cambien la habilidad del Pokémon que lo lleva."},
                 {"eject-pack", 229, kHeldEjectPack, "Mochila Escape",
                  "Si bajan sus características, el portador es sustituido por otro Pokémon del equipo."},
+                {"rusted-sword", 229, kHeldRustedSword, "Espada Oxidada",
+                 "Si la lleva Zacian, adopta en combate su forma Espada Suprema."},
+                {"rusted-shield", 229, kHeldRustedShield, "Escudo Oxidado",
+                 "Si lo lleva Zamazenta, adopta en combate su forma Escudo Supremo."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
@@ -519,7 +523,8 @@ int main(int argc, char** argv) {
             }
             const auto icon = fs::u8path(argv[6]) / (wanted + ".4bpp");
             auto graphic = fs::exists(icon) ? read_bytes(icon) : Bytes{};
-            if ((!graphic.empty() || found->kind == kHeldEjectPack) && graphic.size() != 544) {
+            const bool needs_icon = found->kind >= kHeldEjectPack;
+            if ((!graphic.empty() || needs_icon) && graphic.size() != 544) {
                 std::cerr << "Se requiere el icono local en 4bpp de " << found->name << " (544 bytes).\n";
                 return 1;
             }

@@ -72,6 +72,12 @@ static void item_table_capabilities() {
     CHECK(item_table_minimum_capacity(table) == 129);
     table[16 + 720 * 8] = 0x7a;
     CHECK(item_table_minimum_capacity(table) == 136);
+    table[16 + 721 * 8] = 0x7b;
+    CHECK(item_table_minimum_capacity(table) == 137);
+    table[16 + 721 * 8] = 0;
+    table[16 + 722 * 8] = 0x7c;
+    CHECK(item_table_minimum_capacity(table) == 137);
+    table[16 + 722 * 8] = 0;
     table[16 + 720 * 8] = 0;
     table[16 + 670 * 8] = 0x48;
     CHECK(item_table_minimum_capacity(table) == 130);

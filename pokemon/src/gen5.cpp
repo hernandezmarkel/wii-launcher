@@ -213,6 +213,7 @@ int item_table_minimum_capacity(std::string_view table) {
         if (kind == 0x78) capacity = std::max(capacity, 128);
         if (kind == 0x79) capacity = std::max(capacity, 129);
         if (kind == 0x7a) capacity = std::max(capacity, 136);  // Mochila Escape
+        if (kind == 0x7b || kind == 0x7c) capacity = std::max(capacity, 137);  // Espada y Escudo Oxidados
         if (kind == 0x48) capacity = std::max(capacity, 130);  // Chapa Dorada
         if (kind == 0x49) capacity = std::max(capacity, 131);  // Ente Ball
         if (kind >= 0x4a && kind <= 0x4d) capacity = std::max(capacity, 133);  // Néctares
