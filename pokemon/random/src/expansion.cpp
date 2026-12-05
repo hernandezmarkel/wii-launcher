@@ -329,6 +329,7 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
     const auto& secondary = m["secondary"];
     const auto& self = m["self"];
     std::map<std::string, int> boosts;
+    std::map<std::string, int> boost_chances;
     bool boosts_self = false;
     int chance = 0, condition = 0, flinch = 0;
     for (const auto& [k, v] : m["boosts"].items()) boosts[k] = static_cast<int>(v.num());
@@ -340,6 +341,16 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
         for (const auto& [k, v] : secondary["self"]["boosts"].items()) { boosts[k] = static_cast<int>(v.num()); boosts_self = true; }
         condition = condition_id(secondary["status"].str(secondary["volatileStatus"].str()));
         if (secondary["volatileStatus"].str() == "flinch") flinch = chance;
+    }
+    // Los retrocesos tienen su propio byte de probabilidad. En Triple Flecha
+    // la tirada de retroceso es independiente de la bajada de Defensa.
+    for (const auto& effect : m["secondaries"].elements()) {
+        const int rate = static_cast<int>(effect["chance"].num(100));
+        if (effect["volatileStatus"].str() == "flinch") flinch = rate;
+        for (const auto& [stat, amount] : effect["boosts"].items()) {
+            boosts[stat] = static_cast<int>(amount.num());
+            boost_chances[stat] = rate;
+        }
     }
     if (status) condition = condition_id(m["status"].str(m["volatileStatus"].str()));
     // Cambios que Showdown aplica en onHit y que el donante nativo lee de los datos.
@@ -395,7 +406,8 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
         if (slot >= 3 || !stat_id(stat)) continue;
         d[21 + slot] = static_cast<std::uint8_t>(stat_id(stat));
         d[24 + slot] = static_cast<std::uint8_t>(static_cast<std::int8_t>(amount));
-        d[27 + slot] = static_cast<std::uint8_t>(status ? 0 : chance);
+        const auto own_chance = boost_chances.find(stat);
+        d[27 + slot] = static_cast<std::uint8_t>(status ? 0 : own_chance == boost_chances.end() ? chance : own_chance->second);
         ++slot;
     }
     // Bits nativos de MoveData. La carga y la recarga requieren validar sus fases de combate aparte.

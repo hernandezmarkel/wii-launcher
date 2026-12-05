@@ -211,7 +211,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 840 | 881 | Ala Aural | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 841 | 882 | Rencor Reprimido | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 842 | 883 | Retracción | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 843 | 884 | Triple Flecha | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
+| 843 | 884 | Triple Flecha | Efectos nativos verificados con la fila nueva | El generador escribe 50% para la bajada de Defensa y 30% para el retroceso. En ambas ediciones se observaron activaciones y controles sin efecto en el juego. Los paquetes anteriores conservan la fila histórica. [Pruebas](TESTS.md#auditoría-de-las-275-filas-de-movimientos) |
 | 844 | 885 | Marcha Espectral | Donante nativo sin verificar | manejadores del movimiento 506; sin el 30 % de quemadura |
 | 845 | 886 | Tajo Metralla | Lógica propia verificada | runtime: al usarse deja una capa de Púas en el bando del objetivo; trazas `hazard 6 on side 1 added 1` en las dos ediciones; se pone antes del golpe |
 | 846 | 887 | Vendaval Gélido | Donante nativo sin verificar | manejadores del movimiento 542 |
