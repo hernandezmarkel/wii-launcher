@@ -1106,3 +1106,9 @@ QA nueva (solo QA): `tools/campo/salvajes-qa.py` (encuentros de hierba de una zo
 ## 05/12/2026 · Activación del paquete de Mochila Escape
 
 La migración de objetos conserva la excepción de Lanzamiento 50 y genera el mismo aviso de combate que la preparación. El backend del launcher activó el paquete sobre copias de Gen5 135 en ambas ediciones. En las dos activaciones se rechazaron los candidatos cruzados y la potencia 49. Los replays confirmaron el mensaje, el cambio y el consumo. El selector gráfico queda pendiente de prueba con este lote. [Pruebas](TESTS.md#activación-de-la-mochila-escape-desde-gen5-135)
+
+## 05/12/2026 · Medidas de captura completas para las 77 filas pendientes
+
+- Launcher 6769eb1 corrige la activación del paquete de Mochila Escape. Paquete completo de pruebas en build-pokemon/qa-auditoria-combate/pokedex-p0/<edición>/medidas-silvally. Gen5 se mantiene en 136. Las 17 variantes de Silvally usan los datos verificados de Espada y Escudo. Silvally Hada se capturó en ambos juegos y su ficha muestra 2,3 m y 100,5 kg. [Preparación](BUILD.md#medidas-de-las-17-formas-de-silvally)
+- Se localizaron en los dos overlays españoles las reservas de 649 filas y la máscara del buscador. El siguiente paso de Pokédex es dimensionar FrameList y sustituir el almacenamiento fijo de nombres de ov299 antes de entregar IDs modernos a la lista. La búsqueda de ov302 necesita preservar el ID interno y representar la forma en un campo separado. [Ubicaciones](LIMITES_EXPANSION.md#capacidad-de-la-lista-nacional-y-sus-filtros)
+- El siguiente lote de fase 5 sigue siendo Espada Oxidada y Escudo Oxidado. El gancho existente de reentrada de megas y la función genérica de cambio de forma son puntos de partida. La prueba debe comprobar la forma equipada desde el primer envío, su habilidad aleatoria, Cabeza de Hierro convertida al movimiento correspondiente, restauración y las formas preexistentes.

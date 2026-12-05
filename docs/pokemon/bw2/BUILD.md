@@ -330,3 +330,14 @@ py -3 -B tools/pokemon-medidas-pokedex.py $rom $expansionMochila $csvPokeApi $cs
 ~~~
 
 El paquete local combinado ocupa 48.459.684 bytes en cada edición y mantiene Gen5 136 y G5IT v5. Se preparó en build-pokemon/qa-auditoria-combate/pokedex-p0/<edición>/medidas-con-nativas. [Pruebas](TESTS.md#medidas-de-60-formas-nativas-en-gen5-136)
+
+## Medidas de las 17 formas de Silvally
+
+La tabla personal de Espada y Escudo se usa como referencia local. La revisión consultada es 9b5f0cb6a364b26d2a877a47437128d21b4fa83d y el archivo personal_swsh tiene SHA-256 1ef724155dcb4bc9b2163995e998ec82ba1045e94c308efb64700e41f2c7743a. [Referencia](https://github.com/kwsch/PKHeX/blob/9b5f0cb6a364b26d2a877a47437128d21b4fa83d/PKHeX.Core/Resources/byte/personal/personal_swsh)
+
+~~~powershell
+py -3 -B tools/pokemon-medidas-pokedex.py $rom $expansionMochila $csvPokeApi $csvMedidasNuevo --personal-swsh $personalSwsh
+& $tool append-dex-measurements $rom $expansionMochila $directorioNuevo $csvMedidasNuevo
+~~~
+
+El paquete local combinado ocupa 48.460.128 bytes por edición en build-pokemon/qa-auditoria-combate/pokedex-p0/<edición>/medidas-silvally. La acción «Activar paquete de objetos» aplica el lote de objetos y conserva los bancos de medidas que ya tenía instalados la edición. El paquete completo se probó en juego con una caché de QA.
