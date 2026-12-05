@@ -2010,3 +2010,21 @@ Ejecución de los dos ports españoles con `tools/campo/captura.ps1`, `cache-cap
 En la prueba de datos de cada edición cambiaron solo el archivo lógico 349 y sus bancos 451 y 471. Los 733 mensajes originales de cada banco coinciden con el paquete previo. Los dos bancos incluyen 376 bases y 214 formas con datos, con 77 filas ampliadas vacías. Regenerar el paquete reproduce las mismas huellas del parche y sus archivos auxiliares. Una fila con una huella distinta se rechaza. La semilla con los nuevos bancos declara `minimumExpansion: 135`. El código recompiló una unidad y reutilizó 260 por edición.
 
 Regresión automatizada en Gen5 `5a3d665`: Rust, 241 pruebas aprobadas y 6 ignoradas. Launcher, CTest 5 de 5.
+
+## Cambio forzado de la Mochila Escape
+
+Comparación con el intento de Claude en `build-pokemon/qa-auditoria-combate/mochila/ejecucion` de 04/12. Se recuperó su diff de runtime sobre `c92889d` y se cambió únicamente la detección de tablas del recompilador. Se generaron bibliotecas independientes en `cache-mochila-tabla`. Tras comprobar que `recomp.h` solo sumaba declaraciones, se reutilizaron 256 objetos de fuentes idénticas y se recompilaron las otras cinco unidades por edición.
+
+En `mochila/ejecucion-tabla-confirmar` (05/12 10:17), Gruñido reduce Ataque de etapa 6 a 5 y abre la lista de sustitutos. Tras confirmar, Charizard tiene `position=null`, `item=0`, `consumed=689`. Pikachu ocupa `position=0` y el combate llega al final del turno. Se comprobó el sprite en pantalla y los guardados de prueba conservan sus bytes originales. La comprobación offline de ambas trazas queda en `resultados-semanticos-confirmacion.json`. Pasaron ambas ediciones al comprobar el consumo y la posición en la segunda entrada. El mensaje de retirada del prototipo sigue diciendo «Botón Escape».
+
+Comando de repetición de la ruta positiva, desde el launcher con la caché y el binario indicados en el relevo.
+
+```powershell
+$q='build-pokemon/qa-auditoria-combate'
+$env:GEN5_BATTLE_ITEM_DEBUG='1'
+py -3 -B tools/pokemon-qa-combate.py "$q/mochila/plan-tabla-confirmar.json" --out "$q/mochila/repeticion-local" --cache "$q/cache-mochila-tabla" --gen5 "$q/gen5-mochila-tabla-qa.exe" --jobs 2 --case mochila-grunido
+```
+
+Controles del prototipo en `mochila/ejecucion-tabla-controles`. Ocho casos aprobados, cuatro por edición. Sin sustituto, sin bajada y con Torpeza, el objeto conserva 689, queda en el campo y el consumo permanece en cero. Hierba Blanca conserva su lógica nativa y restablece el Ataque tras Gruñido.
+
+Regresión del runtime actual `d169e8e`. En `mochila/ejecucion-boton-135`, Placaje activa el Botón Escape 547, se consume y entra Pikachu en las dos ediciones. En `campo/runs/20261205-101943-captura-tabla-signed-lycanroc-pokemon-*`, ambas capturas conservan la forma Nocturna y muestran 1,1 m y 25,0 kg. Se revisó el fotograma 14000. Las bibliotecas recompilaron cinco unidades y reutilizaron 256 por edición. Los dos guardados del control de Botón Escape conservaron sus bytes originales.

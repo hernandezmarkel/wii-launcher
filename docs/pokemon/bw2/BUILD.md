@@ -295,3 +295,7 @@ py -3 -B tools/pokemon-medidas-pokedex.py $rom $expansionGalanuez $csvPokeApi $c
 ```
 
 La salida de 48.456.700 bytes por edición conserva las tablas auxiliares. Activar `expansion.g5rp` mediante el procedimiento habitual del launcher para las partidas nuevas. Su manifiesto exige Gen5 135. Las semillas existentes mantienen sus archivos y pueden abrirse tras actualizar el runtime. [Pruebas](TESTS.md#medidas-de-la-ficha-de-captura-gen5-135)
+
+## Gen5 135 y tablas Thumb corregidas
+
+El runtime `d169e8e` mantiene capacidad 135. Compilarlo con `cargo build --release --locked` y elegir «Actualizar port» para incorporar los nuevos destinos del compilador. `gen5 version --json` debe mostrar `0.1.0+d169e8ef4b`. El paquete y las semillas conservan su compatibilidad con los datos preparados en el checkpoint de medidas. El prototipo de Mochila Escape se mantiene en `build-pokemon/qa-auditoria-combate/mochila/fuente-claude`. [Pruebas](TESTS.md#cambio-forzado-de-la-mochila-escape)

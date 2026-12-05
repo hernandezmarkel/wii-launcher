@@ -18,6 +18,8 @@ Se usan desde el Botiquín. Se consumen solo cuando cambia el estilo y se regist
 
 Se usan desde Objetos y la evolución consume la unidad. Las formas de destino se identifican por sus datos personales. Son elegibles para el Randomlocke, con precio 0 y fuera de tiendas. [Pruebas](TESTS.md#brazal-y-corona-galanuez-gen5-134) · [Referencia oficial de la evolución](https://swordshield.pokemon.com/es-es/expansionpass/pokemon/slowpoke/)
 
+La Mochila Escape sigue pendiente de alta. En el prototipo aislado se comprobó en las dos ediciones que Gruñido consume el objeto y permite elegir un sustituto. El ID de QA 689 corresponde a Piedra Hielo en el catálogo actual. Faltan la asignación del ID definitivo, el mensaje, un icono autorizado y la integración del objeto. [Pruebas](TESTS.md#cambio-forzado-de-la-mochila-escape)
+
 El catálogo combinado de Gen5 111 contiene 159 identidades por edición. Al contrastarlo con PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619`, 25 de las 91 candidatas están incorporadas y quedan 66 pendientes del alcance revisado. Antes del relevo, el paquete G5IT v3 contenía 135 identidades y el v4 contenía 139. Las cifras cuentan entradas activas del catálogo. La comprobación de cada efecto y recurso sigue en [Pruebas](TESTS.md).
 
 Gen5 112 incorpora las cuatro semillas de campo. Las dos tablas contienen ahora **163 entradas y 62 pendientes** del mismo alcance. Hay 357 IDs ampliados libres en G5IT v5. Cinco admiten el Bolsillo extra (667–671) y 352 quedan fuera (672–1023).
