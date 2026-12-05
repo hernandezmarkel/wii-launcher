@@ -319,3 +319,14 @@ En `gen5-recomp`, con las rutas de las ROM españolas definidas, ejecutar `cargo
 - `pc_settings_switch_layouts_and_return_without_game_input`
 - `single_screen_raises_the_bottom_screen_over_the_blurred_top`
 - `split_windows_present_native_and_scaled_frames`
+
+## Gen5 136 y recuperación de medidas originales
+
+Usar la ROM base española de la edición y el paquete que incluye Mochila Escape como entradas. csvPokeApi es la misma fuente de medidas usada en el checkpoint de Gen5 135.
+
+~~~powershell
+py -3 -B tools/pokemon-medidas-pokedex.py $rom $expansionMochila $csvPokeApi $csvMedidasNuevo
+& $tool append-dex-measurements $rom $expansionMochila $directorioNuevo $csvMedidasNuevo
+~~~
+
+El paquete local combinado ocupa 48.459.684 bytes en cada edición y mantiene Gen5 136 y G5IT v5. Se preparó en build-pokemon/qa-auditoria-combate/pokedex-p0/<edición>/medidas-con-nativas. [Pruebas](TESTS.md#medidas-de-60-formas-nativas-en-gen5-136)

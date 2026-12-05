@@ -2037,10 +2037,19 @@ Regresión del runtime actual `d169e8e`. En `mochila/ejecucion-boton-135`, Placa
 - `mochila/ejecucion-136-consumo` parte del Pokémon que recibió la mochila en el juego. La copia de QA sitúa al jugador en hierba y añade un sustituto. Tras el cambio, la huida y el guardado nativo, ninguna de las dos plazas lleva el objeto. Se comprueba la integridad del equipo en ambos bancos. La ROM, el guardado original y la semilla sin modificaciones se mantienen en archivos separados.
 - CTest 5 de 5, incluida la detección de capacidad 136 por el tipo G5IT `0x7a`. Rust 242 aprobadas en la batería habitual.
 
+En `mochila/ejecucion-136-ultima-control`, la exclusión de la mochila pasa en las dos ediciones cuando la copia de QA añade las dos bajadas a la fila 616. La misma prueba con su fila de producción identifica un fallo del movimiento, con ambas etapas todavía en 6. Los resultados se registran por separado del cambio forzado y del Lanzamiento. [QA](QA_RELEVO_CLAUDE.md#última-palabra-y-mochila-escape)
+
 ## Seis pruebas Rust dependientes del entorno
 
 Las seis pruebas se mantienen como optativas. Las cuatro gráficas pasaron por separado en Windows. Las tres de ventanas crean un `EventLoop` cada una. En un único proceso, winit devuelve `RecreationAttempt` al crear el segundo. Cada caso pasa al ejecutarse en su propio proceso. La prueba de render de ajustes también requiere GPU y escribe las previsualizaciones en `target`.
 
 Las dos pruebas de ROM pasaron con Negro 2 y Blanco 2 españoles al indicar `GEN5_QA_B2_ROM` y `GEN5_QA_W2_ROM`. Comprueban las firmas de arranque y opciones y la conservación del código original. Las rutas por defecto históricas siguen admitidas. [Comandos](BUILD.md#pruebas-que-requieren-rom-o-escritorio)
 
-En `mochila/ejecucion-136-ultima-control`, la exclusión de la mochila pasa en las dos ediciones cuando la copia de QA añade las dos bajadas a la fila 616. La misma prueba con su fila de producción identifica un fallo del movimiento, con ambas etapas todavía en 6. Los resultados se registran por separado del cambio forzado y del Lanzamiento. [QA](QA_RELEVO_CLAUDE.md#última-palabra-y-mochila-escape)
+## Medidas de 60 formas nativas en Gen5 136
+
+La preparación agrega las medidas de 60 formas de Gen V cuyas filas personales se movieron para permitir habilidades, movimientos y MT independientes. El extractor sigue los enlaces de forma del archivo a/0/9/7 y descifra su entrada original de los bancos 451 y 471. La asociación lleva la huella de la fila personal de la expansión. El recuento pasa de 214 a 274 formas con datos, con 376 especies base.
+
+- **Datos, por edición.** Las primeras 733 entradas de cada banco mantienen su texto. Al comparar contra los paquetes de Mochila Escape, el único archivo cambiado es el 349, a/0/0/2. Dentro de ese archivo solo cambian los dos bancos de medidas.
+- **En el juego, por edición.** Los replays locales campo/runs/20261205-144603-captura-medidas-nativas-sawsbuck-pokemon-* capturan a Sawsbuck Verano. Se comprobó el registro y en el fotograma 14000 la ficha muestra el sprite Verano y 1,9 m y 92,5 kg. La traza resuelve especie 586, forma 1, fila 1416.
+- **Semillas, por edición.** La semilla mochila-recogida-1 de Gen5 136 generó dos parches con la misma huella SHA-256. La regeneración de captura-regresion con su base Gen5 135 y la configuración del manifiesto también coincide byte a byte con el parche anterior.
+- **Cobertura pendiente.** Las 17 filas 1301–1317 son variantes de tipo de Silvally. Showdown replica las medidas de la especie base en cada variante. La ficha oficial identifica el tipo Normal al publicar 2,3 m y 100,5 kg. Los 17 pares se mantienen sin datos específicos hasta contrastar la información por forma. [Pokédex oficial](https://zukan.pokemon.co.jp/detail/0773) · [Datos de Showdown](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/pokedex.ts)
