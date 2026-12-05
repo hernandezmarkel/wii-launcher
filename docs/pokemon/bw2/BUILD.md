@@ -299,3 +299,23 @@ La salida de 48.456.700 bytes por edición conserva las tablas auxiliares. Activ
 ## Gen5 135 y tablas Thumb corregidas
 
 El runtime `d169e8e` mantiene capacidad 135. Compilarlo con `cargo build --release --locked` y elegir «Actualizar port» para incorporar los nuevos destinos del compilador. `gen5 version --json` debe mostrar `0.1.0+d169e8ef4b`. El paquete y las semillas conservan su compatibilidad con los datos preparados en el checkpoint de medidas. El prototipo de Mochila Escape se mantiene en `build-pokemon/qa-auditoria-combate/mochila/fuente-claude`. [Pruebas](TESTS.md#cambio-forzado-de-la-mochila-escape)
+
+## Gen5 136 y Mochila Escape
+
+Compilar el runtime con `cargo build --release --locked`. Elegir «Actualizar port» y activar el paquete local correspondiente a cada edición para las Randomlockes nuevas. Los paquetes anteriores mantienen sus catálogos y semillas. El PNG de entrada proviene de PokéAPI y se usa como recurso local, atribuido en el inventario de iconos.
+
+```powershell
+uv run --with 'pillow==12.0.0' tools/pokemon-icono-4bpp.py $pngMochila (Join-Path $iconosLocales 'eject-pack.4bpp')
+& $tool append-competitive $rom $expansion135 $directorioNuevo 720 $iconosLocales eject-pack
+```
+
+La salida conserva G5IT v5 y requiere `expansion: 136`. El parche con la Mochila Escape ocupa 48.458.272 bytes en cada edición.
+
+## Pruebas que requieren ROM o escritorio
+
+En `gen5-recomp`, con las rutas de las ROM españolas definidas, ejecutar `cargo test --release --locked --lib local -- --ignored --test-threads=1`. Para las cuatro pruebas de escritorio y GPU, ejecutar un comando separado por nombre con los mismos argumentos y sustituir `local` por el nombre del caso.
+
+- `settings_pages_render_on_gpu`
+- `pc_settings_switch_layouts_and_return_without_game_input`
+- `single_screen_raises_the_bottom_screen_over_the_blurred_top`
+- `split_windows_present_native_and_scaled_frames`

@@ -50,3 +50,7 @@ Crêpe Luminalia (639) añade el par 134 al candidato 106. Su fuente local es el
 ## Iconos del lote de curativos
 
 Galleta Yantra, Malasada Maxi y Rokikos proceden del directorio `items/medicine` de PokéSprite, fijado en `dad61149ca2d21a9323323958792ff2a383640cb`. Se mantienen en el área local de QA. El repositorio incluye únicamente el código que convierte las copias proporcionadas. La licencia del código de PokéSprite distingue los gráficos y los derechos que corresponden a sus autores. [Inventario y créditos](https://msikma.github.io/pokesprite/overview/inventory.html) · [Licencia](https://msikma.github.io/pokesprite/index.html#license)
+
+## Objeto 720, Mochila Escape
+
+Se usa localmente el icono `eject-pack.png` de PokéAPI. La conversión centra la silueta en 32×32 y produce los caracteres y la paleta BGR555 que requiere G5IO. El código de conversión se versiona. El PNG y el recurso convertido son archivos locales de entrada y salida. PokéAPI atribuye el arte de Pokémon a The Pokémon Company. [Icono de origen](https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/eject-pack.png) · [Licencia del repositorio](https://github.com/PokeAPI/sprites/blob/master/LICENCE.txt)

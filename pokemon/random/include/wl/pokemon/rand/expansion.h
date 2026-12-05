@@ -224,7 +224,7 @@ constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolic
               kHeldRoomService = 0x73, kHeldBlunderPolicy = 0x74,
               kHeldAdrenalineOrb = 0x75, kHeldTerrainExtender = 0x76,
               kHeldRoseliBerry = 0x77, kHeldUtilityUmbrella = 0x78,
-              kHeldAbilityShield = 0x79, kHeldKindFirst = kHeldSnowball, kHeldKindLast = kHeldAbilityShield;
+              kHeldAbilityShield = 0x79, kHeldEjectPack = 0x7a, kHeldKindFirst = kHeldSnowball, kHeldKindLast = kHeldEjectPack;
 // Chaleco Asalto (Gen5 114): alias de la Mineral Evolutiva con su texto de combate en el índice 1004 de los
 // bancos de textos estándar de combate, tras los cuatro de los campos.
 constexpr int kEviolite = 538, kAssaultVestText = 1004;

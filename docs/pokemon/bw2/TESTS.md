@@ -2028,3 +2028,19 @@ py -3 -B tools/pokemon-qa-combate.py "$q/mochila/plan-tabla-confirmar.json" --ou
 Controles del prototipo en `mochila/ejecucion-tabla-controles`. Ocho casos aprobados, cuatro por edición. Sin sustituto, sin bajada y con Torpeza, el objeto conserva 689, queda en el campo y el consumo permanece en cero. Hierba Blanca conserva su lógica nativa y restablece el Ataque tras Gruñido.
 
 Regresión del runtime actual `d169e8e`. En `mochila/ejecucion-boton-135`, Placaje activa el Botón Escape 547, se consume y entra Pikachu en las dos ediciones. En `campo/runs/20261205-101943-captura-tabla-signed-lycanroc-pokemon-*`, ambas capturas conservan la forma Nocturna y muestran 1,1 m y 25,0 kg. Se revisó el fotograma 14000. Las bibliotecas recompilaron cinco unidades y reutilizaron 256 por edición. Los dos guardados del control de Botón Escape conservaron sus bytes originales.
+
+## Mochila Escape (Gen5 136)
+
+- `mochila/ejecucion-136-final` ejecutó diez casos semánticos, cinco por edición. Gruñido baja Ataque y consume 720. El sustituto entra y el cliente muestra «¡Se activó la Mochila Escape!». Sin compañero, sin bajada o con Torpeza, se conserva el objeto. Hierba Blanca conserva su efecto original. `mochila/ejecucion-136-checkpoint` repitió Gruñido y verificó la activación por Intimidación al entrar en ambos ports.
+- `mochila/ejecucion-136-movimientos` confirma Lanzamiento con 720 y la regresión del Botón Escape 547 en las dos ediciones. El caso inicial de Última Palabra usaba el número oficial 575. En el catálogo ampliado su fila de ejecución es 616.
+- La semilla `mochila-recogida-1` genera 720 en el guion 7288 en ambas ediciones. En una copia de QA se intercambia ese objeto con el guion 7333 accesible. `mochila-recogida-guardada-*` recoge una unidad con la acción nativa y la conserva en ambos bancos. `mochila-equipo-guardado-*` usa Dar desde la bolsa, vuelve a guardar y comprueba 720 en el Pokémon y cero unidades en la bolsa. `mochila-recarga-equipo-*` vuelve a cargar esa partida. Los datos se conservan idénticos al consultar el equipo.
+- `mochila/ejecucion-136-consumo` parte del Pokémon que recibió la mochila en el juego. La copia de QA sitúa al jugador en hierba y añade un sustituto. Tras el cambio, la huida y el guardado nativo, ninguna de las dos plazas lleva el objeto. Se comprueba la integridad del equipo en ambos bancos. La ROM, el guardado original y la semilla sin modificaciones se mantienen en archivos separados.
+- CTest 5 de 5, incluida la detección de capacidad 136 por el tipo G5IT `0x7a`. Rust 242 aprobadas en la batería habitual.
+
+## Seis pruebas Rust dependientes del entorno
+
+Las seis pruebas se mantienen como optativas. Las cuatro gráficas pasaron por separado en Windows. Las tres de ventanas crean un `EventLoop` cada una. En un único proceso, winit devuelve `RecreationAttempt` al crear el segundo. Cada caso pasa al ejecutarse en su propio proceso. La prueba de render de ajustes también requiere GPU y escribe las previsualizaciones en `target`.
+
+Las dos pruebas de ROM pasaron con Negro 2 y Blanco 2 españoles al indicar `GEN5_QA_B2_ROM` y `GEN5_QA_W2_ROM`. Comprueban las firmas de arranque y opciones y la conservación del código original. Las rutas por defecto históricas siguen admitidas. [Comandos](BUILD.md#pruebas-que-requieren-rom-o-escritorio)
+
+En `mochila/ejecucion-136-ultima-control`, la exclusión de la mochila pasa en las dos ediciones cuando la copia de QA añade las dos bajadas a la fila 616. La misma prueba con su fila de producción identifica un fallo del movimiento, con ambas etapas todavía en 6. Los resultados se registran por separado del cambio forzado y del Lanzamiento. [QA](QA_RELEVO_CLAUDE.md#última-palabra-y-mochila-escape)

@@ -1544,6 +1544,18 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
             bank[kAssaultVestText] = to_gen5_chars("¡El Chaleco Asalto impide usar\nmovimientos de estado!");
             text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
         }
+    if (std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return a.held_kind == kHeldEjectPack; })) {
+        constexpr std::size_t message = 1005;
+        for (const std::size_t file : {std::size_t{17}, std::size_t{19}}) {
+            auto bank = decode_gen5_raw(text.files.at(file));
+            if (bank.size() != message) {
+                error = "El banco de combate no reserva la entrada 1005 para la Mochila Escape.";
+                return false;
+            }
+            bank.push_back(to_gen5_chars("¡Se activó la Mochila Escape!"));
+            text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
+        }
+    }
 
     Bytes table = current_items;
     auto& bits = battle.files.front();
@@ -1586,6 +1598,7 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());
         Bytes row = donor_row;
         put16(row, 0, static_cast<std::uint32_t>(item.price / 10));
+        if (item.held_kind == kHeldEjectPack) row[6] = 50;  // ItemData::flingPower
         for (const auto& [at, mask] : item.row_bits) row[static_cast<std::size_t>(at)] |= mask;
         data.files.push_back(std::move(row));
         bits.at(static_cast<std::size_t>(item.id)) = bits.at(static_cast<std::size_t>(item.donor));

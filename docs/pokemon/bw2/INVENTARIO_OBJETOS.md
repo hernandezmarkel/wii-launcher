@@ -1,6 +1,6 @@
 # Objetos modernos pendientes
 
-Las tablas de Gen5 134 tienen **211 entradas activas por edición**, 76 de ellas en los IDs ampliados. G5IT v5 deja **309 IDs libres** (667–671 y 720–1023). El paquete de Ente Ball tenía 205 entradas y 315 IDs libres. Quedan 14 incorporaciones del alcance inventariado y una aplazada por el usuario (Chapa Plateada). Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
+Las tablas de Gen5 136 tienen **212 entradas activas por edición**, 77 de ellas en los IDs ampliados. G5IT v5 deja **308 IDs libres** (667–671 y 721–1023). Quedan 13 incorporaciones del alcance inventariado y la Chapa Plateada sigue aplazada. Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
 
 | ID | Identidad | Nombre | Forma de Oricorio | Icono de Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -18,7 +18,7 @@ Se usan desde el Botiquín. Se consumen solo cuando cambia el estilo y se regist
 
 Se usan desde Objetos y la evolución consume la unidad. Las formas de destino se identifican por sus datos personales. Son elegibles para el Randomlocke, con precio 0 y fuera de tiendas. [Pruebas](TESTS.md#brazal-y-corona-galanuez-gen5-134) · [Referencia oficial de la evolución](https://swordshield.pokemon.com/es-es/expansionpass/pokemon/slowpoke/)
 
-La Mochila Escape sigue pendiente de alta. En el prototipo aislado se comprobó en las dos ediciones que Gruñido consume el objeto y permite elegir un sustituto. El ID de QA 689 corresponde a Piedra Hielo en el catálogo actual. Faltan la asignación del ID definitivo, el mensaje, un icono autorizado y la integración del objeto. [Pruebas](TESTS.md#cambio-forzado-de-la-mochila-escape)
+La **Mochila Escape** (`eject-pack`) ocupa el ID **720** y pertenece al bolsillo Objetos. Se puede encontrar en Randomlocke y equipar. Al bajar una característica con un sustituto disponible, se consume y abre el cambio. Lanzamiento usa potencia 50. Precio 0 en el archivo para excluirla de tiendas aleatorias hasta decidir su precio. El icono de PokéAPI se convierte localmente para el atlas G5IO. [Pruebas](TESTS.md#mochila-escape-gen5-136) · [Referencia oficial](https://swordshield.pokemon.com/es-es/gameplay/dynamaxing-max-moves/)
 
 El catálogo combinado de Gen5 111 contiene 159 identidades por edición. Al contrastarlo con PokéAPI fijado en `de6760be38b60a3024f1d9054330ff265f0dc619`, 25 de las 91 candidatas están incorporadas y quedan 66 pendientes del alcance revisado. Antes del relevo, el paquete G5IT v3 contenía 135 identidades y el v4 contenía 139. Las cifras cuentan entradas activas del catálogo. La comprobación de cada efecto y recurso sigue en [Pruebas](TESTS.md).
 

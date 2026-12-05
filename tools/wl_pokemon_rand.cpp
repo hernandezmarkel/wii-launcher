@@ -507,6 +507,8 @@ int main(int argc, char** argv) {
                 // cambien la habilidad del Pokémon que lo lleva». Donante Piedra Eterna.
                 {"ability-shield", 229, kHeldAbilityShield, "Escudo Habilidad",
                  "Impide que otros Pokémon cambien la habilidad del Pokémon que lo lleva."},
+                {"eject-pack", 229, kHeldEjectPack, "Mochila Escape",
+                 "Si bajan sus características, el portador es sustituido por otro Pokémon del equipo."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),
@@ -517,8 +519,8 @@ int main(int argc, char** argv) {
             }
             const auto icon = fs::u8path(argv[6]) / (wanted + ".4bpp");
             auto graphic = fs::exists(icon) ? read_bytes(icon) : Bytes{};
-            if (!graphic.empty() && graphic.size() != 544) {
-                std::cerr << "El icono de " << found->name << " no mide 544 bytes.\n";
+            if ((!graphic.empty() || found->kind == kHeldEjectPack) && graphic.size() != 544) {
+                std::cerr << "Se requiere el icono local en 4bpp de " << found->name << " (544 bytes).\n";
                 return 1;
             }
             AliasItem item{std::atoi(argv[5]), found->donor, 0, found->name, found->text, std::move(graphic)};
