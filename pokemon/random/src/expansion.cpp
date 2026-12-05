@@ -342,12 +342,12 @@ Bytes gen5_move_data(const mods::Json& m, const Narc& moves, int engine_type) {
         if (secondary["volatileStatus"].str() == "flinch") flinch = chance;
     }
     if (status) condition = condition_id(m["status"].str(m["volatileStatus"].str()));
-    // Subidas que Showdown aplica en onHit y que el donante nativo lee de los datos.
+    // Cambios que Showdown aplica en onHit y que el donante nativo lee de los datos.
     static const std::map<int, std::vector<std::pair<std::string, int>>> kHitBoosts{
-        {882, {{"atk", 1}, {"spe", 1}}}, {850, {{"spa", 1}, {"spd", 1}}}};
+        {575, {{"atk", -1}, {"spa", -1}}}, {882, {{"atk", 1}, {"spe", 1}}}, {850, {{"spa", 1}, {"spd", 1}}}};
     if (const auto hb = kHitBoosts.find(static_cast<int>(m["num"].num())); hb != kHitBoosts.end() && boosts.empty()) {
         for (const auto& [stat, amount] : hb->second) boosts[stat] = amount;
-        boosts_self = true;
+        boosts_self = m["target"].str() == "self";
     }
     const bool drain = m["drain"].is_array(), recoil = m["recoil"].is_array();
     const bool heal = m["heal"].is_array();
