@@ -2,6 +2,7 @@
 
 #include "wl/mods/json.h"
 #include "wl/pokemon/rand/boundless.h"
+#include "wl/pokemon/rand/core.h"
 
 #include <algorithm>
 #include <array>
@@ -1694,6 +1695,64 @@ bool widen_expansion_items(const NdsRom& rom, const Bytes& current_items, Bytes&
     patch = output.serialize();
     items = current_items;
     items[4] = 5;
+    return true;
+}
+
+bool append_dex_measurements(const NdsRom& rom, const std::filesystem::path& measurements,
+                             Bytes& patch, std::string& error) {
+    const auto text_id = rom.file_id("a/0/0/2"), personal_id = rom.file_id("a/0/1/6");
+    const auto last_base = static_cast<std::size_t>(expansion_index(kExpansionLastNational));
+    Bytes raw;
+    Narc text, personal;
+    if ((rom.game_code() != "IRES" && rom.game_code() != "IRDS") || rom.overlay().empty() ||
+        !text_id || !personal_id || !rom.read_file(*text_id, raw) || !text.parse(raw) ||
+        text.files.size() <= kDexWeightMessages || !rom.read_file(*personal_id, raw) || !personal.parse(raw) ||
+        personal.files.size() <= last_base) {
+        error = "Se necesita la expansión de especies de Blanco 2 o Negro 2 en español.";
+        return false;
+    }
+    std::map<std::size_t, std::pair<int, int>> rows;
+    for (const auto& entry : read_csv(read_file_text(measurements))) {
+        if (entry.size() == 5 && entry[0] == "fila") continue;
+        const auto row = entry.size() == 5 ? static_cast<std::size_t>(to_int(entry[0])) : 0;
+        const int height = entry.size() == 5 ? to_int(entry[3]) : 0;
+        const int weight = entry.size() == 5 ? to_int(entry[4]) : 0;
+        if (row < kExpansionFirstIndex || row >= personal.files.size() || personal.files[row].size() != kPersonalSize ||
+            height <= 0 || weight <= 0 || sha256_hex(personal.files[row].data(), personal.files[row].size()) != entry[2] ||
+            !rows.emplace(row, std::pair{height, weight}).second) {
+            error = "Fila de medidas de Pokédex inválida o duplicada: " + std::to_string(row) + ".";
+            return false;
+        }
+    }
+    for (auto row = static_cast<std::size_t>(kExpansionFirstIndex); row <= last_base; ++row) {
+        if (!rows.count(row)) {
+            error = "Faltan las medidas comprobadas de la especie interna " + std::to_string(row) + ".";
+            return false;
+        }
+    }
+    const auto format = [](int units, std::string_view suffix) {
+        return to_gen5_chars(std::to_string(units / 10) + "," + std::to_string(units % 10) + std::string(suffix));
+    };
+    const auto update = [&](std::size_t bank, bool height, std::string_view suffix) {
+        auto& member = text.files[bank];
+        auto messages = decode_gen5_raw(member);
+        if (messages.size() <= 649) return false;
+        messages.resize(std::max(messages.size(), personal.files.size()), to_gen5_chars(""));
+        std::fill(messages.begin() + kExpansionFirstIndex, messages.end(), to_gen5_chars(""));
+        for (const auto& [row, pair] : rows) {
+            messages[row] = format(height ? pair.first : pair.second, suffix);
+        }
+        member = encode_gen5_raw(messages, member);
+        return true;
+    };
+    // PokeAPI expresa altura en decímetros y peso en hectogramos. Los mensajes nativos se conservan.
+    if (!update(kDexHeightMessages, true, " m") || !update(kDexWeightMessages, false, " kg")) {
+        error = "No se encontraron los bancos españoles de altura y peso de la Pokédex.";
+        return false;
+    }
+    RomPatch output(rom);
+    if (!output.replace_file(*text_id, text.build(), error)) return false;
+    patch = output.serialize();
     return true;
 }
 

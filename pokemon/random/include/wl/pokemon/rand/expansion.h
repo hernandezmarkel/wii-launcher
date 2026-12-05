@@ -17,6 +17,8 @@ namespace wl::pokemon::rand {
 inline constexpr int kExpansionFirstIndex = 756;
 inline constexpr int kExpansionFirstNational = 650;
 inline constexpr int kExpansionLastNational = 1025;
+inline constexpr std::size_t kDexHeightMessages = 451, kDexWeightMessages = 471;
+inline constexpr int kDexMeasurementCapacity = 135;
 inline constexpr int kPersonalFormFile = 28, kPersonalFormCount = 32;
 inline constexpr int kMaxStoredForms = 32;  // cinco bits, incluida la forma base
 inline constexpr int kDragonsMaw = 263;
@@ -156,6 +158,9 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
 bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
                             const std::filesystem::path& csv, const std::filesystem::path& icons, bool qa_shop,
                             Bytes& patch, Bytes& items, std::string& error);
+
+bool append_dex_measurements(const NdsRom& rom, const std::filesystem::path& measurements,
+                             Bytes& patch, std::string& error);
 
 // Objeto ampliado que reutiliza el efecto nativo de su donante (1–638).
 // Evolución que da un objeto nuevo (append-evolution): de la especie nacional `from` a `to` con el método nativo

@@ -315,8 +315,11 @@ int main(int argc, char** argv) {
     const bool nectars = cmd == "append-nectars" && argc == 7;
     // append-galarica <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>
     const bool galarica = cmd == "append-galarica" && argc == 7;
+    // append-dex-measurements <rom> <parche> <directorio nuevo> <CSV de medidas verificadas>
+    const bool dex_measurements = cmd == "append-dex-measurements" && argc == 6;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars || galarica) {
+        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars ||
+        galarica || dex_measurements) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
@@ -751,6 +754,9 @@ int main(int argc, char** argv) {
                                    "Objeto de prueba " + id + ". Cura todos los problemas de estado de un Pokémon.", {}, from});
             }
             prepared = append_alias_items(installed, old_items, aliases, true, patch, items, error);
+        } else if (dex_measurements) {
+            prepared = append_dex_measurements(installed, fs::u8path(argv[5]), patch, error);
+            items = old_items;
         } else if (widen) {
             prepared = widen_expansion_items(installed, old_items, patch, items, error);
         } else if (medicines) {
@@ -783,8 +789,9 @@ int main(int argc, char** argv) {
             std::cerr << "No se pudo guardar el conjunto migrado.\n";
             return 1;
         }
-        const auto capacity = wl::pokemon::item_table_minimum_capacity(
+        auto capacity = wl::pokemon::item_table_minimum_capacity(
             std::string_view(reinterpret_cast<const char*>(items.data()), items.size()));
+        if (dex_measurements) capacity = std::max(capacity, kDexMeasurementCapacity);
         std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
                   << (capacity ? capacity : 106) << ".\n";
         return 0;

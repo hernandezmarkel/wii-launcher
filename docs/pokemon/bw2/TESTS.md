@@ -1950,7 +1950,7 @@ El último caso falla igual con una Poké Ball y el paquete de los fósiles (Nih
 
 ## Captura y registro ampliado (Gen5 132)
 
-Prueba real en los dos ports españoles. Casos en `build-pokemon/qa-auditoria-combate/campo/runs`, runtime `79cc5b6`, cachés `cache-captura-p0`, paquete de Ente Ball y copias de Ruta 19. `GEN5_QA_BALL_CATCH=1` garantiza la captura en las pruebas positivas. `GEN5_DEX_DEBUG=1` registra consultas, altas y huellas. Los controles validan guardado y resultados de juego por separado; en la huida se usó la mecánica normal.
+Prueba real en los dos ports españoles. Casos en `build-pokemon/qa-auditoria-combate/campo/runs`, runtime `79cc5b6`, cachés `cache-captura-p0`, paquete de Ente Ball y copias de Ruta 19. `GEN5_QA_BALL_CATCH=1` garantiza la captura en las pruebas positivas. `GEN5_DEX_DEBUG=1` registra consultas, altas y huellas. Los controles validan el guardado y el resultado del juego. En la huida se usó la mecánica normal.
 
 | Caso | Resultado compartido en Negro 2 y Blanco 2 | Evidencia (`*-pokemon-*`) |
 | --- | --- | --- |
@@ -1995,3 +1995,18 @@ Replays del 05/12 en los ports españoles. `galanuez/galanuez-fixture.py` prepar
 | Recogida de la Corona en Randomlocke | Semilla `galanuez-regresion`, guion 7333 sorteado. La prueba vincula una bola accesible de una copia de QA a ese guion, recoge el objeto y comprueba la unidad en la bolsa de ambos bancos. |
 
 La misma semilla produjo bytes idénticos en dos ejecuciones por edición, con manifiesto Gen5 134. Después de cambiar el asignador, `captura-regresion` regenerada con el paquete anterior de Ente Ball conserva exactamente el mismo SHA-256 en las dos ediciones. En el lote Galanuez cambian los archivos lógicos 349, 371 y 372. El paquete tiene 48.428.744 bytes por edición.
+
+## Medidas de la ficha de captura (Gen5 135)
+
+Ejecución de los dos ports españoles con `tools/campo/captura.ps1`, `cache-captura-p0` y copias de Ruta 19. `GEN5_QA_BALL_CATCH=1` garantiza la captura en esta prueba. Se revisó la imagen del fotograma 14000 en los dos juegos y la traza de selección de forma.
+
+| Caso | Resultado visible en Negro 2 y Blanco 2 | Evidencia en `campo/runs` |
+| --- | --- | --- |
+| Patrat | Número regional 010, 0,5 m, 11,6 kg y texto original | `20261205-095735-captura-medidas-cierre-patrat-pokemon-*` |
+| Pecharunt | Número nacional 1025 con Pokédex nacional habilitada, 0,3 m y 0,3 kg | `20261205-095946-captura-medidas-cierre-nacional-pokemon-*` |
+| Lycanroc Nocturno | Sprite Nocturno, 1,1 m y 25,0 kg. La traza usa la fila 1297 en los dos bancos de texto | `20261205-095638-captura-medidas-forma-corregida-pokemon-*` |
+| Lycanroc Nocturno con paquete anterior | Sprite Nocturno y marcadores de medida desconocida. La ficha termina sin error | `20261205-095852-captura-medidas-cierre-paquete-anterior-pokemon-*` |
+
+En la prueba de datos de cada edición cambiaron solo el archivo lógico 349 y sus bancos 451 y 471. Los 733 mensajes originales de cada banco coinciden con el paquete previo. Los dos bancos incluyen 376 bases y 214 formas con datos, con 77 filas ampliadas vacías. Regenerar el paquete reproduce las mismas huellas del parche y sus archivos auxiliares. Una fila con una huella distinta se rechaza. La semilla con los nuevos bancos declara `minimumExpansion: 135`. El código recompiló una unidad y reutilizó 260 por edición.
+
+Regresión automatizada en Gen5 `5a3d665`: Rust, 241 pruebas aprobadas y 6 ignoradas. Launcher, CTest 5 de 5.

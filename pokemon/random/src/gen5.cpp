@@ -1027,6 +1027,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("patchSha256", out.patch_sha256);
     if (cfg.expansion) {
         int minimum_expansion = gen5_dex_capacity;
+        // Dos bancos españoles con filas para las formas modernas necesitan su resolución en la ficha.
+        if (d.text.files.size() > kDexWeightMessages &&
+            decode_gen5_raw(d.text.files[kDexHeightMessages]).size() > static_cast<std::size_t>(expansion_index(kExpansionLastNational)) &&
+            decode_gen5_raw(d.text.files[kDexWeightMessages]).size() > static_cast<std::size_t>(expansion_index(kExpansionLastNational)))
+            minimum_expansion = kDexMeasurementCapacity;
         if (!expansion_items.empty())
             minimum_expansion = std::max(minimum_expansion, item_table_minimum_capacity(
                 std::string_view(reinterpret_cast<const char*>(expansion_items.data()), expansion_items.size())));

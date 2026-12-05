@@ -284,3 +284,14 @@ py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless $inventarioC
 ```
 
 Actualizar el runtime y recompilar el port con «Actualizar port». El lote 718–719 exige 134. Las expansiones anteriores siguen siendo compatibles y solo las partidas nuevas usan el paquete activado. [Pruebas](TESTS.md#brazal-y-corona-galanuez-gen5-134)
+
+## Gen5 135 y medidas de la ficha de captura
+
+Compilar el runtime `5a3d665` con `cargo build --release --locked` y elegir «Actualizar port». El cambio de código recompila ov296 en cada edición. Para preparar cada paquete local, usar los CSV de PokeAPI de la misma revisión con que se creó la expansión (`de6760be38b60a3024f1d9054330ff265f0dc619` en la prueba).
+
+```powershell
+py -3 -B tools/pokemon-medidas-pokedex.py $rom $expansionGalanuez $csvPokeApi $csvMedidasNuevo
+& $tool append-dex-measurements $rom $expansionGalanuez $directorioNuevo $csvMedidasNuevo
+```
+
+La salida de 48.456.700 bytes por edición conserva las tablas auxiliares. Activar `expansion.g5rp` mediante el procedimiento habitual del launcher para las partidas nuevas. Su manifiesto exige Gen5 135. Las semillas existentes mantienen sus archivos y pueden abrirse tras actualizar el runtime. [Pruebas](TESTS.md#medidas-de-la-ficha-de-captura-gen5-135)
