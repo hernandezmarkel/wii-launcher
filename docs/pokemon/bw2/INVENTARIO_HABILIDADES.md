@@ -275,3 +275,7 @@ Referencias de datos y comportamiento. [PokeAPI fijado](https://github.com/PokeA
 Energía Potenciadora mantiene 14 PASS de Claude en ambas ediciones. Incluyen el control con sol y Campo Eléctrico, dos estadísticas de aumento, Gas Reactivo, Bilis y un portador sin habilidad de paradoja. Falta probar cambio y reentrada, transferencia y guardado. El código resuelve el clima o campo rival antes del objeto en el envío simultáneo. La referencia moderna también evita usarlo durante Transformación y restringe su retirada a las especies Paradoja. Permanecen como controles pendientes. [Pruebas](TESTS.md#energía-potenciadora-y-gen5-108) · [Referencia](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts)
 
 Las cuatro habilidades que colocan campos activaron la semilla correspondiente al entrar. Torpeza impidió el consumo y Respondón invirtió Defensa a −1 al lanzar Campo Eléctrico, comprobado en las dos ediciones. Rumia con las bayas ampliadas sigue pendiente. [Pruebas](TESTS.md#semillas-de-campo-y-gen5-112) · [Relevo](QA_RELEVO_CLAUDE.md#03122026--equipables-de-gen5-111)
+
+### Regresión de cambios de estadísticas con Última Palabra
+
+En los dos ports, Respondón invierte ambas bajadas a +1. Competitivo nativo aumenta Ataque dos veces y Tenacidad aumenta Ataque Especial dos veces, a partir de las dos características afectadas. Cuerpo Puro bloquea las dos bajadas y Espejo Mágico devuelve el movimiento y retira al portador del reflejo si dispone de reserva. [Pruebas](TESTS.md#última-palabra-y-mochila-escape-en-gen5-136)

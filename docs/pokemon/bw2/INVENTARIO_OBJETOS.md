@@ -199,3 +199,15 @@ Se conservan los iconos previos. Los siete equipables localmente incorporados ma
 Con ellos son **180 entradas y 45 pendientes**. Quedan 340 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 335 entre 689 y 1023. Los evolutivos de la sección siguiente los reducen. Como las semillas, ninguno sale en tiendas hasta que se decida su precio. [Pruebas de la Gafa](TESTS.md#gafa-protectora-fase-4-del-relevo-gen5-112) · [Pruebas del Chaleco](TESTS.md#chaleco-asalto-fase-5-del-relevo-gen5-112) · [Pruebas de las Botas](TESTS.md#botas-gruesas-fase-5-del-relevo-gen5-112) · [Pruebas de la Capa](TESTS.md#capa-furtiva-fase-5-del-relevo-gen5-112) · [Pruebas del Amuleto](TESTS.md#amuleto-puro-fase-5-del-relevo-gen5-112)
 
 Las semillas se consumen al aplicar su aumento en el campo correspondiente. Llevan su icono nativo verificado por huella y obtenido localmente. Su precio personalizado y obtención en tiendas siguen pendientes. Los inventarios por edición están en `build-pokemon/qa-auditoria-combate/gen5-112/<edición>/inventario.jsonl`. [Referencias de combate](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
+
+### Regresión de Mochila Escape en dobles
+
+El objeto 720 se consume al recibir dos bajadas de Rugido de Guerra, incluida la acción de un aliado. Contra Gruñido, cuando ambos portadores bajan Ataque, la Mochila Escape del más rápido se activa una vez y la otra se conserva. Sin compañero de reserva se conserva el objeto. Última Palabra no lo consume. [Pruebas](TESTS.md#última-palabra-y-mochila-escape-en-gen5-136)
+
+### Trece incorporaciones pendientes en Gen5 136
+
+- Alcremie. Confite Fresa, Corazón, Fruto, Trébol, Flor, Estrella y Lazo. Faltan las formas y la representación de crema y decoración en el guardado.
+- Ogerpon. Máscara Turquesa, Fuente, Horno y Cimiento. Los iconos locales están identificados en Boundless. Quedan las reglas de uso y cambio de forma aplicables al port.
+- Zacian y Zamazenta. Espada Oxidada y Escudo Oxidado. Los iconos locales están identificados en Boundless. Las dos formas coronadas usan la forma 1 en ambos paquetes.
+
+Los nombres se contrastaron con el CSV español fijado. La Chapa Plateada continúa aplazada.

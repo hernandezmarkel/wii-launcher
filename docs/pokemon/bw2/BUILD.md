@@ -341,3 +341,17 @@ py -3 -B tools/pokemon-medidas-pokedex.py $rom $expansionMochila $csvPokeApi $cs
 ~~~
 
 El paquete local combinado ocupa 48.460.128 bytes por edición en build-pokemon/qa-auditoria-combate/pokedex-p0/<edición>/medidas-silvally. La acción «Activar paquete de objetos» aplica el lote de objetos y conserva los bancos de medidas que ya tenía instalados la edición. El paquete completo se probó en juego con una caché de QA.
+
+## Última Palabra en Gen5 136
+
+Compilar el runtime 9a57e92 y usar «Actualizar port» en ambas ediciones para recompilar los ganchos de ARM9 y ov167. La capacidad sigue en 136. Se pueden usar los mismos parches, catálogos y semillas. El generador escribe las etapas en los paquetes nuevos y el runtime las aplica también a los paquetes anteriores.
+
+Con el entorno de Gen5 cargado, desde el launcher ejecutar el plan de juego local de cada bloque con el arnés existente.
+
+~~~powershell
+$qa = 'build-pokemon/qa-auditoria-combate'
+$env:GEN5_BATTLE_ITEM_DEBUG = '1'
+py -3 -B tools/pokemon-qa-combate.py "$qa/ultima-palabra/plan-sustituto-limites.json" --out "$qa/ultima-palabra/repeticion" --cache "$qa/cache-captura-p0" --gen5 $env:WL_GEN5_EXE --jobs 2
+~~~
+
+El paquete combinado con las medidas de 376 especies añadidas y 291 formas se conserva bajo pokedex-p0/<edición>/medidas-silvally. El identificador de Mochila Escape sigue siendo 720.

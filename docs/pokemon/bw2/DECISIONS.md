@@ -188,3 +188,7 @@ Las semillas entran en la aleatorización de objetos del suelo y equipados. Se o
 ## 04/12/2026 · Captura y compatibilidad Gen5 132
 
 Se mantiene la pantalla de primera captura. La huella usa el marcador nativo mientras falte un recurso propio. Los vistos y capturados ampliados se vinculan al cierre del banco en el espacio libre del mismo guardado. Se requiere Gen5 132 para jugar partidas con especies de la expansión, incluso con un manifiesto de semilla anterior. Los parches G5RP y las tablas G5IT existentes sirven con el runtime actualizado. [Pruebas](TESTS.md#captura-y-registro-ampliado-gen5-132)
+
+## Última Palabra en Gen5 136
+
+La retirada sigue las reglas desde la séptima generación. Si se impiden las dos bajadas, o las dos características ya están en el límite correspondiente, el usuario permanece en su plaza. Una sola bajada válida permite iniciar el relevo cuando hay un sustituto. Espejo Mágico aplica el efecto al atacante original y el Pokémon que refleja ejecuta el relevo. Mochila Escape queda excluida de esa resolución, incluido el caso reflejado. [Referencia de Última Palabra](https://bulbapedia.bulbagarden.net/wiki/Parting_Shot) · [Referencia de Mochila Escape](https://bulbapedia.bulbagarden.net/wiki/Eject_Pack)

@@ -2066,3 +2066,20 @@ La tabla personal de Espada y Escudo contiene 18 formas para el nacional 773. La
 
 - **Datos en ambos ports.** 376 especies base y 291 formas con medidas. Las 17 filas nuevas conservan sus identidades y las 650 entradas anteriores coinciden. El parche modifica solo los bancos 451 y 471 respecto del lote anterior.
 - **Captura en ambos ports.** En campo/runs/20261205-151156-captura-medidas-silvally-hada-master-pokemon-*, el encuentro de QA captura a Silvally Hada con Master Ball. La traza registra especie 879, forma 17, fila 1317. El fotograma 14000 muestra el tipo Hada, su sprite y las medidas 2,3 m y 100,5 kg. La captura usa la Pokédex regional de la copia de QA. Queda pendiente su consulta desde la lista nacional ampliada.
+
+## Última Palabra y Mochila Escape en Gen5 136
+
+Runtime 9a57e92 y generador ccce293. Las pruebas jugables ejecutan los puertos españoles con guardados de QA y parches de encuentro aislados. Rust 242 aprobadas en la batería y las 6 optativas aprobadas en ejecuciones separadas. CTest 5 de 5. Se comprobaron los SHA-256 de captura-regresion con su base 135 y de dos generaciones de ultima-palabra-136 por edición.
+
+| Validación en ambos ports | Resultado semántico | Evidencia local bajo ultima-palabra |
+| --- | --- | --- |
+| Última Palabra con y sin reserva | Ataque y At. Esp. pasan de 6 a 5. Con reserva entra Pikachu y el usuario gasta un PP. Sin reserva se mantienen las bajadas y la plaza del usuario. La Mochila del afectado se conserva. | raiz-b2, raiz-w2 |
+| Amuleto Puro, Cuerpo Puro y Protección | Si se bloquean las bajadas, conservan las etapas. Los controles de Amuleto y Cuerpo Puro tienen reserva y comprueban que tampoco se cambia al usuario. | interacciones-r1 |
+| Hierba Blanca, Respondón, Competitivo y Tenacidad | La Hierba restaura las dos características y se consume. Respondón suma una etapa a cada característica. Competitivo deja etapas 9 y 5. Tenacidad deja 5 y 9. | interacciones-r1, sustituto-limites |
+| Espejo Mágico y límites de etapa | El reflejo baja las dos características del atacante original y cambia al portador de Espejo Mágico. Con ambas etapas al mínimo falla el relevo. Con solo Ataque al mínimo baja At. Esp. y sí cambia. | sustituto-limites |
+| Sustituto y otros movimientos de estado | Última Palabra y Rugido de Guerra aplican ambas bajadas. Confidencia baja At. Esp. Ojos Llorosos se bloquea. | sustituto-limites |
+| Mochila en dobles | Rugido de Guerra del rival o de un aliado activa la Mochila una sola vez. Gruñido baja Ataque a los dos portadores. Solo sale el más rápido y entra la reserva. El otro conserva 720. Con dos activos y sin reserva, el control conserva el objeto. Última Palabra en dobles conserva ambas Mochilas. | dobles-r1, dobles-r2, doble-b2-r4, aliado-r2 |
+| Última Palabra reflejada contra una Mochila | Las dos bajadas se aplican al usuario original. La Mochila sigue equipada incluso si el Pokémon que refleja carece de reserva. | reflejo-mochila |
+| Botón Escape, Lanzamiento e Intimidación | Botón Escape sigue retirando al portador tras Placaje. Lanzamiento consume la Mochila. Gruñido e Intimidación vuelven a activar la Mochila en individuales. | regresion-boton-lanzamiento, regresion-grunido-intimidacion, regresion-intimidacion-w2-r2 |
+
+Los primeros ensayos de dos portadores leían fin-accion antes de ejecutar el cambio de la Mochila. La prueba corregida comprueba allí las dos bajadas y después la entrada del sustituto y el consumo de un solo objeto. El control de reserva inicial incluía el inicial que entrega el guion. Se preparó el guardado con un Pokémon para llegar al combate con exactamente dos activos. El ensayo inicial de bajada aliada seleccionaba Salpicadura en el segundo hueco. Se fijaron los movimientos y la selección del aliado.
