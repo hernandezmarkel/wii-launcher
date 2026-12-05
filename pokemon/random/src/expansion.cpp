@@ -529,6 +529,30 @@ bool add_item_party_messages(Narc& text, const Bytes& items, std::size_t extra, 
     return true;
 }
 
+constexpr std::size_t kItemFlingPower = 6;
+constexpr std::uint8_t kEjectPackFlingPower = 50;
+
+bool add_eject_pack_battle_message(Narc& text, std::string& error) {
+    constexpr std::size_t message = 1005;
+    const auto expected = to_gen5_chars("¡Se activó la Mochila Escape!");
+    for (const std::size_t file : {std::size_t{17}, std::size_t{19}}) {
+        if (file >= text.files.size()) {
+            error = "Falta el banco de avisos de combate.";
+            return false;
+        }
+        auto& payload = text.files[file];
+        auto bank = decode_gen5_raw(payload);
+        if (bank.size() > message && bank[message] == expected) continue;
+        if (bank.size() != message) {
+            error = "El banco de combate no reserva la entrada 1005 para la Mochila Escape.";
+            return false;
+        }
+        bank.push_back(expected);
+        payload = encode_gen5_raw(bank, payload);
+    }
+    return true;
+}
+
 
 // Números de objeto que Blanco 2 y Negro 2 no usan, para las megapiedras: los libres (120–133, 426–427, 528–531)
 // y los objetos clave de Cuarta Generación y HeartGold/SoulSilver que el juego conserva sin poder obtenerlos
@@ -1015,10 +1039,13 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
     for (int id : additions) {
         const auto& row = new_data.files[id];
         const auto donor_id = u16(candidate_items, entry(id) + 2);
+        const auto kind = candidate_items[entry(id)];
         auto donor = old_data.files.at(donor_id);
-        if (row.size() == 36 && donor.size() == 36 && candidate_items[entry(id)] == 0 &&
-            ((donor_id >= 45 && donor_id <= 49) || donor_id == 52))
-            donor[kItemRowNoEvLimit] |= row[kItemRowNoEvLimit] & kItemNoEvLimitBit;
+        if (row.size() == 36 && donor.size() == 36) {
+            if (kind == 0 && ((donor_id >= 45 && donor_id <= 49) || donor_id == 52))
+                donor[kItemRowNoEvLimit] |= row[kItemRowNoEvLimit] & kItemNoEvLimitBit;
+            if (kind == kHeldEjectPack) donor[kItemFlingPower] = kEjectPackFlingPower;
+        }
         if (row.size() < 36 || row.size() != donor.size() || !std::equal(row.begin() + 2, row.end(), donor.begin() + 2)) {
             error = "Los datos de un objeto ampliado no coinciden con su efecto nativo.";
             return false;
@@ -1109,6 +1136,8 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
             party_messages = std::max<std::size_t>(party_messages, 1);
     }
     if (!add_item_party_messages(old_text, installed_items, party_messages, error)) return false;
+    if (std::any_of(additions.begin(), additions.end(), [&](int id) { return candidate_items[entry(id)] == kHeldEjectPack; }) &&
+        !add_eject_pack_battle_message(old_text, error)) return false;
     if (!output.replace_file(*installed.file_id(data), data_bytes, error) ||
         !output.replace_file(*installed.file_id(art), art_bytes, error) ||
         !output.replace_file(*installed.file_id(battle), battle_bytes, error) ||
@@ -1544,18 +1573,8 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
             bank[kAssaultVestText] = to_gen5_chars("¡El Chaleco Asalto impide usar\nmovimientos de estado!");
             text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
         }
-    if (std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return a.held_kind == kHeldEjectPack; })) {
-        constexpr std::size_t message = 1005;
-        for (const std::size_t file : {std::size_t{17}, std::size_t{19}}) {
-            auto bank = decode_gen5_raw(text.files.at(file));
-            if (bank.size() != message) {
-                error = "El banco de combate no reserva la entrada 1005 para la Mochila Escape.";
-                return false;
-            }
-            bank.push_back(to_gen5_chars("¡Se activó la Mochila Escape!"));
-            text.files.at(file) = encode_gen5_raw(bank, text.files.at(file));
-        }
-    }
+    if (std::any_of(additions.begin(), additions.end(), [](const AliasItem& a) { return a.held_kind == kHeldEjectPack; }) &&
+        !add_eject_pack_battle_message(text, error)) return false;
 
     Bytes table = current_items;
     auto& bits = battle.files.front();
@@ -1598,7 +1617,7 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (data.files.size() < static_cast<std::size_t>(item.id)) data.files.resize(item.id, data.files.front());
         Bytes row = donor_row;
         put16(row, 0, static_cast<std::uint32_t>(item.price / 10));
-        if (item.held_kind == kHeldEjectPack) row[6] = 50;  // ItemData::flingPower
+        if (item.held_kind == kHeldEjectPack) row[kItemFlingPower] = kEjectPackFlingPower;
         for (const auto& [at, mask] : item.row_bits) row[static_cast<std::size_t>(at)] |= mask;
         data.files.push_back(std::move(row));
         bits.at(static_cast<std::size_t>(item.id)) = bits.at(static_cast<std::size_t>(item.donor));

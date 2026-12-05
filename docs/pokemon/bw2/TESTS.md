@@ -2039,6 +2039,12 @@ Regresión del runtime actual `d169e8e`. En `mochila/ejecucion-boton-135`, Placa
 
 En `mochila/ejecucion-136-ultima-control`, la exclusión de la mochila pasa en las dos ediciones cuando la copia de QA añade las dos bajadas a la fila 616. La misma prueba con su fila de producción identifica un fallo del movimiento, con ambas etapas todavía en 6. Los resultados se registran por separado del cambio forzado y del Lanzamiento. [QA](QA_RELEVO_CLAUDE.md#última-palabra-y-mochila-escape)
 
+### Activación de la Mochila Escape desde Gen5 135
+
+El mismo backend que usa el selector del launcher activó el paquete 136 en copias de las dos ediciones. El comparador anterior rechazaba la fila 720 porque la potencia 50 de Lanzamiento se aparta de la de Piedra Eterna. La migración ahora exige exactamente ese valor e instala el mensaje 1005 en los bancos 17 y 19. Los controles con potencia 49 y candidato cruzado se rechazaron. Las tres huellas auxiliares coinciden tras activar y el paquete anterior conserva su SHA-256.
+
+Los dos replays del paquete activado en mochila/ejecucion-136-activacion-validada muestran «¡Se activó la Mochila Escape!» y la pantalla de relevo en el fotograma 13800. El combate confirma objeto 720 consumido y sustituto en la plaza activa. El ensayo anterior omitía GEN5_BATTLE_ITEM_DEBUG y por eso no registró la línea de consumo que esperaba el auditor. Se verificaron CTest 5 de 5 y la compilación del launcher.
+
 ## Seis pruebas Rust dependientes del entorno
 
 Las seis pruebas se mantienen como optativas. Las cuatro gráficas pasaron por separado en Windows. Las tres de ventanas crean un `EventLoop` cada una. En un único proceso, winit devuelve `RecreationAttempt` al crear el segundo. Cada caso pasa al ejecutarse en su propio proceso. La prueba de render de ajustes también requiere GPU y escribe las previsualizaciones en `target`.
