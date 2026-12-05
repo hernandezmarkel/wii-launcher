@@ -286,6 +286,10 @@ static void expansion_items() {
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
     table[entry(1022)] = kNectarKind + kNectarCount;
     CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1022) + 2, kGalaricaDonor);
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kGalaricaKind + kGalaricaCount;
+    CHECK(!expansion_item_ids(table, ids));
     table[entry(1022)] = kHeldWeaknessPolicy;  // equipable con regla propia (Gen5 111)
     CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
     table[entry(1022)] = kHeldKindLast + 1;

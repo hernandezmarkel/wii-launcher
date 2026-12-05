@@ -313,8 +313,10 @@ int main(int argc, char** argv) {
     const bool beast_ball = cmd == "append-beast-ball" && argc == 7;
     // append-nectars <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>
     const bool nectars = cmd == "append-nectars" && argc == 7;
+    // append-galarica <rom> <parche G5IT v5> <directorio nuevo> <primer ID> <directorio de iconos 4bpp>
+    const bool galarica = cmd == "append-galarica" && argc == 7;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
-        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars) {
+        fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars || galarica) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
@@ -572,6 +574,25 @@ int main(int argc, char** argv) {
                 aliases.push_back({first + i, kRareCandy, 0, nectar.name,
                                    std::string("Cambia el estilo de Oricorio al estilo ") + nectar.style + ".",
                                    std::move(graphic), -1, kAliasNectar + i});
+            }
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (galarica) {
+            constexpr std::array canonical{"galarica-cuff", "galarica-wreath"};
+            constexpr std::array name{"Brazal Galanuez", "Corona Galanuez"};
+            constexpr std::array description{
+                "Brazal de Galanuez que hace evolucionar a Slowpoke de Galar en Slowbro.",
+                "Corona de Galanuez que hace evolucionar a Slowpoke de Galar en Slowking.",
+            };
+            const int first = std::atoi(argv[5]);
+            std::vector<AliasItem> aliases;
+            for (int i = 0; i < kGalaricaCount; ++i) {
+                auto graphic = read_bytes(fs::u8path(argv[6]) / (std::string(canonical[i]) + ".4bpp"));
+                if (graphic.size() != 544) {
+                    std::cerr << "Falta el icono nativo (544 bytes) de " << name[i] << ".\n";
+                    return 1;
+                }
+                aliases.push_back({first + i, kGalaricaDonor, 0, name[i], description[i],
+                                   std::move(graphic), -1, kAliasGalarica + i});
             }
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (fossils) {

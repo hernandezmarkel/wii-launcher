@@ -364,3 +364,9 @@ Dos primeras ejecuciones de Paleosíntesis en Negro 2 no iniciaron el combate. S
 - **Ente Ball 713: verificada (Gen5 131).** ×5 contra Ultraentes y ×0,1 contra el resto; se guarda como Poké Ball. Icono del donante, provisional. Al probarla salió un fallo previo: capturar especies de la expansión da la pantalla de error al registrarlas en la Pokédex. [Pruebas](TESTS.md#ente-ball-713-gen5-131)
 
 **Pluma Feérica verificada por potencia.** El factor nativo fue 4915 con Hada y objeto, y 4096 en el control sin objeto de ambas ediciones. El mismo movimiento con tipo Agua o Normal mantuvo 4096 llevando la Pluma. Las comprobaciones de daño bruto de la primera tanda eran inconclusas. La última tanda tuvo un control Agua sin objeto de Blanco 2 inconcluso por ausencia de acción. Los siete controles que ejecutaron el ataque registraron 4096. [Resultados](TESTS.md#equipables-y-activación-en-gen5-111)
+
+## 05/12/2026 · Verificación posterior al relevo Gen5 131
+
+- El cierre después de capturar una especie moderna se corrigió en Gen5 132. La captura de Nihilego con Ente Ball comprueba su multiplicador y el registro en ambas ediciones. La navegación a especies modernas sigue pendiente. [Pruebas](TESTS.md#captura-y-registro-ampliado-gen5-132)
+- Distintivo Líder lleva a Kingambit en los dos juegos y se consume. Saquito Fragante y Dulce de Nata siguen verificados solo por datos. El intercambio con NPC omite el estado `FIELD_TRADE_STEP_CHECK_EVOLUTION`, por lo que se requiere otra ruta de prueba.
+- Los cuatro néctares, Brazal y Corona Galanuez se probaron en ambas ediciones con sus controles. Se verificaron también dos recogidas en Randomlocke y el SHA-256 de una semilla anterior a los lotes. [Néctares](TESTS.md#néctares-de-oricorio-gen5-133) · [Galanuez](TESTS.md#brazal-y-corona-galanuez-gen5-134)

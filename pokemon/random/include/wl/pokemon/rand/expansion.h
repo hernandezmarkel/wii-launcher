@@ -206,6 +206,8 @@ constexpr int kAliasGoldBottleCap = kAliasFreshStart + 1, kGoldBottleCapKind = 0
 // ball ni gráficos propios. Requiere Gen5 131.
 constexpr int kAliasBeastBall = kAliasGoldBottleCap + 1, kBeastBallKind = 0x49, kPokeBall = 4;
 constexpr int kAliasNectar = kAliasBeastBall + 1, kNectarKind = 0x4a, kNectarCount = 4;
+constexpr int kAliasGalarica = kAliasNectar + kNectarCount, kGalaricaKind = 0x4e, kGalaricaCount = 2;
+constexpr int kGalaricaDonor = 82;  // Piedra Fuego, menú nativo de evolución
 // Objetos equipables con regla propia (G5IT v5, Gen5 111), sobre los manejadores del donante: Bola de Nieve,
 // Musgo Brillante y Seguro Debilidad con la Pila (546); Baya Biglia con la Jaboca (211) y Maranga con la Rowap (212).
 constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolicy = 0x62, kHeldKeeBerry = 0x63,

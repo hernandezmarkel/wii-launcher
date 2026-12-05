@@ -43,7 +43,8 @@ def main():
     valid = [i for i, (_, footer, _) in enumerate(banks) if footer]
     if not valid:
         parser.exit(1, 'No hay cabeceras nativas válidas\n')
-    current = max(valid, key=lambda i: (banks[i][0], -i))
+    main_wrapped = len(valid) == 2 and (banks[0][0], banks[1][0]) == (0, 0xffffffff)
+    current = 0 if main_wrapped else max(valid, key=lambda i: (banks[i][0], -i))
     for i, (count, footer, record) in enumerate(banks):
         print(f'Banco {i} contador={count} CRC nativo={footer} G5D1 válido={record is not None} activo={i == current}')
         for row in args.filas:

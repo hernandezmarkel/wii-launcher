@@ -906,6 +906,7 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
                                                  kind == kGoldBottleCapKind ||
                                                  (kind == kBeastBallKind && donor == kPokeBall) ||
                                                  (kind >= kNectarKind && kind < kNectarKind + kNectarCount && donor == kRareCandy) ||
+                                                 (kind >= kGalaricaKind && kind < kGalaricaKind + kGalaricaCount && donor == kGalaricaDonor) ||
                                                  (kind >= kHeldKindFirst && kind <= kHeldKindLast));
             // Un alias de tipo 0 de v5 puede fijar el tipo que comprueba el manejador del donante (tipo + 1).
             const bool type_ok = !type || (table[4] >= 5 && !kind && type <= 19);
@@ -1449,8 +1450,9 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (item.donor < 1 || item.donor > static_cast<int>(kLastNativeItem) || item.price < 0 || item.price % 10 ||
             item.price / 10 > 65535 || item.name.empty() || utf8_length(item.name) > 16 || item.description.empty() ||
             (!item.graphic.empty() && item.icon_from >= 0) || item.effect < 0 ||
-            item.effect >= kAliasNectar + kNectarCount || (item.effect == kAliasBeastBall && item.donor != kPokeBall) ||
-            (item.effect >= kAliasNectar && item.donor != kRareCandy) ||
+            item.effect >= kAliasGalarica + kGalaricaCount || (item.effect == kAliasBeastBall && item.donor != kPokeBall) ||
+            (item.effect >= kAliasNectar && item.effect < kAliasGalarica && item.donor != kRareCandy) ||
+            (item.effect >= kAliasGalarica && item.donor != kGalaricaDonor) ||
             (item.effect == kAliasBoosterEnergy && (u16(current_items, 14) || version < 5)) ||
             (item.effect >= kAliasExpCandy && item.effect < kAliasFreshStart &&
              (version < 5 || item.donor != kRareCandy)) ||
@@ -1520,9 +1522,12 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
     // Mensajes propios de la lista del equipo, tras los 27 de mentas, Cápsula y Parche: 27 para la experiencia
     // de un caramelo sin subir de nivel y 28 para el Mochi Reinicio. Se añaden en orden y solo los que faltan.
     std::size_t messages = 0;
-    for (const auto& a : additions)
-        messages = std::max<std::size_t>(messages, a.effect >= kAliasNectar ? 4 : a.effect == kAliasGoldBottleCap ? 3 : a.effect == kAliasFreshStart ? 2
-                                                   : a.effect >= kAliasExpCandy && a.effect != kAliasBeastBall ? 1 : 0);
+    for (const auto& a : additions) {
+        if (a.effect >= kAliasNectar && a.effect < kAliasGalarica) messages = 4;
+        else if (a.effect == kAliasGoldBottleCap) messages = std::max<std::size_t>(messages, 3);
+        else if (a.effect == kAliasFreshStart) messages = std::max<std::size_t>(messages, 2);
+        else if (a.effect >= kAliasExpCandy && a.effect < kAliasFreshStart) messages = std::max<std::size_t>(messages, 1);
+    }
     if (!add_item_party_messages(text, current_items, messages, error)) return false;
     // Chaleco Asalto: el runtime explica en combate por qué no se puede elegir un movimiento de estado con el
     // texto kAssaultVestText de los bancos estándar (17 y 19), tras los cuatro de los campos (1000–1003). Redacción
@@ -1571,10 +1576,7 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         if (item.effect == kAliasBoosterEnergy) put16(table, 14, static_cast<std::uint32_t>(item.id));
         if (item.effect >= kAliasExpCandy)
             table[kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id)] = static_cast<std::uint8_t>(
-                item.effect >= kAliasNectar ? kNectarKind + item.effect - kAliasNectar
-                : item.effect == kAliasBeastBall ? kBeastBallKind
-                : item.effect == kAliasGoldBottleCap ? kGoldBottleCapKind
-                : item.effect == kAliasFreshStart ? kFreshStartKind : kExpCandyKind + item.effect - kAliasExpCandy);
+                kExpCandyKind + item.effect - kAliasExpCandy);
         const auto row_at = kItemTableHeader + kItemTableEntry * static_cast<std::size_t>(item.id);
         if (item.held_kind) table[row_at] = static_cast<std::uint8_t>(item.held_kind);
         if (item.battle_type) table[row_at + 1] = static_cast<std::uint8_t>(item.battle_type);

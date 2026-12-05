@@ -1969,6 +1969,8 @@ Para reproducir el recorrido, usar `tools/campo/salvajes-qa.py` con zona 437 y l
 
 Queda pendiente acceder a las especies modernas desde la lista nacional y sus filtros, así como sus descripciones, huellas propias y medidas. No hay recorrido de la campaña ni migración de un guardado con historial de captura fuera de la pareja de fixtures comprobados.
 
+El 05/12 se reabrió la Pokédex regional a partir del guardado de la recaptura. `pokedex-consulta-nativa-pokemon-*`, fotograma 6500, muestra a Patrat como capturado en ambas ediciones. La prueba unitaria de G5D1 cubre el salto del contador nativo de `0xffffffff` a `0`.
+
 ## Néctares de Oricorio (Gen5 133)
 
 Caso de uso real en Negro 2 y Blanco 2 con copias de la Ruta 19. Para crear el equipo y llenar el Botiquín en los controles se usó `nectares/nectar-fixture.py` de QA. El juego ejecutó la selección, el uso, el cambio de forma y el guardado. Las pruebas `nectar-{rojo,amarillo,rosa,violeta}` verifican formas 0–3, consumo de una unidad y CRC en los dos bancos. `control-nectar-{igual,incompatible,cancelar}` conserva forma y cantidad tras cancelar, seleccionar la misma forma o intentar usarlo sobre Ferroseed.
@@ -1978,3 +1980,18 @@ La semilla `nectar-regresion` (balanced) se generó por duplicado en ambas edici
 El empaquetado inicial agotó el hueco disponible al final de Negro 2. El generador ahora reutiliza relleno comprobado entre archivos reubicados fuera del final lógico de la ROM original. Si mueve una copia completa que ya no tiene referencias, la retira del mismo G5RP. La prueba sintética verifica que no cambia un archivo vecino ni un rango protegido ajeno a la FAT. Los dos paquetes finales tienen 48.425.924 bytes cada uno.
 
 Rust 236 + 3 aprobadas y 6 ignoradas con `--test-threads=1`. Una ejecución en paralelo terminó con `STATUS_ACCESS_VIOLATION`. La repetición en serie y las pruebas específicas de objetos pasaron. CTest 5/5. Los guardados y replays de campo quedan en `build-pokemon/qa-auditoria-combate/campo/runs`.
+
+## Brazal y Corona Galanuez (Gen5 134)
+
+Replays del 05/12 en los ports españoles. `galanuez/galanuez-fixture.py` prepara las copias con Slowpoke, forma e ítem. Se prueba el uso real desde la bolsa, el resultado de la evolución, el consumo y la recarga, con CRC en los dos bancos. El juego ejecuta su evolución nativa y el runtime selecciona la identidad regional. [Referencia oficial](https://swordshield.pokemon.com/es-es/expansionpass/pokemon/slowpoke/)
+
+| Caso | Negro 2 y Blanco 2 |
+| --- | --- |
+| Brazal Galanuez (718) | Slowbro de Galar (`80/2`), habilidad 259, forma 1165 registrada, una unidad gastada. La recarga abre el equipo con la forma y la habilidad. |
+| Corona Galanuez (719) | Slowking de Galar (`199/1`), habilidad 261, forma 1195 registrada, una unidad gastada. La recarga conserva los datos. |
+| Brazal con Slowpoke de Kanto | Conserva `79/0` y una unidad. |
+| Caramelo Raro desde nivel 36 | Slowpoke de Galar permanece `79/1` al nivel 37. Slowpoke de Kanto evoluciona al Slowbro original (`80/0`). |
+| Cancelación sobre Slowpoke de Galar | Conserva `79/1` y el Brazal. |
+| Recogida de la Corona en Randomlocke | Semilla `galanuez-regresion`, guion 7333 sorteado. La prueba vincula una bola accesible de una copia de QA a ese guion, recoge el objeto y comprueba la unidad en la bolsa de ambos bancos. |
+
+La misma semilla produjo bytes idénticos en dos ejecuciones por edición, con manifiesto Gen5 134. Después de cambiar el asignador, `captura-regresion` regenerada con el paquete anterior de Ente Ball conserva exactamente el mismo SHA-256 en las dos ediciones. En el lote Galanuez cambian los archivos lógicos 349, 371 y 372. El paquete tiene 48.428.744 bytes por edición.

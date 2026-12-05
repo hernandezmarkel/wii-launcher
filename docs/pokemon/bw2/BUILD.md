@@ -275,3 +275,12 @@ py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless $inventarioC
 ```
 
 El paquete necesita capacidad 133. Las Randomlockes nuevas lo usan tras activar la expansión en el launcher. Las partidas anteriores conservan la copia del paquete y la semilla con que se crearon. [Pruebas](TESTS.md#néctares-de-oricorio-gen5-133)
+
+## Gen5 134 y Galanuez
+
+```powershell
+py -3 -B tools/pokemon-extraer-iconos-candidatos.py $copiaBoundless $inventarioCandidatos $iconosLocales galarica-cuff galarica-wreath
+& $tool append-galarica $rom $expansionNectares $directorioNuevo 718 $iconosLocales
+```
+
+Actualizar el runtime y recompilar el port con «Actualizar port». El lote 718–719 exige 134. Las expansiones anteriores siguen siendo compatibles y solo las partidas nuevas usan el paquete activado. [Pruebas](TESTS.md#brazal-y-corona-galanuez-gen5-134)
