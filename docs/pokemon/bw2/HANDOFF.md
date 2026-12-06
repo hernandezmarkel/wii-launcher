@@ -1183,3 +1183,7 @@ La fase 05 sigue activa sobre Gen5 139, runtime `fd0752f`. La versión 1.0 exige
 Runtime `e1d229e`. La interfaz nacional muestra las especies modernas en los cuatro órdenes y conserva el criterio de capturado. Se probó también inicial A con «Ligero-Pesado» y la regresión del orden alfabético. Actualizar ov302 con el ejecutable local. El alcance 1.0 y la auditoría inalámbrica se fijaron en launcher `1e9a15f`.
 
 El siguiente bloque de Pokédex es la silueta. Verificados el miembro 2 de `a/0/9/7` en la copia local de Boundless y la presencia de las 376 especies base por identidad canónica. Comprobar la cadena de formas del miembro 0 y los huecos antes de integrar ese filtro. Siguen pendientes el selector de variantes y los casos de intercambio equipado. Después de la fase 05, iniciar el prototipo de combate privado conforme al workflow. [Límites](LIMITES_EXPANSION.md#órdenes-ampliados-por-peso-y-altura) · [Pruebas](TESTS.md#altura-y-peso-en-la-pokédex-nacional)
+
+### Gen5 139 · Filtro por silueta
+
+Runtime `f526758`. El filtro de la Pokédex Nacional funciona con las especies modernas y los criterios nativos. Los controles jugables de Alcremie, Ferroseed e inicial combinada pasaron en ambos ports. El paquete conserva capacidad 139. Para aplicar el cambio, actualizar el runtime recompilando ov302. Las formas modernas heredan la categoría de su especie salvo una categoría propia contrastada. [Pruebas](TESTS.md#búsqueda-nacional-por-silueta)

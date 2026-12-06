@@ -2225,3 +2225,14 @@ Runtime `e1d229e`. Las dos ediciones incluyen Alcremie número 869 en la forma 6
 Evidencias en `alcremie/runs/*-dex-medidas-*`, fotograma 11900 para los órdenes completos y 13300 para la inicial combinada. La prueba usa `alcremie/<edición>/estado-dex`, el paquete `confites-r2`, las pulsaciones `formas-equipadas/pokedex-buscar.inputs` y los toques `alcremie/pokedex-orden-*.touches`. Se recompiló solo ov302 en ambas ediciones con 260 unidades reutilizadas. Rust aprobó 246 pruebas habituales y las 6 optativas en procesos separados. CTest aprobó las 5 suites.
 
 Con el binario final se capturó y guardó a Silvally Hada (especie 879, forma 17, fila 1317) en ambas ediciones. Los dos bancos acreditan equipo, Pokédex y CRC válidos. El primer replay de búsqueda abrió la lista regional y su guardado no tenía registro G5D1. El caso definitivo parte de las capturas guardadas `*-silvally-medidas-captura-*`, con el modo nacional activado en copias de QA y el registro conservado. Los cuatro recorridos `*-dex-silvally-capturado-*` muestran a Silvally Hada delante de Ferroseed en «Pesado-Ligero» y a Ferroseed primero en «Ligero-Pesado». Los guardados de entrada quedaron intactos.
+## Búsqueda nacional por silueta
+
+Gen5 139, runtime `f526758`. Se reconstruyó ov302 en las cachés españolas de ambas ediciones. La prueba usa una copia de guardado con Ferroseed y Alcremie registrados.
+
+| Filtro | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Categoría de Alcremie | Un resultado, Alcremie 869 con la forma 62 | Un resultado, Alcremie 869 con la forma 62 |
+| Categoría de Ferroseed | Un resultado, Ferroseed 597 | Un resultado, Ferroseed 597 |
+| Categoría de Ferroseed e inicial A | Cero resultados | Cero resultados |
+
+Evidencia en `alcremie/runs` con los sufijos `dex-silueta-8-r4-*` y `dex-silueta-r2-0-*` en el fotograma 12600, y `dex-silueta-a-0-*` en el 12000. Los seis recorridos conservaron el guardado. Rust aprobó 247 pruebas habituales.
