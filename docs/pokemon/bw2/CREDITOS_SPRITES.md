@@ -57,3 +57,7 @@ Se usa localmente el icono `eject-pack.png` de PokéAPI. La conversión centra l
 ### Espada y Escudo Oxidados
 
 Iconos locales de Boundless Black 2 v1.0.4. Espada Oxidada usa el miembro 1299 del banco de iconos y Escudo Oxidado el 1301. El extractor de candidatos verifica las huellas NCGR y NCLR y guarda un archivo local de 544 bytes por objeto. Ambos se incorporan al atlas mediante `append-competitive`. El procedimiento se documenta en [BUILD](BUILD.md#gen5-137-y-formas-coronadas). Las fuentes y colaboradores figuran en los [créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/).
+
+## Máscaras de Ogerpon
+
+Fuente, Horno y Cimiento usan los iconos nativos de Boundless Black 2 v1.0.4. Los miembros de caracteres de `a/0/2/5` son 1303, 1305 y 1307. El extractor comprueba las huellas de caracteres y paleta y deja 544 bytes por icono. Los archivos extraídos permanecen fuera de Git y se generan desde la ROM local del usuario. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)

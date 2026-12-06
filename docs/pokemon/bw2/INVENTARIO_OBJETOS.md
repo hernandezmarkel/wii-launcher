@@ -1,6 +1,6 @@
 # Objetos modernos pendientes
 
-Las tablas de Gen5 137 tienen **214 entradas activas por edición**, 79 de ellas en los IDs ampliados. G5IT v5 deja **306 IDs libres** (667–671 y 723–1023). Quedan once incorporaciones del alcance inventariado y la Chapa Plateada sigue aplazada. Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
+Las tablas de Gen5 138 tienen **217 entradas activas por edición**, 82 de ellas en los IDs ampliados. G5IT v5 deja **303 IDs libres** (667–671 y 726–1023). Quedan siete Confites y la decisión sobre la Máscara Turquesa del inventario de 225. La Chapa Plateada sigue aplazada. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
 
 | ID | Identidad | Nombre | Forma de Oricorio | Icono de Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -213,20 +213,20 @@ El objeto 720 se consume al recibir dos bajadas de Rugido de Guerra, incluida la
 
 El port activa la forma al entrar al combate con el objeto y recupera la forma guardada al terminar. Cabeza de Hierro se usa como Tajo Supremo o Embate Supremo, con cinco PP base y los PP Más de esa plaza. Se conserva Cabeza de Hierro fuera del combate. Las semillas pueden sortear los dos objetos en el suelo. El precio de archivo es 0 y las tiendas aleatorias los excluyen hasta decidir el precio. [Pruebas](TESTS.md#formas-coronadas-en-gen5-137) · [Espada Oxidada](https://bulbapedia.bulbagarden.net/wiki/Rusted_Sword) · [Escudo Oxidado](https://bulbapedia.bulbagarden.net/wiki/Rusted_Shield)
 
-### Máscaras pendientes
+### Máscaras de Ogerpon en Gen5 138
 
-| Identidad | Nombre español | Recurso local de Boundless | Efecto que requiere integración |
-| --- | --- | ---: | --- |
-| `wellspring-mask` | Máscara Fuente | 1303 | Forma Agua al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
-| `hearthflame-mask` | Máscara Horno | 1305 | Forma Fuego al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
-| `cornerstone-mask` | Máscara Cimiento | 1307 | Forma Roca al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
-| `teal-mask` | Máscara Turquesa | 1309 | Forma habitual de Ogerpon con cualquier objeto ajeno a sus tres máscaras equipables. La Máscara Turquesa de la historia requiere decidir si encaja en el alcance aprobado. |
+| ID | Identidad | Nombre español | Recurso local de Boundless | Efecto |
+| ---: | --- | --- | ---: | --- |
+| 723 | `wellspring-mask` | Máscara Fuente | 1303 | Forma Agua al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
+| 724 | `hearthflame-mask` | Máscara Horno | 1305 | Forma Fuego al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
+| 725 | `cornerstone-mask` | Máscara Cimiento | 1307 | Forma Roca al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
+| — | `teal-mask` | Máscara Turquesa | 1309 | Forma habitual de Ogerpon con cualquier objeto ajeno a sus tres máscaras equipables. El objeto de la historia tiene alcance pendiente. |
 
-Los cuatro pares nativos están identificados en el inventario local de candidatos. Las tres máscaras equipables bloquean el traslado del objeto cuando lo tiene Ogerpon. Su aumento de potencia se limita a la forma correspondiente. Quedan la recarga, el cambio de forma en campo y la obtención. Garrote Liana ya elige el tipo de la forma y se probó en ambas ediciones. [Efectos de referencia](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Forma Turquesa](https://bulbapedia.bulbagarden.net/wiki/Ogerpon)
+Las tres máscaras equipables bloquean el traslado del objeto cuando lo tiene Ogerpon. Su aumento de potencia se limita a la forma correspondiente. La acción Dar cambia la forma y conserva el objeto, habilidad y forma al guardar. Las tres aparecen en los guiones del suelo de `mascaras-138-3` en ambos juegos. Las tiendas aleatorias las excluyen mientras el precio sea cero. [Pruebas](TESTS.md#máscaras-de-ogerpon-en-gen5-138) · [Efectos de referencia](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts)
 
-### Once incorporaciones pendientes en Gen5 137
+### Incorporaciones pendientes
 
 - Alcremie. Confite Fresa, Corazón, Fruto, Trébol, Flor, Estrella y Lazo. Faltan las formas y la representación de crema y decoración en el guardado.
-- Ogerpon. Máscara Turquesa, Fuente, Horno y Cimiento. Los iconos locales están identificados en Boundless. Quedan las reglas de uso y cambio de forma aplicables al port.
+- Máscara Turquesa. Es la forma por defecto y el objeto de historia se conserva pendiente de alcance.
 
 Los nombres se contrastaron con el CSV español fijado. La Chapa Plateada continúa aplazada.

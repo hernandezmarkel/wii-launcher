@@ -370,3 +370,16 @@ py -3 -B tools/pokemon-auditar-movimientos.py $rom "$salida/coronadas/expansion.
 Aplicar **Actualizar port** con el runtime 137 disponible antes de activar el paquete de su edición. El backend conserva las partidas y los parches de semillas ya creadas. Los paquetes comprobados de este lote se guardan en `build-pokemon/qa-auditoria-combate/formas-equipadas/<edición>/coronadas`. Las correcciones de Triple Flecha, Cerco Dimensión y Vendaval Gélido se aplican al ejecutar el generador `expand` actual. El procedimiento de ampliación de objetos conserva las filas de movimientos del paquete anterior.
 
 La lista nacional requiere el runtime `b09b499` o posterior y código generado de ARM9, ov299 y ov302. En QA se ejecuta `gen5 codegen <caché>` seguido de `gen5 build <caché> <gcc>` sobre la caché aislada de cada edición. Los replays `pokedex-guardar-r2.inputs` y `pokedex-buscar-resultados.inputs` del directorio `formas-equipadas` usan una copia del guardado de captura de Pecharunt.
+
+## Gen5 138 y máscaras de Ogerpon
+
+Compilar el runtime `20e4c38` o posterior. El paquete reserva 723–725 y mantiene el formato G5IT v5. Preparar los iconos locales Fuente, Horno y Cimiento con el mismo extractor de candidatos de las formas coronadas. Pasar `wellspring-mask hearthflame-mask cornerstone-mask` al extractor. Las salidas usan tres subdirectorios nuevos, y cada alta reutiliza el paquete anterior.
+
+~~~powershell
+& $tool append-competitive $rom $expansion137 "$salida/fuente" 723 $iconosLocales wellspring-mask
+& $tool append-competitive $rom "$salida/fuente/expansion.g5rp" "$salida/horno" 724 $iconosLocales hearthflame-mask
+& $tool append-competitive $rom "$salida/horno/expansion.g5rp" "$salida/mascaras" 725 $iconosLocales cornerstone-mask
+& $tool activate-items $rom $expansionActiva "$salida/mascaras/expansion.g5rp"
+~~~
+
+Los paquetes de QA están en `build-pokemon/qa-auditoria-combate/formas-equipadas/<edición>/mascaras`. El launcher lee la nueva generación desde `boundless.activa`. Usar **Actualizar port** con el runtime 138 para recompilar ARM9 antes de activar la expansión. Los perfiles de Randomlocke existentes conservan su propio catálogo.
