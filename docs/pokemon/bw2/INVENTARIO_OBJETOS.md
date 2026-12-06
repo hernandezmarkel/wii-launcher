@@ -75,7 +75,7 @@ El generador excluye materiales, cocina, Teracristalización, Dinamax y cristale
 | 704 | `sachet` | Saquito Fragante | Spritzee → Aromatisse (intercambio equipado) | nativo de Boundless |
 | 705 | `whipped-dream` | Dulce de Nata | Swirlix → Slurpuff (intercambio equipado) | nativo de Boundless |
 
-Saquito Fragante y Dulce de Nata tienen pruebas de intercambio, consumo, control cruzado y recarga en los dos ports. Se usó un intercambio de NPC preparado en la caché de QA para entrar en el método nativo 6. El acceso a intercambios entre jugadores requiere el transporte del port. [Pruebas](TESTS.md#saquito-fragante-y-dulce-de-nata-en-un-intercambio)
+Saquito Fragante y Dulce de Nata tienen pruebas de intercambio, consumo, control cruzado y recarga en los dos ports. Se usó un intercambio de NPC preparado en la caché de QA para entrar en el método nativo 6. Los dos se recogieron en la Ruta 19 y persistieron en guardados de semillas ordinarias de ambos ports. Falta el intercambio entre jugadores desde esas partidas. [Intercambio controlado](TESTS.md#saquito-fragante-y-dulce-de-nata-en-un-intercambio) · [Obtención real](TESTS.md#recogida-de-los-evolutivos-en-semillas-ordinarias)
 
 Quedan **29 identidades pendientes** (la cuenta de 45 de la sección anterior se quedaba corta en una): Mochila Escape, los siete Confites, Brazal y Corona Galanuez, las dos Chapas, la Ente Ball, seis objetos de forma, cuatro máscaras y seis fósiles. Quedan 323 IDs ampliados libres: los cinco del Bolsillo extra (667–671) y 318 entre 706 y 1023. No se venden: su precio está sin decidir. [Pruebas](TESTS.md#objetos-evolutivos-689705-fase-5-del-relevo-gen5-112)
 

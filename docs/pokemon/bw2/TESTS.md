@@ -2334,3 +2334,16 @@ Pasaron las 249 pruebas habituales de Rust, las seis optativas en procesos separ
 ### Negociación de reglas y combate cruzado con expansión
 
 Runtime `d5b09d1`. En `negociacion-b2-r1` y `negociacion-w2-r1`, los cuatro procesos rechazaron Placaje con dos potencias durante el saludo. Ninguno envió el equipo ni abrió el Coliseo y los cuatro guardados conservaron su SHA-256. En `cruzado-expansion-b2-w2-r1`, Negro 2 y Blanco 2 completaron un individual con las tablas de expansión de cada ROM. Ambas instancias recibieron el RNG `d31b10d7`, registraron la forma nocturna de Lycanroc (851, forma 1), Coránima, Fuerza Lunar y Pluma Feérica, y coincidieron en la subida a +1 de Ataque Especial, PP 15 a 14 y el KO. Ambas regresaron al mapa con resultado y guardado intacto. Pasaron 249 pruebas habituales de Rust después del cambio de negociación.
+
+### Recogida de los evolutivos en semillas ordinarias
+
+Gen5 139, runtime `d5b09d1`. Reproducción en `build-pokemon/qa-auditoria-combate/alcremie/acceso-normal/actual`. El generador actual usa el preset Caos y la expansión 139 de cada edición. Las dos ejecuciones deterministas de cada combinación generaron un parche completo de 49.768.184 bytes. El guion 7323 de Ruta 19 en `a/0/5/6`, miembro 1240, da 704 en `acceso-evolutivo-24` y 705 en `acceso-evolutivo-70`. La bola es el actor 6 en (85, 687).
+
+El recorrido parte del guardado de Ruta 19 creado por el juego y avanza mediante direcciones, huida de encuentros, el diálogo de Mirto y el guardado del menú. Cada caso usa una copia del checkpoint previo a la bola. Las copias nunca recibieron escrituras manuales del guardado ni guiones especiales. Los dos objetos empiezan ausentes. El juego muestra el mensaje de recogida y los dos bancos contienen después una unidad del ID esperado en `0x18404`. Se cotejaron los CRC del bloque de bolsa y su tabla. En las recargas se ven los nombres en el bolsillo Objetos.
+
+| Semilla y objeto | Negro 2 español | Blanco 2 español |
+| --- | --- | --- |
+| `acceso-evolutivo-24`, Saquito Fragante (704) | `004306-ruta-r5-b2-704` y `004423-recarga-b2-704` | `004306-ruta-r5-w2-704` y `004423-recarga-w2-704` |
+| `acceso-evolutivo-70`, Dulce de Nata (705) | `004337-ruta-r5-b2-705` y `004432-recarga-b2-705` | `004336-ruta-r5-w2-705` y `004432-recarga-w2-705` |
+
+Las salidas están en `partidas/20261207-*`. Capturas de recogida en `frame-06200.png` y de bolsa tras recarga en `frame-02800.png`. El primer ensayo con el guion 7001 tomó el ramal inferior. Se escogió una semilla con la bola del tramo este (7323) y se cruzó la ruta con los controles del juego. La obtención queda verificada. La evolución sigue pendiente en el flujo normal del Club Unión.
