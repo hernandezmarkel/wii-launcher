@@ -2,6 +2,17 @@
 
 Las tablas de Gen5 139 contienen **224 entradas activas por edición**, 89 en los IDs ampliados. G5IT v5 deja **296 IDs libres** (667–671 y 733–1023). La Máscara Turquesa se excluye como objeto narrativo. La Chapa Plateada sigue aplazada. La fase 5 conserva pruebas pendientes. [Pruebas](TESTS.md#confites-y-alcremie-gen5-139)
 
+### Mejoras visuales aplazadas
+
+Se contrastaron los 25 donantes provisionales señalados con los atlas G5IO de los paquetes activos de ambas ediciones. Los mismos 25 conservan un gráfico del juego base. El atlas contiene 178 entradas. Se encontraron candidatos locales en la copia de Añil, incluidos fósiles, Ente Ball y objetos de combate, con atribución individual y permisos pendientes de confirmar. Se conservan los donantes funcionales y sus efectos. Las mejoras estéticas quedan fuera de la puerta funcional de la 1.0.
+
+| Grupo | IDs |
+| --- | --- |
+| Gema Hada | 114 |
+| Equipables y Baya Hibis | 675–678 y 680–688 |
+| Tetera Rota, cuencos y Distintivo Líder | 694–696 y 703 |
+| Fósiles y Ente Ball | 707–713 |
+
 | ID | Identidad | Nombre | Forma de Oricorio | Icono de Boundless |
 | ---: | --- | --- | --- | ---: |
 | 714 | `red-nectar` | Néctar Rojo | Flamenco (Fuego/Volador) | 1363 |

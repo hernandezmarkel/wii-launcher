@@ -2273,3 +2273,16 @@ Las seis optativas de Rust se ejecutaron después en procesos separados. Pasaron
 Runtime `9c8cae8`. Negro 2 y Blanco 2 capturaron un Mega-Charizard X salvaje. La fila 1133 quedó vista y capturada en los dos bancos de cada guardado, con CRC válidos. En cada edición se abrió la Pokédex Nacional en la copia de QA y se pasó de «Forma base» a «Mega-Charizard X». Cambiaron la etiqueta, el icono y el sprite. Después de volver a «Datos» y reabrir «Forma», se conservó la megaforma. Los dos replays de consulta conservaron el guardado. La regresión de Alcremie siguió ofreciendo las tres formas registradas en ambas ediciones.
 
 La primera revisión del gancho `DexDetailVariantSelect` interceptaba `addToDex` al capturar y omitía los bits nativos del ejemplar mostrado para la especie original. Al abrir la lista nacional el juego mostraba un error. Se acotó esa intercepción a los llamadores de ov298 y se repitió la captura desde los guardados de entrada protegidos. Evidencia en `alcremie/runs/*captura-charizard-x-dex-final-*` y `*dex-forma-mega-etiqueta-*` en los fotogramas 7600, 9200 y 10800.
+
+## Registro variocolor moderno
+
+Runtime `672dd37`. Ambas ediciones ejecutaron ciclos completos de captura y guardado mediante el comando nativo de encuentro estático, con variocolor forzado en copias de QA. Sprigatito, Alcremie forma 62 y Mega-Charizard X conservaron sus registros G5D1 y G5C1 en ambos bancos. Alcremie forma 62 normal pasó como control. Se validaron el registro de captura y los CRC mediante `pokedex-qa.py --color`.
+
+| Captura | Fila de G5C1 | Resultado al reabrir la Pokédex en Negro 2 y Blanco 2 |
+| --- | ---: | --- |
+| Sprigatito variocolor | 257 | Un variocolor con su sprite |
+| Alcremie forma 62 variocolor | 1484 | «Forma 63 (Variocolor)» y su paleta |
+| Mega-Charizard X permanente variocolor | 1133 | Un variocolor con su sprite. El avistamiento de la megaforma deja intacto el contador de la forma base |
+| Alcremie forma 62 normal | 1484 | Control de persistencia en los mapas de color normal |
+
+Las recargas corrieron con la expansión normal y sobre copias con la Pokédex Nacional habilitada. El selector en ambas ediciones también abrió un guardado de capacidad fabricado exclusivamente para QA con 63 formas normales y 63 variocolor de Alcremie. R pasó del primer registro a la entrada 126, con dibujo y texto válidos. Los replays de consulta mantuvieron sus guardados intactos. Evidencias en `variocolor/runs/*captura-final-*`, `*recarga-final-*` y `*limite-final-126-*`. Los scripts locales `variocolor/preparar.py` y `limite-126.py` generan los encuentros y el control de capacidad.

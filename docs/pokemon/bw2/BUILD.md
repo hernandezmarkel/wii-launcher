@@ -441,3 +441,7 @@ foreach ($caso in 0..3) {
 ```
 
 Para Blanco 2, usar `w2` y `pokemon-white-2`. Contrastar el guardado de cada caso con `tools/campo/equipo.py` y `tools/campo/pokedex-qa.py`. Tras probar, abrir los guardados positivos con la caché normal y el paquete `confites-r2`, sin la oferta de QA.
+
+### Actualizar el registro variocolor dentro de Gen5 139
+
+Compilar el runtime `672dd37` o posterior y usar «Actualizar port». El ejecutable recompila ov298, conserva la capacidad 139 y reutiliza los paquetes de ambas ediciones. La lectura de G5D1 permanece disponible para partidas anteriores. G5C1 se añade en los siguientes guardados al registrar observaciones con el runtime actualizado. [Pruebas](TESTS.md#registro-variocolor-moderno)

@@ -19,3 +19,22 @@ En el runtime local `fd0752f`, `Machine::arm7_fifo` en `src/nds/machine.rs` hace
 La secuencia original `BtlMain_CommExchangeSyncData` negocia el servidor y copia el estado del RNG desde él. `BtlMain_CommExchangeParties` espera una barrera de sincronización antes de distribuir equipos copiados. `BtlAdapter` ya separa los comandos de consola que emite el servidor y las respuestas de cada cliente. `BtlNet` usa mensajes registrados en `NetHandle`, y `GFL_NetSendCommandToMachine` es un punto común de envío. El protocolo original anuncia el valor fijo 100. La compatibilidad de expansión, catálogo y reglas debe acreditarse en el port antes de abrir la sesión. Las estructuras internas confían en los tamaños y plazas que entrega el transporte. Validarlos antes de llamar a sus receptores. [Secuencia original](../../../../ref-pokebw2/src/battle/btl_main.c) · [Mensajes](../../../../ref-pokebw2/src/battle/btl_net.c)
 
 El primer ensayo conectará dos procesos en bucle local, con un archivo de guardado aislado por proceso. Registrar versión, elección de servidor, sincronización del RNG, equipo enviado por cada plaza, primer comando y respuesta. Reutilizar esos estados del motor antes de fijar la capa de Internet. Pendiente de ejecución.
+
+### Enlace local e intercambio de copias comprobados
+
+Runtime `e224b04`. Con `GEN5_LOCAL_BATTLE`, dos procesos `gen5 boot` negociaron versión y edición por TCP en `127.0.0.1`. Cada uno extrajo el equipo del banco activo de una copia de guardado, validó el bloque `0x18e00` contra su CRC y la tabla del banco e intercambió los `0x534` bytes de equipo. El otro proceso recibió el recuento y la huella esperados. Ambos llegaron al fotograma 1800 con sus copias intactas. En esta etapa el enlace termina después de intercambiar los equipos y el ARM9 arranca normalmente.
+
+| Emparejamiento | Equipo de anfitrión | Equipo de invitado | Resultado |
+| --- | --- | --- | --- |
+| Dos Negro 2 españoles | Uno, CRC `d22e` | Dos, CRC `ad9e` | Cada proceso recibió el otro equipo |
+| Dos Blanco 2 españoles | Uno, CRC `5b20` | Dos, CRC `1f84` | Cada proceso recibió el otro equipo |
+| Negro 2 y Blanco 2 | — | — | Rechazo de edición durante la negociación |
+| CRC inválido en el equipo de Negro 2 | — | — | El anfitrión rechazó la copia y el invitado agotó su espera |
+
+Evidencia local en `build-pokemon/qa-auditoria-combate/enlace-local`, incluido `probar.ps1`. Para reproducir con dos procesos, dar a cada uno su propio `GEN5_STATE_DIR`, su caché correspondiente y el mismo puerto local. Configurar `GEN5_LOCAL_BATTLE=host:PORT` para el anfitrión y `GEN5_LOCAL_BATTLE=join:PORT` para el segundo. Usar copias de los estados indicados en las pruebas.
+
+### Siguiente ensayo en el motor
+
+El Coliseo ya crea `EventColosseumBattle` y llama a `BtlSetup_SetNet1v1Single` con el `NetHandle` local. El evento delega el combate en ov010 y el motor activa `BtlNet_Init` si la configuración es de comunicación. Preparar un guion de QA que llegue a ese evento con equipos aislados, mantener abierto el enlace y redirigir las operaciones de `NetHandle` que necesita la negociación. Comprobar el primer `BTL_NET_CMD_VERSION` en ambos procesos, la elección real del servidor, el RNG recibido y el primer comando y respuesta de `BtlAdapter`. [Evento del Coliseo](../../../../ref-pokebw2/src/field/event/event_colosseum_battle.c) · [Configuración del combate](../../../../ref-pokebw2/src/system/btl_setup.c)
+
+Quedan por ejecutar el combate completo, la restauración de los equipos tras finalizar o desconectar, los dobles y la conexión entre ordenadores. El cruce de ediciones es un control de rechazo en el protocolo local actual.

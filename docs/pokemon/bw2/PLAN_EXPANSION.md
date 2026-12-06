@@ -12,12 +12,12 @@ El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Ne
 | 02. Motor | Obligatoria | Estabilidad, compatibilidad de guardados anteriores, Pokédex ampliada con vistos, capturados, formas y búsqueda, y mensajes de error verificables. |
 | 03. Especies y recursos | Obligatoria | Las 376 especies añadidas y todas las formas admitidas. Completar auditoría de identidad, iconos, animaciones de especies y gritos. |
 | 04. Movimientos | Obligatoria para efectos y MT | Completar lógica, efectos, compatibilidad de MT y regresión de los donantes de Gen V. Las animaciones propias de los movimientos pasan al backlog. |
-| 05. Objetos | Obligatoria y en ejecución | Saquito Fragante y Dulce de Nata superaron el método nativo de intercambio equipado en QA. El transporte entre jugadores sigue pendiente. Quedan revisiones de iconos provisionales del catálogo de 224 entradas y cobertura de variantes modernas en la Pokédex. [Relevo](HANDOFF.md) |
+| 05. Objetos | Obligatoria y en ejecución | Catálogo de 224 entradas. Variocolor, siluetas y variantes tienen pruebas de juego en las dos ediciones. Saquito Fragante y Dulce de Nata superaron el método nativo equipado en QA. Queda validar el acceso a esa evolución desde una partida normal. Los iconos donantes funcionales pasan al backlog estético. [Relevo](HANDOFF.md) |
 | 06. Habilidades | Obligatoria | Completar efectos reales, incompatibilidades intencionadas y persistencia de identificadores. |
 | 07 y 08. Formas y megas | Obligatoria | Formas independientes, megas temporales y permanentes, restauración y bosses autorizados. Conservar las decisiones de diseño abiertas. |
 | 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. Verificar los casos equipados al cerrar objetos. |
 | 10. Randomizador | Obligatoria | Generación completa, Level Cap, entrenadores y bosses, persistencia, semillas deterministas e integración gráfica. Conservar el modo informativo aprobado de Level Cap hasta acordar cualquier restricción. |
-| Después de 05. Combate privado | Obligatoria | Reutilizar el motor de combate del port y validar individuales y dobles por Internet con equipos de Randomlocke. Depende de compatibilidad de versión y datos y aislamiento de guardados. |
+| Combate privado | Obligatoria y en ejecución | Dos instancias ya intercambian copias de equipos por TCP local. El primer combate pendiente usa `BtlSetup_SetNet1v1Single` y la secuencia `BtlNet` del motor. Después se validarán contenido moderno, dobles y conexiones por Internet. |
 | 11 y 12. QA y cierre | Obligatoria | Validar ambos ports, actualización e integración gráfica, conexión entre redes distintas, desconexiones y recorridos completos desde el inicio hasta el postgame con varias semillas. |
 | Optimización y presentación fuera de los criterios de estabilidad | Opcional | Telemetría adicional y mejoras visuales y de rendimiento cuando no afecten el cierre. Rankings, matchmaking público y espectadores quedan fuera de 1.0. |
 
@@ -30,6 +30,8 @@ El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Ne
 | Visualización en tiempo real del equipo del rival y ruleta de recompensas | Interfaz y contratos ya desarrollados. |
 | Animaciones propias de los movimientos | Donantes funcionales activos. Se conservan 119 recursos B2MA, 113 enlaces, extractores e inventarios. |
 | Chapa Plateada | Requisitos, inventario y decisión de alcance vigentes. |
+| Iconos provisionales de objetos | Se mantienen los 25 donantes funcionales identificados hasta disponer de recursos definitivos reutilizables. |
+| Intercambio entre jugadores | Se puede aplazar para las evoluciones con un método alternativo ya aprobado. Se mantiene la comprobación equipada en el motor. |
 
 ### Puerta de cierre de la 1.0
 

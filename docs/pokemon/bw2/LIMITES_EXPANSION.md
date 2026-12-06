@@ -502,3 +502,9 @@ El filtro de ov302 usa las clases de las 376 especies modernas por número nacio
 ## Registro de la forma base ampliada
 
 El diario G5D1 conserva una fila agregada por especie moderna. Las filas 1 a 376 de sus dos bitsets recogen el visto y capturado de cada forma base moderna, por separado del registro nativo. Se auditaron las tablas personales de las dos ROM españolas originales y de ambos paquetes `confites-r2`. La primera fila real de variante es 685, fuera de ese tramo. La lectura de datos anteriores conserva toda observación inequívoca. Si el agregado histórico puede explicarse por una variante, el avistamiento de la forma base se mantiene como desconocido hasta encontrarla. G5D1 todavía carece de observación de sexo o variocolor por forma moderna y la elección del sprite mostrado vive durante la sesión. [Pruebas](TESTS.md#forma-base-con-variantes-registradas)
+
+### Registros de color y capacidad de «Forma»
+
+G5C1 guarda los avistamientos y capturas de cada color en `0x7f200–0x7fbff`, en dos ranuras de `0x500` bytes vinculadas a los mismos cierres de banco que G5D1. Dream Radar accede a `0x7f000–0x7f097`. El tamaño del guardado y el agregado G5D1 se conservan. Se conserva cualquier ranura ocupada por datos ajenos. El color de encuentros anteriores que solo dejaron un agregado se desconoce.
+
+Ov298 amplía las dos tablas de la ficha a 128 entradas fuera de la estructura original. Su capacidad cubre las 126 combinaciones de forma y color de Alcremie. La visualización de variocolor de una megaforma añadida de una especie original se consulta por fila. El port conserva por separado los avistamientos nativos de la forma base cuando detecta la primera variante añadida. El registro independiente por sexo en especies modernas sigue pendiente. [Pruebas](TESTS.md#registro-variocolor-moderno)
