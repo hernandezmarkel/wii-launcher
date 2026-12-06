@@ -1060,6 +1060,7 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
                 donor[kItemRowNoEvLimit] |= row[kItemRowNoEvLimit] & kItemNoEvLimitBit;
             if (kind == kHeldEjectPack) donor[kItemFlingPower] = kEjectPackFlingPower;
             if (kind == kHeldRustedSword || kind == kHeldRustedShield) donor[kItemFlingPower] = 0;
+            if (kind >= kHeldWellspringMask && kind <= kHeldCornerstoneMask) donor[kItemFlingPower] = 60;
         }
         if (row.size() < 36 || row.size() != donor.size() || !std::equal(row.begin() + 2, row.end(), donor.begin() + 2)) {
             error = "Los datos de un objeto ampliado no coinciden con su efecto nativo.";
@@ -1634,6 +1635,7 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
         put16(row, 0, static_cast<std::uint32_t>(item.price / 10));
         if (item.held_kind == kHeldEjectPack) row[kItemFlingPower] = kEjectPackFlingPower;
         if (item.held_kind == kHeldRustedSword || item.held_kind == kHeldRustedShield) row[kItemFlingPower] = 0;
+        if (item.held_kind >= kHeldWellspringMask && item.held_kind <= kHeldCornerstoneMask) row[kItemFlingPower] = 60;
         for (const auto& [at, mask] : item.row_bits) row[static_cast<std::size_t>(at)] |= mask;
         data.files.push_back(std::move(row));
         bits.at(static_cast<std::size_t>(item.id)) = bits.at(static_cast<std::size_t>(item.donor));

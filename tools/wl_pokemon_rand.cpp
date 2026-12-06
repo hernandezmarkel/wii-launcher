@@ -513,6 +513,12 @@ int main(int argc, char** argv) {
                  "Si la lleva Zacian, adopta en combate su forma Espada Suprema."},
                 {"rusted-shield", 229, kHeldRustedShield, "Escudo Oxidado",
                  "Si lo lleva Zamazenta, adopta en combate su forma Escudo Supremo."},
+                {"wellspring-mask", 229, kHeldWellspringMask, "Máscara Fuente",
+                 "Si la lleva Ogerpon, adopta su forma Fuente y aumenta la potencia de sus movimientos."},
+                {"hearthflame-mask", 229, kHeldHearthflameMask, "Máscara Horno",
+                 "Si la lleva Ogerpon, adopta su forma Horno y aumenta la potencia de sus movimientos."},
+                {"cornerstone-mask", 229, kHeldCornerstoneMask, "Máscara Cimiento",
+                 "Si la lleva Ogerpon, adopta su forma Cimiento y aumenta la potencia de sus movimientos."},
             };
             const std::string wanted = argv[7];
             const auto found = std::find_if(std::begin(list), std::end(list),

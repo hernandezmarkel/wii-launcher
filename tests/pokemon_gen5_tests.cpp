@@ -78,6 +78,11 @@ static void item_table_capabilities() {
     table[16 + 722 * 8] = 0x7c;
     CHECK(item_table_minimum_capacity(table) == 137);
     table[16 + 722 * 8] = 0;
+    for (const int kind : {0x7d, 0x7e, 0x7f}) {
+        table[16 + 723 * 8] = static_cast<char>(kind);
+        CHECK(item_table_minimum_capacity(table) == 138);
+    }
+    table[16 + 723 * 8] = 0;
     table[16 + 720 * 8] = 0;
     table[16 + 670 * 8] = 0x48;
     CHECK(item_table_minimum_capacity(table) == 130);
