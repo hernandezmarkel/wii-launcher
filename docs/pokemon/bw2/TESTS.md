@@ -2171,3 +2171,21 @@ El filtro nacional Blanco devuelve únicamente Alcremie número 869 en la copia 
 Con la semilla `alcremie-139`, el PC equipó Máscara Fuente y guardó la habilidad de la fila de esa forma, 32 en Negro 2 y 141 en Blanco 2. `ogerpon-pc-mover-r2-*` movió al portador de Fuente desde Caja 1 a Caja 2, plaza 1, con forma 1, objeto 723, habilidad 11 y CRC válidos en los dos bancos. El primer replay cambió de caja y dejó el cursor en el encabezado. La revisión baja el cursor a la cuadrícula antes de colocar al Pokémon.
 
 El sondeo de semillas Caos `alcremie-confites-1` a `alcremie-confites-10` encontró los siete Confites en guiones de suelo de las dos ediciones y ninguno en los surtidos de tiendas examinados. Blanco 2 recogió Confite Fruto (731) directamente en el guion 7001 de `alcremie-confites-2` y guardó una unidad en ambos bancos. El artefacto `confites-semillas-suelo.json` registra una ubicación por Confite y edición. Negro 2 tiene las siete recogidas con ubicación preparada en la copia de QA.
+
+
+### Búsqueda nacional por inicial
+
+Runtime `676e4c1`. Recompilación incremental de ov302 en las dos ROM españolas. Cada compilación reutilizó 260 unidades. El banco 90 del paquete Gen5 139 contiene las iniciales de las 376 especies nuevas en las dos ediciones. El lector compara el nombre localizado de la base con el criterio de una letra que ofrece la interfaz original.
+
+| Filtro en la Pokédex Nacional | Negro 2 y Blanco 2 |
+| --- | --- |
+| A | Un resultado, Alcremie número 869 en su forma registrada 62 |
+| B | «No se ha encontrado ningún Pokémon» |
+| F | Un resultado, Ferroseed número 597 |
+| A y Blanco | Un resultado, Alcremie número 869 |
+| A y Gris | «No se ha encontrado ningún Pokémon» |
+| P en el paquete Gen5 138 | Dos resultados, Paras visto y Pecharunt número 1025 capturado |
+
+Las capturas de `alcremie/runs/*-dex-inicial-*` muestran el resultado efectivo. Ver `frame-11900.png` para A y F, `frame-11400.png` para B, `frame-14700.png` para A con Blanco, `frame-14600.png` para A con Gris, y `frame-12500.png` para P con 138. El guardado quedó intacto en cada replay. Los primeros intentos tocaron el texto de la letra. La coordenada correcta está en su casilla, x135 en la pantalla inferior. Se usaron `pokedex-buscar.inputs` con las pulsaciones `alcremie/pokedex-inicial-*.touches`, los guardados `alcremie/<edición>/estado-dex` y los paquetes `confites-r2`. El caso P usa los guardados `formas-equipadas/lista/*-busqueda-codigo-<edición>/state` y los paquetes `formas-equipadas/<edición>/mascaras`.
+
+Pasaron 245 pruebas habituales de Rust, las seis optativas en procesos separados y las cinco suites CTest. La prueba nueva cubre la decodificación de la inicial, el plegado de acentos y el rechazo de offsets inválidos.

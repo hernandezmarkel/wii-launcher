@@ -478,3 +478,8 @@ El bloque B del Pokémon reserva cinco bits para la forma. Alcremie (interno 975
 En la tabla de hierba, la forma 30 se capturó en las dos ediciones. El valor empaquetado 31 activa una selección de variante. Negro 2 mostró la forma 38 y capturó la 6 en ese escenario. Blanco 2 capturó la 21. Queda comprobar la captura de una variante superior a 31 en este recorrido. [Pruebas](TESTS.md#confites-y-alcremie-gen5-139)
 
 El gráfico que usa el PC se almacena en cuatro bloques OBJ, de 64×64, 32×64, 64×32 y 32×32. El orden anterior de filas de 96 píxeles descomponía la silueta en franjas al usar G5SP. El generador escribe cada bloque por separado. Los parches anteriores conservan sus bytes.
+
+
+### Inicial en orden numérico nacional
+
+El banco 1 de `a/0/9/7` solo tiene 650 bytes. El runtime `676e4c1` toma las iniciales modernas del banco 90 de `a/0/0/2` ya presente en los G5RP. La lectura en ov302 usa los IDs internos completos y conserva las comparaciones de visto, tipo y color y la forma mostrada. La búsqueda por inicial está verificada con paquetes 138 y 139 y no requiere migración ni regeneración. Quedan la silueta, los órdenes alternativos y la selección de variantes. [Pruebas](TESTS.md#búsqueda-nacional-por-inicial)
