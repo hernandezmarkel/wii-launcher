@@ -255,7 +255,8 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         const int first = u16(base, kPersonalFormFile), count = base[kPersonalFormCount];
         // Los originales con formFile 0 comparten la fila de la especie.
         if (!first || count <= 1) continue;
-        if (count > kMaxStoredForms || first + count - 2 >= static_cast<int>(d.personal.files.size())) {
+        const int max_forms = species == kAlcremieIndex ? kAlcremieFormCount : kMaxStoredForms;
+        if (count > max_forms || first + count - 2 >= static_cast<int>(d.personal.files.size())) {
             error = "Tabla de formas fuera de rango para la especie " + std::to_string(species) + ".";
             return false;
         }
@@ -1035,6 +1036,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (!expansion_items.empty())
             minimum_expansion = std::max(minimum_expansion, item_table_minimum_capacity(
                 std::string_view(reinterpret_cast<const char*>(expansion_items.data()), expansion_items.size())));
+        if (std::any_of(c.forms.begin(), c.forms.end(), [](const auto& form) {
+                return form.species == kAlcremieIndex && form.form >= kMaxStoredForms;
+            }))
+            minimum_expansion = std::max(minimum_expansion, kAlcremieCapacity);
         m.set("minimumExpansion", minimum_expansion);
     }
     if (std::any_of(c.moves.begin(), c.moves.end(), [](const auto& move) { return move.id >= kExpansionFirstMoveIndex; }))

@@ -89,7 +89,9 @@ def read_mon(image, bank, slot, box=None):
     mint = None
     if extra >> 16 == 0x4735:
         ability |= extra & 0xFF00
-        kind = extra & 0xFF
+        if species == 975 and extra & 0x80 and form < 31:
+            form += 32
+        kind = extra & 0x7F
         mint = kind - 1 if 1 <= kind <= 25 else None
     stats = None if box is not None else decipher(image[start + BOX_MON_SIZE:start + PARTY_MON_SIZE], pid)[5:10]
     moves = unpack_from("<4H", blocks, block_b)
@@ -113,7 +115,7 @@ def main():
     parser.add_argument("guardado", type=Path)
     parser.add_argument("--caja", choices=range(1, 25), type=int, help="Caja del PC, si se quiere revisar una plaza fuera del equipo")
     parser.add_argument("--plaza", type=int, default=1)
-    parser.add_argument("--forma", choices=range(32), type=int, help="Forma almacenada esperada en ambos bancos")
+    parser.add_argument("--forma", choices=range(63), type=int, help="Forma almacenada esperada en ambos bancos")
     parser.add_argument("--objeto", type=int, help="ID del objeto equipado esperado en ambos bancos")
     parser.add_argument("--habilidad", type=int, help="ID esperado en ambos bancos")
     parser.add_argument("--menta", type=int, help="Naturaleza efectiva esperada (0–24)")

@@ -1,6 +1,6 @@
 # Objetos modernos pendientes
 
-Las tablas de Gen5 138 tienen **217 entradas activas por edición**, 82 de ellas en los IDs ampliados. G5IT v5 deja **303 IDs libres** (667–671 y 726–1023). Quedan siete Confites y la decisión sobre la Máscara Turquesa del inventario de 225. La Chapa Plateada sigue aplazada. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
+Las tablas de Gen5 139 contienen **224 entradas activas por edición**, 89 en los IDs ampliados. G5IT v5 deja **296 IDs libres** (667–671 y 733–1023). La Máscara Turquesa se excluye como objeto narrativo. La Chapa Plateada sigue aplazada. La fase 5 conserva pruebas pendientes. [Pruebas](TESTS.md#confites-y-alcremie-gen5-139)
 
 | ID | Identidad | Nombre | Forma de Oricorio | Icono de Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -220,13 +220,27 @@ El port activa la forma al entrar al combate con el objeto y recupera la forma g
 | 723 | `wellspring-mask` | Máscara Fuente | 1303 | Forma Agua al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
 | 724 | `hearthflame-mask` | Máscara Horno | 1305 | Forma Fuego al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
 | 725 | `cornerstone-mask` | Máscara Cimiento | 1307 | Forma Roca al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
-| — | `teal-mask` | Máscara Turquesa | 1309 | Forma habitual de Ogerpon con cualquier objeto ajeno a sus tres máscaras equipables. El objeto de la historia tiene alcance pendiente. |
+| — | `teal-mask` | Máscara Turquesa | 1309 | Forma habitual de Ogerpon con cualquier objeto ajeno a sus tres máscaras equipables. El objeto narrativo se excluye del catálogo. |
 
 Las tres máscaras equipables bloquean el traslado del objeto cuando lo tiene Ogerpon. Su aumento de potencia se limita a la forma correspondiente. La acción Dar cambia la forma y conserva el objeto, habilidad y forma al guardar. Las tres aparecen en los guiones del suelo de `mascaras-138-3` en ambos juegos. Las tiendas aleatorias las excluyen mientras el precio sea cero. [Pruebas](TESTS.md#máscaras-de-ogerpon-en-gen5-138) · [Efectos de referencia](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts)
 
 ### Incorporaciones pendientes
 
-- Alcremie. Confite Fresa, Corazón, Fruto, Trébol, Flor, Estrella y Lazo. Faltan las formas y la representación de crema y decoración en el guardado.
-- Máscara Turquesa. Es la forma por defecto y el objeto de historia se conserva pendiente de alcance.
+- Alcremie. Los siete Confites y las 63 formas se incorporaron en Gen5 139. La cobertura por escenario figura en las pruebas.
+- Máscara Turquesa. Es la forma por defecto y el objeto narrativo queda excluido.
 
 Los nombres se contrastaron con el CSV español fijado. La Chapa Plateada continúa aplazada.
+
+## Confites de Alcremie
+
+| ID | Identidad | Nombre |
+| --- | --- | --- |
+| 726 | `strawberry-sweet` | Confite Fresa |
+| 727 | `love-sweet` | Confite Corazón |
+| 728 | `flower-sweet` | Confite Flor |
+| 729 | `star-sweet` | Confite Estrella |
+| 730 | `clover-sweet` | Confite Trébol |
+| 731 | `berry-sweet` | Confite Fruto |
+| 732 | `ribbon-sweet` | Confite Lazo |
+
+Los siete se equipan y pueden entrar en los pools de objetos del suelo y equipados. Ninguno tiene precio ni tienda asignados. La bolsa los conserva en Objetos. Al evolucionar, Milcery consume la Piedra Día y el Confite que lleva equipado. El Confite fija la decoración y el identificador de personalidad del Pokémon fija una de las nueve cremas. [Pruebas](TESTS.md#confites-y-alcremie-gen5-139) · [Nombres y formas](https://www.wikidex.net/wiki/Alcremie)

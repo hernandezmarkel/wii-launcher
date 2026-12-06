@@ -383,3 +383,17 @@ Compilar el runtime `20e4c38` o posterior. El paquete reserva 723–725 y mantie
 ~~~
 
 Los paquetes de QA están en `build-pokemon/qa-auditoria-combate/formas-equipadas/<edición>/mascaras`. El launcher lee la nueva generación desde `boundless.activa`. Usar **Actualizar port** con el runtime 138 para recompilar ARM9 antes de activar la expansión. Los perfiles de Randomlocke existentes conservan su propio catálogo.
+
+## Paquete local de Confites y Alcremie (Gen5 139)
+
+Compilar `wl_pokemon_rand_tool` y el launcher. Con la carpeta `Graphics` de la copia local de Añil y un Python con Pillow, generar los recursos locales. Para cada ROM española, usar su paquete propio de Gen5 138 con máscaras y medidas.
+
+```powershell
+. ./tools/entorno-gen5.ps1
+./tools/pokemon-preparar-alcremie.ps1 -Graphics $anilGraphics -Out $sprites -Python $python
+& $tool append-alcremie-forms $rom $base138 $formas $sprites
+& $tool append-sweets $rom "$formas/expansion.g5rp" $confites "$sprites/iconos"
+py -3 tools/pokemon-alcremie-auditar.py $rom "$confites/expansion.g5rp"
+```
+
+La primera orden genera las 62 altas de forma y las medidas. La segunda añade los siete iconos y objetos. Si se aplican consecutivamente sobre Gen5 138, la salida requiere el runtime Gen5 139. Seleccionar el `expansion.g5rp` final con sus tres auxiliares en «Activar paquete de objetos». Para la compilación incremental, las cachés de QA reutilizadas están en `formas-equipadas/cache-gen5-137-{b2,w2}`. La salida final local comprobada está en `build-pokemon/qa-auditoria-combate/alcremie/<edición>/confites-r2`.

@@ -215,6 +215,7 @@ int item_table_minimum_capacity(std::string_view table) {
         if (kind == 0x7a) capacity = std::max(capacity, 136);  // Mochila Escape
         if (kind == 0x7b || kind == 0x7c) capacity = std::max(capacity, 137);  // Espada y Escudo Oxidados
         if (kind >= 0x7d && kind <= 0x7f) capacity = std::max(capacity, 138);  // Máscaras de Ogerpon
+        if (kind >= 0x80 && kind <= 0x86) capacity = std::max(capacity, 139);  // Confites
         if (kind == 0x48) capacity = std::max(capacity, 130);  // Chapa Dorada
         if (kind == 0x49) capacity = std::max(capacity, 131);  // Ente Ball
         if (kind >= 0x4a && kind <= 0x4d) capacity = std::max(capacity, 133);  // Néctares
@@ -238,8 +239,21 @@ std::filesystem::path active_expansion_file(const std::filesystem::path& directo
     if (reference.read(buffer, sizeof buffer)) {
         const std::string_view name(buffer, sizeof buffer);
         if (reference.peek() == std::char_traits<char>::eof() && is_boundless_generation(name)) {
-            const auto candidate = directory / std::string(name) / "expansion.g5rp";
+            auto candidate = directory / std::string(name) / "expansion.g5rp";
             std::error_code ec;
+#ifdef _WIN32
+            // The generation hash adds 75 characters to the path. Inspect
+            // long paths in extended form so the auxiliary files don't appear
+            // missing and fall back to a different catalogue.
+            auto absolute = fs::absolute(candidate, ec).lexically_normal().make_preferred().wstring();
+            if (!ec && absolute.size() + std::wstring_view(L".habilidades").size() >= MAX_PATH &&
+                absolute.compare(0, 4, L"\\\\?\\") != 0) {
+                candidate = absolute.compare(0, 2, L"\\\\") == 0
+                    ? fs::path(L"\\\\?\\UNC\\" + absolute.substr(2))
+                    : fs::path(L"\\\\?\\" + absolute);
+            }
+            ec.clear();
+#endif
             if (std::filesystem::is_regular_file(candidate, ec) &&
                 std::filesystem::is_regular_file(std::filesystem::path(candidate).concat(".paletas"), ec) &&
                 std::filesystem::is_regular_file(std::filesystem::path(candidate).concat(".objetos"), ec) &&

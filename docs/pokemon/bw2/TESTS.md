@@ -2138,3 +2138,32 @@ Los diez casos de `plan-ogerpon-mascaras.json` verifican el estado efectivo del 
 La semilla `mascaras-138` genera dos veces el mismo G5RP y manifiesto por edición. Su SHA-256 es `da365b95e38d41455f08a155252aa4f4e659a8d4fe23004f0dc681556a6f9585` en Negro 2 y `2fd0fddf2d5438e5dc5c759e3fad1f28f88d90362eaf54ea2ed7d458a91dcefa` en Blanco 2. `mascaras-138-3` coloca 723, 724 y 725 en los guiones 7272, 7266 y 7184 de ambas ediciones. Para los replays se colocaron las máscaras en copias de los guiones accesibles 7323 y 7001. `ogerpon-recogida-r3` y `ogerpon-recogida-r2` verifican las seis recogidas y una unidad de cada objeto en ambos bancos. El primer intento añadía registros G5RP solapados. La herramienta de QA incorpora la sustitución en el tramo del NARC existente. El primer guardado de posición de Negro 2 apuntaba a otra bola y se sustituyó por el correspondiente al guion 7323.
 
 El backend de activación publicó localmente el candidato sobre copias de las dos ediciones que usaban Gen5 137. Coinciden los tres auxiliares y los bancos de datos, gráficos, textos y datos personales. Queda probar el recorrido completo en el selector gráfico del launcher. El paquete ocupa 48.467.220 bytes por edición, 4.312 más que su base. Cada port recompiló ARM9 y reutilizó 260 unidades. Pasaron 242 pruebas habituales de Rust, seis optativas en procesos separados con las ROM de QA y cinco suites de CTest. Las pruebas optativas de ventanas requieren procesos separados porque winit rechaza recrear el bucle de eventos dentro del mismo proceso.
+
+## Confites y Alcremie (Gen5 139)
+
+Runtime `fa22877`. Pareja de ROM españolas de QA. El estado y las capturas quedan en `build-pokemon/qa-auditoria-combate/alcremie/runs`; los paquetes con el dibujo del PC corregido están bajo `<edición>/confites-r2`.
+
+| Escenario | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Recogida de los siete Confites (726–732) | 7/7, una unidad en Objetos en los dos bancos | 7/7, una unidad en Objetos en los dos bancos |
+| Evolución nativa desde la bolsa, Milcery con Confite Lazo, crema Tres Sabores | Forma 62, Piedra Día 0, objeto equipado 0, forma guardada en ambos bancos | Mismo resultado |
+| G5D1 tras evolucionar | Filas 975 y 1484 vistas y capturadas, CRC válidos | Mismo resultado |
+| Depósito y retirada, después de reiniciar el port | Caja 1 plaza 1 y equipo plaza 2 conservan forma 62, habilidad 175 y CRC | Mismo resultado |
+| Dibujo del PC | `pc-dibujo-r2-b2/frame-10500.png`, silueta completa | `pc-dibujo-r2-w2/frame-10500.png`, silueta completa |
+| Captura fija de la forma 30 | Forma 30 y filas 975 y 1452 en ambos bancos | Mismo resultado |
+| Campo de encuentro 31 | La variante sorteada y capturada fue 6; la traza también vio 38 | La variante sorteada y capturada fue 21 |
+| Paquete activado desde el selector y Randomlocke creada | Semilla `06e8dc0b-b307092f`, manifiesto 139, huella de objetos fijada | Semilla `578122f8-b5c68b2d`, manifiesto 139, huella fijada |
+
+Las 14 recogidas usaron un guion accesible de una bola de Ruta 19 en cada copia de QA (7323 en Negro 2 y 7001 en Blanco 2). El lote `recoger-r2-*` conserva capturas, guardados y verificaciones. El primer intento del fixture añadía un tramo G5RP que solapaba el banco de guiones. La segunda tanda sustituyó el dato dentro del banco existente. Los replays de evolución partieron de copias de Ruta 19 con Milcery, Piedra Día y Confite Lazo preparados. El juego ejecutó la evolución, el consumo y el guardado. Para el PC se trasladó el ejemplar evolucionado a una copia del Centro Pokémon. El juego escribió los cambios de equipo y caja. La captura se ejecutó en Ruta 19, zona 437, con una Master Ball y un encuentro preparado. Se comprobó el resultado y no solo el tiempo de ejecución.
+
+`pokemon-alcremie-auditar.py` verifica 224 entradas, 296 huecos y 63 filas por edición, con nombres, iconos y gráficos de las altas. La semilla `alcremie-139` con preset Caos reprodujo su parche y manifiesto por edición. Presenta 63 ternas distintas de habilidad, 63 listas de movimientos por nivel y 63 mapas de MT distintos. Se reprodujo byte a byte tanto el parche como el manifiesto históricos `mascaras-138` con su base original y preset Caos. Rust 244 aprobadas y 6 optativas aprobadas en procesos separados. CTest 5/5, incluida la selección con un auxiliar más allá del límite clásico de rutas de Windows.
+
+El primer intento visual mostró fragmentos porque el generador ordenaba los 144 tiles linealmente. El resultado correcto agrupa los cuatro bloques OBJ. El primer intento del launcher guardó una semilla 138 después de mostrar «Paquete activo» en un perfil profundo. Se corrigió la apertura de la ruta larga y se comprobó la nueva huella en el manifiesto 139. Los casos con Gen5 138 conservaron su propio parche y auxiliares en el perfil de QA.
+
+### Regresiones del PC, las semillas y los filtros
+
+Se reutilizó el guardado de equipamiento ya comprobado para cada máscara. Los 12 replays `ogerpon-pc-*` y `ogerpon-retirar-*` depositan y retiran a Ogerpon con Fuente, Horno y Cimiento. Las formas 1, 2 y 3 conservan, respectivamente, los objetos 723, 724 y 725 y las habilidades 11, 104 y 5 en ambos bancos. El equipo conserva sus estadísticas predepósito. Falta cambiar directamente el objeto de un Pokémon guardado en una caja y moverlo entre cajas con la máscara.
+
+En las dos semillas creadas desde la interfaz, `evolucion-semilla-ui-*` usa la Piedra Día sobre una copia de campo con Milcery y Confite Lazo. La forma 62 mantiene la habilidad de su fila de semilla, 7 en Negro 2 y 212 en Blanco 2, tras guardar y abrir el port en otro proceso. El launcher se reabrió con el perfil de QA y volvió a mostrar ambas partidas. Las semillas 138 permanecen con su parche y sus auxiliares originales.
+
+El filtro nacional Blanco devuelve únicamente Alcremie número 869 en la copia de QA y dibuja su forma 62 en las dos ediciones. El filtro Gris conserva Ferroseed y excluye a Alcremie en el mismo guardado. `dex-blanco-r2-*/screens/frame-11900.png` y `dex-color-blanco-*/screens/frame-11900.png` muestran las listas. Se habilitó el modo nacional en la copia y se mantuvo el registro G5D1 capturado. Quedan los filtros de inicial y silueta, las ordenaciones alternativas y la navegación entre variantes.

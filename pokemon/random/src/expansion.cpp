@@ -979,9 +979,102 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     return true;
 }
 
+namespace {
+constexpr std::size_t kMilceryIndex = 974, kAlcremieVirtualFirst = 685;
+constexpr std::size_t kPokemonSpriteMembers = 20, kPokemonIconBase = 8;
+constexpr std::size_t kAlcremieAddedRows = kAlcremieFormCount - 1;
+
+bool update_milcery_evolution(Bytes& entry) {
+    constexpr int kLevelEvolution = 4, kItemEvolution = 8, kShinyStone = 107;
+    if (entry.size() != 42 || u16(entry, 0) != kLevelEvolution ||
+        u16(entry, 2) != 30 || u16(entry, 4) != kAlcremieIndex)
+        return false;
+    put16(entry, 0, kItemEvolution);
+    put16(entry, 2, kShinyStone);
+    return true;
+}
+
+void set_alcremie_layout(Bytes& entry, std::size_t first_row, std::size_t first_graphic) {
+    put16(entry, kPersonalFormFile, static_cast<std::uint32_t>(first_row));
+    put16(entry, kPersonalFormFile + 2, static_cast<std::uint32_t>(first_graphic - kAlcremieVirtualFirst));
+    entry[kPersonalFormCount] = kAlcremieFormCount;
+    entry[33] &= 0x7f;
+}
+
+bool extend_alcremie_measurements(Narc& text, std::size_t first_row) {
+    if (text.files.size() <= kDexWeightMessages) return false;
+    for (const auto bank : {kDexHeightMessages, kDexWeightMessages}) {
+        auto& member = text.files[bank];
+        auto entries = decode_gen5_raw(member);
+        if (entries.size() <= kAlcremieIndex || entries.size() > first_row) return false;
+        const auto measurement = entries[kAlcremieIndex];
+        entries.resize(first_row + kAlcremieAddedRows);
+        std::fill_n(entries.begin() + first_row, kAlcremieAddedRows, measurement);
+        member = encode_gen5_raw(entries, member);
+    }
+    return true;
+}
+
+// Rebuild the permitted data from the installed generation and accept only
+// new graphic members. A candidate cannot rewrite another species, move,
+// older media, shop, or save; the original patch stays pinned to its seed.
+bool migrate_alcremie_layout(RomPatch& output, const NdsRom& installed, const NdsRom& candidate, Narc& text) {
+    constexpr std::array paths{"a/0/1/6", "a/0/1/8", "a/0/1/9", "a/0/0/4", "a/0/0/7"};
+    std::array<Narc, paths.size()> old, updated;
+    for (std::size_t i = 0; i < paths.size(); ++i) {
+        const auto old_id = installed.file_id(paths[i]), new_id = candidate.file_id(paths[i]);
+        Bytes bytes;
+        if (!old_id || !new_id || !installed.read_file(*old_id, bytes) || !old[i].parse(bytes) ||
+            !candidate.read_file(*new_id, bytes) || !updated[i].parse(bytes))
+            return false;
+    }
+    auto& [personal, learns, evolves, sprites, icons] = old;
+    const auto first_row = personal.files.size();
+    const auto first_graphic = (sprites.files.size() + kPokemonSpriteMembers - 1) / kPokemonSpriteMembers;
+    const auto end_graphic = first_graphic + kAlcremieAddedRows;
+    if (first_row <= kAlcremieIndex || learns.files.size() != first_row || evolves.files.size() != first_row ||
+        personal.files[kAlcremieIndex].size() != kPersonalSize ||
+        personal.files[kAlcremieIndex][kPersonalFormCount] > 1 || first_graphic < kExpansionFirstIndex ||
+        first_row + kAlcremieAddedRows > 0xffff || first_graphic + kAlcremieAddedRows > 0xffff ||
+        icons.files.size() > kPokemonIconBase + first_graphic * 2 ||
+        !update_milcery_evolution(evolves.files[kMilceryIndex]) || !extend_alcremie_measurements(text, first_row))
+        return false;
+
+    const auto original = personal.files[kAlcremieIndex];
+    const auto learnset = learns.files[kAlcremieIndex];
+    set_alcremie_layout(personal.files[kAlcremieIndex], first_row, first_graphic);
+    personal.files.resize(first_row + kAlcremieAddedRows, original);
+    learns.files.resize(first_row + kAlcremieAddedRows, learnset);
+    evolves.files.resize(first_row + kAlcremieAddedRows, Bytes(42, 0));
+    for (auto i : {0, 1, 2})
+        if (old[i].files != updated[i].files) return false;
+
+    const auto preserved = [](const auto& bank, const auto& next, std::size_t expected_count) {
+        return next.files.size() == expected_count && bank.files.size() <= next.files.size() &&
+               std::equal(bank.files.begin(), bank.files.end(), next.files.begin());
+    };
+    if (!preserved(sprites, updated[3], end_graphic * kPokemonSpriteMembers) ||
+        !preserved(icons, updated[4], kPokemonIconBase + end_graphic * 2))
+        return false;
+    for (std::size_t slot = first_graphic; slot < end_graphic; ++slot) {
+        const auto at = slot * kPokemonSpriteMembers;
+        for (auto member : {0, 2, 9, 11, 18, 19})
+            if (updated[3].files[at + member].empty()) return false;
+        const auto& graphic = updated[4].files[kPokemonIconBase + slot * 2];
+        if (graphic.empty() || updated[4].files[kPokemonIconBase + slot * 2 + 1].size())
+            return false;
+    }
+    for (std::size_t i = 0; i < paths.size(); ++i) {
+        std::string error;
+        if (!output.replace_file(*installed.file_id(paths[i]), updated[i].build(), error)) return false;
+    }
+    return true;
+}
+}  // namespace
+
 bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_items,
                              const NdsRom& candidate, const Bytes& candidate_items,
-                             Bytes& patch, Bytes& items, std::string& error) {
+                             Bytes& patch, Bytes& items, std::string& error, bool import_alcremie) {
     std::vector<int> current, planned, additions;
     if (installed.game_code() != candidate.game_code() || installed.overlay().empty() || candidate.overlay().empty() ||
         !expansion_item_ids(installed_items, current) || !expansion_item_ids(candidate_items, planned) ||
@@ -1141,6 +1234,26 @@ bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_ite
             previous[id] = names[id];
         }
         old_text.files[bank] = encode_gen5_raw(previous, old_text.files[bank]);
+    }
+    const bool adds_sweets = std::any_of(additions.begin(), additions.end(), [&](int id) {
+        const auto kind = candidate_items[entry(id)];
+        return kind >= kHeldSweetFirst && kind <= kHeldSweetLast;
+    });
+    if (import_alcremie || adds_sweets) {
+        const auto correct_sweets = [&] {
+            if (additions.size() != kHeldSweetLast - kHeldSweetFirst + 1) return false;
+            for (std::size_t slot = 0; slot < additions.size(); ++slot) {
+                const auto id = kAlcremieFirstSweet + static_cast<int>(slot);
+                if (additions[slot] != id || candidate_items[entry(id)] != kHeldSweetFirst + slot ||
+                    u16(candidate_items, entry(id) + 2) != kEverstone)
+                    return false;
+            }
+            return true;
+        };
+        if (!import_alcremie || !correct_sweets() || !migrate_alcremie_layout(output, installed, candidate, old_text)) {
+            error = "El paquete de Alcremie debe conservar la expansión anterior y añadir los siete Confites y sus formas.";
+            return false;
+        }
     }
     std::size_t party_messages = 0;
     for (int id : additions) {
@@ -1802,6 +1915,83 @@ bool append_dex_measurements(const NdsRom& rom, const std::filesystem::path& mea
     }
     RomPatch output(rom);
     if (!output.replace_file(*text_id, text.build(), error)) return false;
+    patch = output.serialize();
+    return true;
+}
+
+bool append_alcremie_forms(const NdsRom& rom, const std::filesystem::path& sprites,
+                           const Bytes& previous_palettes, Bytes& patch, Bytes& palettes, std::string& error) {
+    Narc personal, learns, evolves, graphics, icons, text;
+    const std::array archives{
+        std::pair{"a/0/1/6", &personal}, std::pair{"a/0/1/8", &learns}, std::pair{"a/0/1/9", &evolves},
+        std::pair{"a/0/0/4", &graphics}, std::pair{"a/0/0/7", &icons}, std::pair{"a/0/0/2", &text},
+    };
+    for (const auto& [path, bank] : archives) {
+        Bytes raw;
+        const auto id = rom.file_id(path);
+        if (!id || !rom.read_file(*id, raw) || !bank->parse(raw)) {
+            error = std::string("No se pudo leer el archivo de Alcremie ") + path + ".";
+            return false;
+        }
+    }
+    const auto first_row = personal.files.size();
+    const auto first_graphic = (graphics.files.size() + kPokemonSpriteMembers - 1) / kPokemonSpriteMembers;
+    const auto base_graphic = kAlcremieIndex - 2;
+    if ((rom.game_code() != "IRES" && rom.game_code() != "IRDS") || rom.overlay().empty() ||
+        previous_palettes.empty() || first_row <= kAlcremieIndex || first_row + kAlcremieFormCount - 1 > 0xffff ||
+        learns.files.size() != first_row || evolves.files.size() != first_row ||
+        personal.files[kAlcremieIndex].size() != kPersonalSize ||
+        personal.files[kAlcremieIndex][kPersonalFormCount] > 1 ||
+        first_graphic < kExpansionFirstIndex || first_graphic + kAlcremieFormCount - 1 > 0xffff ||
+        graphics.files.size() < (base_graphic + 1) * kPokemonSpriteMembers ||
+        icons.files.size() <= kPokemonIconBase + kAlcremieIndex * 2 ||
+        icons.files.size() > kPokemonIconBase + first_graphic * 2 || text.files.size() <= kDexWeightMessages) {
+        error = "La expansión anterior no permite anexar las formas de Alcremie.";
+        return false;
+    }
+    if (!update_milcery_evolution(evolves.files[kMilceryIndex])) {
+        error = "No se encontró la evolución provisional de Milcery esperada.";
+        return false;
+    }
+    auto& base = personal.files[kAlcremieIndex];
+    const Bytes form_row = base;
+    set_alcremie_layout(base, first_row, first_graphic);
+    const Bytes learnset = learns.files[kAlcremieIndex];
+    const Bytes icon_template = icons.files[kPokemonIconBase + kAlcremieIndex * 2];
+    const auto end_graphic = first_graphic + kAlcremieFormCount - 1;
+    graphics.files.resize(end_graphic * kPokemonSpriteMembers);
+    icons.files.resize(kPokemonIconBase + end_graphic * 2);
+    palettes = previous_palettes;
+    palettes.resize(std::max(palettes.size(), end_graphic + 2 - kExpansionFirstIndex), 0);
+
+    // Keep the installed base sprite. Every added row has its own battle
+    // graphics, and the same base stats, abilities, learnset and TM defaults.
+    for (int form = 1; form < kAlcremieFormCount; ++form) {
+        const auto slot = first_graphic + static_cast<std::size_t>(form - 1);
+        const auto art = read_file_text(sprites / (std::to_string(form) + ".g5sp"));
+        const Bytes g5sp(art.begin(), art.end());
+        std::copy_n(graphics.files.begin() + base_graphic * kPokemonSpriteMembers, kPokemonSpriteMembers,
+                    graphics.files.begin() + slot * kPokemonSpriteMembers);
+        Bytes icon;
+        int palette = 0;
+        if (g5sp.empty() || !pack_g5sp_sprite(graphics, slot, g5sp, error) ||
+            !make_icon(g5sp, icons.files.front(), icon_template, icon, palette)) {
+            error = "Recurso local inválido para Alcremie, forma " + std::to_string(form) + ": " + error;
+            return false;
+        }
+        icons.files[kPokemonIconBase + slot * 2] = std::move(icon);
+        palettes[slot + 2 - kExpansionFirstIndex] = static_cast<std::uint8_t>(palette);
+        personal.files.push_back(form_row);
+        learns.files.push_back(learnset);
+        evolves.files.emplace_back(42, 0);
+    }
+    if (!extend_alcremie_measurements(text, first_row)) {
+        error = "Faltan las medidas de Alcremie en la expansión de origen.";
+        return false;
+    }
+    RomPatch output(rom);
+    for (const auto& [path, bank] : archives)
+        if (!output.replace_file(*rom.file_id(path), bank->build(), error)) return false;
     patch = output.serialize();
     return true;
 }
@@ -2812,12 +3002,18 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
     const auto single_cell = [&](std::size_t file, std::size_t image) {
         Bytes chars = lz_decompress(at(file));
         if (chars.size() != 0x30 + 4608) return false;
-        for (std::size_t ty = 0; ty < 12; ++ty)
-            for (std::size_t tx = 0; tx < 12; ++tx)
-                for (std::size_t y = 0; y < 8; ++y)
-                    for (std::size_t x = 0; x < 8; x += 2)
-                        chars[0x30 + (ty * 12 + tx) * 32 + y * 4 + x / 2] =
-                            static_cast<std::uint8_t>(pixel(image, ty * 8 + y, tx * 8 + x) | pixel(image, ty * 8 + y, tx * 8 + x + 1) << 4);
+        // The PC and summary use four consecutive OBJ blocks (64×64,
+        // 32×64, 64×32, 32×32), each with its own tile stride.
+        struct Cell { std::size_t left, top, width, height; };
+        constexpr Cell cells[] = {{0, 0, 8, 8}, {8, 0, 4, 8}, {0, 8, 8, 4}, {8, 8, 4, 4}};
+        std::size_t offset = 0x30;
+        for (const auto& cell : cells)
+            for (std::size_t ty = cell.top; ty < cell.top + cell.height; ++ty)
+                for (std::size_t tx = cell.left; tx < cell.left + cell.width; ++tx)
+                    for (std::size_t y = 0; y < 8; ++y)
+                        for (std::size_t x = 0; x < 8; x += 2)
+                            chars[offset++] = static_cast<std::uint8_t>(pixel(image, ty * 8 + y, tx * 8 + x) |
+                                                                      pixel(image, ty * 8 + y, tx * 8 + x + 1) << 4);
         at(file) = lz_compress(chars);
         return true;
     };

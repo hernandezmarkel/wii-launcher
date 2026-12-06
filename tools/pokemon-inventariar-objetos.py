@@ -12,7 +12,7 @@ FAMILIES = {
                       "swift-mochi", "fresh-start-mochi", "bottle-cap", "gold-bottle-cap"),
     "fosiles": ("jaw-fossil", "sail-fossil", "fossilized-bird", "fossilized-fish", "fossilized-drake",
                 "fossilized-dino"),
-    "mascaras": ("teal-mask", "wellspring-mask", "hearthflame-mask", "cornerstone-mask"),
+    "mascaras": ("wellspring-mask", "hearthflame-mask", "cornerstone-mask"),
     "evolucion": ("tart-apple", "sweet-apple", "syrupy-apple", "cracked-pot", "chipped-pot",
                   "unremarkable-teacup", "masterpiece-teacup", "galarica-cuff", "galarica-wreath",
                   "auspicious-armor", "malicious-armor", "leaders-crest", "linking-cord",

@@ -317,9 +317,11 @@ int main(int argc, char** argv) {
     const bool galarica = cmd == "append-galarica" && argc == 7;
     // append-dex-measurements <rom> <parche> <directorio nuevo> <CSV de medidas verificadas>
     const bool dex_measurements = cmd == "append-dex-measurements" && argc == 6;
+    const bool alcremie_forms = cmd == "append-alcremie-forms" && argc == 6;
+    const bool sweets = cmd == "append-sweets" && argc == 6;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
         fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars ||
-        galarica || dex_measurements) {
+        galarica || dex_measurements || alcremie_forms || sweets) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
@@ -329,7 +331,7 @@ int main(int argc, char** argv) {
             const auto payload = read_text(path);
             return Bytes(payload.begin(), payload.end());
         };
-        const auto palettes = read_bytes(sidecar(previous, ".paletas"));
+        auto palettes = read_bytes(sidecar(previous, ".paletas"));
         const auto abilities = read_bytes(sidecar(previous, ".habilidades"));
         const auto original = read_bytes(previous);
         NdsRom installed;
@@ -755,6 +757,39 @@ int main(int argc, char** argv) {
                 aliases.push_back(std::move(item));
             }
             prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
+        } else if (sweets) {
+            Gen5Catalog catalog;
+            if (!load_gen5_catalog(installed, catalog, error) ||
+                std::count_if(catalog.forms.begin(), catalog.forms.end(), [](const auto& form) {
+                    return form.species == kAlcremieIndex;
+                }) != kAlcremieFormCount - 1) {
+                std::cerr << "Prepara primero las 63 formas de Alcremie.\n";
+                return 1;
+            }
+            struct Sweet { const char* canonical; const char* name; };
+            // Canonical sprite order within each of the nine creams.
+            constexpr Sweet list[] = {
+                {"strawberry-sweet", "Confite Fresa"}, {"love-sweet", "Confite Corazón"},
+                {"flower-sweet", "Confite Flor"}, {"star-sweet", "Confite Estrella"},
+                {"clover-sweet", "Confite Trébol"}, {"berry-sweet", "Confite Fruto"},
+                {"ribbon-sweet", "Confite Lazo"},
+            };
+            static_assert(std::size(list) == kHeldSweetLast - kHeldSweetFirst + 1);
+            std::vector<AliasItem> aliases;
+            for (std::size_t slot = 0; slot < std::size(list); ++slot) {
+                const auto& sweet = list[slot];
+                auto graphic = read_bytes(fs::u8path(argv[5]) / (std::string(sweet.canonical) + ".4bpp"));
+                if (graphic.size() != 544) {
+                    std::cerr << "Falta el icono nativo (544 bytes) de " << sweet.name << ".\n";
+                    return 1;
+                }
+                AliasItem item{kAlcremieFirstSweet + static_cast<int>(slot), 229, 0, sweet.name,
+                               "Al equiparlo a Milcery, decora a Alcremie al usar una Piedra Día.",
+                               std::move(graphic)};
+                item.held_kind = kHeldSweetFirst + static_cast<int>(slot);
+                aliases.push_back(std::move(item));
+            }
+            prepared = append_alias_items(installed, old_items, aliases, false, patch, items, error);
         } else if (qa_alias) {
             // Solo QA: copias numeradas del objeto argv[5] (mismo donante e icono) en los IDs indicados.
             const int from = std::atoi(argv[5]);
@@ -769,6 +804,11 @@ int main(int argc, char** argv) {
             prepared = append_alias_items(installed, old_items, aliases, true, patch, items, error);
         } else if (dex_measurements) {
             prepared = append_dex_measurements(installed, fs::u8path(argv[5]), patch, error);
+            items = old_items;
+        } else if (alcremie_forms) {
+            Bytes expanded_palettes;
+            prepared = append_alcremie_forms(installed, fs::u8path(argv[5]), palettes, patch, expanded_palettes, error);
+            palettes = std::move(expanded_palettes);
             items = old_items;
         } else if (widen) {
             prepared = widen_expansion_items(installed, old_items, patch, items, error);
@@ -805,6 +845,7 @@ int main(int argc, char** argv) {
         auto capacity = wl::pokemon::item_table_minimum_capacity(
             std::string_view(reinterpret_cast<const char*>(items.data()), items.size()));
         if (dex_measurements) capacity = std::max(capacity, kDexMeasurementCapacity);
+        if (alcremie_forms) capacity = std::max(capacity, kAlcremieCapacity);
         std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
                   << (capacity ? capacity : 106) << ".\n";
         return 0;

@@ -219,6 +219,22 @@ static void expansion_selection(const fs::path& root) {
     CHECK(active_expansion_file(root) == staged / "expansion.g5rp");
     std::ofstream(marker) << name << "/..";
     CHECK(active_expansion_file(root) == legacy);
+#ifdef _WIN32
+    const auto deep = fs::absolute(root / std::string(165, 'x')).make_preferred();
+    const auto extended = fs::path(L"\\\\?\\" + deep.wstring());
+    const auto deep_generation = extended / name;
+    fs::create_directories(deep_generation);
+    std::ofstream(extended / boundless_active_file) << name;
+    const auto files = {"expansion.g5rp", "expansion.g5rp.paletas", "expansion.g5rp.objetos", "expansion.g5rp.habilidades"};
+    for (const auto* file : files) std::ofstream(deep_generation / file) << 'a';
+    const auto selected = active_expansion_file(deep);
+    CHECK(selected.parent_path().filename() == name);
+    CHECK(std::ifstream(fs::path(selected).concat(".habilidades")).get() == 'a');
+    for (const auto* file : files) fs::remove(deep_generation / file);
+    fs::remove(deep_generation);
+    fs::remove(extended / boundless_active_file);
+    fs::remove(extended);
+#endif
 }
 
 static void adapter_flow(const fs::path& exe) {

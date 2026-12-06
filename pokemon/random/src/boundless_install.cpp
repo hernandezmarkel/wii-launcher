@@ -3,6 +3,7 @@
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <fstream>
@@ -169,10 +170,18 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
         !read_all(auxiliary(active, ".paletas"), old_icons) || !read_all(auxiliary(active, ".habilidades"), old_abilities) ||
         (versioned && !verify_boundless_generation(active, old_patch)))
         return "La expansión activa está dañada. Selecciona una copia válida del paquete activo para repararla.";
-    if (icons != old_icons || abilities != old_abilities)
+    const bool alcremie = icons != old_icons &&
+        item_table_minimum_capacity(std::string_view(reinterpret_cast<const char*>(items.data()), items.size())) ==
+            kAlcremieCapacity &&
+        icons.size() >= old_icons.size() + kAlcremieFormCount - 1 &&
+        std::equal(old_icons.begin(), old_icons.end(), icons.begin()) &&
+        std::all_of(icons.begin() + old_icons.size(), icons.end() - (kAlcremieFormCount - 1),
+                    [](auto value) { return value == 0; }) &&
+        std::all_of(icons.end() - (kAlcremieFormCount - 1), icons.end(), [](auto value) { return value < 3; });
+    if ((icons != old_icons && !alcremie) || abilities != old_abilities)
         return "El paquete de objetos requiere los mismos recursos de Pokémon y habilidades que la expansión activa.";
     if (!installed.apply_patch(old_patch, error) ||
-        !migrate_expansion_items(installed, old_items, proposed, items, merged, merged_items, error))
+        !migrate_expansion_items(installed, old_items, proposed, items, merged, merged_items, error, alcremie))
         return error;
     return publish_generation(directory, active, merged, icons, merged_items, abilities);
 }

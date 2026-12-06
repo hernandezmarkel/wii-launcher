@@ -119,7 +119,7 @@ void PokemonUi::View::start_catalog() {
             items += ".objetos";
             std::ifstream in(items, std::ios::binary);
             const std::string table((std::istreambuf_iterator<char>(in)), {});
-            if (table.compare(0, 5, "G5IT\x04") == 0) c.items_sha256 = rand::sha256_hex(table);
+            if (item_table_minimum_capacity(table) != 0) c.items_sha256 = rand::sha256_hex(table);
         }
         {
             std::lock_guard lock(job->m);

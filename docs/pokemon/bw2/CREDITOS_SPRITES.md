@@ -61,3 +61,7 @@ Iconos locales de Boundless Black 2 v1.0.4. Espada Oxidada usa el miembro 1299 d
 ## Máscaras de Ogerpon
 
 Fuente, Horno y Cimiento usan los iconos nativos de Boundless Black 2 v1.0.4. Los miembros de caracteres de `a/0/2/5` son 1303, 1305 y 1307. El extractor comprueba las huellas de caracteres y paleta y deja 544 bytes por icono. Los archivos extraídos permanecen fuera de Git y se generan desde la ROM local del usuario. [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)
+
+## Alcremie y Confites (Gen5 139)
+
+Boundless v1.0.4 aporta la forma base que ya estaba integrada. Las 62 variantes toman el primer fotograma de las tiras frontal y trasera de la copia local de Pokémon Añil aportada al proyecto, junto con sus paletas variocolor. Los siete iconos de Confites también proceden de esa copia. El conversor utiliza los nombres y los índices de esa edición local. Los recursos y el paquete resultante se generan localmente. Su atribución individual y permisos de redistribución siguen pendientes. [Pokémon Añil](https://wikipokemonanil.com/) · [Créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/)

@@ -21,6 +21,10 @@ inline constexpr std::size_t kDexHeightMessages = 451, kDexWeightMessages = 471;
 inline constexpr int kDexMeasurementCapacity = 135;
 inline constexpr int kPersonalFormFile = 28, kPersonalFormCount = 32;
 inline constexpr int kMaxStoredForms = 32;  // cinco bits, incluida la forma base
+inline constexpr int kAlcremieIndex = 975;
+inline constexpr int kAlcremieFormCount = 63;
+inline constexpr int kAlcremieCapacity = 139;
+inline constexpr int kAlcremieFirstSweet = 726;
 inline constexpr int kDragonsMaw = 263;
 // Habilidades por encima de 255 con efecto propio en el motor. Son las únicas mayores de 255 que se
 // sortean: Transistor, Mandíbula Dragón, Sal Purificadora, Carga Rocosa y Cortante (capacidad 23);
@@ -151,7 +155,7 @@ bool expansion_item_ids(const Bytes& table, std::vector<int>& ids);
 // Ambas ROM deben ser vistas del mismo cartucho con sus parches aplicados.
 bool migrate_expansion_items(const NdsRom& installed, const Bytes& installed_items,
                              const NdsRom& candidate, const Bytes& candidate_items,
-                             Bytes& patch, Bytes& items, std::string& error);
+                             Bytes& patch, Bytes& items, std::string& error, bool import_alcremie = false);
 
 // Añade los curativos modernos sobre la expansión preparada. Los iconos locales
 // son planos 4bpp de 32×32 y 16 colores BGR555, empaquetados por el preparador.
@@ -161,6 +165,8 @@ bool append_status_medicine(const NdsRom& rom, const Bytes& current_items,
 
 bool append_dex_measurements(const NdsRom& rom, const std::filesystem::path& measurements,
                              Bytes& patch, std::string& error);
+bool append_alcremie_forms(const NdsRom& rom, const std::filesystem::path& sprites,
+                           const Bytes& previous_palettes, Bytes& patch, Bytes& palettes, std::string& error);
 
 // Objeto ampliado que reutiliza el efecto nativo de su donante (1–638).
 // Evolución que da un objeto nuevo (append-evolution): de la especie nacional `from` a `to` con el método nativo
@@ -226,7 +232,8 @@ constexpr int kHeldSnowball = 0x60, kHeldLuminousMoss = 0x61, kHeldWeaknessPolic
               kHeldRoseliBerry = 0x77, kHeldUtilityUmbrella = 0x78,
               kHeldAbilityShield = 0x79, kHeldEjectPack = 0x7a, kHeldRustedSword = 0x7b, kHeldRustedShield = 0x7c,
               kHeldWellspringMask = 0x7d, kHeldHearthflameMask = 0x7e, kHeldCornerstoneMask = 0x7f,
-              kHeldKindFirst = kHeldSnowball, kHeldKindLast = kHeldCornerstoneMask;
+              kHeldSweetFirst = 0x80, kHeldSweetLast = 0x86,
+              kHeldKindFirst = kHeldSnowball, kHeldKindLast = kHeldSweetLast;
 // Chaleco Asalto (Gen5 114): alias de la Mineral Evolutiva con su texto de combate en el índice 1004 de los
 // bancos de textos estándar de combate, tras los cuatro de los campos.
 constexpr int kEviolite = 538, kAssaultVestText = 1004;

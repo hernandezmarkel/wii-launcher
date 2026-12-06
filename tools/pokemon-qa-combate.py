@@ -50,7 +50,18 @@ def edit_mon(record, changes):
         if ability > 255 or extra >> 16 == 0x4735:
             struct.pack_into("<I", blocks, b + 28, 0x47350000 | (ability & 0xFF00) | (extra & 255))
     if "form" in changes:
-        blocks[b + 24] = (blocks[b + 24] & 7) | (changes["form"] << 3)
+        form = changes["form"]
+        species, = struct.unpack_from("<H", blocks, a)
+        if not 0 <= form < (63 if species == 975 else 32):
+            raise ValueError(f"Forma {form} fuera de rango para la especie {species}")
+        blocks[b + 24] = (blocks[b + 24] & 7) | ((form & 31) << 3)
+        extra, = struct.unpack_from("<I", blocks, b + 28)
+        if extra >> 16 == 0x4735:
+            struct.pack_into("<I", blocks, b + 28, (extra & ~0x80) | (0x80 if form >= 32 else 0))
+        elif form >= 32:
+            if extra:
+                raise ValueError("La forma ampliada necesita una palabra de extensión libre")
+            struct.pack_into("<I", blocks, b + 28, 0x47350080)
     if "moves" in changes:
         moves = changes["moves"]
         if not 1 <= len(moves) <= 4 or any(len(move) != 2 for move in moves):
