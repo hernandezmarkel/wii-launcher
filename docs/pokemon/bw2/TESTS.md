@@ -2288,3 +2288,19 @@ Runtime `672dd37`. Ambas ediciones ejecutaron ciclos completos de captura y guar
 Las recargas corrieron con la expansión normal y sobre copias con la Pokédex Nacional habilitada. El selector en ambas ediciones también abrió un guardado de capacidad fabricado exclusivamente para QA con 63 formas normales y 63 variocolor de Alcremie. R pasó del primer registro a la entrada 126, con dibujo y texto válidos. Los replays de consulta mantuvieron sus guardados intactos. Evidencias en `variocolor/runs/*captura-final-*`, `*recarga-final-*` y `*limite-final-126-*`. Los scripts locales `variocolor/preparar.py` y `limite-126.py` generan los encuentros y el control de capacidad.
 
 Como regresión de compatibilidad, ambas ediciones abrieron una partida Gen5 139 anterior que tenía tres formas de Alcremie en G5D1. El selector mostró las tres y cero variocolor, con los guardados intactos. Evidencia en `variocolor/runs/20261206-191959-regresion-g5d1-{b2,w2}`, fotograma 16600. Pasaron 249 pruebas habituales de Rust y las cinco suites de CTest.
+
+## Combate privado en el Coliseo
+
+Se abrió el motor del Coliseo en dos procesos por edición con copias de QA. Los menús nativos recibieron las entradas de cada lado. El auditor requiere coincidencia del RNG y del estado después de cada acción, victoria y derrota, regreso al mapa, equipo vivo sin cambios y el mismo SHA-256 del archivo de guardado de entrada.
+
+| Escenario | Negro 2 español | Blanco 2 español | Comprobación |
+| --- | --- | --- | --- |
+| Individual base | `nativo-b2-r5` | `nativo-w2-r5` | Gruñido baja un nivel el Ataque de Pikachu. Placaje deja a Rattata a 0 PS. Cada movimiento gasta un PP. |
+| Individual con catálogo Gen5 139 | `moderno-b2-r1` | `moderno-w2-r1` | Lycanroc Nocturno conserva el ID 851, la forma 1 y Pluma Feérica (661). Fuerza Lunar (626) gasta un PP y logra el KO. Coránima (220) sube un nivel el Ataque Especial en los dos procesos. |
+| Dobles, dos combatientes por jugador | `dobles-b2-r4` | `dobles-w2-r3` | Rattata y Zigzagoon gastan un PP de Gruñido cada uno. Surf debilita a ambos. Poliwag conserva los PS con Absorbe Agua. |
+| Pérdida del invitado durante el combate | `desconexion-b2-r5` | `desconexion-w2-r5` | Tras la primera orden del servidor, se cierra el proceso invitado. El anfitrión cancela el combate, vuelve al mapa y conserva equipo y guardado. |
+| Individual cruzado con catálogo base | `cruzado-b2-w2-r1` | `cruzado-b2-w2-r1` | Negro 2 aloja y Blanco 2 se une. Las dos instancias coinciden en RNG, etapas, PP y PS y vuelven al campo con resultados opuestos. |
+
+Evidencia en `build-pokemon/qa-auditoria-combate/enlace-local`, con archivos de entrada por proceso, trazas de las dos instancias y pantallas. Los equipos se prepararon para los ensayos. La prueba moderna acredita el efecto de Coránima y la conservación de Pluma Feérica. El multiplicador de la Pluma se verificó anteriormente en sus propias pruebas y este combate no cuantifica su efecto. Las pruebas de combates completados conservan los guardados de sus cuatro procesos por caso de dos ediciones. [Reproducción](BUILD.md#pruebas-del-coliseo-local)
+
+Las primeras desconexiones cerraban el proceso supervisor de Gen5. El proceso que ejecutaba ARM9 y mantenía el socket siguió vivo. El auditor final ejecuta directamente el proceso de juego y comprueba su cierre. Pasaron 249 pruebas habituales de Rust, seis optativas en procesos separados y las cinco suites de CTest.

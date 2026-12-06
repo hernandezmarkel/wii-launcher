@@ -445,3 +445,26 @@ Para Blanco 2, usar `w2` y `pokemon-white-2`. Contrastar el guardado de cada cas
 ### Actualizar el registro variocolor dentro de Gen5 139
 
 Compilar el runtime `672dd37` o posterior y usar «Actualizar port». El ejecutable recompila ov298, conserva la capacidad 139 y reutiliza los paquetes de ambas ediciones. La lectura de G5D1 permanece disponible para partidas anteriores. G5C1 se añade en los siguientes guardados al registrar observaciones con el runtime actualizado. [Pruebas](TESTS.md#registro-variocolor-moderno)
+
+### Pruebas del Coliseo local
+
+Compilar el runtime en su repositorio. Regenerar el C y recompilar incrementalmente cada caché una vez para incluir los ganchos de ARM9. El binario y las cachés deben corresponder al mismo conjunto de ganchos. Las pruebas usan la bola 7001 de Ruta 19 y un G5RP local del auditor. El script copia los guardados y el runtime conserva las escrituras únicamente en memoria.
+
+```powershell
+. ./tools/entorno-gen5.ps1
+$q = 'build-pokemon/qa-auditoria-combate'
+$ed = 'b2'
+$game = 'pokemon-black-2'
+$cache = "$q/formas-equipadas/cache-gen5-137-$ed"
+& $env:WL_GEN5_EXE codegen $cache
+& $env:WL_GEN5_EXE build $cache $env:WL_GEN5_CC
+$estado = "$q/campo/estados/$game-bola7001"
+py tools/campo/combate-privado-qa.py $env:WL_GEN5_EXE $cache $estado "$q/enlace-local/individual-$ed"
+py tools/campo/combate-privado-qa.py $env:WL_GEN5_EXE $cache $estado "$q/enlace-local/dobles-$ed" --dobles
+py tools/campo/combate-privado-qa.py $env:WL_GEN5_EXE $cache $estado "$q/enlace-local/desconexion-$ed" --desconexion
+py tools/campo/combate-privado-qa.py $env:WL_GEN5_EXE $cache $estado "$q/enlace-local/moderno-$ed" --expansion "$q/alcremie/$game/confites-r2/expansion.g5rp"
+```
+
+Para Blanco 2, usar `w2` y `pokemon-white-2`. Cada salida debe ser nueva. La prueba moderna añade una copia local del parche a la salida. Los resultados incluyen la comparación de los dos motores y el hash de ambos guardados. Las ROM, guardados y paquetes de partida quedan fuera de Git. [Evidencia](TESTS.md#combate-privado-en-el-coliseo)
+
+Para cruzar las ediciones con el catálogo base, añadir `--invitado` seguido de la caché y el estado de la otra edición. El anfitrión y el invitado reciben guiones locales específicos de sus respectivas ROM.
