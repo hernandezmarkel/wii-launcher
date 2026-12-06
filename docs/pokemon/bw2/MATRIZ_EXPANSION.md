@@ -79,7 +79,7 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | --- | --- | --- |
 | 63 combinaciones y siete Confites | Implementado con validación de datos por fila | Filas 975 y 1423–1484 y tres tablas de aleatorización separadas. |
 | Evolución a forma 62 y consumo | Verificado en ambas ediciones | Replays de campo, bolsa, equipo y CRC de los dos bancos. |
-| PC y Pokédex | Verificación representativa en ambas ediciones | Forma 62 depositada y retirada. Forma 30 capturada y registrada. Queda la navegación de variantes en la Pokédex. |
+| PC y Pokédex | Verificación representativa en ambas ediciones | Forma 62 depositada y retirada. Capturas verificadas de 30, 43 y 33 según la edición. Forma 62 conservada al cambiar de combatiente y debilitarse. Queda la navegación de variantes en la Pokédex. |
 | Recursos visuales | Verificación representativa en ambas ediciones | Dibujo del PC comprobado tras corregir los bloques de OBJ. Las 62 altas usan un fotograma local con la estructura del donante. |
 | Activación y generación desde el launcher | Verificado en ambas ediciones | Paquete activo, semilla Gen5 139 con huella G5IT v5, arranque y persistencia de las partidas en el perfil aislado. |
 

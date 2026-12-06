@@ -397,3 +397,8 @@ py -3 tools/pokemon-alcremie-auditar.py $rom "$confites/expansion.g5rp"
 ```
 
 La primera orden genera las 62 altas de forma y las medidas. La segunda añade los siete iconos y objetos. Si se aplican consecutivamente sobre Gen5 138, la salida requiere el runtime Gen5 139. Seleccionar el `expansion.g5rp` final con sus tres auxiliares en «Activar paquete de objetos». Para la compilación incremental, las cachés de QA reutilizadas están en `formas-equipadas/cache-gen5-137-{b2,w2}`. La salida final local comprobada está en `build-pokemon/qa-auditoria-combate/alcremie/<edición>/confites-r2`.
+
+
+### Actualizar la búsqueda nacional y la forma en combate dentro de Gen5 139
+
+Compilar `gen5-recomp` en `fd0752f` con `cargo build --release --locked`. El binario anuncia `0.1.0+fd0752f015`, expansión 139 y RomPatch 2. Usar «Actualizar port» con ese ejecutable para incorporar los ganchos de ov302 y ov167. La comprobación incremental en las copias de QA usó `gen5 codegen <cache>` seguido de `gen5 build <cache> <gcc>` por edición. Los paquetes `confites-r2`, las semillas y los guardados existentes pueden reutilizarse.

@@ -483,3 +483,8 @@ El gráfico que usa el PC se almacena en cuatro bloques OBJ, de 64×64, 32×64, 
 ### Inicial en orden numérico nacional
 
 El banco 1 de `a/0/9/7` solo tiene 650 bytes. El runtime `676e4c1` toma las iniciales modernas del banco 90 de `a/0/0/2` ya presente en los G5RP. La lectura en ov302 usa los IDs internos completos y conserva las comparaciones de visto, tipo y color y la forma mostrada. La búsqueda por inicial está verificada con paquetes 138 y 139 y no requiere migración ni regeneración. Quedan la silueta, los órdenes alternativos y la selección de variantes. [Pruebas](TESTS.md#búsqueda-nacional-por-inicial)
+
+
+### Forma base de Alcremie en el combatiente
+
+La forma activa tiene un byte en `BattleMon + 0x141`, mientras que `BattleMonCore::baseForm` comparte el byte 0x1b con `transformed`, ILUSIÓN y el flag de entrada. Al copiar al equipo, retirar al Pokémon o debilitarlo, ov167 recuperaba los cinco bits truncados. `fd0752f` conserva el sexto bit en el relleno de `BattleMonCore` en 0xeb, incluido en la copia del núcleo de Transformación, y lo usa junto a esos cinco bits al consultar el Ataque base o restaurar la forma. Direcciones relativas en las dos ROM españolas. Almacenamiento inicial 0x20d48, consulta de Ataque base 0x20d7c, debilitamiento 0x22410, cambio 0x2249e y escritura del equipo 0x22b12. Estas posiciones pertenecen a la memoria de combate. El formato persistente sigue siendo el seis bits de Gen5 139. [Pruebas](TESTS.md#captura-y-retorno-de-las-formas-altas-de-alcremie)

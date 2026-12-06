@@ -2151,7 +2151,7 @@ Runtime `fa22877`. Pareja de ROM españolas de QA. El estado y las capturas qued
 | Depósito y retirada, después de reiniciar el port | Caja 1 plaza 1 y equipo plaza 2 conservan forma 62, habilidad 175 y CRC | Mismo resultado |
 | Dibujo del PC | `pc-dibujo-r2-b2/frame-10500.png`, silueta completa | `pc-dibujo-r2-w2/frame-10500.png`, silueta completa |
 | Captura fija de la forma 30 | Forma 30 y filas 975 y 1452 en ambos bancos | Mismo resultado |
-| Campo de encuentro 31 | La variante sorteada y capturada fue 6; la traza también vio 38 | La variante sorteada y capturada fue 21 |
+| Campo de encuentro 31 | La traza vio 38 y la captura guardó 6; véase la corrección del sexto bit | La variante sorteada y capturada fue 21 |
 | Paquete activado desde el selector y Randomlocke creada | Semilla `06e8dc0b-b307092f`, manifiesto 139, huella de objetos fijada | Semilla `578122f8-b5c68b2d`, manifiesto 139, huella fijada |
 
 Las 14 recogidas usaron un guion accesible de una bola de Ruta 19 en cada copia de QA (7323 en Negro 2 y 7001 en Blanco 2). El lote `recoger-r2-*` conserva capturas, guardados y verificaciones. El primer intento del fixture añadía un tramo G5RP que solapaba el banco de guiones. La segunda tanda sustituyó el dato dentro del banco existente. Los replays de evolución partieron de copias de Ruta 19 con Milcery, Piedra Día y Confite Lazo preparados. El juego ejecutó la evolución, el consumo y el guardado. Para el PC se trasladó el ejemplar evolucionado a una copia del Centro Pokémon. El juego escribió los cambios de equipo y caja. La captura se ejecutó en Ruta 19, zona 437, con una Master Ball y un encuentro preparado. Se comprobó el resultado y no solo el tiempo de ejecución.
@@ -2196,3 +2196,21 @@ Pasaron 245 pruebas habituales de Rust, las seis optativas en procesos separados
 Runtime `a6fd65f`. La colación del banco 90 reproduce las 649 posiciones del miembro 5 de `a/0/9/7` en los dos juegos españoles. Usa letras sin acentos y el ID para resolver empates. Con el runtime anterior, «Alfabética» en Negro 2 daba dos resultados, Ferroseed y Paras, aunque el guardado tenía Alcremie capturado. Con el cambio, ambas ediciones muestran **Alcremie 869, Ferroseed 597 y Paras 046**, en ese orden. Al combinar la ordenación con la inicial A, solo aparece el Alcremie registrado en su forma 62. Al volver al orden numérico aparecen **Paras, Ferroseed y Alcremie**. Los seis recorridos conservan el guardado.
 
 Las evidencias están en `alcremie/runs/*-dex-orden-*`, en los fotogramas 11900 para los órdenes completos y 13300 para Alfabética con A. Se usaron los guardados `alcremie/<edición>/estado-dex` y los paquetes `confites-r2`. Recompilación incremental de ov302 con 260 unidades reutilizadas por edición. Pasaron 245 pruebas habituales de Rust.
+
+
+### Captura y retorno de las formas altas de Alcremie
+
+Runtime `fd0752f`. El valor 31 del encuentro de Ruta 19 sortea formas; el control con valor 30 fuerza la forma 30. El error histórico en Negro 2 registraba a Alcremie forma 38 al entrar y lo escribía como 6 tras la captura. La pérdida ocurría al restaurar la forma base del combatiente. El runtime conserva el sexto bit durante el combate y lo reincorpora cuando las rutas nativas recuperan la forma original.
+
+| Replay y resultado semántico | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Captura con el valor 31 en la tabla de encuentros | Forma 43 antes y después de capturar. G5D1 fila 1465 | Forma 33 antes y después de capturar. G5D1 fila 1455 |
+| Control de captura con valor 30 | Forma 30 y fila 1452 | Forma 30 y fila 1452 |
+| Retirar Alcremie forma 62, enviar a Ferroseed, huir y guardar | Forma 62 y habilidad 175 conservadas | Forma 62 y habilidad 175 conservadas |
+| Alcremie forma 62 a 1 PS cae ante Rattata, entra Ferroseed, huye y guarda | Forma 62, habilidad 175 y 0 PS en el equipo | Forma 62, habilidad 175 y 0 PS en el equipo |
+
+Las cuatro capturas conservan también la fila base 975. Se comprobaron los CRC y los datos de equipo y G5D1 en ambos bancos. El primer replay con el valor 31 de Negro 2 sorteó una variante baja, 14. Para el relevo, el primer intento de huida falló por la Velocidad de Ferroseed. El fixture definitivo le da Velocidad suficiente para huir tras el cambio. Este ajuste vive únicamente en la copia de QA.
+
+Evidencias en `alcremie/runs/20261206-132204-captura-correccion-31-b2`, `20261206-132126-captura-correccion-31-w2`, `*-captura-correccion-30-*`, `*-forma62-cambio-r3-*` y `*-forma62-debilitamiento-*`. Los replays de captura usan los estados `qa-randomizer-relevo/megas-qa/<b2|w2>-estado-master`, el mismo archivo `captura.touches` y los G5RP del lote `alcremie/<edición>/captura-30` o `captura-31`. Se puede regenerar el encuentro con `tools/campo/salvajes-qa.py` sobre el paquete final, zona 437, especie interna 975, nivel 2 y forma de tabla 30 o 31. Los casos de cambio y debilitamiento usan las otras copias de estado y los replays homónimos de `alcremie`.
+
+Las cachés de las dos ediciones solo recompilaron ov167 tras el cambio y reutilizaron 260 unidades. Rust 245 habituales y seis optativas aprobadas en procesos separados. CTest 5 de 5 en este checkpoint de launcher. La corrección deja la capacidad Gen5 en 139 y conserva el formato del guardado y de los paquetes.
