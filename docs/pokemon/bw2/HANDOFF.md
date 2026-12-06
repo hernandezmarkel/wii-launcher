@@ -1193,3 +1193,13 @@ Runtime `f526758`. El filtro de la Pokédex Nacional funciona con las especies m
 Runtime `153ec79`. Se verificó el cambio entre dos formas altas de Alcremie en cada edición y la conservación de la elección al volver a «Datos» y reabrir «Forma» durante la sesión. La ficha obtiene los ejemplares registrados desde G5D1 y utiliza etiquetas numéricas para la mayoría de las formas modernas. La actualización incremental recompila ARM9 y ov298. Los paquetes siguen siendo compatibles.
 
 Quedan la comprobación del registro exacto para la forma base en partidas mixtas, los variocolor modernos, descripciones y huellas, y los intercambios equipados para los objetos 704 y 705. El intercambio de NPC tiene un estado de evolución al que el flujo original no llega. Verificar los objetos mediante un flujo que efectivamente llame a `CheckEvolveSpecies` con el método de intercambio. [Pruebas](TESTS.md#selector-de-variantes-de-especies-modernas)
+
+### Gen5 139 · Registro exacto de la forma base
+
+Runtime `6f0d1a2`. Los dos ports capturaron la forma 0 de Alcremie, conservaron el registro en ambos bancos y lo reabrieron combinado con las dos variantes que se habían guardado en cada edición. Se verificaron tres formas en el selector. El agregado y el formato G5D1 se mantienen. Quedan observaciones modernas de variocolor y sexo, nombres de formas, descripciones y huellas. [Pruebas](TESTS.md#forma-base-con-variantes-registradas) · [Actualización](BUILD.md#siluetas-y-variantes-de-la-pokédex-en-gen5-139)
+
+### Gen5 139 · Intercambio equipado con los objetos 704 y 705
+
+Los ocho intercambios preparados pasaron en las dos ediciones. Se verificaron Aromatisse y Slurpuff, consumo, controles cruzados, CRC y recarga con la caché normal. `tools/campo/intercambio-evolutivo-qa.py` habilita el estado de evolución solo en el ov033 de prueba. El estado original de NPC acaba sin llamarlo y el transporte entre jugadores sigue pendiente. La capacidad del runtime y los paquetes permanecen en 139. [Pruebas](TESTS.md#saquito-fragante-y-dulce-de-nata-en-un-intercambio)
+
+Fase 5 abierta. Resolver el registro de variocolor moderno y la obtención de iconos provisionales del catálogo con fuentes autorizadas. La puerta de combate privado sigue a continuación. Rust 248 habituales y seis optativas, CTest 5 de 5. Conservar los paquetes, guardados y evidencias en local.

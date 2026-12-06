@@ -2248,3 +2248,22 @@ Runtime `153ec79`. Se recompilaron ARM9 y ov298 en ambas ediciones y se reutiliz
 | Volver a Datos y reabrir | Se conserva el sprite de la variante 62 | Se conserva el sprite de la variante 62 |
 
 Evidencia en `alcremie/runs/20261206-182535-dex-variantes-r3-{b2,w2}`, fotogramas 14000, 14800, 15400 y 16600. Rust 247 habituales y CTest 5 de 5. Las seis pruebas optativas de Rust quedan fuera de esta tanda.
+
+### Forma base con variantes registradas
+
+Runtime `6f0d1a2`. Ambos replays `20261206-182837-captura-base-alcremie-{b2,w2}` capturaron un Alcremie con forma 0 en Ruta 19 y guardaron el bit exacto de la fila 220 y el agregado de la fila 975. Los dos bancos de cada guardado validaron los CRC nativos y G5D1. Se copió solo el bit nuevo de la captura a los guardados aislados de las pruebas de variantes. Al abrirlos en otro proceso, ambas ediciones mostraron tres formas avistadas. Se recorrieron la forma alta inicial, «Forma 1» y «Forma 63» con sus sprites e iconos. Ambos recorridos de consulta conservaron el guardado. Capturas en `alcremie/runs/20261206-183032-dex-variantes-base-r2-{b2,w2}`, fotogramas 14000, 14600 y 16600. Rust aprobó 248 pruebas habituales.
+
+## Saquito Fragante y Dulce de Nata en un intercambio
+
+Se abrió un intercambio real del juego en copias de QA. El guion de la bola 7001 se sustituye por `FieldTradeStart` con una oferta preparada. El ov033 de QA enlaza el estado de actualización del equipo con el estado original de comprobación de la evolución. El motor ejecuta su propio método 6, animación de evolución, consumo y guardado. El parche que activa ese estado existe solo en la caché de QA.
+
+| Pokémon y objeto del intercambio | Negro 2, ambos bancos | Blanco 2, ambos bancos |
+| --- | --- | --- |
+| Spritzee + Saquito Fragante (704) | Aromatisse (789), objeto consumido | Aromatisse (789), objeto consumido |
+| Swirlix + Dulce de Nata (705) | Slurpuff (791), objeto consumido | Slurpuff (791), objeto consumido |
+| Spritzee + Dulce de Nata | Spritzee (788), conserva 705 | Spritzee (788), conserva 705 |
+| Swirlix + Saquito Fragante | Swirlix (790), conserva 704 | Swirlix (790), conserva 704 |
+
+Evidencia en `intercambio-evolutivo/runs/*intercambio-r2-{0,1,2,3}-{b2,w2}`. Las cuatro evoluciones se recargaron con las cachés normales y conservaron sus guardados. Se comprobaron especies, objetos, trazas de registro y CRC. La primera iteración reactivaba el intercambio por exceso de entradas A y no guardaba. Los replays finales separan las pulsaciones de los casos con y sin evolución. La reproducción del G5RP, ov033 y el estado del control 3 dio SHA-256 idéntico en ambas ediciones. La prueba cubre la mecánica local de evolución. El transporte entre jugadores queda pendiente. [Reproducción](BUILD.md#prueba-controlada-de-intercambio-evolutivo)
+
+Las seis optativas de Rust se ejecutaron después en procesos separados. Pasaron los dos controles de ROM española y las cuatro pruebas de escritorio y GPU. La batería conserva sus condiciones de ejecución optativa.

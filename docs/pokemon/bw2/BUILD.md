@@ -407,3 +407,37 @@ Compilar `gen5-recomp` en `fd0752f` con `cargo build --release --locked`. El bin
 ### Orden por altura y peso en Gen5 139
 
 Compilar el runtime `e1d229e`, que anuncia `0.1.0+e1d229e5e9` con expansión 139. «Actualizar port» recompila el overlay 302. El runtime utiliza las medidas existentes del paquete de expansión y conserva los G5RP y las semillas anteriores. Para pruebas aisladas, reutilizar las cachés españolas `formas-equipadas/cache-gen5-137-{b2,w2}` con `gen5 codegen` y `gen5 build` según el procedimiento anterior.
+
+### Siluetas y variantes de la Pokédex en Gen5 139
+
+Compilar el runtime desde `6f0d1a2` con `cargo build --release --locked` y usar «Actualizar port» con el ejecutable resultante. Se necesitan los ganchos de ARM9, ov298 y ov302. Los paquetes Gen5 138 y 139 conservan su compatibilidad con el runtime. El registro distingue las observaciones nuevas de la forma base en los dos bancos de guardado y mantiene el agregado que leen los runtimes anteriores.
+
+### Prueba controlada de intercambio evolutivo
+
+La herramienta `tools/campo/intercambio-evolutivo-qa.py` requiere la caché ya compilada, el G5RP de la edición y la copia de QA frente a la bola 7001. Prepara la salida en el mismo volumen para compartir las unidades compiladas y la ROM por enlace. Compila únicamente con `gen5 build` en la caché de salida, ya que el cambio de QA reside en el C generado de ov033.
+
+```powershell
+. ./tools/entorno-gen5.ps1
+$q = 'build-pokemon/qa-auditoria-combate'
+$ed = 'b2'
+$game = 'pokemon-black-2'
+$out = "$q/intercambio-evolutivo/repeticion-$ed"
+py -3 tools/campo/intercambio-evolutivo-qa.py "$q/formas-equipadas/cache-gen5-137-$ed" `
+    "$q/alcremie/$game/confites-r2/expansion.g5rp" "$q/campo/estados/$game-bola7001" $out
+& $env:WL_GEN5_EXE build "$out/cache" $env:WL_GEN5_CC
+$env:GEN5_ROM_PATCH = (Resolve-Path "$out/escenarios.g5rp").Path
+$env:GEN5_ITEMS = "$env:GEN5_ROM_PATCH.objetos"
+$env:GEN5_ABILITY_MAP = "$env:GEN5_ROM_PATCH.habilidades"
+$env:GEN5_ICON_PALETTES = "$env:GEN5_ROM_PATCH.paletas"
+$env:GEN5_SPECIES_LIMIT = '1131'
+$env:GEN5_FAIRY = '572'
+$env:GEN5_DEX_DEBUG = '1'
+foreach ($caso in 0..3) {
+    $teclas = if ($caso -lt 2) { 'positivo' } else { 'negativo' }
+    ./tools/pokemon-smoke.ps1 -Cache "$out/cache" -State "$out/estado-$caso" `
+        -Inputs "$out/$teclas.inputs" -Touches "$out/guardar.touches" -Frames 14000 `
+        -Out "$out/runs" -Name "intercambio-$caso-$ed" -RequireSaveChange
+}
+```
+
+Para Blanco 2, usar `w2` y `pokemon-white-2`. Contrastar el guardado de cada caso con `tools/campo/equipo.py` y `tools/campo/pokedex-qa.py`. Tras probar, abrir los guardados positivos con la caché normal y el paquete `confites-r2`, sin la oferta de QA.
