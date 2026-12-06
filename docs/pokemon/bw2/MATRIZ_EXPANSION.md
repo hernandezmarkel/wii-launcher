@@ -82,3 +82,5 @@ Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las 
 | PC y Pokédex | Verificación representativa en ambas ediciones | Forma 62 depositada y retirada. Forma 30 capturada y registrada. Queda la navegación de variantes en la Pokédex. |
 | Recursos visuales | Verificación representativa en ambas ediciones | Dibujo del PC comprobado tras corregir los bloques de OBJ. Las 62 altas usan un fotograma local con la estructura del donante. |
 | Activación y generación desde el launcher | Verificado en ambas ediciones | Paquete activo, semilla Gen5 139 con huella G5IT v5, arranque y persistencia de las partidas en el perfil aislado. |
+
+La regresión de Ogerpon verifica equipamiento, retirada y persistencia de las tres máscaras en el PC en ambas ediciones. El traslado entre cajas y la habilidad aleatorizada se probaron con Máscara Fuente. La Pokédex Nacional pasa el control de color Blanco y Gris para Alcremie. [Pruebas](TESTS.md#regresiones-del-pc-las-semillas-y-los-filtros)
