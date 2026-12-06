@@ -192,3 +192,9 @@ Se mantiene la pantalla de primera captura. La huella usa el marcador nativo mie
 ## Última Palabra en Gen5 136
 
 La retirada sigue las reglas desde la séptima generación. Si se impiden las dos bajadas, o las dos características ya están en el límite correspondiente, el usuario permanece en su plaza. Una sola bajada válida permite iniciar el relevo cuando hay un sustituto. Espejo Mágico aplica el efecto al atacante original y el Pokémon que refleja ejecuta el relevo. Mochila Escape queda excluida de esa resolución, incluido el caso reflejado. [Referencia de Última Palabra](https://bulbapedia.bulbagarden.net/wiki/Parting_Shot) · [Referencia de Mochila Escape](https://bulbapedia.bulbagarden.net/wiki/Eject_Pack)
+
+## 05/12/2026 · Equipables de forma y compatibilidad
+
+Las formas coronadas usan el efecto del objeto al entrar en combate. La sustitución de Cabeza de Hierro dura mientras está coronado. Los PP gastados se reflejan en la plaza del movimiento guardado. G5IT conserva su formato y requiere Gen5 137 para estos dos objetos. Los perfiles anteriores mantienen su parche y su catálogo. El precio cero los excluye de las tiendas aleatorias hasta decidir el precio y el surtido del proyecto. [Pruebas](TESTS.md#formas-coronadas-en-gen5-137)
+
+La Máscara Turquesa identifica la forma por defecto de Ogerpon. Se conserva pendiente su inclusión como objeto de historia. Fuente, Horno y Cimiento son las tres máscaras equipables con efecto de forma y potencia verificado en la referencia. [Inventario](INVENTARIO_OBJETOS.md#máscaras-pendientes) · [Referencia](https://bulbapedia.bulbagarden.net/wiki/Ogerpon)

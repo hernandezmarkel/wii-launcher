@@ -355,3 +355,18 @@ py -3 -B tools/pokemon-qa-combate.py "$qa/ultima-palabra/plan-sustituto-limites.
 ~~~
 
 El paquete combinado con las medidas de 376 especies añadidas y 291 formas se conserva bajo pokedex-p0/<edición>/medidas-silvally. El identificador de Mochila Escape sigue siendo 720.
+
+## Gen5 137 y formas coronadas
+
+El runtime `a937d06` identifica los equipables en G5IT v5. El launcher `94059db` exige capacidad 137 en paquetes que los contienen. En la máquina de pruebas, los dos iconos 4bpp se extrajeron de la copia local de Boundless usando `tools/pokemon-extraer-iconos-candidatos.py` y el inventario de candidatos de `crepe-luminalia-106`. El resultado queda en `formas-equipadas/iconos-locales`. `$salida` es un directorio ya creado y los dos subdirectorios de destino deben estar libres.
+
+~~~powershell
+& $tool append-competitive $rom $expansion136 "$salida/espada" 721 $iconosLocales rusted-sword
+& $tool append-competitive $rom "$salida/espada/expansion.g5rp" "$salida/coronadas" 722 $iconosLocales rusted-shield
+& $tool activate-items $rom $expansionActiva "$salida/coronadas/expansion.g5rp"
+py -3 -B tools/pokemon-auditar-movimientos.py $rom "$salida/coronadas/expansion.g5rp" "$fuentes/moves.json" "$salida/movimientos.json"
+~~~
+
+Aplicar **Actualizar port** con el runtime 137 disponible antes de activar el paquete de su edición. El backend conserva las partidas y los parches de semillas ya creadas. Los paquetes comprobados de este lote se guardan en `build-pokemon/qa-auditoria-combate/formas-equipadas/<edición>/coronadas`. Las correcciones de Triple Flecha, Cerco Dimensión y Vendaval Gélido se aplican al ejecutar el generador `expand` actual. El procedimiento de ampliación de objetos conserva las filas de movimientos del paquete anterior.
+
+La lista nacional requiere el runtime `b09b499` o posterior y código generado de ARM9, ov299 y ov302. En QA se ejecuta `gen5 codegen <caché>` seguido de `gen5 build <caché> <gcc>` sobre la caché aislada de cada edición. Los replays `pokedex-guardar-r2.inputs` y `pokedex-buscar-resultados.inputs` del directorio `formas-equipadas` usan una copia del guardado de captura de Pecharunt.

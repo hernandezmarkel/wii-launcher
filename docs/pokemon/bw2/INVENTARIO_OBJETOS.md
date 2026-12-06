@@ -1,6 +1,6 @@
 # Objetos modernos pendientes
 
-Las tablas de Gen5 136 tienen **212 entradas activas por edición**, 77 de ellas en los IDs ampliados. G5IT v5 deja **308 IDs libres** (667–671 y 721–1023). Quedan 13 incorporaciones del alcance inventariado y la Chapa Plateada sigue aplazada. Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
+Las tablas de Gen5 137 tienen **214 entradas activas por edición**, 79 de ellas en los IDs ampliados. G5IT v5 deja **306 IDs libres** (667–671 y 723–1023). Quedan once incorporaciones del alcance inventariado y la Chapa Plateada sigue aplazada. Distintivo Líder ya pasó la prueba jugable en las dos ediciones. [Pruebas de captura](TESTS.md#captura-y-registro-ampliado-gen5-132)
 
 | ID | Identidad | Nombre | Forma de Oricorio | Icono de Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -9,7 +9,7 @@ Las tablas de Gen5 136 tienen **212 entradas activas por edición**, 77 de ellas
 | 716 | `pink-nectar` | Néctar Rosa | Plácido (Psíquico/Volador) | 1367 |
 | 717 | `purple-nectar` | Néctar Violeta | Refinado (Fantasma/Volador) | 1369 |
 
-Se usan desde el Botiquín. Se consumen solo cuando cambia el estilo y se registra la nueva forma. Son elegibles para el Randomlocke. Precio 0 y fuera de tiendas hasta decidir su obtención en la aventura. Quedan los dos objetos de Zacian y Zamazenta en la familia de cambio de forma.
+Se usan desde el Botiquín. Se consumen solo cuando cambia el estilo y se registra la nueva forma. Son elegibles para el Randomlocke. Precio 0 y fuera de tiendas hasta decidir su obtención en la aventura.
 
 | ID | Identidad | Nombre | Evolución | Icono de Boundless |
 | ---: | --- | --- | --- | ---: |
@@ -204,10 +204,29 @@ Las semillas se consumen al aplicar su aumento en el campo correspondiente. Llev
 
 El objeto 720 se consume al recibir dos bajadas de Rugido de Guerra, incluida la acción de un aliado. Contra Gruñido, cuando ambos portadores bajan Ataque, la Mochila Escape del más rápido se activa una vez y la otra se conserva. Sin compañero de reserva se conserva el objeto. Última Palabra no lo consume. [Pruebas](TESTS.md#última-palabra-y-mochila-escape-en-gen5-136)
 
-### Trece incorporaciones pendientes en Gen5 136
+### Formas coronadas de Gen5 137
+
+| ID | Identidad | Nombre | Forma en combate | Icono de Boundless |
+| ---: | --- | --- | --- | ---: |
+| 721 | `rusted-sword` | Espada Oxidada | Zacian Espada Suprema | 1299 |
+| 722 | `rusted-shield` | Escudo Oxidado | Zamazenta Escudo Supremo | 1301 |
+
+El port activa la forma al entrar al combate con el objeto y recupera la forma guardada al terminar. Cabeza de Hierro se usa como Tajo Supremo o Embate Supremo, con cinco PP base y los PP Más de esa plaza. Se conserva Cabeza de Hierro fuera del combate. Las semillas pueden sortear los dos objetos en el suelo. El precio de archivo es 0 y las tiendas aleatorias los excluyen hasta decidir el precio. [Pruebas](TESTS.md#formas-coronadas-en-gen5-137) · [Espada Oxidada](https://bulbapedia.bulbagarden.net/wiki/Rusted_Sword) · [Escudo Oxidado](https://bulbapedia.bulbagarden.net/wiki/Rusted_Shield)
+
+### Máscaras pendientes
+
+| Identidad | Nombre español | Recurso local de Boundless | Efecto que requiere integración |
+| --- | --- | ---: | --- |
+| `wellspring-mask` | Máscara Fuente | 1303 | Forma Agua al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
+| `hearthflame-mask` | Máscara Horno | 1305 | Forma Fuego al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
+| `cornerstone-mask` | Máscara Cimiento | 1307 | Forma Roca al equipar a Ogerpon y ×1,2 a la potencia de sus movimientos. |
+| `teal-mask` | Máscara Turquesa | 1309 | Forma habitual de Ogerpon con cualquier objeto ajeno a sus tres máscaras equipables. La Máscara Turquesa de la historia requiere decidir si encaja en el alcance aprobado. |
+
+Los cuatro pares nativos están identificados en el inventario local de candidatos. Las tres máscaras equipables bloquean el traslado del objeto cuando lo tiene Ogerpon. Su aumento de potencia se limita a la forma correspondiente. Quedan la recarga, el cambio de forma en campo y la obtención. Garrote Liana ya elige el tipo de la forma y se probó en ambas ediciones. [Efectos de referencia](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/items.ts) · [Forma Turquesa](https://bulbapedia.bulbagarden.net/wiki/Ogerpon)
+
+### Once incorporaciones pendientes en Gen5 137
 
 - Alcremie. Confite Fresa, Corazón, Fruto, Trébol, Flor, Estrella y Lazo. Faltan las formas y la representación de crema y decoración en el guardado.
 - Ogerpon. Máscara Turquesa, Fuente, Horno y Cimiento. Los iconos locales están identificados en Boundless. Quedan las reglas de uso y cambio de forma aplicables al port.
-- Zacian y Zamazenta. Espada Oxidada y Escudo Oxidado. Los iconos locales están identificados en Boundless. Las dos formas coronadas usan la forma 1 en ambos paquetes.
 
 Los nombres se contrastaron con el CSV español fijado. La Chapa Plateada continúa aplazada.

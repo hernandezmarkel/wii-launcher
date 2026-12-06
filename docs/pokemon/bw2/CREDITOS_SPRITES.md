@@ -54,3 +54,6 @@ Galleta Yantra, Malasada Maxi y Rokikos proceden del directorio `items/medicine`
 ## Objeto 720, Mochila Escape
 
 Se usa localmente el icono `eject-pack.png` de PokéAPI. La conversión centra la silueta en 32×32 y produce los caracteres y la paleta BGR555 que requiere G5IO. El código de conversión se versiona. El PNG y el recurso convertido son archivos locales de entrada y salida. PokéAPI atribuye el arte de Pokémon a The Pokémon Company. [Icono de origen](https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/eject-pack.png) · [Licencia del repositorio](https://github.com/PokeAPI/sprites/blob/master/LICENCE.txt)
+### Espada y Escudo Oxidados
+
+Iconos locales de Boundless Black 2 v1.0.4. Espada Oxidada usa el miembro 1299 del banco de iconos y Escudo Oxidado el 1301. El extractor de candidatos verifica las huellas NCGR y NCLR y guarda un archivo local de 544 bytes por objeto. Ambos se incorporan al atlas mediante `append-competitive`. El procedimiento se documenta en [BUILD](BUILD.md#gen5-137-y-formas-coronadas). Las fuentes y colaboradores figuran en los [créditos de Boundless](https://magickappy.github.io/boundless-black-2/credits/).

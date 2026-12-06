@@ -2,13 +2,14 @@
 
 Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las versiones fijadas por `tools/pokemon-preparar-expansion.ps1`. Abarca 275 movimientos (números 560–919, sin Z ni Dinamax), en los índices internos 601 + (n − 560). Todos tienen datos, nombre, descripción y una animación donante de Gen V. Las animaciones propias están **APLAZADAS POR DECISIÓN DEL USUARIO**. El informe `.txt` de `expand` lista cada asignación. Esta tabla describe la lógica de combate de forma independiente. [Decisión](DECISIONS.md#02122026--animaciones-de-movimientos-y-prioridades-de-cierre)
 
-- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (por ejemplo teracristalización o dinero). La plantilla ya hace lo que el combate puede hacer. 12.
+- **Lógica de Showdown no aplicable:** su función depende de una mecánica u objeto que no existe en este juego (por ejemplo teracristalización o dinero). La plantilla ya hace lo que el combate puede hacer. 11.
 - **Lógica propia verificada:** el runtime implementa su función de Showdown y se ha comprobado en las dos ediciones. 51.
 - **Lógica propia parcialmente verificada:** probada en al menos un caso de combate y con interacciones o controles específicos pendientes. 9.
-- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 35.
-- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 32.
-- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 11.
-- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 124.
+- **Lógica propia sin verificación suficiente:** implementada en el runtime, con prueba unitaria o traza, pero sin un caso que la distinga en combate. 34.
+- **Donante nativo verificado:** el runtime (capacidad 32, `MOVE_DONORS` en `abilities.rs`) les da los manejadores de combate de un movimiento de Gen V con la misma mecánica, y el generador copia sus datos como plantilla. Se ha probado en combate en las dos ediciones. 31.
+- **Donante nativo sin verificar:** como el anterior, con la traza del gancho pero sin una prueba visible de su efecto. 10.
+- **Plantilla de datos:** en Showdown no tienen funciones propias. Daño, estados, cambios de características, drenaje, retroceso, golpes múltiples, prioridad, críticos y retroceso por miedo vienen de los datos. Se verifican por muestreo, no uno a uno. 121.
+- **Efectos verificados con cobertura específica:** siete filas describen individualmente las pruebas y efectos pendientes, incluidos los cambios de Última Palabra y las correcciones de Gen5 137.
 - **Lógica propia pendiente:** Showdown les da funciones (se listan) que la plantilla no reproduce. Funcionan como un ataque o estado genérico hasta implementarlas. 1.
 
 | N.º | Índice | Movimiento | Estado | Detalle |
@@ -74,7 +75,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 618 | 659 | Pulso Primigenio | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 619 | 660 | Filo del Abismo | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 620 | 661 | Ascenso Draco | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 621 | 662 | Cerco Dimensión | Donante nativo verificado | manejadores del movimiento 364; Blanco 2 y Negro 2: contra Protección: «se ha dejado engañar por Amago» (el texto nombra al donante) |
+| 621 | 662 | Cerco Dimensión | Efectos verificados con la fila nueva | Hoopa Desatado reduce su Defensa y causa daño a través de Protección. Hoopa Contenido y otra especie gastan un PP sin causar daño ni reducir su Defensa. Probado en ambos juegos. El aviso de Protección conserva el nombre del donante Amago. [Pruebas](TESTS.md#cerco-dimensión-y-vendaval-gélido) |
 | 659 | 700 | Recogearena | Donante nativo verificado | manejadores del movimiento 105; cura la mitad (dato añadido por el generador); sin el extra con tormenta de arena; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje |
 | 660 | 701 | Escaramuza | Donante nativo verificado | manejadores del movimiento 252; Blanco 2 y Negro 2: golpea en el primer turno (PS de Magikarp bajan antes del Placaje); en el segundo, «¡Pero ha fallado!» |
 | 661 | 702 | Búnker | Lógica propia parcialmente verificada | Protección nativa y veneno al bloquear contacto. Traza en las dos ediciones y estado visto en combate. Quedan controles adicionales de inmunidades. |
@@ -214,7 +215,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 843 | 884 | Triple Flecha | Efectos nativos verificados con la fila nueva | El generador escribe 50% para la bajada de Defensa y 30% para el retroceso. En ambas ediciones se observaron activaciones y controles sin efecto en el juego. Los paquetes anteriores conservan la fila histórica. [Pruebas](TESTS.md#auditoría-de-las-275-filas-de-movimientos) |
 | 844 | 885 | Marcha Espectral | Donante nativo sin verificar | manejadores del movimiento 506; sin el 30 % de quemadura |
 | 845 | 886 | Tajo Metralla | Lógica propia verificada | runtime: al usarse deja una capa de Púas en el bando del objetivo; trazas `hazard 6 on side 1 added 1` en las dos ediciones; se pone antes del golpe |
-| 846 | 887 | Vendaval Gélido | Donante nativo sin verificar | manejadores del movimiento 542 |
+| 846 | 887 | Vendaval Gélido | Efecto de Velocidad verificado con la fila nueva | Baja la Velocidad al 30% y quita de la fila la confusión heredada de Vendaval. Probados aciertos con y sin bajada en ambos juegos. Queda el comportamiento con climas. [Pruebas](TESTS.md#cerco-dimensión-y-vendaval-gélido) |
 | 847 | 888 | Electormenta | Donante nativo sin verificar | manejadores del movimiento 87; manejador conectado (traza) |
 | 848 | 889 | Simún de Arena | Donante nativo sin verificar | manejadores del movimiento 542 |
 | 849 | 890 | Plegaria Lunar | Donante nativo verificado | manejadores del movimiento 105; cura un cuarto al usuario (datos del generador); no cura problemas de estado ni a los aliados; Blanco 2 y Negro 2: «¡Ferroseed ha recuperado PS!» tras el Placaje; manejador conectado (traza); mismos datos y donante que Cura Selvática |
@@ -272,7 +273,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 901 | 942 | Luna Roja | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 902 | 943 | Cañón Batidor | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla; no descongela al objetivo |
 | 903 | 944 | Bomba Caramelo | Lógica propia sin verificación suficiente | runtime: −1 Velocidad al objetivo al final de tres turnos; traza `speed 6->5` en las dos ediciones; sin texto propio |
-| 904 | 945 | Garrote Liana | Lógica de Showdown no aplicable | sin las máscaras de Ogerpon en la expansión, siempre es de tipo Planta, como la plantilla (con su índice de golpe crítico) |
+| 904 | 945 | Garrote Liana | Tipo por forma verificado | Agua en Fuente, Fuego en Horno y Roca en Cimiento. Planta en Turquesa y en otra especie. Probado con las formas existentes y controles de inmunidad en ambos juegos. Las máscaras equipables siguen pendientes. [Pruebas](TESTS.md#garrote-liana-por-forma) |
 | 905 | 946 | Electrorrayo | Donante nativo verificado | manejadores del movimiento 13; carga como Viento Cortante; sin la subida de At. Esp. ni el ataque inmediato con lluvia; Blanco 2 y Negro 2: carga un turno y golpea en el siguiente |
 | 906 | 947 | Teraclúster | Lógica de Showdown no aplicable | sin Terapagos teracristalizado, siempre Normal |
 | 907 | 948 | Láser Veleidoso | Lógica propia sin verificación suficiente | runtime: 30 % de doble potencia con BattleRandom, solo fuera de la simulación de la IA; en la prueba no salió el doble |
