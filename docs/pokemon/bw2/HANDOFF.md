@@ -1157,3 +1157,10 @@ Los siete Confites ya se recogieron y guardaron en cada edición. La fase 5 sigu
 Runtime `676e4c1`. Las dos ediciones verificaron A, B, F, A con Blanco y A con Gris en Gen5 139 y P con el paquete histórico 138. Todos los replays conservaron el guardado. Rust 245 habituales y seis optativas. CTest 5 de 5. No se regeneran los paquetes ni las semillas para este cambio. Una instalación anterior debe incorporar el ejecutable y recompilar ov302. [Pruebas](TESTS.md#búsqueda-nacional-por-inicial)
 
 La fase 5 sigue abierta. Siguiente paso de Pokédex. El miembro 5 de `a/0/9/7` es el orden alfabético nativo de 649 especies. En las dos ROM españolas coincide con la ordenación de los nombres normalizados del banco 90 y con el ID como desempate. Reutilizar la lista de IDs completos para ampliarlo. Dejar los órdenes por medidas y el filtro de silueta en sus rutas originales hasta contar con sus datos y pruebas. Siguen pendientes los recorridos jugables de los evolutivos equipados y un encuentro fijo con variante de Alcremie superior a 31.
+
+
+### Gen5 139 · Orden alfabético nacional
+
+Runtime `a6fd65f`. Las dos ediciones devuelven Alcremie, Ferroseed y Paras en orden alfabético. El orden numérico conserva sus posiciones y el filtro A se puede combinar con «Alfabética». El control previo en Negro 2 devolvía solo Ferroseed y Paras. Para aplicar el bloque de búsqueda sobre una instalación previa hay que actualizar el runtime recompilando ov302. Los paquetes de expansión y sus semillas conservan su compatibilidad. [Pruebas](TESTS.md#orden-alfabético-nacional)
+
+En el replay histórico `alcremie/runs/20261206-022135-captura-31-b2`, ov167 recibe a Alcremie con forma 38 y antes de registrar la captura reduce el valor a 6. El control de variante 30 llega intacto. `BattleMonCore::baseForm` ocupa cinco bits en 0x1b. `BattleMon_WriteToSrc`, `Clear_ForSwitch` y `Clear_ForFainted` recuperan esos cinco bits y pueden borrar el sexto del guardado. Siguiente tarea. Conservar el bit durante la vida del combatiente y volver a probar encuentros de rango alto en las dos ediciones.

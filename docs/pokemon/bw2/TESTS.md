@@ -2189,3 +2189,10 @@ Runtime `676e4c1`. Recompilación incremental de ov302 en las dos ROM españolas
 Las capturas de `alcremie/runs/*-dex-inicial-*` muestran el resultado efectivo. Ver `frame-11900.png` para A y F, `frame-11400.png` para B, `frame-14700.png` para A con Blanco, `frame-14600.png` para A con Gris, y `frame-12500.png` para P con 138. El guardado quedó intacto en cada replay. Los primeros intentos tocaron el texto de la letra. La coordenada correcta está en su casilla, x135 en la pantalla inferior. Se usaron `pokedex-buscar.inputs` con las pulsaciones `alcremie/pokedex-inicial-*.touches`, los guardados `alcremie/<edición>/estado-dex` y los paquetes `confites-r2`. El caso P usa los guardados `formas-equipadas/lista/*-busqueda-codigo-<edición>/state` y los paquetes `formas-equipadas/<edición>/mascaras`.
 
 Pasaron 245 pruebas habituales de Rust, las seis optativas en procesos separados y las cinco suites CTest. La prueba nueva cubre la decodificación de la inicial, el plegado de acentos y el rechazo de offsets inválidos.
+
+
+### Orden alfabético nacional
+
+Runtime `a6fd65f`. La colación del banco 90 reproduce las 649 posiciones del miembro 5 de `a/0/9/7` en los dos juegos españoles. Usa letras sin acentos y el ID para resolver empates. Con el runtime anterior, «Alfabética» en Negro 2 daba dos resultados, Ferroseed y Paras, aunque el guardado tenía Alcremie capturado. Con el cambio, ambas ediciones muestran **Alcremie 869, Ferroseed 597 y Paras 046**, en ese orden. Al combinar la ordenación con la inicial A, solo aparece el Alcremie registrado en su forma 62. Al volver al orden numérico aparecen **Paras, Ferroseed y Alcremie**. Los seis recorridos conservan el guardado.
+
+Las evidencias están en `alcremie/runs/*-dex-orden-*`, en los fotogramas 11900 para los órdenes completos y 13300 para Alfabética con A. Se usaron los guardados `alcremie/<edición>/estado-dex` y los paquetes `confites-r2`. Recompilación incremental de ov302 con 260 unidades reutilizadas por edición. Pasaron 245 pruebas habituales de Rust.
