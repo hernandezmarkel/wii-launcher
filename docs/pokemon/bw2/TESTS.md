@@ -2304,3 +2304,33 @@ Se abrió el motor del Coliseo en dos procesos por edición con copias de QA. Lo
 Evidencia en `build-pokemon/qa-auditoria-combate/enlace-local`, con archivos de entrada por proceso, trazas de las dos instancias y pantallas. Los equipos se prepararon para los ensayos. La prueba moderna acredita el efecto de Coránima y la conservación de Pluma Feérica. El multiplicador de la Pluma se verificó anteriormente en sus propias pruebas y este combate no cuantifica su efecto. Las pruebas de combates completados conservan los guardados de sus cuatro procesos por caso de dos ediciones. [Reproducción](BUILD.md#pruebas-del-coliseo-local)
 
 Las primeras desconexiones cerraban el proceso supervisor de Gen5. El proceso que ejecutaba ARM9 y mantenía el socket siguió vivo. El auditor final ejecuta directamente el proceso de juego y comprueba su cierre. Pasaron 249 pruebas habituales de Rust, seis optativas en procesos separados y las cinco suites de CTest.
+
+### Megaevolución, relevo y acceso desde el campo
+
+Runtime `1f4cdff`, Gen5 139. Con la Charizardita X equipada y sin pulsar MEGA, el anfitrión transformaba al invitado como si fuera IA. La prueba `mega-ninguna-b2-r1` registró forma 1 y habilidad 181 en su motor, frente a forma 0 y habilidad 66 en el invitado. El enlace transmite la elección al confirmar el ataque y la entrega al comprobador antes de reproducir las acciones. La selección queda limitada al entrenador correspondiente.
+
+| Escenario | Negro 2 español | Blanco 2 español | Evidencia |
+| --- | --- | --- | --- |
+| Charizardita X sin elegir MEGA | `mega-ninguna-b2-r2` | `mega-ninguna-w2-r3` | Forma 0, Mar Llamas, misma resolución en ambos procesos. |
+| MEGA temporal confirmada | `mega-anfitrion-b2-r3` | `mega-invitado-w2-r2` | El anfitrión o el invitado activa MEGA con R. Los dos motores ven forma 1 y Garra Dura. Al volver al mapa se conserva el Charizard de la partida. |
+| Mega-Charizard X permanente | `mega-permanente-b2-r3` | `mega-permanente-w2-r1` | La forma 1 y Garra Dura permanecen activas sin piedra. El guardado original conserva la megaforma. |
+| Relevo tras perder al primer Pokémon | `relevo-b2-r4` | `relevo-w2-r4` | El jugador elige a Zigzagoon tras caer Rattata. Se cotejan las seis acciones de tres turnos y los dos KO. |
+| Entrada desde el mapa, ROM y guion originales | `campo-b2-r3` | `campo-w2-r3` | Ambas copias entran al Coliseo con L+R+Select. En cada pareja coinciden RNG, PP, etapas y PS y se vuelve al mapa. |
+
+Los primeros replays de relevo dejaban seleccionado el primer Pokémon debilitado o abrían Movimientos. Se corrigieron los toques del auditor para seleccionar el segundo y confirmar «Cambiar». Los replays r4 obtuvieron dos KO en tres turnos. El criterio inicial esperaba que el segundo rival cayera de un golpe. Las trazas archivadas pasaron al corregir la comprobación de PP para contar las acciones ejecutadas. El acceso desde el mapa usa `caad900`. El auditor prepara los equipos en copias y usa la ROM base directamente en ese escenario.
+
+### Discrepancias y latencia del enlace
+
+Runtime `779db1b`, Gen5 139. Las cachés de ambas ediciones recompilaron la unidad de ov167 y reutilizaron las restantes.
+
+| Escenario | Negro 2 español | Blanco 2 español | Resultado medido |
+| --- | --- | --- | --- |
+| Discrepancia del comprobador nativo | `desync-b2-r1` | `desync-w2-r1` | Placaje de potencia 50 en el anfitrión y 1 en el invitado. El invitado detecta la diferencia y cierra el enlace. Ambos vuelven al mapa sin ganador y conservan sus equipos y los hashes SHA-256 de sus guardados. |
+| Demora asimétrica con salida desde el campo | `latencia-b2-r1` | `latencia-w2-r1` | Relé TCP local con 70 ms en la ida y 130 ms en la vuelta por bloque reenviado. Coinciden RNG, PS, PP y etapas. Ambos vuelven al campo con resultados opuestos y guardados intactos. |
+| Regresión positiva de expansión y dobles | `desync-mega-b2-r1` | `desync-dobles-w2-r1` | Activación temporal de la mega del anfitrión en Negro 2 y Surf con aliado inmune en dobles en Blanco 2. Coinciden los estados entre los procesos y se conservan los guardados. |
+
+Pasaron las 249 pruebas habituales de Rust, las seis optativas en procesos separados y las cinco suites de CTest. Las pruebas de red se ejecutaron íntegramente en el mismo ordenador.
+
+### Negociación de reglas y combate cruzado con expansión
+
+Runtime `d5b09d1`. En `negociacion-b2-r1` y `negociacion-w2-r1`, los cuatro procesos rechazaron Placaje con dos potencias durante el saludo. Ninguno envió el equipo ni abrió el Coliseo y los cuatro guardados conservaron su SHA-256. En `cruzado-expansion-b2-w2-r1`, Negro 2 y Blanco 2 completaron un individual con las tablas de expansión de cada ROM. Ambas instancias recibieron el RNG `d31b10d7`, registraron la forma nocturna de Lycanroc (851, forma 1), Coránima, Fuerza Lunar y Pluma Feérica, y coincidieron en la subida a +1 de Ataque Especial, PP 15 a 14 y el KO. Ambas regresaron al mapa con resultado y guardado intacto. Pasaron 249 pruebas habituales de Rust después del cambio de negociación.

@@ -49,7 +49,13 @@ La orden `0x107` y la respuesta `0x108` se observaron en ambos juegos. Las traza
 
 El runtime `d36d39f` negocia el formato antes de iniciar el combate. En los dos ports se comprobó la vuelta al campo del anfitrión si el invitado se cierra tras la primera orden. Se completó también un individual con Negro 2 de anfitrión y Blanco 2 de invitado, optativo para el catálogo base. El enlace mantiene el rechazo por defecto de ediciones distintas. El cruce del contenido moderno requiere validar los catálogos de combate.
 
-El acceso actual requiere el guion de QA y dos copias independientes. La primera integración para partidas normales debe iniciar el Coliseo deliberadamente desde una opción de sesión privada. Mantener el aislamiento de guardados, equipos y resultados del Randomlocke. Quedan las megas, cambios elegidos por el jugador, turnos múltiples, latencia, restablecimiento del enlace, cruce con catálogos ampliados, conexión entre ordenadores e interfaz del launcher. El comprobador compara estados en QA. Falta transformar esa comparación en una detección activa durante una partida.
+El runtime `caad900` añade una entrada explícita desde el mapa con L+R+Select en las sesiones locales habilitadas. Se completó un individual en cada edición desde el campo de la ROM original. El guardado de cada copia sigue en memoria durante el proceso de prueba. En el Coliseo se verificaron las megas temporales y permanentes, el relevo del invitado y tres turnos sincronizados. El auditor compara estados tras las acciones.
+
+En `779db1b`, el aviso de `BattleServer_CheckCmdMismatch` cancela el enlace y permite que el juego devuelva a ambos al mapa sin resultado. Se reprodujo una discrepancia real al cargar un Placaje de 50 de potencia en el anfitrión y de 1 en el invitado. Las dos ediciones también completaron un combate con 70 ms de demora añadida en un sentido y 130 ms en el otro. Quedan nuevas sesiones dentro del mismo proceso, la conexión entre ordenadores y la integración del launcher.
+
+En `d5b09d1`, el saludo compara los CRC de las tablas que ven ambos motores para especies y formas, movimientos y objetos, incluidos los cambios parciales y el contenido reubicado por G5RP. También compara los auxiliares de objetos y habilidades, el límite de especies y si está habilitado el tipo Hada. Se rechazan diferencias antes de compartir los equipos. Los cambios de mapas, encuentros y otros datos fuera de esas tablas pueden diferir entre jugadores. El cruce con el catálogo de expansión equivalente pasó de Negro 2 a Blanco 2.
+
+Las semillas que difieran en las tablas comprobadas no pueden enfrentarse con este prototipo. Para admitirlas, hay que resolver cómo compartir las reglas del combate y las asignaciones de cada forma. Los CRC detectan diferencias accidentales en la prueba local. La futura conexión entre ordenadores necesita autenticación de la sesión.
 
 ### Evoluciones mediante intercambio equipado
 

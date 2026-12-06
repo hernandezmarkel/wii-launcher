@@ -1227,3 +1227,19 @@ Runtime `d36d39f`. Se cerró al invitado durante el combate y el anfitrión regr
 El acceso sigue acotado al guion de QA y al bucle local TCP. Siguiente acción en el Coliseo. Probar una mega permanente y una piedra equipada con y sin elección de MEGA. Comparar el estado de forma y habilidad en los dos procesos tras ejecutar la acción. La selección temporal del runtime se guarda por entrenador en cada proceso, y la ruta anterior trata el otro bando como IA. Seguir después con cambios, dos turnos consecutivos, recuperación de conexión y un acceso desde una partida normal.
 
 Fase 05 abierta. Spritzee y Swirlix conservan sus objetos y el método 6. El transporte del Club Unión tiene su propio flujo de confirmación, persistencia y evolución. La siguiente tarea de esta fase es conectar ese flujo para un intercambio normal y verificar la obtención de ambos objetos en una semilla ordinaria. Los 25 iconos quedan oficialmente aplazados. [Ruta nativa y dependencias](COMBATE_PRIVADO.md#evoluciones-mediante-intercambio-equipado)
+
+### Gen5 139 · Elección de MEGA y arranque desde el mapa
+
+Runtime `1f4cdff` y `caad900`. Se corrigió la megaevolución involuntaria del invitado transmitiendo su decisión confirmada al motor. Pasaron los controles sin activación, la mega permanente, la activación del anfitrión en Negro 2 y la del invitado en Blanco 2. Ambos ports procesaron un relevo y tres turnos con coincidencia de las seis acciones. La entrada directa desde el campo funciona en dos procesos por edición, con el guion original y guardados de prueba intactos. Se activa solo en la sesión local habilitada. [Pruebas](TESTS.md#megaevolución-relevo-y-acceso-desde-el-campo)
+
+La semilla histórica `alcremie-139` contiene Dulce de Nata en el guion 7080 y Saquito Fragante en 7381 en ambas ediciones. Los actores normales están en `mistralton_cave` y `dragonspiral_tower_6` respectivamente. La lectura de los NARC acredita ubicaciones generadas. Quedan la recogida jugando y el intercambio desde una Randomlocke normal. El código de intercambio del Club Unión conserva el método 6.
+
+### Gen5 139 · Desincronización y latencia
+
+Runtime `779db1b`. El comparador nativo detectó una simulación incompatible en ambas ediciones. Los dos procesos retornaron al campo sin ganador y mantuvieron los equipos y los SHA-256 de los guardados. Los controles positivos completaron un individual por edición con demora asimétrica simulada, una mega temporal en Negro 2 y un doble en Blanco 2. Pasaron 249 pruebas habituales de Rust, seis optativas en procesos separados y cinco suites de CTest. [Resultados](TESTS.md#discrepancias-y-latencia-del-enlace)
+
+### Gen5 139 · Negociación de datos de combate
+
+Runtime `d5b09d1`. Compara las tablas activas de especies y formas, movimientos y objetos y los auxiliares de objetos y habilidades antes de enviar equipos. Ambas ediciones rechazaron datos incompatibles. Pasó el combate cruzado del Negro 2 anfitrión contra Blanco 2 invitado con expansión equivalente, incluyendo Coránima y Fuerza Lunar. No fue necesario regenerar paquetes, semillas ni C del juego. [Pruebas](TESTS.md#negociación-de-reglas-y-combate-cruzado-con-expansión)
+
+Siguiente tarea de la fase 5. Conservar las filas de método 6 y preparar una sesión aislada del Club Unión que ejecute `PoketradeSave_StepCheckEvolution`. La prueba jugable deberá partir de dos ejemplares y objetos conseguidos en las semillas normales. Acreditar la evolución y los dos guardados tras cancelar o completar el intercambio antes de habilitar persistencia. Siguiente tarea del Coliseo. Validar nuevas sesiones tras terminar o desconectar y conectar la selección del launcher a un transporte privado autenticado. El TCP experimental sigue limitado al bucle local.

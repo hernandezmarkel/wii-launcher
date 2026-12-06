@@ -468,3 +468,9 @@ py tools/campo/combate-privado-qa.py $env:WL_GEN5_EXE $cache $estado "$q/enlace-
 Para Blanco 2, usar `w2` y `pokemon-white-2`. Cada salida debe ser nueva. La prueba moderna añade una copia local del parche a la salida. Los resultados incluyen la comparación de los dos motores y el hash de ambos guardados. Las ROM, guardados y paquetes de partida quedan fuera de Git. [Evidencia](TESTS.md#combate-privado-en-el-coliseo)
 
 Para cruzar las ediciones con el catálogo base, añadir `--invitado` seguido de la caché y el estado de la otra edición. El anfitrión y el invitado reciben guiones locales específicos de sus respectivas ROM.
+
+La opción `--campo` evita el parche de guion y reproduce la entrada desde el mapa. Cada proceso lee una copia de la partida. En dicha sesión, `GEN5_LOCAL_BATTLE_FIELD=1` habilita L+R+Select al terminar de cargar el mapa. Para el relevo de tres turnos, ejecutar el auditor con `--relevo`. Para megas, el auditor admite `--mega permanente`, `--mega ninguna`, `--mega anfitrion` y `--mega invitado` junto a `--expansion`. También acepta el G5RP del escenario moderno ya preparado para evitar otra copia local del mismo paquete.
+
+El auditor admite `--campo --latencia-ms 70 130` para ensayar demora asimétrica en el enlace local y `--campo --reglas-incompatibles` para comprobar el rechazo de un catálogo incompatible antes de abrir el Coliseo. `--campo --desincronizacion` reproduce la discrepancia durante el combate con el runtime histórico `779db1b`, anterior a la negociación de datos.
+
+Para ensayar el cruce con la expansión, usar `--expansion` con el paquete del anfitrión y añadir `--invitado <caché> <estado>` y `--expansion-invitado <paquete>` con la caché, estado y paquete de la otra edición. Se pueden reutilizar los dos paquetes preparados en `enlace-local/moderno-{b2,w2}-r1/coliseo.g5rp` con sus auxiliares. El runtime rechaza equipos sin intercambiarlos si difieren las tablas de combate.
