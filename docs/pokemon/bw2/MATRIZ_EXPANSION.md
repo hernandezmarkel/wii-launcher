@@ -2,8 +2,12 @@
 
 Relevo del 27/11/2026. Alcance vigente hasta Leyendas Z-A, Megadimensión y las habilidades publicadas en Champions. Los dos ports comparten Gen5 Recomp. [Plan](PLAN_EXPANSION.md) · [Límites](LIMITES_EXPANSION.md) · [Pruebas](TESTS.md) · [Relevo](HANDOFF.md)
 
+El [workflow de la 1.0](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10) clasifica las fases y recoge su backlog. Los combates privados son obligatorios. El Dualocke completo se retoma después de la 1.0.
+
 | Fase | Área | Estado | Evidencia y trabajo restante |
 | --- | --- | --- | --- |
+| 10 | Level Cap y entrenadores | PARCIALMENTE IMPLEMENTADO | El generador conserva los niveles en el manifiesto y admite modo informativo. Quedan la validación del progreso con varias semillas y los bosses ya previstos en el workflow. |
+| 10 | Combate privado por Internet | PENDIENTE | El motor ARM9 conserva el combate de comunicación. El host actual no ejecuta la capa inalámbrica de ARM7. Faltan transporte, sesión de combate, validación cruzada y pruebas de preservación de guardados. [Investigación](COMBATE_PRIVADO.md) |
 | 00 | Auditoría y recuperación de Claude | COMPLETADO Y VERIFICADO | Launcher desde `02db758` y runtime desde `1d2180a`. Recuperados los seis cambios locales del launcher y uno del runtime. Hay línea base de compilación y pruebas en ambos repositorios. |
 | 01 | Límites del motor | PARCIALMENTE IMPLEMENTADO | Anchos y colisiones principales confirmados. Faltan el mapa de escrituras de habilidad y forma y las dependencias completas de guardados, gráficos y combate. |
 | 02 | Preparación del motor | PARCIALMENTE IMPLEMENTADO | G5RP en memoria, frontera NTR/TWL y gancho de límite de especie operativos. Datos personales y guardado verificados con un ID de habilidad de 16 bits. Formas generales, Pokédex y tablas de objetos ampliadas pendientes. |

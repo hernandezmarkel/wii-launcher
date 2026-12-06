@@ -173,3 +173,8 @@ Shellos del Mar Este conservó la forma 1 y la habilidad 263 tras captura, dos g
 ### Prioridad de movimiento · capacidad 22
 
 27/11/2026. Alas Vendaval cambia el orden real de acción en ambas ediciones y funciona con megas permanentes. Una mega temporal que la obtiene al transformarse la aplica desde el turno siguiente. El grupo queda con 6 verificadas, 1 parcial, 35 provisionales y 108 pendientes. [Pruebas](TESTS.md#alas-vendaval--capacidad-22)
+
+
+## 06/12/2026 · Objetivo de la primera versión
+
+Fase 05 en curso, Gen5 139 `fd0752f` y launcher `ac4a163` como base de este cambio de prioridades. La versión 1.0 debe completar la aventura de Randomlocke en ambos ports e incluir combates privados por Internet, individuales y dobles, con equipos de las partidas. Los sistemas cooperativos del Dualocke siguen en el backlog. El cierre exige resultados de progresión, compatibilidad de guardados, integración gráfica y combates en dos equipos. [Workflow](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10) · [Relevo](HANDOFF.md)

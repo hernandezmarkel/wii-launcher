@@ -2,11 +2,44 @@
 
 25/11/2026, Claude. Estado: vía C elegida por el usuario el 25/11/2026.
 
-## Workflow vigente · relevo del 26/11/2026
+## Workflow vigente de la versión 1.0
+
+El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Negro 2 españoles y combatir por Internet contra un amigo desde el juego. La fase 05 continúa activa. La numeración conserva el workflow maestro de Pokémon Gen5 Expansion. El cierre V2 detallaba los criterios de auditoría, motor, recursos, catálogos, randomización, instalación y QA que siguen aplicando.
+
+| Fase del workflow maestro | Clasificación | Entrega pendiente para la 1.0 |
+| --- | --- | --- |
+| 00 y 01. Auditoría y límites | Obligatoria | Actualizar la matriz y comprobar rutas de IDs, guardados, progresión y combate antes de modificar sistemas compartidos. |
+| 02. Motor | Obligatoria | Estabilidad, compatibilidad de guardados anteriores, Pokédex ampliada con vistos, capturados, formas y búsqueda, y mensajes de error verificables. |
+| 03. Especies y recursos | Obligatoria | Las 376 especies añadidas y todas las formas admitidas. Completar auditoría de identidad, iconos, animaciones de especies y gritos. |
+| 04. Movimientos | Obligatoria para efectos y MT | Completar lógica, efectos, compatibilidad de MT y regresión de los donantes de Gen V. Las animaciones propias de los movimientos pasan al backlog. |
+| 05. Objetos | Obligatoria y en ejecución | Cerrar las pruebas del inventario aprobado de 224 entradas, evolutivos equipados, persistencia, iconos, obtención y Randomlocke. Terminar los pendientes de Pokédex que se trabajan en este bloque. |
+| 06. Habilidades | Obligatoria | Completar efectos reales, incompatibilidades intencionadas y persistencia de identificadores. |
+| 07 y 08. Formas y megas | Obligatoria | Formas independientes, megas temporales y permanentes, restauración y bosses autorizados. Conservar las decisiones de diseño abiertas. |
+| 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. Verificar los casos equipados al cerrar objetos. |
+| 10. Randomizador | Obligatoria | Generación completa, Level Cap, entrenadores y bosses, persistencia, semillas deterministas e integración gráfica. Conservar el modo informativo aprobado de Level Cap hasta acordar cualquier restricción. |
+| Después de 05. Combate privado | Obligatoria | Reutilizar el motor de combate del port y validar individuales y dobles por Internet con equipos de Randomlocke. Depende de compatibilidad de versión y datos y aislamiento de guardados. |
+| 11 y 12. QA y cierre | Obligatoria | Validar ambos ports, actualización e integración gráfica, conexión entre redes distintas, desconexiones y recorridos completos desde el inicio hasta el postgame con varias semillas. |
+| Optimización y presentación fuera de los criterios de estabilidad | Opcional | Telemetría adicional y mejoras visuales y de rendimiento cuando no afecten el cierre. Rankings, matchmaking público y espectadores quedan fuera de 1.0. |
+
+### Backlog posterior a la 1.0
+
+| Tarea aplazada | Trabajo que se conserva |
+| --- | --- |
+| Dualocke completo y reglas multijugador automáticas | Pantallas, modelos, contratos y herramientas existentes. |
+| Sincronización de capturas, SoulLink y rutas compartidas | Diseño, pruebas y documentación existentes. |
+| Visualización en tiempo real del equipo del rival y ruleta de recompensas | Interfaz y contratos ya desarrollados. |
+| Animaciones propias de los movimientos | Donantes funcionales activos. Se conservan 119 recursos B2MA, 113 enlaces, extractores e inventarios. |
+| Chapa Plateada | Requisitos, inventario y decisión de alcance vigentes. |
+
+### Puerta de cierre de la 1.0
+
+La aventura completa y el postgame se recorren por edición con varias semillas. Registrar los tramos cubiertos por ejecución real o automatizada y los checkpoints, incluidos rivales, gimnasios, Equipo Plasma, Alto Mando y campeón. Queda abierta la versión mientras haya fallos críticos de progresión, captura, evolución, forma, guardado o combate. El online se acredita con dos partidas reales, validación de versiones, formatos individual y doble, salida normal y desconexiones. Los dos guardados originales deben conservar sus hashes y seguir abriendo. [Investigación de combate privado](COMBATE_PRIVADO.md) · [Pruebas](TESTS.md)
+
+## Prioridades históricas · relevo del 26/11/2026
 
 La [matriz vigente](MATRIZ_EXPANSION.md) conserva las fases 00–12 del workflow maestro y recoge el alcance hasta Leyendas Z-A, Megadimensión y habilidades oficiales de Champions. El orden de ejecución del cierre V2 se actualizó el 02/12/2026. Se validan cambios en ambas ROM españolas y por capas, desde datos y compilación hasta combate y persistencia.
 
-### Prioridades vigentes del cierre V2
+### Prioridades del cierre V2 del 02/12/2026
 
 1. Corrección de errores del motor.
 2. Habilidades modernas.

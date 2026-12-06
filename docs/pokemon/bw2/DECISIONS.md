@@ -202,3 +202,10 @@ La Máscara Turquesa identifica la forma por defecto de Ogerpon. Por decisión d
 ## Confites y formas de Alcremie (Gen5 139)
 
 Se adopta la evolución por Piedra Día de Pokémon Añil. Su copia local define el método `SHINYSTONE` y calcula la crema por `personalID % 9`. El orden de decoraciones sigue sus filas y sus PNG, contrastados con las identidades de los Confites. El ejemplar sin Confite evoluciona a Vainilla con Fresa. Con un Confite equipado, su ID fija la decoración y se consume al evolucionar. Los siete objetos quedan sin precio de tienda. [Milcery en Pokémon Añil](https://wikipokemonanil.com/pokemon/milcery.html) · [Formas de Alcremie](https://www.wikidex.net/wiki/Alcremie)
+
+
+## 06/12/2026 · Alcance aprobado para Gen5 Expansion 1.0
+
+La primera versión exige completar una Randomlocke con toda la expansión en ambas ediciones y poder combatir en el juego contra un amigo por Internet en individuales y dobles. El combate privado conserva ambos guardados y verifica que las versiones sean compatibles. Incluye las especies, habilidades, movimientos, objetos, formas y megas ya aprobados, Level Cap, entrenadores, bosses e integración gráfica. Se conserva la decisión previa del Level Cap informativo. Las decisiones de balance y progresión pendientes siguen abiertas.
+
+Se aplazan el Dualocke completo, sincronización de capturas, SoulLink, rutas compartidas, equipo rival en tiempo real, ruleta, reglas multijugador automáticas, animaciones propias de movimientos y Chapa Plateada. Sus implementaciones y documentación se mantienen en el proyecto. El catálogo de la fase 05 sigue en 224 entradas activas. La validación integral incluye varias semillas, progresión completa, postgame, partidas anteriores y desconexiones entre dos jugadores. [Workflow vigente y backlog](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10)
