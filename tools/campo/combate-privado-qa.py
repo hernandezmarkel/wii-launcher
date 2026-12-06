@@ -178,6 +178,11 @@ def main():
     parser.add_argument("--latencia-ms", type=int, nargs=2, metavar=("IDA", "VUELTA"),
                         help="retarda los datos de las dos direcciones del enlace local")
     parser.add_argument("--campo", action="store_true", help="abre el Coliseo desde el campo sin parche de guion")
+    confirmacion = parser.add_mutually_exclusive_group()
+    confirmacion.add_argument("--confirmacion-tardia", action="store_true",
+                              help="el invitado espera hasta el fotograma 2800 para confirmar desde el campo")
+    confirmacion.add_argument("--confirmacion-unilateral", action="store_true",
+                              help="el invitado no confirma y ambos permanecen en el campo")
     parser.add_argument("--invitado", nargs=2, type=Path, metavar=("CACHÉ", "ESTADO"),
                         help="caché y guardado de la otra edición para el ensayo cruzado")
     parser.add_argument("--expansion-invitado", type=Path,
@@ -189,6 +194,10 @@ def main():
         parser.error("las demoras deben ser no negativas")
     if (args.desincronizacion or args.reglas_incompatibles) and (not args.campo or args.invitado):
         parser.error("el ensayo de discrepancia requiere --campo y dos instancias de la misma edición")
+    confirmar_campo = args.confirmacion_tardia or args.confirmacion_unilateral
+    if confirmar_campo and (not args.campo or args.relevo or args.desconexion
+                            or args.desincronizacion or args.reglas_incompatibles or args.mega):
+        parser.error("la confirmación asimétrica requiere --campo sin otro control negativo ni replay específico")
     if args.mega and not args.expansion:
         parser.error("el ensayo de megaevoluciones requiere --expansion")
     if args.expansion_invitado and not (args.invitado and args.expansion):
@@ -215,6 +224,12 @@ def main():
         inicio = [f"{i}-{i + 12}:l+r+select" for i in range(1000, 3000, 300)]
     botones = [f"{i}-{i + 8}:a" for i in range(3100 if args.campo else 1650, cuadros - 40, 100)]
     replay.write_text("\n".join([*inicio, *botones]) + "\n", encoding="ascii")
+    replay_tardio = root / "replay-campo-invitado.inputs"
+    if confirmar_campo:
+        confirmaciones = [] if args.confirmacion_unilateral else [
+            f"{i}-{i + 12}:l+r+select" for i in range(2800, 3300, 150)
+        ]
+        replay_tardio.write_text("\n".join([*confirmaciones, *botones]) + "\n", encoding="ascii")
     replay_mega = root / "replay-mega.inputs"
     if args.mega in ("invitado", "anfitrion"):
         boton_mega = [f"{i}-{i + 5}:r" for i in range(3100, 5200, 100)]
@@ -266,6 +281,8 @@ def main():
             guardado = estado / "save.bin"
             original = sha(guardado)
             entradas = replay
+            if rol == "join" and confirmar_campo:
+                entradas = replay_tardio
             if rol == "join" and args.desconexion:
                 entradas = espera
             if rol == "join" and args.relevo:
@@ -327,6 +344,13 @@ def main():
                 if rol == "host" and (code != 0 or "the other process closed the connection" not in run
                                       or "aborted and returned to the field, adventure team unchanged: true" not in run):
                     raise RuntimeError("El anfitrión no regresó al campo tras perder al invitado")
+            elif args.confirmacion_unilateral:
+                recibio = "private link received the peer's field team" in run
+                ofrecio = "private link offered the current field team" in run
+                if code != 0 or ofrecio != (rol == "host") or recibio != (rol == "join"):
+                    raise RuntimeError(f"{rol} no permaneció disponible para la segunda confirmación")
+                if "native Coliseum event started" in run:
+                    raise RuntimeError(f"{rol} abrió el Coliseo sin confirmación del invitado")
             elif args.reglas_incompatibles:
                 if code == 0 or "incompatible battle data" not in run:
                     raise RuntimeError(f"{rol} no rechazó las reglas incompatibles")
@@ -340,6 +364,14 @@ def main():
                 if motivo not in run:
                     raise RuntimeError(f"{rol} no registró la causa esperada de la cancelación")
             else:
+                if args.campo:
+                    confirmaciones = [
+                        run.find("private link offered the current field team"),
+                        run.find("private link received the peer's field team"),
+                    ]
+                    inicio_coliseo = run.find("native Coliseum event started")
+                    if not all(0 <= marca < inicio_coliseo for marca in confirmaciones):
+                        raise RuntimeError(f"{rol} abrió el Coliseo antes de validar ambas confirmaciones")
                 evidencia[rol] = comprobar(rol, code, run, bool(args.expansion), args.dobles, args.mega, args.relevo)
         if evidencia and evidencia["host"] != evidencia["join"]:
             raise RuntimeError("Las dos instancias discrepan en el RNG o el estado tras las acciones")

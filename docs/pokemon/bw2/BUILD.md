@@ -474,3 +474,5 @@ La opción `--campo` evita el parche de guion y reproduce la entrada desde el ma
 El auditor admite `--campo --latencia-ms 70 130` para ensayar demora asimétrica en el enlace local y `--campo --reglas-incompatibles` para comprobar el rechazo de un catálogo incompatible antes de abrir el Coliseo. `--campo --desincronizacion` reproduce la discrepancia durante el combate con el runtime histórico `779db1b`, anterior a la negociación de datos.
 
 Para ensayar el cruce con la expansión, usar `--expansion` con el paquete del anfitrión y añadir `--invitado <caché> <estado>` y `--expansion-invitado <paquete>` con la caché, estado y paquete de la otra edición. Se pueden reutilizar los dos paquetes preparados en `enlace-local/moderno-{b2,w2}-r1/coliseo.g5rp` con sus auxiliares. El runtime rechaza equipos sin intercambiarlos si difieren las tablas de combate.
+
+El modo `--campo` conserva la entrada L+R+Select. Con `--confirmacion-tardia` se ejercita una demora en la decisión del invitado. `--confirmacion-unilateral` verifica que la oferta del anfitrión llega y ambos procesos permanecen en el mapa.

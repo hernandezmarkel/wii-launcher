@@ -2347,3 +2347,14 @@ El recorrido parte del guardado de Ruta 19 creado por el juego y avanza mediante
 | `acceso-evolutivo-70`, Dulce de Nata (705) | `004337-ruta-r5-b2-705` y `004432-recarga-b2-705` | `004336-ruta-r5-w2-705` y `004432-recarga-w2-705` |
 
 Las salidas están en `partidas/20261207-*`. Capturas de recogida en `frame-06200.png` y de bolsa tras recarga en `frame-02800.png`. El primer ensayo con el guion 7001 tomó el ramal inferior. Se escogió una semilla con la bola del tramo este (7323) y se cruzó la ruta con los controles del juego. La obtención queda verificada. La evolución sigue pendiente en el flujo normal del Club Unión.
+
+### Confirmación por separado desde el mapa
+
+Runtime `389fd93`. El auditor exige que cada proceso ofrezca su equipo actual y reciba el del otro antes de abrir el Coliseo. Las entradas del anfitrión empiezan a confirmar en el fotograma 1000 y las del invitado en el 2800. Los dos motores coinciden en RNG, PS, PP y etapas cuando se completa el combate.
+
+| Caso | Negro 2 español | Blanco 2 español |
+| --- | --- | --- |
+| Confirmación tardía | `campo-espera-b2-r1`, con demoras de 70 y 130 ms | `campo-espera-w2-r1` |
+| Solo confirma el anfitrión | `campo-unilateral-b2-r1` | `campo-unilateral-w2-r1` |
+
+Los casos unilaterales reciben la oferta y se quedan en el campo. Los confirmados regresan al mapa con victoria y derrota, los equipos previos al combate y los mismos hashes de sus guardados. `campo-dobles-b2-r1` confirmó el mismo flujo en dobles. `campo-reglas-w2-r1` siguió rechazando el catálogo incompatible antes de ofrecer equipos. Estas pruebas usan TCP de bucle local. Queda probar un cambio real de equipo entre el arranque del proceso y la confirmación.

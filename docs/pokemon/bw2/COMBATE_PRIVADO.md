@@ -57,6 +57,8 @@ En `d5b09d1`, el saludo compara los CRC de las tablas que ven ambos motores para
 
 Las semillas que difieran en las tablas comprobadas no pueden enfrentarse con este prototipo. Para admitirlas, hay que resolver cómo compartir las reglas del combate y las asignaciones de cada forma. Los CRC detectan diferencias accidentales en la prueba local. La futura conexión entre ordenadores necesita autenticación de la sesión.
 
+En `389fd93`, al entrar desde el mapa cada jugador confirma el equipo que tiene en ese momento. El Coliseo espera los dos equipos. El chequeo al volver al campo compara contra el equipo activo que había justo antes del combate. Si un equipo cambia tras confirmarlo y antes de empezar, el enlace se cierra. Los ensayos de confirmación tardía y unilateral pasaron en las dos ediciones. El enlace de campo y el ensayo con actor distinguen su protocolo durante el saludo. [Pruebas](TESTS.md#confirmación-por-separado-desde-el-mapa)
+
 ### Evoluciones mediante intercambio equipado
 
 El catálogo genera las filas de método 6 para Spritzee con Saquito Fragante y Swirlix con Dulce de Nata. Los dos objetos son elegibles en las fuentes que usan el catálogo general de la semilla. Las tiendas aleatorias los excluyen mientras carezcan de precio. El intercambio de NPC termina en `FIELD_TRADE_STEP_FINISH` después de copiar el Pokémon recibido. La ruta de jugadores del Club Unión llama a `PoketradeSave_StepCheckEvolution`, que entrega el recibido y el ejemplar enviado a `CheckEvolveSpecies`. `UnionCommand_Trade` encadena la animación evolutiva y vuelve a abrir el campo. Esta es la ruta pendiente para usar los objetos equipados con un ejemplar de una partida normal.
