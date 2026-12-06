@@ -12,7 +12,7 @@ El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Ne
 | 02. Motor | Obligatoria | Estabilidad, compatibilidad de guardados anteriores, Pokédex ampliada con vistos, capturados, formas y búsqueda, y mensajes de error verificables. |
 | 03. Especies y recursos | Obligatoria | Las 376 especies añadidas y todas las formas admitidas. Completar auditoría de identidad, iconos, animaciones de especies y gritos. |
 | 04. Movimientos | Obligatoria para efectos y MT | Completar lógica, efectos, compatibilidad de MT y regresión de los donantes de Gen V. Las animaciones propias de los movimientos pasan al backlog. |
-| 05. Objetos | Obligatoria y en ejecución | Cerrar Saquito Fragante y Dulce de Nata por intercambio equipado y las regresiones restantes del inventario aprobado de 224 entradas. El filtro nacional por silueta y el cambio entre variantes de Alcremie ya tienen pruebas jugables en ambos ports. [Relevo](HANDOFF.md) |
+| 05. Objetos | Obligatoria y en ejecución | Saquito Fragante y Dulce de Nata superaron el método nativo de intercambio equipado en QA. El transporte entre jugadores sigue pendiente. Quedan revisiones de iconos provisionales del catálogo de 224 entradas y cobertura de variantes modernas en la Pokédex. [Relevo](HANDOFF.md) |
 | 06. Habilidades | Obligatoria | Completar efectos reales, incompatibilidades intencionadas y persistencia de identificadores. |
 | 07 y 08. Formas y megas | Obligatoria | Formas independientes, megas temporales y permanentes, restauración y bosses autorizados. Conservar las decisiones de diseño abiertas. |
 | 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. Verificar los casos equipados al cerrar objetos. |

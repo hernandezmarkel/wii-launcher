@@ -1203,3 +1203,9 @@ Runtime `6f0d1a2`. Los dos ports capturaron la forma 0 de Alcremie, conservaron 
 Los ocho intercambios preparados pasaron en las dos ediciones. Se verificaron Aromatisse y Slurpuff, consumo, controles cruzados, CRC y recarga con la caché normal. `tools/campo/intercambio-evolutivo-qa.py` habilita el estado de evolución solo en el ov033 de prueba. El estado original de NPC acaba sin llamarlo y el transporte entre jugadores sigue pendiente. La capacidad del runtime y los paquetes permanecen en 139. [Pruebas](TESTS.md#saquito-fragante-y-dulce-de-nata-en-un-intercambio)
 
 Fase 5 abierta. Resolver el registro de variocolor moderno y la obtención de iconos provisionales del catálogo con fuentes autorizadas. La puerta de combate privado sigue a continuación. Rust 248 habituales y seis optativas, CTest 5 de 5. Conservar los paquetes, guardados y evidencias en local.
+
+### Gen5 139 · Alternativas de especies originales
+
+Runtime `9c8cae8`. Ambas ediciones capturaron a Mega-Charizard X, guardaron la fila 1133 y abrieron su sprite e icono desde «Forma». Se acotó la selección al overlay de la ficha para que el registro de especies originales durante la captura conserve los bits de visualización que exige el motor. El selector acepta también los datos nativos de las formas originales y conserva la selección en la sesión. La regresión de Alcremie se mantiene. [Pruebas](TESTS.md#megaevoluciones-de-especies-originales-en-el-selector)
+
+Siguiente acción de la fase 5. Revisar los iconos provisionales y cuantificar los registros adicionales que requiere variocolor antes de cambiar la persistencia. Para el prototipo posterior de combate, se localizaron la barrera de sincronización original, la elección de servidor, el estado del RNG y los comandos de consola en `BtlMain`, `BtlNet` y `BtlAdapter`. [Combate privado](COMBATE_PRIVADO.md#punto-de-entrada-del-primer-prototipo)

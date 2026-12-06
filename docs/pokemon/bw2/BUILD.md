@@ -410,7 +410,7 @@ Compilar el runtime `e1d229e`, que anuncia `0.1.0+e1d229e5e9` con expansión 139
 
 ### Siluetas y variantes de la Pokédex en Gen5 139
 
-Compilar el runtime desde `6f0d1a2` con `cargo build --release --locked` y usar «Actualizar port» con el ejecutable resultante. Se necesitan los ganchos de ARM9, ov298 y ov302. Los paquetes Gen5 138 y 139 conservan su compatibilidad con el runtime. El registro distingue las observaciones nuevas de la forma base en los dos bancos de guardado y mantiene el agregado que leen los runtimes anteriores.
+Compilar el runtime desde `9c8cae8` con `cargo build --release --locked` y usar «Actualizar port» con el ejecutable resultante. Se necesitan los ganchos de ARM9, ov298 y ov302. Los paquetes Gen5 138 y 139 conservan su compatibilidad con el runtime. El registro distingue las observaciones nuevas de la forma base en los dos bancos de guardado y mantiene el agregado que leen los runtimes anteriores.
 
 ### Prueba controlada de intercambio evolutivo
 
