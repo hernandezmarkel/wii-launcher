@@ -1187,3 +1187,9 @@ El siguiente bloque de Pokédex es la silueta. Verificados el miembro 2 de `a/0/
 ### Gen5 139 · Filtro por silueta
 
 Runtime `f526758`. El filtro de la Pokédex Nacional funciona con las especies modernas y los criterios nativos. Los controles jugables de Alcremie, Ferroseed e inicial combinada pasaron en ambos ports. El paquete conserva capacidad 139. Para aplicar el cambio, actualizar el runtime recompilando ov302. Las formas modernas heredan la categoría de su especie salvo una categoría propia contrastada. [Pruebas](TESTS.md#búsqueda-nacional-por-silueta)
+
+### Gen5 139 · Selector de variantes en la interfaz nativa
+
+Runtime `153ec79`. Se verificó el cambio entre dos formas altas de Alcremie en cada edición y la conservación de la elección al volver a «Datos» y reabrir «Forma» durante la sesión. La ficha obtiene los ejemplares registrados desde G5D1 y utiliza etiquetas numéricas para la mayoría de las formas modernas. La actualización incremental recompila ARM9 y ov298. Los paquetes siguen siendo compatibles.
+
+Quedan la comprobación del registro exacto para la forma base en partidas mixtas, los variocolor modernos, descripciones y huellas, y los intercambios equipados para los objetos 704 y 705. El intercambio de NPC tiene un estado de evolución al que el flujo original no llega. Verificar los objetos mediante un flujo que efectivamente llame a `CheckEvolveSpecies` con el método de intercambio. [Pruebas](TESTS.md#selector-de-variantes-de-especies-modernas)

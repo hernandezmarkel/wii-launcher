@@ -2236,3 +2236,15 @@ Gen5 139, runtime `f526758`. Se reconstruyó ov302 en las cachés españolas de 
 | Categoría de Ferroseed e inicial A | Cero resultados | Cero resultados |
 
 Evidencia en `alcremie/runs` con los sufijos `dex-silueta-8-r4-*` y `dex-silueta-r2-0-*` en el fotograma 12600, y `dex-silueta-a-0-*` en el 12000. Los seis recorridos conservaron el guardado. Rust aprobó 247 pruebas habituales.
+
+## Selector de variantes de especies modernas
+
+Runtime `153ec79`. Se recompilaron ARM9 y ov298 en ambas ediciones y se reutilizaron 259 unidades. Se prepararon copias de QA con dos filas de Alcremie procedentes de capturas reales y el diario enlazado al banco de la partida. El replay abre la ficha desde los resultados de silueta, entra en «Forma», pulsa R, vuelve a «Datos» y reabre «Forma». Ambos guardados conservan su hash.
+
+| Comprobación | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Inicio | «Forma 44», ID 43 y dos formas avistadas | «Forma 34», ID 33 y dos formas avistadas |
+| Cambio con R | «Forma 63», sprite e icono de la variante 62 | «Forma 63», sprite e icono de la variante 62 |
+| Volver a Datos y reabrir | Se conserva el sprite de la variante 62 | Se conserva el sprite de la variante 62 |
+
+Evidencia en `alcremie/runs/20261206-182535-dex-variantes-r3-{b2,w2}`, fotogramas 14000, 14800, 15400 y 16600. Rust 247 habituales y CTest 5 de 5. Las seis pruebas optativas de Rust quedan fuera de esta tanda.
