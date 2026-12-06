@@ -402,3 +402,8 @@ La primera orden genera las 62 altas de forma y las medidas. La segunda añade l
 ### Actualizar la búsqueda nacional y la forma en combate dentro de Gen5 139
 
 Compilar `gen5-recomp` en `fd0752f` con `cargo build --release --locked`. El binario anuncia `0.1.0+fd0752f015`, expansión 139 y RomPatch 2. Usar «Actualizar port» con ese ejecutable para incorporar los ganchos de ov302 y ov167. La comprobación incremental en las copias de QA usó `gen5 codegen <cache>` seguido de `gen5 build <cache> <gcc>` por edición. Los paquetes `confites-r2`, las semillas y los guardados existentes pueden reutilizarse.
+
+
+### Orden por altura y peso en Gen5 139
+
+Compilar el runtime `e1d229e`, que anuncia `0.1.0+e1d229e5e9` con expansión 139. «Actualizar port» recompila el overlay 302. El runtime utiliza las medidas existentes del paquete de expansión y conserva los G5RP y las semillas anteriores. Para pruebas aisladas, reutilizar las cachés españolas `formas-equipadas/cache-gen5-137-{b2,w2}` con `gen5 codegen` y `gen5 build` según el procedimiento anterior.

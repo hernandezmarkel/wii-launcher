@@ -2216,3 +2216,12 @@ Evidencias en `alcremie/runs/20261206-132204-captura-correccion-31-b2`, `2026120
 Las cachés de las dos ediciones solo recompilaron ov167 tras el cambio y reutilizaron 260 unidades. Rust 245 habituales y seis optativas aprobadas en procesos separados. CTest 5 de 5 en este checkpoint de launcher. La corrección deja la capacidad Gen5 en 139 y conserva el formato del guardado y de los paquetes.
 
 Los guardados de las capturas altas se abrieron de nuevo con el binario final `0.1.0+fd0752f015` y el paquete `confites-r2`. En los dos replays `20261206-132740-recarga-captura-alcremie-*`, el juego abrió la ficha del Alcremie recién capturado, con su sprite, tipo Hada, nivel 2 y procedencia Ruta 19. El SHA-256 del guardado de cada edición se conservó al recargar.
+
+
+### Altura y peso en la Pokédex Nacional
+
+Runtime `e1d229e`. Las dos ediciones incluyen Alcremie número 869 en la forma 62 ya registrada y Ferroseed número 597. Los órdenes descendentes de altura y peso colocan primero a Ferroseed (0,6 m, 18,8 kg). Los ascendentes colocan primero a Alcremie (0,3 m, 0,5 kg). Paras está visto y se excluye de los cuatro órdenes por medidas. Al combinar la inicial A con «Ligero-Pesado» queda solo Alcremie. El control alfabético conserva a Alcremie, Ferroseed y Paras. Se comprobó el resultado en las capturas, además del guardado intacto.
+
+Evidencias en `alcremie/runs/*-dex-medidas-*`, fotograma 11900 para los órdenes completos y 13300 para la inicial combinada. La prueba usa `alcremie/<edición>/estado-dex`, el paquete `confites-r2`, las pulsaciones `formas-equipadas/pokedex-buscar.inputs` y los toques `alcremie/pokedex-orden-*.touches`. Se recompiló solo ov302 en ambas ediciones con 260 unidades reutilizadas. Rust aprobó 246 pruebas habituales y las 6 optativas en procesos separados. CTest aprobó las 5 suites.
+
+Con el binario final se capturó y guardó a Silvally Hada (especie 879, forma 17, fila 1317) en ambas ediciones. Los dos bancos acreditan equipo, Pokédex y CRC válidos. El primer replay de búsqueda abrió la lista regional y su guardado no tenía registro G5D1. El caso definitivo parte de las capturas guardadas `*-silvally-medidas-captura-*`, con el modo nacional activado en copias de QA y el registro conservado. Los cuatro recorridos `*-dex-silvally-capturado-*` muestran a Silvally Hada delante de Ferroseed en «Pesado-Ligero» y a Ferroseed primero en «Ligero-Pesado». Los guardados de entrada quedaron intactos.

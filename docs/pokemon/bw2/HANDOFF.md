@@ -1176,3 +1176,10 @@ Fase 5 abierta. El siguiente bloque de Pokédex es el orden por altura y peso. L
 ## 06/12/2026 · Relevo de alcance 1.0
 
 La fase 05 sigue activa sobre Gen5 139, runtime `fd0752f`. La versión 1.0 exige Randomlocke completa y combates privados por Internet en individuales y dobles, con los equipos de las partidas. El combate nativo tiene modo de comunicación en ARM9 y el ARM7 simulado del port carece de Wi-Fi. El prototipo de combate privado se incorpora tras la fase 05. Mantener el código y los documentos del Dualocke en el backlog. [Workflow vigente](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10) · [Investigación técnica](COMBATE_PRIVADO.md)
+
+
+### Gen5 139 · Órdenes por altura y peso
+
+Runtime `e1d229e`. La interfaz nacional muestra las especies modernas en los cuatro órdenes y conserva el criterio de capturado. Se probó también inicial A con «Ligero-Pesado» y la regresión del orden alfabético. Actualizar ov302 con el ejecutable local. El alcance 1.0 y la auditoría inalámbrica se fijaron en launcher `1e9a15f`.
+
+El siguiente bloque de Pokédex es la silueta. Verificados el miembro 2 de `a/0/9/7` en la copia local de Boundless y la presencia de las 376 especies base por identidad canónica. Comprobar la cadena de formas del miembro 0 y los huecos antes de integrar ese filtro. Siguen pendientes el selector de variantes y los casos de intercambio equipado. Después de la fase 05, iniciar el prototipo de combate privado conforme al workflow. [Límites](LIMITES_EXPANSION.md#órdenes-ampliados-por-peso-y-altura) · [Pruebas](TESTS.md#altura-y-peso-en-la-pokédex-nacional)

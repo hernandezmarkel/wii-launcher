@@ -150,7 +150,7 @@ Las animaciones propias de los movimientos modernos quedan **APLAZADAS POR DECIS
 
 Se conservan los 119 recursos B2MA validados, los 113 enlaces del banco de Boundless, los extractores, los inventarios y la investigación técnica para una futura actualización audiovisual. Los sprites animados, megaformas, iconos y gritos ya incorporados siguen formando parte de la expansión.
 
-El orden vigente figura en el [plan de la expansión](PLAN_EXPANSION.md#prioridades-vigentes-del-cierre-v2). Dualocke y los demás ports siguen fuera de esta etapa.
+El plan conserva el [orden del cierre V2](PLAN_EXPANSION.md#prioridades-del-cierre-v2-del-02122026). El alcance actualizado figura en el [workflow 1.0](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10).
 
 ## 03/12/2026 · Objetos fuera de la tabla nativa
 
