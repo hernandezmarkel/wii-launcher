@@ -18,7 +18,7 @@ En el runtime local `fd0752f`, `Machine::arm7_fifo` en `src/nds/machine.rs` hace
 
 La secuencia original `BtlMain_CommExchangeSyncData` negocia el servidor y copia el estado del RNG desde él. `BtlMain_CommExchangeParties` espera una barrera de sincronización antes de distribuir equipos copiados. `BtlAdapter` ya separa los comandos de consola que emite el servidor y las respuestas de cada cliente. `BtlNet` usa mensajes registrados en `NetHandle`, y `GFL_NetSendCommandToMachine` es un punto común de envío. El protocolo original anuncia el valor fijo 100. La compatibilidad de expansión, catálogo y reglas debe acreditarse en el port antes de abrir la sesión. Las estructuras internas confían en los tamaños y plazas que entrega el transporte. Validarlos antes de llamar a sus receptores. [Secuencia original](../../../../ref-pokebw2/src/battle/btl_main.c) · [Mensajes](../../../../ref-pokebw2/src/battle/btl_net.c)
 
-El primer ensayo conectará dos procesos en bucle local, con un archivo de guardado aislado por proceso. Registrar versión, elección de servidor, sincronización del RNG, equipo enviado por cada plaza, primer comando y respuesta. Reutilizar esos estados del motor antes de fijar la capa de Internet. Pendiente de ejecución.
+El ensayo local usa dos procesos y un archivo de guardado aislado por proceso. La negociación del motor debe registrar la elección de servidor, la sincronización del RNG y el primer comando y respuesta. Reutilizar esos estados antes de fijar la capa de Internet.
 
 ### Enlace local e intercambio de copias comprobados
 

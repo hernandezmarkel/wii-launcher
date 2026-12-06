@@ -2286,3 +2286,5 @@ Runtime `672dd37`. Ambas ediciones ejecutaron ciclos completos de captura y guar
 | Alcremie forma 62 normal | 1484 | Control de persistencia en los mapas de color normal |
 
 Las recargas corrieron con la expansión normal y sobre copias con la Pokédex Nacional habilitada. El selector en ambas ediciones también abrió un guardado de capacidad fabricado exclusivamente para QA con 63 formas normales y 63 variocolor de Alcremie. R pasó del primer registro a la entrada 126, con dibujo y texto válidos. Los replays de consulta mantuvieron sus guardados intactos. Evidencias en `variocolor/runs/*captura-final-*`, `*recarga-final-*` y `*limite-final-126-*`. Los scripts locales `variocolor/preparar.py` y `limite-126.py` generan los encuentros y el control de capacidad.
+
+Como regresión de compatibilidad, ambas ediciones abrieron una partida Gen5 139 anterior que tenía tres formas de Alcremie en G5D1. El selector mostró las tres y cero variocolor, con los guardados intactos. Evidencia en `variocolor/runs/20261206-191959-regresion-g5d1-{b2,w2}`, fotograma 16600. Pasaron 249 pruebas habituales de Rust y las cinco suites de CTest.
