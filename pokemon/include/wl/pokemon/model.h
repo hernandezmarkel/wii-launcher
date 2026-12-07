@@ -143,7 +143,7 @@ enum class Option {
     Wild, WildRestricted, Starter, StarterPower, StarterStage, TrainerDifficulty, TrainerSize,
     TrainerEvolution, TrainerBosses, Abilities, WonderGuard, Hidden, EvolveAbility,
     Moves, Power, Accuracy, Type, Stab, Offensive, TmCompatibility,
-    Ground, Held, Shops, Gifts, Tms, LevelCap, Nuzlocke, Count
+    Ground, Held, Shops, Gifts, Tms, LevelCap, Nuzlocke, Progressive, TrainerExtras, Count
 };
 struct Field {
     Option option;

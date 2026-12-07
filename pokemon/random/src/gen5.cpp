@@ -498,6 +498,22 @@ int pick_similar(Rng& rng, const std::vector<const SpeciesEntry*>& pool, int bst
     return pool[rng.below(static_cast<std::uint32_t>(pool.size()))]->id;
 }
 
+bool within_progression(const SpeciesEntry& species, const SpeciesEntry& original, double max_ratio) {
+    return species.stage <= original.stage && species.bst <= original.bst * max_ratio;
+}
+
+int pick_progressive(Rng& rng, const std::vector<const SpeciesEntry*>& pool, const SpeciesEntry& original,
+                     bool similar, double min_ratio = 0.9, double max_ratio = 1.1) {
+    std::vector<int> eligible, preferred;
+    for (const auto* species : pool) {
+        if (!within_progression(*species, original, max_ratio)) continue;
+        eligible.push_back(species->id);
+        if (species->bst >= original.bst * min_ratio) preferred.push_back(species->id);
+    }
+    if (similar && !preferred.empty()) return rng.pick(preferred);
+    return eligible.empty() ? 0 : rng.pick(eligible);
+}
+
 int pick_move(Rng& rng, const Pools& p, const MoveEntry* original, const SpeciesEntry* species,
               const RandomConfig& cfg, bool damaging_only, const std::set<int>& taken) {
     const int power_mode = cfg[O::Power], min_acc = cfg[O::Accuracy], type_mode = cfg[O::Type];
@@ -675,7 +691,13 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                             return false;
                         }
                         if (!cfg[O::WildRestricted]) candidates = pools.species;
-                        const int chosen = cfg[O::Wild] == 1 ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
+                        const bool similar = cfg[O::Wild] == 1;
+                        const int chosen = cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, similar) :
+                            similar ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
+                        if (!chosen) {
+                            error = "No hay candidatos para un encuentro progresivo. Revisa los filtros para " + original->name + ".";
+                            return false;
+                        }
                         it = map.emplace(species, chosen).first;
                     }
                     if (it->second != species) put16(f, at, static_cast<std::uint32_t>(it->second));
@@ -693,14 +715,17 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     if (cfg[O::Starter] && c.supported.count(O::Starter)) {
         Rng rng(seed, "starters");
         std::vector<const SpeciesEntry*> candidates;
+        const bool progressive = cfg[O::Progressive] != 0;
+        const bool configured = cfg[O::Starter] == 2 || beta2;
         for (auto* p : pools.species) {
-            if (cfg[O::Starter] == 2) {
+            if (progressive && p->stage != 0) continue;
+            if (configured) {
                 if (cfg[O::StarterStage] == 1 && !(p->stage == 0 && p->evolves)) continue;
                 if (cfg[O::StarterStage] == 2 && !(p->stage == 0 && !p->evolves)) continue;
             }
             candidates.push_back(p);
         }
-        if (cfg[O::Starter] == 2 && cfg[O::StarterPower] == 2) {
+        if (progressive || (configured && cfg[O::StarterPower] == 2)) {
             std::vector<const SpeciesEntry*> low;
             for (auto* p : candidates) if (p->bst <= 350) low.push_back(p);
             candidates = std::move(low);
@@ -712,7 +737,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             auto pool = candidates;
             for (int i = 0; i < 3; ++i) {
                 const auto* original = find_species(c, starters[i]);
-                const int chosen = cfg[O::Starter] == 2 && cfg[O::StarterPower] == 1 && original ?
+                const int chosen = configured && cfg[O::StarterPower] == 1 && original ?
                     pick_similar(rng, pool, original->bst) : rng.pick(pool)->id;
                 pool.erase(std::find_if(pool.begin(), pool.end(),
                     [chosen](const SpeciesEntry* species) { return species->id == chosen; }));
@@ -861,7 +886,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         Rng rng(seed, "trainers");
         Rng items(seed, "trainer-items");
         Rng move_guard(seed, "trainer-move-guard");
-        int mons = 0, blocked = 0, rival_mons = 0;
+        int mons = 0, blocked = 0, rival_mons = 0, extras = 0;
         std::array<int, 3> starter_families{};
         std::map<int, unsigned> rival_variants;
         if (out.starters[0]) {
@@ -879,8 +904,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         for (std::size_t t = 1; t < d.trainers.files.size() && t < d.mons.files.size(); ++t) {
             auto& tr = d.trainers.files[t];
             auto& raw = d.mons.files[t];
-            if (tr.size() < 20) continue;
+            if (tr.size() < kTrainerRecordSize) continue;
             const bool boss = among(kBosses, static_cast<int>(t));
+            const bool rival_battle = std::any_of(std::begin(kRivalBattles), std::end(kRivalBattles), [t](int first) {
+                return t >= static_cast<std::size_t>(first) && t < static_cast<std::size_t>(first + 3);
+            });
             auto rival = rival_variants.find(static_cast<int>(t));
             const bool has_items = tr[0] & 2, has_moves = tr[0] & 1;
             const std::size_t stride = 8 + (has_items ? 2 : 0) + (has_moves ? 8 : 0);
@@ -902,14 +930,27 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             }
             const int difficulty = cfg[O::TrainerDifficulty];
             const bool randomize = difficulty > 0;
-            // Tamaño del equipo: nunca por debajo del formato (dobles 2, triples/rotación 3) ni en jefes restringidos.
-            if (randomize && cfg[O::TrainerSize] && rival == rival_variants.end() &&
-                !(boss && cfg[O::TrainerBosses]) && !team.empty()) {
-                const int minimum = tr[2] == 1 ? 2 : tr[2] >= 2 ? 3 : 1;
-                const int target = std::max(minimum, cfg[O::TrainerSize]);
-                while (static_cast<int>(team.size()) < target) team.push_back(team.back());
-                while (static_cast<int>(team.size()) > target && static_cast<int>(team.size()) > minimum) team.pop_back();
+            const int minimum = tr[2] == 1 ? 2 : tr[2] >= 2 ? 3 : 1;
+            const int limit = cfg[O::TrainerSize] ? std::max(minimum, cfg[O::TrainerSize]) : 6;
+            if (beta2) {
+                // Se conserva completo el equipo base del rival por su vínculo con el inicial.
+                if (!rival_battle && static_cast<int>(team.size()) > limit) team.resize(limit);
+            } else if (randomize && cfg[O::TrainerSize] && rival == rival_variants.end() &&
+                       !(boss && cfg[O::TrainerBosses]) && !team.empty()) {
+                while (static_cast<int>(team.size()) < limit) team.push_back(team.back());
+                while (static_cast<int>(team.size()) > limit && static_cast<int>(team.size()) > minimum) team.pop_back();
             }
+            const auto ace = std::max_element(team.begin(), team.end(), [](const Mon& a, const Mon& b) {
+                return u16(a.base, 2) < u16(b.base, 2);
+            });
+            const Bytes extra_template = ace == team.end() ? Bytes{} : ace->base;
+            const bool high = difficulty == 2 && !(boss && cfg[O::TrainerBosses]);
+            const auto choose = [&](Rng& rolls, const SpeciesEntry* original) {
+                const int bst = original ? original->bst : 400;
+                const double lo = high ? 1.1 : 0.9, hi = high ? 1.3 : 1.1;
+                if (cfg[O::Progressive] && original) return pick_progressive(rolls, pools.species, *original, true, lo, hi);
+                return pick_similar(rolls, pools.species, bst, lo, hi);
+            };
             for (auto& m : team) {
                 const auto* original = find_species(c, u16(m.base, 4));
                 auto starter = starter_families.end();
@@ -917,8 +958,6 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                     starter = std::find(starter_families.begin(), starter_families.end(), original->family);
                 const bool rival_starter = starter != starter_families.end();
                 if (rival_starter || randomize) {
-                    const int bst = original ? original->bst : 400;
-                    const bool high = difficulty == 2 && !(boss && cfg[O::TrainerBosses]);
                     int chosen;
                     if (rival_starter) {
                         const auto variant = static_cast<std::size_t>(starter - starter_families.begin());
@@ -927,7 +966,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                         chosen = out.starters[variant];
                         ++rival_mons;
                     } else {
-                        chosen = high ? pick_similar(rng, pools.species, bst, 1.1, 1.3) : pick_similar(rng, pools.species, bst);
+                        chosen = choose(rng, original);
+                        if (!chosen || (cfg[O::Progressive] && !original)) {
+                            error = "No hay candidatos progresivos para el entrenador " + std::to_string(t) + ". Revisa los filtros.";
+                            return false;
+                        }
                     }
                     const int stages = rival_starter ? original->stage : cfg[O::TrainerEvolution] ? 3 : 0;
                     if (stages) {
@@ -940,6 +983,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                             for (int k = 0; k < 7 && k * 6 + 6 <= static_cast<int>(e.size()); ++k)
                                 if (u16(e, static_cast<std::size_t>(k) * 6) == 4 && u16(e, static_cast<std::size_t>(k) * 6 + 2) <= level) next = u16(e, static_cast<std::size_t>(k) * 6 + 4);
                             if (!eligible.count(next)) break;
+                            if (!rival_starter && cfg[O::Progressive] && original &&
+                                !within_progression(*find_species(c, next), *original, high ? 1.3 : 1.1)) break;
                             chosen = next;
                         }
                     }
@@ -959,6 +1004,29 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                         return false;
                     }
                     ++blocked;
+                }
+            }
+            if (cfg[O::TrainerExtras] && (boss || rival_battle) && !extra_template.empty()) {
+                const auto* original = find_species(c, u16(extra_template, 4));
+                Rng rolls(seed, "trainer-extras/" + std::to_string(t));
+                const auto target = std::min<std::size_t>(6, team.size() + cfg[O::TrainerExtras]);
+                while (team.size() < target) {
+                    const int chosen = choose(rolls, original);
+                    if (!chosen || (cfg[O::Progressive] && !original)) {
+                        error = "No hay especies elegibles para los miembros extra del entrenador " + std::to_string(t) + ".";
+                        return false;
+                    }
+                    Mon member{extra_template};
+                    put16(member.base, 4, static_cast<std::uint32_t>(chosen));
+                    put16(member.base, 6, 0);
+                    member.base[1] &= 0x0F;
+                    if (has_moves && !randomize) {
+                        member.moves = level_moves(d, chosen, u16(member.base, 2));
+                        if (!member.moves[0]) member.moves[0] = replace_banned_move(move_guard, pools);
+                        if (!member.moves[0]) { error = "No hay movimientos válidos para un miembro extra."; return false; }
+                    }
+                    team.push_back(std::move(member));
+                    ++extras;
                 }
             }
             // Con especies nuevas, los movimientos fijos ya no corresponden: se usan los del nivel (sin OHKO).
@@ -983,7 +1051,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             }
             summary.push_back("Variantes del inicial del rival enlazadas: " + std::to_string(rival_mons) + ".");
         }
-        if (mons || blocked || cfg[O::Held]) { changed.insert(kTrainers); changed.insert(kTrainerMons); }
+        if (mons || blocked || extras || (beta2 && cfg[O::TrainerSize]) || cfg[O::Held]) {
+            changed.insert(kTrainers);
+            changed.insert(kTrainerMons);
+        }
+        if (extras) summary.push_back("Entrenadores importantes: " + std::to_string(extras) + " miembros adicionales.");
         if (mons) summary.push_back("Entrenadores: " + std::to_string(mons) + " Pokémon sustituidos.");
         if (blocked) summary.push_back("OHKO y Metrónomo retirados de equipos fijos: " + std::to_string(blocked) + ".");
     }
@@ -1342,7 +1414,7 @@ bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& c, Gen5
     for (std::size_t i = 0; i < s.first_rival.size(); ++i) {
         const auto trainer = static_cast<std::size_t>(kRivalBattles[0]) + i;
         if (trainer < trainers.files.size() && trainer < mons.files.size() && trainers.files[trainer].size() >= 20 &&
-            trainers.files[trainer][3] == 1 && mons.files[trainer].size() >= 8)
+            trainers.files[trainer][3] > 0 && mons.files[trainer].size() >= 8)
             s.first_rival[i] = u16(mons.files[trainer], 4);
     }
     for (const auto& p : personal.files)

@@ -22,7 +22,7 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::StarterPower,C::Starters,"starterPower","Potencia inicial","Usa el catálogo compatible con la edición.",0,2,0,"Sin límite\0Similar\0Baja\0"},
     {O::StarterStage,C::Starters,"starterStage","Etapa evolutiva","Aplica solo al conjunto de iniciales.",0,2,0,"Cualquiera\0Primera etapa\0Sin evolución\0"},
     {O::TrainerDifficulty,C::Trainers,"trainerDifficulty","Dificultad","Mantener o proponer una curva de dificultad.",0,2,1,"Original\0Similar\0Alta\0"},
-    {O::TrainerSize,C::Trainers,"trainerSize","Tamaño del equipo","0 conserva el tamaño por entrenador.",0,6,0,nullptr},
+    {O::TrainerSize,C::Trainers,"trainerSize","Límite normal del equipo","0 conserva el tamaño original. Los Pokémon extra se suman aparte.",0,6,0,nullptr},
     {O::TrainerEvolution,C::Trainers,"trainerEvolution","Ajustar etapa por nivel","Afecta a equipos rivales, no a la evolución base.",0,1,0,nullptr},
     {O::TrainerBosses,C::Trainers,"trainerBosses","Restringir jefes","Conservar restricciones para combates de jefe.",0,1,1,nullptr},
     {O::Abilities,C::Abilities,"abilities","Aleatorizar habilidades","Elección completamente aleatoria al activarla.",0,1,1,nullptr},
@@ -42,7 +42,9 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::Gifts,C::Items,"gifts","Regalos y premios","Sortea los objetos normales que entregan entrenadores y otros personajes. Conserva los objetos clave.",0,1,1,nullptr},
     {O::Tms,C::Items,"tms","MT como objetos","Independiente de la compatibilidad de MT.",0,1,0,nullptr},
     {O::LevelCap,C::Rules,"levelCap","Level Caps","El cap vigente y el siguiente hito los proporciona el motor.",0,2,0,"Informativo\0Bloqueo EXP\0Estricto\0"},
-    {O::Nuzlocke,C::Rules,"nuzlocke","Seguimiento Nuzlocke","Los dupes por familia no consumen captura. Fallar el primer encuentro válido la consume.",0,2,0,"Manual\0Asistido\0Estricto\0"}
+    {O::Nuzlocke,C::Rules,"nuzlocke","Seguimiento Nuzlocke","Los dupes por familia no consumen captura. Fallar el primer encuentro válido la consume.",0,2,0,"Manual\0Asistido\0Estricto\0"},
+    {O::Progressive,C::Species,"progressive","Progresión de especies","Iniciales de primera etapa y potencia baja. Los Pokémon elegidos para un hueco se ajustan a su potencia y etapa originales.",0,1,0,nullptr},
+    {O::TrainerExtras,C::Trainers,"trainerExtras","Pokémon extra de entrenadores importantes","Añade miembros a rivales y jefes verificados hasta un máximo de seis.",0,5,0,nullptr}
 }};
 
 RandomConfig::RandomConfig() {
@@ -60,6 +62,7 @@ void apply_preset(RandomConfig& config, std::string_view preset) {
         config[O::Hidden] = 1;
         config[O::Ground] = 1;
         config[O::WildRestricted] = 1;
+        config[O::Progressive] = 1;
     } else if (preset == "chaos") {
         config[O::Wild] = 2;
         config[O::Legendary] = 1;
@@ -151,7 +154,12 @@ std::string export_random(const RandomConfig& c, bool include_seed) {
         json.set("seed", c.seed);
         if (!c.items_sha256.empty()) json.set("itemsSha256", c.items_sha256);
     }
-    for (const auto& field : fields) options.set(field.key, c[field.option]);
+    for (const auto& field : fields) {
+        // Las configuraciones de Beta 1 carecen de estas claves. Si están a cero,
+        // su ausencia conserva la representación de la configuración histórica.
+        if ((field.option == O::Progressive || field.option == O::TrainerExtras) && !c[field.option]) continue;
+        options.set(field.key, c[field.option]);
+    }
     json.set("options", std::move(options));
     for (const auto& [key, member] : lists) {
         auto values = c.*member;
@@ -196,9 +204,12 @@ bool import_random(std::string_view data, RandomConfig& settings, std::string& e
         return fail("Expansión o generaciones inválidas.");
     incoming.expansion = json["expansion"].boolean();
     incoming.generations = static_cast<std::uint16_t>(generations);
-    if (!json["options"].is_object() || json["options"].size() != fields.size()) return fail("Opciones incompletas o desconocidas.");
+    const auto& options = json["options"];
+    if (!options.is_object() || options.size() != fields.size() - 2 + options.has("progressive") + options.has("trainerExtras"))
+        return fail("Opciones incompletas o desconocidas.");
     for (const auto& field : fields) {
-        const auto value = json["options"][field.key].num(-1);
+        if ((field.option == O::Progressive || field.option == O::TrainerExtras) && !options.has(field.key)) continue;
+        const auto value = options[field.key].num(-1);
         if (value < field.minimum || value > field.maximum) return fail("Opción desconocida o fuera de rango.");
         incoming[field.option] = static_cast<int>(value);
     }

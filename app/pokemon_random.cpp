@@ -163,7 +163,10 @@ void PokemonUi::View::random_advanced_page() {
             if (changed) value = std::clamp(value, field.minimum, field.maximum);
         }
         ImGui::EndDisabled();
-        if (changed) random.preset = "custom";
+        if (changed) {
+            random.preset = "custom";
+            random.algorithm.clear();
+        }
         body(field.help);
         if (!usable) caption(field.option == Option::LevelCap ? "Solo informativo: el bloqueo de EXP y el modo estricto aún no funcionan." :
                              field.option == Option::Nuzlocke ? "Solo manual: el launcher todavía no aplica las reglas." : "Todavía sin soporte en esta edición.");
@@ -271,11 +274,14 @@ std::string PokemonUi::View::generate_seed() {
 void PokemonUi::View::random_seed() {
     section("Semilla");
     ImGui::SetNextItemWidth(std::min(px(270), ImGui::GetContentRegionAvail().x * .58f));
-    if (ImGui::InputTextWithHint("##seed", "Introduce una semilla", seed_buffer.data(), seed_buffer.size()))
+    if (ImGui::InputTextWithHint("##seed", "Introduce una semilla", seed_buffer.data(), seed_buffer.size())) {
         random.seed = seed_buffer.data();
+        random.algorithm.clear();
+    }
     ImGui::SameLine();
     if (button("Generar")) {
         random.seed = generate_seed();
+        random.algorithm.clear();
         sync_seed();
     }
     ImGui::SameLine();

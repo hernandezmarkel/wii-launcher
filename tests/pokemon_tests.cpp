@@ -76,6 +76,14 @@ void random_rules() {
     CHECK(validate(a, &dev::species()).empty());
     CHECK(import_random(export_random(a, true), b, error));
     CHECK(export_random(a, true) == export_random(b, true));
+    CHECK(b[Option::Progressive] == 0 && b[Option::TrainerExtras] == 0);
+    auto beta = a;
+    beta[Option::Progressive] = 1;
+    beta[Option::TrainerExtras] = 5;
+    RandomConfig imported_beta;
+    CHECK(import_random(export_random(beta, true), imported_beta, error));
+    CHECK(imported_beta[Option::Progressive] == 1 && imported_beta[Option::TrainerExtras] == 5);
+
     CHECK(import_random(export_random(a, false), b, error) && b.seed == a.seed);
     const std::string before = export_random(b, true);
     CHECK(!import_random("{\"schema\":2}", b, error) && export_random(b, true) == before);
