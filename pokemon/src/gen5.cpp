@@ -1144,6 +1144,11 @@ public:
         std::lock_guard lock(s_->m);
         return expansion_file(edition);
     }
+    std::optional<fs::path> expansion_install_path(std::string_view edition) const override {
+        std::lock_guard lock(s_->m);
+        if (!s_->installs.count(std::string(edition))) return std::nullopt;
+        return active_expansion_file(s_->config.data_dir / "expansion" / std::string(edition));
+    }
     std::vector<PortEvent> drain() override {
         std::lock_guard lock(s_->m);
         return std::exchange(s_->events, {});

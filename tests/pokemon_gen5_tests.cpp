@@ -460,6 +460,10 @@ static void adapter_flow(const fs::path& exe) {
         Harness h(exe, root);
         h.pump([&] { return h.white.state == PortState::Ready && h.black.state == PortState::MissingRom; });
         CHECK(h.white.rom && h.white.rom->code == "IRDO");
+        CHECK(!h.adapter->expansion_patch(h.white.edition));
+        CHECK(h.adapter->expansion_install_path(h.white.edition) ==
+              root / "caché de prueba" / "expansion" / h.white.edition / "expansion.g5rp");
+        CHECK(!h.adapter->expansion_install_path(h.black.edition));
         // Si gen5 cambia, el estado pasa a actualización disponible y update lo deja listo.
         for (auto& p : fs::recursive_directory_iterator(root / "caché de prueba"))
             if (p.path().filename() == "built") std::ofstream(p.path()) << "outdated";

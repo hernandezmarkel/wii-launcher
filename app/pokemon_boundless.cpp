@@ -59,7 +59,8 @@ void boundless_picked(void* data, const char* const* files, int) {
 
 void PokemonUi::View::choose_expansion_source(bool items) {
     auto* port = adapter();
-    const auto patch = port ? port->expansion_patch(game().id) : std::nullopt;
+    const auto patch = port ? (items ? port->expansion_install_path(game().id) : port->expansion_patch(game().id))
+                            : std::nullopt;
     const auto rom = port ? port->rom_image(game().id) : std::nullopt;
     {
         std::lock_guard lock(boundless->mutex);
@@ -141,7 +142,10 @@ void PokemonUi::View::tick_boundless() {
 
 void PokemonUi::View::boundless_card() {
     auto* port = adapter();
-    if (!port || !port->expansion_patch(game().id)) return;
+    const auto& installation = installs[edition_index];
+    if (!port || installation.state != pokemon::PortState::Ready || !installation.rom ||
+        (installation.rom->code != "IRES" && installation.rom->code != "IRDS")) return;
+    const bool active = port->expansion_patch(game().id).has_value();
     bool busy = false, applying = false, error = false;
     std::string message;
     const bool expanded_items = capabilities().expanded_items;
@@ -156,8 +160,8 @@ void PokemonUi::View::boundless_card() {
     }
     card("##boundless", 0, [&] {
         caption("RECURSOS DE LA EXPANSIÓN");
-        body("Con tu copia de Boundless Black 2 v1.0.4, la expansión usa sus sprites animados (especies, megas y "
-             "formas), los iconos de objetos y los gritos. Para los iconos de objetos se necesita Gen5 105.");
+        body(active ? "Selecciona un paquete compatible para actualizar la expansión de esta edición."
+                    : "Activa un paquete de esta edición para crear Randomlockes con la expansión.");
         if (!message.empty()) body(message.c_str(), !error);
         if (applying) {
             if (!reduced && !system_reduced)
@@ -165,8 +169,8 @@ void PokemonUi::View::boundless_card() {
             else body("Progreso indeterminado");
         }
         const bool available = !busy && !(random_job && !random_job->done);
-        if (button("Seleccionar ROM de Boundless", false, available)) choose_expansion_source(false);
-        if (button("Activar paquete de objetos", false, available && expanded_items)) choose_expansion_source(true);
+        if (button("Activar paquete de expansión", false, available && expanded_items)) choose_expansion_source(true);
+        if (active && button("Seleccionar ROM de Boundless", false, available)) choose_expansion_source(false);
         if (!expanded_items) body("Actualizar port a Gen5 106 para activar paquetes de objetos.");
     });
 }

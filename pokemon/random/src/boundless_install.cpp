@@ -2,6 +2,7 @@
 #include "wl/pokemon/rand/boundless.h"
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
+#include "wl/pokemon/rand/gen5.h"
 
 #include <algorithm>
 #include <array>
@@ -56,6 +57,8 @@ std::string publish_generation(const fs::path& directory, const fs::path& previo
         std::pair{"expansion.g5rp.objetos", &items},
         std::pair{"expansion.g5rp.habilidades", &abilities},
     };
+    fs::create_directories(directory, ec);
+    if (ec) return "No se pudo crear la carpeta de expansión de la edición.";
     const auto generation = generation_id(output, icons, items, abilities);
     const auto destination = directory / generation;
     // Un proceso interrumpido puede dejar una carpeta temporal sin referencia.
@@ -162,6 +165,20 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
     if (!installed.open(rom_path, error) || !matches_edition(directory, installed) ||
         !proposed.open(rom_path, error) || !proposed.apply_patch(patch, error))
         return error.empty() ? "La ROM no corresponde a la edición activa." : error;
+    std::error_code ec;
+    const bool has_active = fs::exists(active, ec);
+    if (ec) return "No se pudo consultar la expansión activa.";
+    if (!has_active) {
+        Gen5Catalog catalog;
+        std::vector<int> item_ids;
+        if (proposed.overlay().empty() || !load_gen5_catalog(proposed, catalog, error) ||
+            catalog.species.size() <= static_cast<std::size_t>(catalog.base_species) ||
+            !expansion_item_ids(items, item_ids) || item_ids.empty() ||
+            expansion_ability_format(abilities) < 1 ||
+            std::any_of(icons.begin(), icons.end(), [](auto palette) { return palette > 2; }))
+            return error.empty() ? "El paquete completo no es válido para esta edición." : error;
+        return publish_generation(directory, active, patch, icons, items, abilities);
+    }
     if (versioned && active.parent_path().filename().u8string() == generation_id(patch, icons, items, abilities))
         return publish_generation(directory, active, patch, icons, items, abilities);
 

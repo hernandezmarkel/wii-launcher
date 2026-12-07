@@ -95,6 +95,7 @@ public:
     virtual std::optional<std::filesystem::path> rom_image(std::string_view) const { return std::nullopt; }
     // Parche de la expansión preparado para la edición (con <parche>.paletas al lado), si el runtime la admite.
     virtual std::optional<std::filesystem::path> expansion_patch(std::string_view) const { return std::nullopt; }
+    virtual std::optional<std::filesystem::path> expansion_install_path(std::string_view) const { return std::nullopt; }
 };
 
 struct Installation {
