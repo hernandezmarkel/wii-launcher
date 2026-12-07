@@ -2435,3 +2435,12 @@ El primer replay actuó en el bolsillo de Objetos y la segunda ronda llegó a la
 **Actualización.** `actualizacion/{b2,w2}-candidata.log` registra estado `ready` con `2aa6f0a` en ambas cachés españolas con las rutas canónicas. Se conservaron los perfiles que apuntan a las semillas ya generadas.
 
 **Batería.** 252 pruebas habituales de Rust, seis optativas en procesos separados con las ROM españolas y cinco suites de CTest aprobadas. La ejecución conjunta de optativas se descartó por la falta de rutas de ROM y porque winit solo admite un bucle gráfico por proceso. La puerta de progresión sigue abierta. [Instrucciones y pendientes](BETA_TESTERS.md)
+
+
+## Regalos y premios de entrenadores
+
+Launcher `dc5e732`, runtime `2aa6f0a`. `beta-privada/objetos-regalos-final` conserva la auditoría de las ROM españolas y sus parches. Caos 24 dio 190 entregas normales y una permutación de 64 ubicaciones de MT por edición. Se verificaron las ramas repetidas del Huevo Suerte y los cambios de ocho líneas de diálogo específico. Las referencias de Mapa (442) y Vuelo (421) se conservaron. Comparadas con la misma semilla con la opción desactivada, las tablas de entrenadores, especies y tiendas son iguales.
+
+El replay de acceso a Ruta 19 comenzó en los guardados de `post-rival-entregas-r2`. El guardia dio Disco Bicho (604) en vez de Poción (17), terminó el tutorial de Bel y guardó en la zona 437. El lector comprobó una unidad del Disco, cero Pociones y el Mapa en ambos bancos de Negro 2 y Blanco 2. `ruta19-jugable/*/evidence.json` registra los resultados. Se conservaron las dos huellas históricas de Caos 24 con la opción desactivada y se generó por duplicado el parche con la opción activada. CTest aprobó las cinco suites.
+
+Para reproducir el caso en la CLI, indicar `WL_BASE_PATCH` con `alcremie/<edición>/confites-r2/expansion.g5rp`, activar `WL_RAND_EXPANSION=1` y ejecutar `wl_pokemon_rand generate <rom> <edición> acceso-evolutivo-24 chaos <salida> <config>`. Las dos configuraciones de control y las trazas están junto al parche de cada edición. La cobertura de datos incluye los premios de gimnasio. La comprobación de bolsa de esta ronda se hizo en el regalo de la caseta. Quedan los premios dinámicos y los intercambios especiales fuera de las firmas de los guiones verificados.

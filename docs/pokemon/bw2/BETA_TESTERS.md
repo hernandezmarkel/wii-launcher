@@ -1,6 +1,6 @@
 # Candidata privada de Pokémon Gen5 Expansion
 
-**Estado de la beta. Validación abierta.** Las compilaciones locales sirven para QA. La aceptación exige completar la aventura y el postgame con varias semillas en cada edición y comprobar el Coliseo entre dos ordenadores, por LAN y por Internet. La compilación de QA incluye Gen5 139, runtime `2aa6f0a` y launcher `da2ab1a` (`3583c92` añade el Coliseo).
+**Estado de la beta. Validación abierta.** Las compilaciones locales sirven para QA. La aceptación exige completar la aventura y el postgame con varias semillas en cada edición y comprobar el Coliseo entre dos ordenadores, por LAN y por Internet. La compilación de QA incluye Gen5 139, runtime `2aa6f0a` y launcher `dc5e732` con el sorteo de regalos. En las Randomlockes nuevas, **Objetos → Regalos y premios** viene activado. El parche conserva los objetos clave y las MO.
 
 ## Instalación y configuración
 
