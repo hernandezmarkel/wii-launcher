@@ -123,6 +123,10 @@ static void protocol() {
     CHECK(!parse_gen5_line(R"({"event":"progress","step":"build","done":9,"total":3})").progress);
     auto fail = parse_gen5_line(R"({"event":"failed","message":"gcc: C:/Users/privado"})");
     CHECK(fail.kind == Gen5Line::Kind::Failed && fail.message.empty());  // nunca se reenvía el texto de gen5
+    CHECK(fail.diagnostic == "gcc: C:/Users/privado");
+    const auto large_failure = parse_gen5_line(
+        R"({"event":"failed","message":")" + std::string(10000, 'x') + R"("})");
+    CHECK(large_failure.kind == Gen5Line::Kind::Failed && large_failure.diagnostic.size() == 10000);
     CHECK(parse_gen5_line(R"({"event":"cancelled"})").kind == Gen5Line::Kind::Cancelled);
     CHECK(parse_gen5_line(R"({"event":"nuevo","x":1})").kind == Gen5Line::Kind::Ignored);
     auto done = parse_gen5_line(R"({"event":"finished","cache":"C:/c/pokemon-white-2/95AB5437","state":"ready","game":"pokemon-white-2","game_code":"IRDO","rom_crc32":"95AB5437","has_rom":true,"built_with":"a","current":"a","extra":1})");
@@ -293,6 +297,9 @@ static void adapter_flow(const fs::path& exe) {
         h.pump([&] { return !h.white.operation; });
         CHECK(h.white.state == PortState::Error && h.white.message.find("privada") == std::string::npos);
         CHECK(h.white.message.find("compilación") != std::string::npos);
+        std::ifstream build_log(root / "logs" / "pokemon-white-2-build.log");
+        std::string build_text((std::istreambuf_iterator<char>(build_log)), {});
+        CHECK(build_text.find("Gen5: gcc failed at C:/ruta/privada") != std::string::npos);
 
         // La ROM cambia entre la inspección y la instalación: se rechaza sin lanzar gen5.
         const auto good = rom(roms, "blanco2.nds", "white2");

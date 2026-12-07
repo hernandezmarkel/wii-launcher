@@ -36,6 +36,7 @@ struct Gen5Line {
     std::string message;  // texto en español controlado por el launcher, nunca el de gen5
     std::optional<float> progress;
     std::optional<Gen5Status> status;  // en finished
+    std::string diagnostic;  // detalle de failed, solo para el registro local
 };
 Gen5Line parse_gen5_line(std::string_view line);
 

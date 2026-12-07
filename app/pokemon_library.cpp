@@ -88,6 +88,14 @@ std::optional<Gen5Config> gen5_config() {
     if (c.gen5.empty() || !fs::is_regular_file(c.gen5, ec)) return std::nullopt;
     if (const char* cc = std::getenv("WL_GEN5_CC")) c.cc = fs::u8path(cc);
     else for (const auto& r : roots) if (fs::is_regular_file(r / "mingw" / "bin" / "gcc.exe", ec)) { c.cc = r / "mingw" / "bin" / "gcc.exe"; break; }
+    // Reutiliza el compilador que puede haber instalado el launcher de Mario Party 9.
+    if (c.cc.empty()) {
+        if (const char* appdata = std::getenv("LOCALAPPDATA")) {
+            auto shared = fs::u8path(appdata) / "MarioParty9Online" / "build" / "deps" / "toolchain" /
+                          "mingw" / "MinGW" / "bin" / "gcc.exe";
+            if (fs::is_regular_file(shared, ec)) c.cc = std::move(shared);
+        }
+    }
     c.data_dir = local / "cache";
     c.log_dir = local / "logs";
     c.state_root = roaming_app_data() / "WiiLauncher" / "pokemon" / "saves";

@@ -27,9 +27,9 @@ namespace wl::pokemon {
 
 namespace {
 
-bool parse(std::string_view text, mods::Json& out) {
+bool parse(std::string_view text, mods::Json& out, std::size_t max_string = 4096) {
     std::string error;
-    mods::JsonLimits limits{64 * 1024, 4, 4096, 256, true};
+    mods::JsonLimits limits{64 * 1024, 4, max_string, 256, true};
     return mods::parse_json(std::string(text), out, error, limits) && out.is_object();
 }
 
@@ -112,7 +112,7 @@ std::optional<PortState> gen5_state(const Gen5Status& s) {
 Gen5Line parse_gen5_line(std::string_view line) {
     Gen5Line out;
     mods::Json j;
-    if (!parse(line, j)) return out;
+    if (!parse(line, j, 64 * 1024)) return out;
     const auto event = j["event"].str();
     if (event == "step") {
         const auto number = j["number"].num(), steps = j["steps"].num();
@@ -132,6 +132,7 @@ Gen5Line parse_gen5_line(std::string_view line) {
         out.status = read_status(j);
     } else if (event == "failed") {
         out.kind = Gen5Line::Kind::Failed;
+        out.diagnostic = j["message"].str();
     } else if (event == "cancelled") {
         out.kind = Gen5Line::Kind::Cancelled;
     }
@@ -680,12 +681,15 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
         args = with_cc({L"update", cache.wstring()}, s.config);
     }
     Gen5Line terminal;
-    auto res = run(s.config.gen5, args, {}, s.log(r.edition, "build"), 0, true, [&](std::string_view text) {
+    const auto log = s.log(r.edition, "build");
+    auto res = run(s.config.gen5, args, {}, log, 0, true, [&](std::string_view text) {
         auto line = parse_gen5_line(text);
         if (line.kind == Gen5Line::Kind::Step) s.emit({EventKind::Phase, r.edition, r.operation, line.message});
         else if (line.kind == Gen5Line::Kind::Progress) s.emit({EventKind::Progress, r.edition, r.operation, line.message, line.progress});
-        else if (line.kind != Gen5Line::Kind::Ignored) terminal = line;
+        else if (line.kind != Gen5Line::Kind::Ignored) terminal = std::move(line);
     }, control);
+    if (!terminal.diagnostic.empty())
+        std::ofstream(log, std::ios::binary | std::ios::app) << "Gen5: " << terminal.diagnostic << '\n';
     bool cancelled;
     {
         std::lock_guard lock(control->m);
@@ -710,9 +714,12 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
         s.emit({EventKind::Cancelled, r.edition, r.operation, "La operación no respondió y se detuvo. Al reintentar se reutiliza lo ya compilado."});
     } else if (!res.started) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});
+    } else if (terminal.diagnostic.find("could not run gcc: program not found") != std::string::npos) {
+        s.emit({EventKind::Failed, r.edition, r.operation,
+                "No se encontró GCC. Instala MinGW-w64 x64 o configura WL_GEN5_CC con la ruta a gcc.exe."});
     } else {
         s.emit({EventKind::Failed, r.edition, r.operation,
-                "La compilación falló. Comprueba el compilador MinGW-w64 y el espacio en disco, y reintenta."});
+                "La compilación falló. Consulta el registro de compilación en los logs de Pokémon."});
     }
     finish(s, r.edition);
 }
