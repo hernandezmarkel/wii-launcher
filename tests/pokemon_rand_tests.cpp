@@ -144,6 +144,8 @@ static void rom_padding_between_relocated_files() {
         Bytes got;
         CHECK(rom.read_file(0, got) && got == grown);
         CHECK(rom.read_file(1, got) && got == Bytes(0x800, 0x36));
+        CHECK(rom.read_original_file(0, got) && got == Bytes(0x200, 0xff));
+        CHECK(rom.read_original_file(1, got) && got == Bytes(0x200, 0xff));
         CHECK(rom.read(0x9800, 1, got) && got == Bytes{0x29});
         CHECK(rom.read(0xa040, 0x1c0, got) && got == Bytes(0x1c0, 0x12));
 

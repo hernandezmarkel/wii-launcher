@@ -13,6 +13,11 @@ namespace wl::pokemon::rand {
 
 inline constexpr const char* gen5_algorithm = "wl-rand-gen5-5";
 inline constexpr const char* gen5_expansion_algorithm = "wl-rand-gen5-7";
+inline constexpr const char* gen5_rewards_algorithm = "wl-rand-gen5-8";
+inline const char* gen5_algorithm_for(const RandomConfig& config) {
+    if (config[Option::Gifts]) return gen5_rewards_algorithm;
+    return config.expansion ? gen5_expansion_algorithm : gen5_algorithm;
+}
 
 struct SpeciesEntry {
     int id = 0, generation = 0, bst = 0, stage = 0, family = 0;

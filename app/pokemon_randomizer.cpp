@@ -61,7 +61,7 @@ void PokemonUi::View::sanitize_random() {
     random[Option::Nuzlocke] = 0;
     // La expansión solo si el runtime la admite y está preparada para esta edición.
     random.expansion = random.expansion && capabilities().expansion;
-    random.algorithm = random.expansion ? rand::gen5_expansion_algorithm : rand::gen5_algorithm;
+    random.algorithm = rand::gen5_algorithm_for(random);
     random.catalog = catalog->hash;
     const auto& rom = installs[edition_index].rom;
     random.rom_revision = rom ? rom->code + "-" + std::to_string(rom->revision) + "-" + rom->crc32 : catalog->game_code;

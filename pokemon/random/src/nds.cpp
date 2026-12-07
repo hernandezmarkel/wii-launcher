@@ -5,13 +5,17 @@
 
 namespace wl::pokemon::rand {
 
-bool NdsRom::read(std::uint64_t at, std::size_t n, Bytes& out) const {
-    if (at + n > size_) return false;
+bool NdsRom::read_original(std::uint64_t at, std::size_t n, Bytes& out) const {
+    if (at > size_ || n > size_ - at) return false;
     out.resize(n);
     file_.clear();
     file_.seekg(static_cast<std::streamoff>(at));
     file_.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(n));
-    if (static_cast<std::size_t>(file_.gcount()) != n) return false;
+    return static_cast<std::size_t>(file_.gcount()) == n;
+}
+
+bool NdsRom::read(std::uint64_t at, std::size_t n, Bytes& out) const {
+    if (!read_original(at, n, out)) return false;
     // Parche superpuesto: mismos rangos que gen5 aplica a las lecturas del cartucho.
     for (auto it = overlay_.upper_bound(at + n); it != overlay_.begin();) {
         --it;
@@ -109,6 +113,13 @@ std::optional<std::uint16_t> NdsRom::file_id(std::string_view path) const {
 bool NdsRom::read_file(std::uint16_t id, Bytes& out) const {
     if (id >= fat_.size() || fat_[id].second < fat_[id].first) return false;
     return read(fat_[id].first, fat_[id].second - fat_[id].first, out);
+}
+
+bool NdsRom::read_original_file(std::uint16_t id, Bytes& out) const {
+    Bytes entry;
+    if (id >= fat_.size() || !read_original(fat_offset_ + static_cast<std::uint64_t>(id) * 8, 8, entry)) return false;
+    const auto start = u32(entry, 0), end = u32(entry, 4);
+    return end >= start && read_original(start, end - start, out);
 }
 
 std::uint64_t NdsRom::twl_start() const {

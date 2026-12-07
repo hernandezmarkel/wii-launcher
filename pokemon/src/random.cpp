@@ -39,7 +39,7 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::Ground,C::Items,"ground","Objetos del suelo","Los objetos clave y de progreso quedan protegidos.",0,1,0,nullptr},
     {O::Held,C::Items,"held","Objetos equipados","Independiente del resto de objetos.",0,1,0,nullptr},
     {O::Shops,C::Items,"shops","Tiendas","Mantiene objetos necesarios para avanzar.",0,1,0,nullptr},
-    {O::Gifts,C::Items,"gifts","Regalos","Mantiene regalos necesarios para avanzar.",0,1,0,nullptr},
+    {O::Gifts,C::Items,"gifts","Regalos y premios","Sortea los objetos normales que entregan entrenadores y otros personajes. Conserva los objetos clave.",0,1,1,nullptr},
     {O::Tms,C::Items,"tms","MT como objetos","Independiente de la compatibilidad de MT.",0,1,0,nullptr},
     {O::LevelCap,C::Rules,"levelCap","Level Caps","El cap vigente y el siguiente hito los proporciona el motor.",0,2,0,"Informativo\0Bloqueo EXP\0Estricto\0"},
     {O::Nuzlocke,C::Rules,"nuzlocke","Seguimiento Nuzlocke","Los dupes por familia no consumen captura. Fallar el primer encuentro válido la consume.",0,2,0,"Manual\0Asistido\0Estricto\0"}

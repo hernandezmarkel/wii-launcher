@@ -25,6 +25,7 @@ constexpr const char* kPersonal = "a/0/1/6";
 constexpr const char* kLearnsets = "a/0/1/8";
 constexpr const char* kEvolutions = "a/0/1/9";
 constexpr const char* kMoves = "a/0/2/1";
+constexpr const char* kItemData = "a/0/2/4";
 constexpr const char* kText = "a/0/0/2";
 constexpr const char* kStory = "a/0/0/3";
 constexpr const char* kWild = "a/1/2/7";
@@ -202,6 +203,108 @@ std::vector<ItemRef> field_items(const Data& d) {
     return out;
 }
 
+// Native gifts place the object and quantity in the event VM work slots 0 and 1.
+// Match the surrounding instructions so unrelated constants and dynamic awards stay intact.
+std::vector<ItemRef> gift_items(const Data& d) {
+    std::vector<ItemRef> out;
+    for (std::size_t file = 0; file < d.scripts.files.size(); ++file) {
+        const auto& s = d.scripts.files[file];
+        for (std::size_t call = 20; call + 12 <= s.size(); ++call) {
+            if (s[call] != 0x1c || s[call + 1] != 0) continue;
+            const auto routine = u16(s, call + 2);
+            const auto set = [&](std::size_t at, unsigned var) {
+                return u16(s, at) == 0x2a && u16(s, at + 2) == var;
+            };
+            std::size_t item;
+            if (routine == 2800) {
+                // Flag, three message indices and message bank follow the first two arguments.
+                if (call < 68 || call + 32 > s.size() ||
+                    u16(s, call - 4) != 0xcc || u16(s, call - 2) != 0x8006) continue;
+                bool frame = true;
+                for (unsigned i = 0; i < 7; ++i) {
+                    const auto push = call - 68 + i * 4;
+                    const auto pop = call + 4 + i * 4;
+                    frame &= u16(s, push) == 9 && u16(s, push + 2) == 0x8000 + i &&
+                             u16(s, pop) == 10 && u16(s, pop + 2) == 0x8006 - i;
+                }
+                for (unsigned i = 0; i < 6; ++i) frame &= set(call - 40 + i * 6, 0x8000 + i);
+                if (!frame) continue;
+                item = call - 36;
+            } else {
+                if (routine != 2801 && routine != 2802 && routine != 2805 &&
+                    routine != 2806 && routine != 2807 && routine != 2814) continue;
+                if (u16(s, call - 20) != 9 || u16(s, call - 18) != 0x8000 ||
+                    u16(s, call - 16) != 9 || u16(s, call - 14) != 0x8001 ||
+                    !set(call - 12, 0x8000) || !set(call - 6, 0x8001) ||
+                    u16(s, call + 4) != 10 || u16(s, call + 6) != 0x8001 ||
+                    u16(s, call + 8) != 10 || u16(s, call + 10) != 0x8000) continue;
+                item = call - 8;
+            }
+            const auto id = u16(s, item);
+            if (id > 0 && id < 1024) out.push_back({static_cast<int>(file), static_cast<int>(item)});
+        }
+    }
+    return out;
+}
+
+// Follow-up lines that explicitly explain the original reward in the Spanish ROMs.
+void gift_dialogue(Data& d, std::set<std::size_t>& story, int file, int item) {
+    struct Dialogue { int script, item; std::size_t bank, message; std::string_view expected; };
+    static constexpr Dialogue explanations[] = {
+        {126, 399, 73, 4, "Voltiocambio"},
+        {242, 409, 140, 17, "Cola Dragón"},
+        {676, 231, 550, 1, "Huevo Suerte"},
+        {676, 231, 550, 5, "Huevo Suerte"},
+        {946, 382, 190, 4, "Escaldar"},
+        {976, 403, 36, 4, "Estoicismo"},
+        {978, 410, 171, 9, "Avivar"},
+        {1004, 336, 182, 5, "Cargatóxica"},
+    };
+    for (const auto& line : explanations) {
+        if (line.script != file || line.item != item || line.bank >= d.story.files.size()) continue;
+        auto& bank = d.story.files[line.bank];
+        const auto text = decode_gen5_text(bank);
+        if (line.message >= text.size() || text[line.message].find(line.expected) == std::string::npos) continue;
+        auto raw = decode_gen5_raw(bank);
+        if (item == 231) {
+            // Keep the professor's closing directions after the two pages about the item.
+            const TextChars page{0xF000, 0xBE01, 0, 0xFFFE};
+            const auto& original = raw[line.message];
+            const auto first = std::search(original.begin(), original.end(), page.begin(), page.end());
+            if (first == original.end()) continue;
+            const auto next = std::search(first + page.size(), original.end(), page.begin(), page.end());
+            if (next == original.end()) continue;
+            auto intro = to_gen5_chars("Prof.ª Encina: En la Bolsa puedes\nconsultar para qué sirve.");
+            intro.pop_back();
+            intro.insert(intro.end(), next, original.end());
+            raw[line.message] = std::move(intro);
+        } else {
+            raw[line.message] = to_gen5_chars("Consulta en la Bolsa qué\nmovimiento enseña esta MT.");
+        }
+        auto updated = encode_gen5_raw(raw, bank);
+        if (updated.size() > bank.size()) continue;
+        updated.resize(bank.size());
+        bank = std::move(updated);
+        story.insert(line.bank);
+    }
+}
+
+bool original_item_data(const NdsRom& rom, Narc& items) {
+    const auto id = rom.file_id(kItemData);
+    Bytes bytes;
+    return id && rom.read_original_file(*id, bytes) && items.parse(bytes);
+}
+
+bool ordinary_item(const Narc& items, int id) {
+    if (id < 1 || static_cast<std::size_t>(id) >= items.files.size()) return false;
+    const auto& item = items.files[id];
+    if (item.size() < 10) return false;
+    const auto traits = u16(item, 8);
+    const auto pocket = (traits >> 7) & 15;
+    // Pocket 2 contains both MT and MO, and is handled separately.
+    return pocket <= 3 && pocket != 2 && !(traits & 0x20);
+}
+
 }  // namespace
 
 bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
@@ -344,8 +447,8 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     }
     c.hash = sha256_hex(all).substr(0, 16);
     for (const auto& f : fields) c.supported.insert(f.option);
-    c.supported.erase(O::Gifts);
-    c.notes.push_back("Regalos y Pokémon estáticos: sin soporte todavía (sus datos están en scripts no verificados).");
+    if (c.game_code != "IRDS" && c.game_code != "IRES") c.supported.erase(O::Gifts);
+    c.notes.push_back("Pokémon de regalo o estáticos: conservan sus especies.");
     c.notes.push_back("Level Caps: solo modo informativo; el bloqueo de EXP y el modo estricto no están implementados.");
     c.notes.push_back("Nuzlocke: solo modo manual; el launcher no aplica las reglas.");
     int found[3];
@@ -471,7 +574,6 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             error = std::string("Opción sin soporte en esta ROM: ") + f.name + ".";
             return false;
         }
-    if (cfg[O::Gifts]) { error = "La randomización de regalos todavía no está disponible."; return false; }
     if (cfg[O::LevelCap] != 0) { error = "Level Caps: solo está disponible el modo informativo."; return false; }
     if (cfg[O::Nuzlocke] != 0) { error = "Nuzlocke: solo está disponible el modo manual."; return false; }
     if (cfg.expansion && std::none_of(c.species.begin(), c.species.end(), [](const SpeciesEntry& s) { return s.id >= kExpansionFirstIndex; })) {
@@ -547,6 +649,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (eligible_item(i) && !item_names[static_cast<std::size_t>(i)].empty() && item_names[static_cast<std::size_t>(i)] != "???") pools.items.push_back(i);
     std::vector<std::string> summary;
     std::set<std::string> changed;
+    std::set<std::size_t> story_changes;
 
     // --- Encuentros salvajes: una correspondencia por especie original, se conservan métodos y niveles ---
     if (cfg[O::Wild]) {
@@ -635,7 +738,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         }
         changed.insert(kScripts);
         changed.insert(kStarterGfx);
-        changed.insert(kStory);
+        story_changes.insert(kStarterMessages);
         summary.push_back("Iniciales: tres especies nuevas (el grito sigue siendo el original).");
     }
 
@@ -916,9 +1019,15 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     // --- Objetos ---
     {
         Rng rng(seed, "items");
+        std::vector<ItemRef> tms;
+        const auto item_at = [&](const ItemRef& r) -> int {
+            return u16(d.scripts.files[r.file], r.at);
+        };
+        const auto write_item = [&](const ItemRef& r, int id) {
+            put16(d.scripts.files[r.file], r.at, static_cast<std::uint32_t>(id));
+        };
         if (cfg[O::Ground] || cfg[O::Tms]) {
-            auto refs = field_items(d);
-            std::vector<ItemRef> tms;
+            const auto refs = field_items(d);
             int ground = 0;
             for (const auto& r : refs) {
                 auto& s = d.scripts.files[static_cast<std::size_t>(r.file)];
@@ -931,10 +1040,74 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 std::vector<int> values;
                 for (const auto& r : tms) values.push_back(u16(d.scripts.files[static_cast<std::size_t>(r.file)], static_cast<std::size_t>(r.at)));
                 rng.shuffle(values);
-                for (std::size_t k = 0; k < tms.size(); ++k) put16(d.scripts.files[static_cast<std::size_t>(tms[k].file)], static_cast<std::size_t>(tms[k].at), static_cast<std::uint32_t>(values[k]));
+                if (!cfg[O::Gifts])
+                    for (std::size_t k = 0; k < tms.size(); ++k) write_item(tms[k], values[k]);
             }
             changed.insert(kScripts);
-            summary.push_back("Objetos del suelo: " + std::to_string(ground) + " sustituidos" + (cfg[O::Tms] ? ", MT barajadas." : "."));
+            summary.push_back("Objetos del suelo: " + std::to_string(ground) + " sustituidos" +
+                              (cfg[O::Tms] && !cfg[O::Gifts] ? ", MT barajadas." : "."));
+        }
+        if (cfg[O::Gifts]) {
+            const auto gifts = gift_items(d);
+            Narc original_items, current_items;
+            if (gifts.empty() || !original_item_data(rom, original_items) ||
+                !load_narc(rom, kItemData, current_items, error)) {
+                if (error.empty()) error = "No se pudieron verificar los regalos o los objetos originales de la ROM.";
+                return false;
+            }
+            const auto key = [&](int id) {
+                if (id < 1 || static_cast<std::size_t>(id) >= original_items.files.size()) return false;
+                const auto& row = original_items.files[id];
+                return row.size() >= 10 && ((u16(row, 8) >> 7) & 15) == 4;
+            };
+            std::set<int> reserved;
+            for (const auto& r : gifts) if (key(item_at(r))) reserved.insert(item_at(r));
+            std::vector<int> reward_pool;
+            for (int id : pools.items)
+                if (!reserved.count(id) && ordinary_item(current_items, id)) reward_pool.push_back(id);
+            if (reward_pool.size() < 2) { error = "No hay suficientes objetos normales para sortear los regalos."; return false; }
+            Rng rewards(seed, "item-rewards");
+            std::map<std::pair<int, int>, int> assigned;
+            int count = 0;
+            for (const auto& r : gifts) {
+                const int item = item_at(r);
+                if (is_tm_item(item)) { tms.push_back(r); continue; }
+                if (!ordinary_item(original_items, item) &&
+                    !(item >= 639 && eligible_item(item) && ordinary_item(current_items, item))) continue;
+                // Two alternative branches of the same script can award the same gift.
+                const auto [it, first] = assigned.try_emplace({r.file, item}, 0);
+                if (first) {
+                    const auto duplicate = std::lower_bound(reward_pool.begin(), reward_pool.end(), item);
+                    const bool skip = duplicate != reward_pool.end() && *duplicate == item;
+                    auto index = static_cast<std::size_t>(rewards.below(static_cast<std::uint32_t>(reward_pool.size() - skip)));
+                    if (skip && index >= static_cast<std::size_t>(duplicate - reward_pool.begin())) ++index;
+                    it->second = reward_pool[index];
+                    gift_dialogue(d, story_changes, r.file, item);
+                }
+                write_item(r, it->second);
+                ++count;
+            }
+            if (count) changed.insert(kScripts);
+            summary.push_back("Regalos y premios: " + std::to_string(count) + " entregas con objetos aleatorios.");
+            if (cfg[O::Tms] && !tms.empty()) {
+                // Use one permutation for gifts and ground slots. Duplicate branches keep the same TM.
+                std::map<int, int> permutation;
+                for (const auto& r : tms) permutation.try_emplace(item_at(r), 0);
+                std::vector<int> values;
+                for (const auto& entry : permutation) values.push_back(entry.first);
+                Rng machines(seed, "tm-rewards");
+                machines.shuffle(values);
+                auto value = values.begin();
+                for (auto& entry : permutation) entry.second = *value++;
+                for (const auto& r : tms) {
+                    const int previous = item_at(r), assigned = permutation.at(previous);
+                    if (assigned == previous) continue;
+                    write_item(r, assigned);
+                    gift_dialogue(d, story_changes, r.file, previous);
+                }
+                changed.insert(kScripts);
+                summary.push_back("MT en premios y en el suelo: " + std::to_string(tms.size()) + " entregas barajadas.");
+            }
         }
         if (cfg[O::Held]) {
             for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
@@ -1006,22 +1179,22 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         if (!changed.count(path)) continue;
         if (!patch.replace_file(*rom.file_id(path), narc->build(), error)) return false;
     }
-    if (changed.count(kStory) &&
-        !patch.replace_file_slice(*rom.file_id(kStory), d.story.source_offsets[kStarterMessages],
-                                  d.story.files[kStarterMessages], error)) return false;
+    for (const auto bank : story_changes)
+        if (!patch.replace_file_slice(*rom.file_id(kStory), d.story.source_offsets[bank],
+                                      d.story.files[bank], error)) return false;
     out.patch = patch.serialize();
     out.patch_sha256 = sha256_hex(out.patch.data(), out.patch.size());
     using mods::Json;
     Json m = Json::object();
     m.set("kind", "wii-launcher.pokemon.randomrun");
     m.set("schema", 1);
-    m.set("algorithm", cfg.expansion ? gen5_expansion_algorithm : gen5_algorithm);
+    m.set("algorithm", gen5_algorithm_for(cfg));
     m.set("edition", cfg.edition);
     m.set("gameCode", c.game_code);
     if (!rom_crc.empty()) m.set("romCrc32", std::string(rom_crc));
     m.set("catalog", c.hash);
     auto recorded_config = cfg;
-    if (cfg.expansion) recorded_config.algorithm = gen5_expansion_algorithm;
+    if (cfg.expansion || cfg[O::Gifts]) recorded_config.algorithm = gen5_algorithm_for(cfg);
     const auto config_json = export_random(recorded_config, true);
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));

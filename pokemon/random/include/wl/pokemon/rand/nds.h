@@ -28,6 +28,7 @@ public:
     std::optional<std::uint16_t> file_id(std::string_view path) const;  // "a/0/1/6"
     const std::map<std::string, std::uint16_t>& paths() const { return paths_; }
     bool read_file(std::uint16_t id, Bytes& out) const;
+    bool read_original_file(std::uint16_t id, Bytes& out) const;
     std::uint32_t fat_offset() const { return fat_offset_; }
     std::pair<std::uint32_t, std::uint32_t> file_range(std::uint16_t id) const { return fat_.at(id); }
     std::size_t file_count() const { return fat_.size(); }
@@ -47,6 +48,7 @@ public:
     std::uint64_t twl_start() const;
 
 private:
+    bool read_original(std::uint64_t at, std::size_t n, Bytes& out) const;
     mutable std::ifstream file_;
     std::string code_;
     std::uint64_t size_ = 0;
