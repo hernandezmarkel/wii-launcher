@@ -692,7 +692,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                         }
                         if (!cfg[O::WildRestricted]) candidates = pools.species;
                         const bool similar = cfg[O::Wild] == 1;
-                        const int chosen = cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, similar) :
+                        // Sin «similar», la progresión conserva al menos el 75 % de la potencia del hueco
+                        // cuando hay candidatos; sin ese suelo el postgame quedaba por debajo del modo normal.
+                        const int chosen = cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75) :
                             similar ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
                         if (!chosen) {
                             error = "No hay candidatos para un encuentro progresivo. Revisa los filtros para " + original->name + ".";
