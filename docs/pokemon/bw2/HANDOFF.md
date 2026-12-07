@@ -1288,3 +1288,9 @@ Siguiente acción de aceptación. Retomar Negro 2 Caos 24 desde `beta-privada/pr
 ### 07/12/2026 · Regalos y premios de entrenadores
 
 Launcher `dc5e732`, Gen5 139. La opción de regalos estaba deshabilitada en el catálogo, aunque Caos ya intentaba activarla. El algoritmo `wl-rand-gen5-8` sortea las entregas fijas verificadas en la ROM española. El guardia de Ruta 19 entregó el Disco Bicho en ambas ediciones y la bolsa conserva una unidad en los dos bancos. El Mapa y Vuelo conservan sus IDs de guion. El checkpoint original de la Medalla Base de Negro 2 conserva su SHA-256. Los premios calculados y los intercambios especiales quedan como tareas separadas. [Pruebas](TESTS.md#regalos-y-premios-de-entrenadores)
+
+### 07/12/2026 · Beta 1 publicada en GitHub
+
+Prerelease pública de descarga manual para Windows x64 autorizada por el usuario. Gen5 139, runtime `2aa6f0a` y launcher `dc5e732`. El ZIP contiene los dos ejecutables comprobados, instrucciones, licencias y versiones. Los usuarios aportan su ROM española y el G5RP local de su edición con sus auxiliares. La etiqueta apunta a la base pública `ac4aa3f`. Los commits de desarrollo siguen en local. [Prerelease y descargas](https://github.com/hernandezmarkel/wii-launcher/releases/tag/gen5-expansion-1.0-beta.1)
+
+Se comprobó la integridad del ZIP y que la descarga pública devolvía HTTP 200. GitHub confirmó el SHA-256 `3019d65071143c891d5f41ba353c8df4b6c701b02fe4c8537faed09aa70fc2b3`. La prueba de campaña continúa desde la primera medalla de Negro 2 y desde Ruta 19 de Blanco 2. Falta validar el Coliseo entre dos ordenadores, primero por LAN y después entre dos redes.
