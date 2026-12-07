@@ -37,6 +37,14 @@ keys.bin
 otp.bin
 seeprom.bin
 
+# ROM, caché de recompilación y datos locales de Nintendo DS
+*.nds
+*.dsv
+*.srm
+.gen5-cache/
+firmware.bin
+save.bin
+
 # Datos de usuario, partidas y registros
 *.log
 *.err

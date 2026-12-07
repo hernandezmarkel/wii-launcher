@@ -1,0 +1,817 @@
+#include "pokemon_view.h"
+
+#include "wl/adapter.h"
+#include "wl/mods/json.h"
+#include "wl/pokemon/gen5.h"
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstring>
+#include <utility>
+
+namespace wl {
+using namespace pokemon;
+namespace {
+
+constexpr const char* modes[] = {"Normal", "Randomlocke", "Dualocke"};
+constexpr const char* slot_states[] = {"Activa", "Inactiva", "Archivada", "Papelera"};
+constexpr const char* layouts[] = {"Preferencia del port", "Pantalla única", "Vertical", "Ventanas separadas",
+    "Horizontal · pendiente", "Principal grande · pendiente"};
+constexpr const char* controls[] = {"Arriba", "Abajo", "Izquierda", "Derecha", "A", "B", "X", "Y", "L", "R", "Start", "Select"};
+
+const char* state_text(PortState state) {
+    switch (state) {
+        case PortState::Unavailable: return "Port pendiente de integración";
+        case PortState::MissingRom: return "Sin ROM seleccionada";
+        case PortState::Inspecting: return "Comprobando edición";
+        case PortState::Incompatible: return "ROM incompatible";
+        case PortState::NotInstalled: return "ROM verificada · falta instalación";
+        case PortState::Installing: return "Instalando";
+        case PortState::Cancelling: return "Cancelación solicitada";
+        case PortState::Error: return "La operación falló";
+        case PortState::Ready: return "Listo para jugar";
+        case PortState::UpdateAvailable: return "Actualización disponible";
+        case PortState::Updating: return "Actualizando";
+        case PortState::Running: return "En ejecución";
+        case PortState::Closing: return "Cerrando";
+    }
+    return "";
+}
+std::string encode_settings(const DsSettings& s) {
+    auto j = mods::Json::object();
+    j.set("layout", static_cast<int>(s.layout));
+    j.set("resolution", s.resolution);
+    j.set("fullscreen", s.fullscreen);
+    j.set("touch", s.touch);
+    j.set("continue", s.continue_saved);
+    auto keyboard = mods::Json::array(), gamepad = mods::Json::array();
+    for (const auto& value : s.keyboard) keyboard.push(value);
+    for (const auto& value : s.gamepad) gamepad.push(value);
+    j.set("keyboard", std::move(keyboard));
+    j.set("gamepad", std::move(gamepad));
+    return j.dump();
+}
+
+std::optional<DsSettings> decode_settings(const std::string& input) {
+    mods::Json j;
+    std::string error;
+    if (input.empty() || !mods::parse_json(input, j, error, {4096, 4, 40, 50}) || !j.is_object()) return {};
+    DsSettings state;
+    auto layout = j["layout"].num();
+    auto resolution = j["resolution"].num();
+    if (layout < 0 || layout > static_cast<int>(ScreenLayout::Separate) || resolution < 0 || resolution > 4) return {};
+    state.layout = static_cast<ScreenLayout>(layout);
+    state.resolution = static_cast<int>(resolution);
+    state.fullscreen = j["fullscreen"].boolean(state.fullscreen);
+    state.touch = j["touch"].boolean(state.touch);
+    state.continue_saved = j["continue"].boolean();
+    for (std::size_t i = 0; i < state.keyboard.size(); ++i) {
+        state.keyboard[i] = j["keyboard"][i].str();
+        state.gamepad[i] = j["gamepad"][i].str();
+    }
+    return validate(state).empty() ? std::optional{state} : std::nullopt;
+}
+// Runtime Gen5 Recomp: WL_GEN5_EXE / WL_GEN5_CC (desarrollo) o la carpeta pokemon/gen5 junto al launcher,
+// o %LOCALAPPDATA%\WiiLauncher\pokemon\runtime. Sin gen5.exe no hay proveedor y las capacidades siguen apagadas.
+std::optional<Gen5Config> gen5_config() {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> roots;
+    if (const char* base = SDL_GetBasePath()) roots.push_back(fs::u8path(base) / "pokemon" / "gen5");
+    const auto local = local_app_data() / "WiiLauncher" / "pokemon";
+    roots.push_back(local / "runtime");
+    Gen5Config c;
+    std::error_code ec;
+    if (const char* exe = std::getenv("WL_GEN5_EXE")) c.gen5 = fs::u8path(exe);
+    else for (const auto& r : roots) if (fs::is_regular_file(r / "gen5.exe", ec)) { c.gen5 = r / "gen5.exe"; break; }
+    if (c.gen5.empty() || !fs::is_regular_file(c.gen5, ec)) return std::nullopt;
+    if (const char* cc = std::getenv("WL_GEN5_CC")) c.cc = fs::u8path(cc);
+    else for (const auto& r : roots) if (fs::is_regular_file(r / "mingw" / "bin" / "gcc.exe", ec)) { c.cc = r / "mingw" / "bin" / "gcc.exe"; break; }
+    // Reutiliza el compilador que puede haber instalado el launcher de Mario Party 9.
+    if (c.cc.empty()) {
+        if (const char* appdata = std::getenv("LOCALAPPDATA")) {
+            auto shared = fs::u8path(appdata) / "MarioParty9Online" / "build" / "deps" / "toolchain" /
+                          "mingw" / "MinGW" / "bin" / "gcc.exe";
+            if (fs::is_regular_file(shared, ec)) c.cc = std::move(shared);
+        }
+    }
+    c.data_dir = local / "cache";
+    c.log_dir = local / "logs";
+    c.state_root = roaming_app_data() / "WiiLauncher" / "pokemon" / "saves";
+    return c;
+}
+}  // namespace
+
+void PokemonUi::View::init_library() {
+    confirm_build = prefs->get("pokemon.confirmBuild") != "0";
+    ds_global = decode_settings(prefs->get("pokemon.ds.global")).value_or(DsSettings{});
+    for (std::size_t i = 0; i < editions.size(); ++i) {
+        installs.emplace_back(editions[i]);
+        ds_override[i] = decode_settings(prefs->get(std::string("pokemon.ds.") + editions[i].id));
+    }
+#ifdef WL_POKEMON_DEV
+    if (!mock)
+#endif
+        if (auto config = gen5_config()) {
+            // Partidas reales: la lista vive junto a los guardados; «principal» es la partida normal de siempre.
+            store.root = config->state_root;
+            std::string error;
+            if (store.load(error)) {
+                std::vector<std::string> pilots;
+                for (const auto& e : editions) if (e.pilot) pilots.push_back(e.id);
+                store.ensure_main(pilots);
+                slots = store.slots;
+                real_slots = true;
+                if (!slots.empty()) last_slot = slots.front().id;
+            } else {
+                notice = "No se pudo leer la lista de partidas: " + error;
+            }
+            port = make_gen5_adapter(std::move(*config));
+        }
+#ifdef WL_POKEMON_DEV
+    if (mock) {
+        slots = dev::saves();
+        last_slot = slots.front().id;
+        for (auto& install : installs) {
+            if (find_edition(install.edition)->pilot) install.state = PortState::MissingRom;
+        }
+        if (preview == "saves") screen = Screen::Saves;
+        if (preview == "new") screen = Screen::NewGame;
+        if (preview == "random" || preview == "random-advanced") {
+            open_random();
+            random_advanced = preview == "random-advanced";
+        }
+        if (preview == "ds") { screen = Screen::Edition; detail_tab = 1; }
+        if (preview == "conflict") { screen = Screen::Saves; save_filter = 4; }
+    }
+#endif
+}
+
+PortAdapter* PokemonUi::View::adapter() {
+#ifdef WL_POKEMON_DEV
+    if (mock) return mock.get();
+#endif
+    return port.get();
+}
+Capabilities PokemonUi::View::capabilities() const {
+#ifdef WL_POKEMON_DEV
+    if (mock) return mock->capabilities(game());
+#endif
+    if (port) return port->capabilities(game());
+    return {};
+}
+void PokemonUi::View::tick_library() {
+    tick_random();
+    std::optional<FileSelection> found;
+    {
+        std::lock_guard lock(picker->mutex);
+        found = std::exchange(picker->selection, {});
+        if (std::exchange(picker->error, false)) notice = "El selector de archivos no está disponible. Prueba arrastrando el archivo.";
+    }
+    if (found) inspect(std::move(*found));
+    tick_boundless();
+#ifdef WL_POKEMON_DEV
+    if (mock && ImGui::GetTime() >= next_tick) {
+        next_tick = ImGui::GetTime() + 0.32;
+        mock->advance();
+    }
+#endif
+    if (auto* p = adapter()) {
+        for (const auto& event : p->drain()) {
+            auto iter = std::find_if(installs.begin(), installs.end(), [&](const auto& i) { return i.edition == event.edition; });
+            if (iter != installs.end() && iter->apply(event)) {
+                settle_until = ImGui::GetTime() + 0.10;  // Da a las tarjetas autoredimensionables otro fotograma.
+                if (event.kind == EventKind::Ready) rom_paths[static_cast<std::size_t>(iter - installs.begin())].clear();
+                if (event.kind == EventKind::PlayRejected) notice = event.message;
+            }
+        }
+    }
+}
+bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, bool requires_random,
+                              std::optional<ColiseumOptions> coliseum) {
+    auto* p = adapter();
+    if (!p) return false;
+    auto& i = installs[edition_index];
+    auto proposed = i;
+    const auto op = next_operation++;
+    if (!proposed.begin(action, op)) return false;
+    const auto path = action == PortAction::Inspect || action == PortAction::Install ? rom_paths[edition_index] : std::filesystem::path{};
+    std::optional<DsSettings> settings;
+    if (action == PortAction::Play) settings = ds_override[edition_index].value_or(ds_global);
+    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random, std::move(coliseum)})) {
+        notice = "No se pudo iniciar la operación. Vuelve a intentarlo.";
+        return false;
+    }
+    i = std::move(proposed);
+    next_tick = ImGui::GetTime() + 0.32;
+    return true;
+}
+
+void PokemonUi::View::file_picked(void* data, const char* const* files, int) {
+    using Request = std::pair<std::shared_ptr<Picker>, std::size_t>;
+    std::unique_ptr<Request> req(static_cast<Request*>(data));
+    {
+        std::lock_guard lock(req->first->mutex);
+        req->first->pending = false;
+        req->first->error = !files;
+        if (files && *files) req->first->selection = FileSelection{req->second, std::filesystem::u8path(*files)};
+    }
+    SDL_Event event{};
+    event.type = SDL_EVENT_USER;  // El launcher vuelve a dibujar al recibir el resultado del selector.
+    SDL_PushEvent(&event);
+}
+void PokemonUi::View::choose_rom() {
+    if (!capabilities().inspect) return;
+    {
+        std::lock_guard lock(picker->mutex);
+        if (picker->pending) return;
+        picker->pending = true;
+    }
+    static constexpr SDL_DialogFileFilter filter{"ROM Nintendo DS", "nds"};
+    using Request = std::pair<std::shared_ptr<Picker>, std::size_t>;
+    SDL_ShowOpenFileDialog(file_picked, new Request{picker, edition_index}, window, &filter, 1, nullptr, false);
+}
+void PokemonUi::View::inspect(FileSelection file) {
+    auto* p = adapter();
+    if (!p || file.edition >= editions.size() || !p->capabilities(editions[file.edition]).inspect) return;
+    auto ext = file.path.extension().u8string();
+    for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (ext != ".nds") {
+        notice = "Selecciona una copia de tu cartucho en formato .nds.";
+        return;
+    }
+    const auto current = edition_index;
+    edition_index = file.edition;
+    auto previous = std::exchange(rom_paths[file.edition], std::move(file.path));
+    if (!submit(PortAction::Inspect)) rom_paths[file.edition] = std::move(previous);
+    edition_index = current;
+}
+void PokemonUi::View::toggle_favorite() {
+    auto& favorite = favorites[edition_index];
+    favorite = !favorite;
+    prefs->set(std::string("pokemon.favorite.") + game().id, favorite ? "1" : "0");
+}
+
+void PokemonUi::View::edition() {
+    if (button("Volver a biblioteca")) go(Screen::Library);
+    caption(game().region, colors.accent);
+    heading(game().name, 30);
+    if (button(favorites[edition_index] ? "Quitar de favoritas" : "Fijar en inicio")) toggle_favorite();
+    if (!game().pilot) {
+        section("Próximamente", "Esta edición aún no tiene un port disponible en el launcher.");
+        return;
+    }
+    const char* tabs[] = {"Instalación", "Pantallas y controles", "Partidas", "Estadísticas", "Novedades"};
+    const bool horizontal = ImGui::GetContentRegionAvail().x >= px(498);
+    for (int tab = 0; tab < IM_ARRAYSIZE(tabs); ++tab) {
+        if (tab && horizontal) ImGui::SameLine();
+        if (button(tabs[tab], detail_tab == tab)) { detail_tab = tab; notice.clear(); }
+    }
+    ImGui::Separator();
+    if (detail_tab == 0) {
+        installation_page();
+        boundless_card();
+    }
+    if (detail_tab == 1) ds_page();
+    if (detail_tab == 2) saves();
+    if (detail_tab == 3) show_stats();
+    if (detail_tab == 4) {
+        section("Novedades", "Cuando se integre el port, aquí aparecerán cambios y versiones verificados.");
+        body("Las referencias de mods se guardarán por partida cuando exista un proveedor compatible.");
+        button("Gestionar mods de la edición", false, false);
+    }
+}
+
+void PokemonUi::View::installation_page() {
+    const auto cap = capabilities();
+    auto& i = installs[edition_index];
+    card("##install", 0, [&] {
+        caption("INSTALACIÓN LOCAL");
+        heading(state_text(i.state), 21.f);
+        if (i.state == PortState::Unavailable) body("Instalar y jugar estarán disponibles cuando el launcher pueda verificar el runtime de esta edición.");
+        else if (i.state == PortState::MissingRom) body("Selecciona o arrastra un archivo .nds de tu propio cartucho.");
+        if (i.rom) {
+            body(("Revisión " + std::to_string(i.rom->revision) + " · " + i.rom->region + " · " + i.rom->code).c_str());
+        }
+        if (!i.message.empty()) body(i.message.c_str(), i.state != PortState::Error);
+        if (!notice.empty()) status(notice.c_str(), true);
+        if (i.state == PortState::Inspecting || i.state == PortState::Installing ||
+            i.state == PortState::Updating || i.state == PortState::Cancelling) {
+            const auto progress = i.progress.value_or(static_cast<float>(-ImGui::GetTime()));
+            if (i.progress || (!reduced && !system_reduced))
+                ImGui::ProgressBar(progress, ImVec2(-FLT_MIN, 0), i.progress ? nullptr : "Progreso indeterminado");
+            else body("Progreso indeterminado");
+        }
+        const bool can_pick = cap.inspect && !i.operation && i.state != PortState::Ready && i.state != PortState::UpdateAvailable;
+        if (button("Seleccionar ROM", i.state == PortState::MissingRom, can_pick)) choose_rom();
+        if (i.state == PortState::Unavailable || i.state == PortState::Ready) {
+            ImGui::SameLine();
+            if (button("Jugar", i.state == PortState::Ready, cap.play && i.state == PortState::Ready && !i.operation)) {
+                // La partida normal activa de esta edición (la «principal» si no hay otra activa).
+                const auto active = std::find_if(slots.begin(), slots.end(), [&](const SaveSlot& s) {
+                    return s.edition == game().id && s.mode == Mode::Normal && s.state == SlotState::Active;
+                });
+                if (real_slots && active != slots.end()) {
+                    if (submit(PortAction::Play, slot_folder(*active), false)) last_slot = active->id;
+                } else {
+                    submit(PortAction::Play);
+                }
+            }
+        }
+        if (i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
+            ImGui::SameLine();
+            if (button(i.state == PortState::Error ? "Reintentar" : "Instalar", true, cap.install)) {
+                if (confirm_build) { no_confirm = false; ImGui::OpenPopup("Confirmar instalación"); }
+                else submit(PortAction::Install);
+            }
+        }
+        if (cap.update && i.state == PortState::UpdateAvailable)
+            if (button("Actualizar port", true)) submit(PortAction::Update);
+        if (auto* port = adapter(); port && (i.state == PortState::Installing || i.state == PortState::Updating))
+            if (button("Cancelar operación", false, cap.cancel) && port->cancel(i.edition, i.operation)) i.request_cancel();
+        ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
+        if (ImGui::BeginPopupModal("Confirmar instalación", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            body("La instalación se genera en este equipo a partir de tu ROM y puede tardar varios minutos. El guardado usa su propio directorio.");
+            if (!mock_active()) ImGui::Checkbox("Recordar mi elección", &no_confirm);
+            if (button("Compilar e instalar", true, cap.install)) {
+                if (no_confirm) { confirm_build = false; prefs->set("pokemon.confirmBuild", "0"); }
+                submit(PortAction::Install);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (button("Volver")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+    });
+#ifdef WL_POKEMON_DEV
+    if (mock && ImGui::CollapsingHeader("Escenarios del fixture local")) {
+        int scenario = static_cast<int>(mock->scenario);
+        const char* cases[] = {"Correcto", "Edición distinta", "Error de build"};
+        if (ImGui::Combo("Resultado siguiente", &scenario, cases, 3)) mock->scenario = static_cast<dev::Scenario>(scenario);
+        if (button("Inspeccionar muestra", false, !i.operation && i.state != PortState::Ready && i.state != PortState::UpdateAvailable))
+            inspect({edition_index, "fixture.nds"});
+        if (i.state == PortState::Ready && button("Mostrar actualización pendiente")) i.state = PortState::UpdateAvailable;
+        if (i.state == PortState::Error && i.rom && button("Volver al estado de actualización")) i.state = PortState::UpdateAvailable;
+    }
+#endif
+    section("Requisitos", "Windows x64, un compilador MinGW-w64 y gráficos compatibles con Direct3D 12 o Vulkan. Las revisiones en español requieren validación.");
+    if (button("Copiar diagnóstico local")) {
+        // Sin rutas, cuenta ni contenido del guardado: solo lo necesario para reproducir.
+        auto report = "Pokémon UI / v1.1\nEdición: " + i.edition + "\nEstado: " + state_text(i.state) +
+            "\nCapacidades activas: " + (cap.play ? "port Gen5 Recomp" : cap.inspect ? "inspección" : "ninguna");
+        if (i.rom) {
+            const char* support = i.rom->support == RomIdentity::Support::Supported ? "probada" :
+                i.rom->support == RomIdentity::Support::Experimental ? "experimental" : "no compatible";
+            report += "\nROM: " + i.rom->code + " rev. " + std::to_string(i.rom->revision) + " · CRC32 " + i.rom->crc32 +
+                " · " + i.rom->region + " (" + support + ")";
+        }
+        if (!i.message.empty()) report += "\nÚltimo mensaje: " + i.message;
+        if (port) report += "\nRegistros locales: %LOCALAPPDATA%\\WiiLauncher\\pokemon\\logs";
+        ImGui::SetClipboardText(report.c_str());
+        notice = "Diagnóstico copiado al portapapeles.";
+    }
+}
+
+void PokemonUi::View::ds_page() {
+    section("Pantallas y controles", "Ajustes del launcher para aplicar cuando el port confirme las capacidades. Puedes mantener valores globales o elegir otros por edición.");
+    auto& override = ds_override[edition_index];
+    bool custom = override.has_value();
+    const auto key = std::string("pokemon.ds.") + game().id;
+    if (ImGui::Checkbox("Personalizar esta edición", &custom)) {
+        if (custom) override = ds_global;
+        else {
+            override.reset();
+            if (!mock_active()) prefs->set(key, "");
+        }
+    }
+    auto& values = custom ? *override : ds_global;
+    int layout = static_cast<int>(values.layout);
+    if (ImGui::BeginCombo("Distribución DS", layouts[layout])) {
+        for (int index = 0; index < static_cast<int>(ScreenLayout::LargePrimary) + 1; ++index) {
+            const bool available = index <= static_cast<int>(ScreenLayout::Separate);
+            ImGui::BeginDisabled(!available);
+            if (ImGui::Selectable(layouts[index], layout == index)) values.layout = static_cast<ScreenLayout>(index);
+            ImGui::EndDisabled();
+        }
+        ImGui::EndCombo();
+    }
+    const auto pos = ImGui::GetCursorScreenPos();
+    auto* draw = ImGui::GetWindowDrawList();
+    const float w = px(122), h = px(62);
+    ImGui::Dummy(ImVec2(px(262), px(138)));
+    draw->AddRectFilled(pos, pos + ImVec2(px(262), px(135)), colors.surface, px(8));
+    const auto screen_box = [&](float x, float y, bool upper) {
+        const auto at = pos + ImVec2(px(x), px(y));
+        draw->AddRectFilled(at, at + ImVec2(w, h), upper ? colors.selection : colors.raised, px(4));
+        draw->AddText(at + ImVec2(px(12), px(23)), colors.ink, upper ? "Superior" : "Inferior · táctil");
+    };
+    if (values.layout == ScreenLayout::Separate) { screen_box(4,36,true); screen_box(136,36,false); }
+    else if (values.layout == ScreenLayout::Stacked) { screen_box(70,3,true); screen_box(70,68,false); }
+    else { screen_box(70,18,true); draw->AddText(pos + ImVec2(px(46),px(100)), colors.muted, "Espacio / LT para la pantalla inferior"); }
+    const char* resolutions[] = {"Automática", "1×", "2×", "3×", "4×"};
+    ImGui::Combo("Escala de resolución", &values.resolution, resolutions, 5);
+    ImGui::Checkbox("Pantalla completa", &values.fullscreen);
+    ImGui::Checkbox("Entrada táctil", &values.touch);
+    ImGui::Checkbox("Continuar desde el guardado al iniciar", &values.continue_saved);
+    if (ImGui::CollapsingHeader("Asignaciones de teclado y mando")) {
+        body("F1 o pulsar el stick izquierdo abre los ajustes del runtime cuando exista un port. Los nombres de asignaciones son un borrador local.");
+        if (ImGui::BeginTable("##bindings", 3)) {
+            ImGui::TableSetupColumn("Acción", ImGuiTableColumnFlags_WidthFixed);
+            ImGui::TableSetupColumn("Teclado");
+            ImGui::TableSetupColumn("Mando");
+            ImGui::TableHeadersRow();
+            for (std::size_t n = 0; n < values.keyboard.size(); ++n) {
+                ImGui::PushID(static_cast<int>(n));
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(controls[n]);
+                for (auto* binding : {&values.keyboard[n], &values.gamepad[n]}) {
+                    ImGui::TableNextColumn();
+                    ImGui::SetNextItemWidth(-FLT_MIN);
+                    char field[40]{};
+                    std::snprintf(field, sizeof field, "%s", binding->c_str());
+                    if (ImGui::InputText(binding == &values.keyboard[n] ? "##key" : "##pad", field, sizeof field))
+                        *binding = field;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    }
+    const auto errors = validate(values);
+    for (const auto& error : errors) status(error.c_str(), true);
+    if (button("Guardar preferencias", true, errors.empty())) {
+        if (!mock_active()) prefs->set(custom ? key : "pokemon.ds.global", encode_settings(values));
+        notice = "Preferencias guardadas para el launcher.";
+    }
+    if (!notice.empty()) status(notice.c_str());
+    if (button("Volver a pedir confirmación de compilación", false, !confirm_build)) {
+        confirm_build = true;
+        prefs->set("pokemon.confirmBuild", "1");
+    }
+}
+
+bool PokemonUi::View::continue_card() {
+    auto it = std::find_if(slots.begin(), slots.end(), [&](const SaveSlot& s) { return s.id == last_slot && s.state == SlotState::Active; });
+    if (it == slots.end()) return false;
+    card("##continue", 0, [&] {
+        heading(it->name.c_str(), 18);
+        body((std::string(modes[static_cast<int>(it->mode)]) + " · " + std::to_string(it->medals) + " medallas").c_str());
+        if (button("Ver última partida", true)) {
+            const auto* e = find_edition(it->edition);
+            if (!e) return;
+            edition_index = static_cast<std::size_t>(e - editions.data());
+            slot_id = it->id;
+            save_filter = 0;
+            go(Screen::Saves);
+        }
+    });
+    return true;
+}
+
+void PokemonUi::View::show_stats() {
+    section("Estadísticas de la edición");
+    if (slots.empty()) { body("No hay estadísticas verificadas de esta edición."); return; }
+    for (const auto& slot : slots) if (slot.edition == game().id)
+        body((slot.name + " · " + std::to_string(slot.medals) + " medallas · " + std::to_string(slot.minutes) + " min").c_str(), false);
+}
+
+bool PokemonUi::View::create_slot(Mode mode, const std::string& rival) {
+    if (real_slots && !mock_active()) {
+        if (!capabilities().saves || mode == Mode::Dualocke) return false;
+        if (mode == Mode::Randomlocke) {
+            // La partida aparece cuando el parche está generado y verificado (ver tick_random).
+            start_random_slot();
+            return false;
+        }
+        SaveSlot slot{store.new_id("normal"), game().id, new_name.data(), "", Mode::Normal, SlotState::Active, new_icon, new_color, 0, 0, {}};
+        if (slot.name.empty()) slot.name = "Nueva partida";
+        if (!can_activate(slots, slot)) {
+            slot.state = SlotState::Inactive;
+            notice = "Ya hay una aventura normal activa en esta edición. La nueva queda inactiva hasta que la actives.";
+        } else last_slot = slot.id;
+        slot_id = slot.id;
+        slots.push_back(std::move(slot));
+        persist_slots();
+        return true;
+    }
+    if (!mock_active() || !capabilities().saves) return false;
+    SaveSlot slot{"fixture-created-" + std::to_string(next_slot++), game().id, new_name.data(), rival,
+        mode, SlotState::Active, new_icon, new_color, 0, 0, {}};
+    if (slot.name.empty()) slot.name = "Nueva partida";
+    slot.expansion = mode == Mode::Randomlocke ? random.expansion : new_expansion;
+    if (mode == Mode::Randomlocke) slot.config_json = export_random(random, true);
+    if (!can_activate(slots, slot)) {
+        slot.state = SlotState::Inactive;
+        notice = "El hueco está ocupado. Se conserva como borrador inactivo.";
+    } else last_slot = slot.id;
+    slot_id = slot.id;
+    slots.push_back(std::move(slot));
+    return true;
+}
+
+void PokemonUi::View::saves() {
+    const bool edition_only = screen == Screen::Edition;
+    if (!edition_only) heading("Partidas");
+    body("Un hueco normal y otro Randomlocke activo por edición. Cada Dualocke activa tiene su propio rival.");
+    if (button("Nueva partida", true, !edition_only || game().pilot)) {
+        if (!game().pilot) edition_index = 0;
+        if (edition_only) save_filter = 0;
+        go(Screen::NewGame);
+    }
+    if (!notice.empty() && save_filter != 4) body(notice.c_str());
+    const char* filters[] = {"Activas", "Inactivas", "Archivadas", "Papelera", "Copias y nube"};
+    ImGui::Combo("Vista", &save_filter, filters, 5);
+    if (save_filter == 4) {
+        saves_cloud();
+        return;
+    }
+    ImGui::InputTextWithHint("##buscar-partida", "Buscar partida", save_search.data(), save_search.size());
+    bool has_slot = false;
+    for (const auto& slot : slots) {
+        if ((edition_only && slot.edition != game().id) || static_cast<int>(slot.state) != save_filter ||
+            !matches(slot.name, save_search.data())) continue;
+        has_slot = true;
+        ImGui::PushID(slot.id.c_str());
+        if (ImGui::Selectable(slot.name.c_str(), slot_id == slot.id)) slot_id = slot.id;
+        caption((std::string(modes[static_cast<int>(slot.mode)]) + " · " + std::to_string(slot.medals) +
+            " medallas · " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min").c_str());
+        ImGui::PopID();
+    }
+    if (!has_slot) body(capabilities().saves ? "No hay partidas en esta vista." : "Los guardados de Pokémon estarán disponibles al integrar un proveedor.");
+    auto found = std::find_if(slots.begin(), slots.end(), [this, edition_only](const auto& slot) {
+        return slot.id == slot_id && static_cast<int>(slot.state) == save_filter && (!edition_only || slot.edition == game().id);
+    });
+    if (found == slots.end()) return;
+    auto& slot = *found;
+    const auto* edition = find_edition(slot.edition);
+    if (!edition) return;
+    section(slot.name.c_str(), slot_states[static_cast<int>(slot.state)]);
+    if (slot.state == SlotState::Active) {
+        const auto index = static_cast<std::size_t>(edition - editions.data());
+        if (button("Continuar partida", true, installs[index].state == PortState::Ready && !installs[index].operation)) {
+            edition_index = index;
+            notice.clear();
+            if (submit(PortAction::Play, real_slots ? slot_folder(slot) : slot.id, slot.mode == Mode::Randomlocke))
+                last_slot = slot.id;
+        }
+        if (real_slots && !mock_active() && slot.mode != Mode::Dualocke && port
+            && port->capabilities(*edition).direct_coliseum) {
+            const auto& install = installs[index];
+            if (install.rom && (install.rom->code == "IRDS" || install.rom->code == "IRES")) {
+                if (button("Coliseo privado", false, install.state == PortState::Ready && !install.operation))
+                    ImGui::OpenPopup("Coliseo privado");
+                coliseum_popup(slot, index);
+            }
+        }
+        if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
+        if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
+    } else if (slot.state != SlotState::Trash) {
+        const bool activable = can_activate(slots, slot);
+        if (button("Activar", false, activable)) slot.state = SlotState::Active;
+        if (!activable)
+            body("Ya hay otra partida activa de esta edición y modalidad. Archívala primero para activar esta.");
+    }
+    if (slot.mode == Mode::Dualocke && !slot.rival_id.empty() && slot.state != SlotState::Trash &&
+        button("Ver Dualocke de demostración")) {
+        edition_index = static_cast<std::size_t>(edition - editions.data());
+        load_dual(slot);
+        go(Screen::Dual);
+    }
+    if (slot.state != SlotState::Trash) {
+        if (button("Mover a la papelera")) { slot.state = SlotState::Trash; slot.pinned = false; }
+        if (real_slots && !mock_active() && button("Duplicar como copia inactiva")) {
+            // Copia real de la carpeta (guardado y, si la hay, la partida aleatoria) como partida inactiva.
+            SaveSlot copy;
+            std::string error;
+            store.slots = slots;
+            if (store.duplicate(slot, copy, error)) {
+                slots = store.slots;
+                slot_id = copy.id;
+                save_filter = 1;
+                persist_slots();
+            } else notice = error;
+            return;
+        }
+        if (!real_slots && button("Duplicar como copia inactiva")) {
+            auto duplicate = inactive_copy(slot, "fixture-copy-" + std::to_string(next_slot++));
+            slot_id = duplicate.id;
+            slots.push_back(std::move(duplicate));
+            save_filter = 1;
+            return;
+        }
+    } else {
+        if (button("Restaurar como inactiva")) slot.state = SlotState::Inactive;
+        if (real_slots && !mock_active()) {
+            body("Las partidas de la papelera conservan su guardado en este PC. Puedes restaurarlas cuando quieras.");
+            return;
+        }
+        if (button("Borrar definitivamente")) ImGui::OpenPopup("Borrar partida de demostración");
+        ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
+        if (ImGui::BeginPopupModal("Borrar partida de demostración", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            body("Esta acción elimina el fixture seleccionado de la sesión.");
+            if (button("Borrar fixture", true)) { slots.erase(found); slot_id.clear(); ImGui::CloseCurrentPopup(); }
+            ImGui::SameLine();
+            if (button("Volver")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+    }
+}
+
+void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) {
+    ImGui::SetNextWindowSize(ImVec2(px(400), 0), ImGuiCond_Appearing);
+    if (!ImGui::BeginPopupModal("Coliseo privado", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+    if (ImGui::RadioButton("Alojar", !coliseum_guest)) coliseum_guest = false;
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Unirse", coliseum_guest)) coliseum_guest = true;
+    if (coliseum_guest) {
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputTextWithHint("##coliseo-ip", "IP del anfitrión", coliseum_address.data(), coliseum_address.size());
+    }
+    ImGui::InputInt("Puerto TCP", &coliseum_port, 0);
+    ImGui::Checkbox("Combate doble", &coliseum_doubles);
+    body("Usa una partida guardada. Ambos jugadores confirman con L+R+Select desde el mapa. El guardado queda protegido durante la sesión.");
+    const bool valid = coliseum_port > 0 && coliseum_port <= 65535
+        && (!coliseum_guest || coliseum_address[0] != '\0');
+    if (!valid) status("Escribe un puerto entre 1 y 65535 y la IP si te unes.", true);
+    if (button(coliseum_guest ? "Conectar" : "Escuchar", true, valid)) {
+        ColiseumOptions config;
+        config.port = coliseum_port;
+        config.doubles = coliseum_doubles;
+        if (coliseum_guest) config.host_address = coliseum_address.data();
+        edition_index = edition;
+        notice.clear();
+        if (submit(PortAction::Play, slot_folder(slot), slot.mode == Mode::Randomlocke, std::move(config))) {
+            last_slot = slot.id;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::SameLine();
+    if (button("Volver")) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+}
+
+void PokemonUi::View::saves_cloud() {
+    section("Copias y sincronización");
+    body("El guardado local se sincronizará al guardar y al cerrar. Los archivos en uso requieren una copia consistente.");
+    if (!mock_active()) {
+        button("Crear copia manual", false, false);
+        ImGui::SameLine();
+        button("Importar guardado", false, false);
+        ImGui::SameLine();
+        button("Exportar guardado y configuración", false, false);
+        body("La importación, exportación y recuperación en otro PC requieren el servicio de guardados de Pokémon. La nube solo recibe guardados y referencias autorizadas.");
+    }
+#ifdef WL_POKEMON_DEV
+    if (mock) {
+        ImGui::Checkbox("Simular sin conexión", &cloud_offline);
+        status(cloud_offline ? "Cambios en cola (demo)" : "Servicio disponible (demo)");
+        const SaveSlot* source = nullptr;
+        if (!slots.empty()) {
+            backup_target = std::min(backup_target, slots.size() - 1);
+            if (ImGui::BeginCombo("Partida de prueba", slots[backup_target].name.c_str())) {
+                for (std::size_t index = 0; index < slots.size(); ++index) {
+                    ImGui::PushID(slots[index].id.c_str());
+                    if (ImGui::Selectable(slots[index].name.c_str(), index == backup_target)) backup_target = index;
+                    ImGui::PopID();
+                }
+                ImGui::EndCombo();
+            }
+            source = &slots[backup_target];
+        }
+        if (button("Crear copia manual (demo)", false, source && backups.size() < 20)) {
+            const std::string id = "backup-fixture-" + std::to_string(next_slot++);
+            backups.push_back({{id, {}, "24/11/2026 · 19:30", "fixture-v1", source->medals, source->minutes},
+                source->id, source->name, source->mode == Mode::Dualocke, true});
+            notice = "Copia de demostración creada.";
+        }
+        if (button("Importar guardado de muestra", false, source != nullptr)) ImGui::OpenPopup("Importar guardado");
+        ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
+        if (ImGui::BeginPopupModal("Importar guardado", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            body("La muestra de demostración se conserva como copia inactiva. Un guardado importado no recupera la semilla original.");
+            if (button("Crear copia inactiva (demo)", true, source != nullptr)) {
+                auto copy = inactive_copy(*source, "fixture-import-" + std::to_string(next_slot++));
+                copy.config_json.clear();
+                slots.push_back(std::move(copy));
+                source = &slots[backup_target];
+                notice = "Se añadió una copia inactiva de demostración.";
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::SameLine();
+            if (button("Volver")) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        if (ImGui::CollapsingHeader("Exportación y cambio de PC")) {
+            body("La exportación incluye el guardado, configuración, semilla disponible y referencias de mods del titular. En otro PC se vuelve a identificar la ROM local.");
+            if (button("Copiar manifiesto de ejemplo", false, source != nullptr)) {
+                auto data = mods::Json::object();
+                data.set("schema", schema_version);
+                data.set("kind", "wii-launcher.pokemon.save-fixture");
+                data.set("edition", source->edition);
+                data.set("medals", source->medals);
+                data.set("modRefs", mods::Json::array());
+                ImGui::SetClipboardText(data.dump().c_str());
+                notice = "Manifiesto sintético copiado. La muestra no contiene archivos de guardado.";
+            }
+            if (button("Comprobar requisitos en otro PC (demo)", false, !cloud_offline))
+                notice = "Fixture recuperable. Comprueba la ROM local y el runtime de la edición antes de jugar.";
+        }
+        if (!backups.empty() && ImGui::CollapsingHeader("Copias disponibles", ImGuiTreeNodeFlags_DefaultOpen)) {
+            for (const auto& backup : backups) {
+                ImGui::PushID(backup.revision.id.c_str());
+                body((backup.profile_name + " · " + backup.revision.date + (backup.manual ? " · Manual" : " · Automática")).c_str());
+                if (button("Preparar restauración (demo)")) {
+                    restore_version = backup.revision.id;
+                    restore_requested = restore_approved = false;
+                }
+                if (restore_version == backup.revision.id) {
+                    if (backup.dual) {
+                        if (button("Solicitar aprobación (demo)", false, !restore_requested && !cloud_offline)) restore_requested = true;
+                        if (restore_requested && !restore_approved) {
+                            status("Pendiente de aprobación del rival");
+                            if (button("Aprobar como rival (demo)", false, !cloud_offline)) restore_approved = true;
+                        }
+                    }
+                    if (button("Restaurar copia (demo)", true, !backup.dual || restore_approved)) {
+                        restore_version.clear();
+                        notice = "Restauración simulada. Las revisiones anteriores se conservan.";
+                    }
+                }
+                ImGui::PopID();
+            }
+        }
+        section("Demostración de conflicto");
+        if (ImGui::CollapsingHeader("Comparar revisiones local y nube", ImGuiTreeNodeFlags_DefaultOpen)) {
+            const SaveConflict conflict{"fixture-normal",{"r-4","r-3","24/11/2026 · 19:05","fixture-v1",2,224},
+                {"r-5","r-3","24/11/2026 · 19:28","fixture-v1",3,249},false,false};
+            if (ImGui::BeginTable("##revisions", 2, ImGuiTableFlags_BordersInnerV)) {
+                for (const auto* rev : {&conflict.local, &conflict.cloud}) {
+                    ImGui::TableNextColumn();
+                    heading(rev == &conflict.local ? "Local" : "Nube", 17);
+                    body((rev->date + " · " + rev->runtime).c_str());
+                    body((std::to_string(rev->medals) + " medallas · " + std::to_string(rev->minutes) + " min").c_str());
+                }
+                ImGui::EndTable();
+            }
+            if (button("Simular copia de ambas versiones", false, !conflict_backup)) {
+                backups.push_back({conflict.local, conflict.profile_id, "Revisión local", false, false});
+                backups.push_back({conflict.cloud, conflict.profile_id, "Revisión nube", false, false});
+                conflict_backup = true;
+            }
+            if (button("Conservar local (demo)", true, conflict_backup)) notice = "Conflicto simulado resuelto a favor de la copia local.";
+            ImGui::SameLine();
+            if (button("Conservar nube (demo)", false, conflict_backup)) notice = "Conflicto simulado resuelto a favor de la nube.";
+            body("Restaurar una Dualocke requiere la aprobación del rival.");
+        }
+    }
+#endif
+    if (!notice.empty()) status(notice.c_str());
+}
+
+bool PokemonUi::View::mock_active() const {
+#ifdef WL_POKEMON_DEV
+    return mock != nullptr;
+#else
+    return false;
+#endif
+}
+
+
+void PokemonUi::View::new_game() {
+    if (button("Volver a partidas")) go(Screen::Saves);
+    heading("Nueva partida");
+    const char* pilots[] = {editions[0].name, editions[1].name};
+    int game_index = static_cast<int>(std::min(edition_index, static_cast<std::size_t>(1)));
+    if (ImGui::Combo("Edición", &game_index, pilots, 2)) edition_index = static_cast<std::size_t>(game_index);
+    int mode = static_cast<int>(new_mode);
+    ImGui::Combo("Modalidad", &mode, modes, 3);
+    new_mode = static_cast<Mode>(mode);
+    ImGui::InputTextWithHint("Nombre", "Nombre de tu aventura", new_name.data(), new_name.size());
+    const char* icons[] = {"Faro", "Brújula", "Montaña"}, *hues[] = {"Azul", "Ámbar", "Verde"};
+    ImGui::Combo("Icono", &new_icon, icons, 3);
+    ImGui::Combo("Color", &new_color, hues, 3);
+    section("Expansión de especies");
+    // La expansión llega a la partida en el parche de la Randomlocke; una partida normal no lleva parche.
+    if (new_mode == Mode::Normal) new_expansion = false;
+    ImGui::BeginDisabled(new_mode == Mode::Normal);
+    ImGui::Checkbox("Preparar expansión hasta Gen IX", &new_expansion);
+    ImGui::EndDisabled();
+    body(new_mode == Mode::Normal
+             ? "Las partidas normales juegan el juego original. Para la expansión Gen IX (y las animaciones de Boundless), crea una Randomlocke."
+         : capabilities().expansion
+             ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
+             : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
+    if (new_mode == Mode::Randomlocke) {
+        if (button("Configurar Randomlocke", true)) open_random();
+    } else if (new_mode == Mode::Dualocke) {
+        if (button("Configurar Dualocke", true)) begin_dual();
+    } else {
+        if (button("Crear partida", true, capabilities().saves && (!new_expansion || capabilities().expansion)) && create_slot(new_mode)) {
+            save_filter = static_cast<int>(slots.back().state);
+            go(Screen::Saves);
+        }
+        if (!capabilities().saves) body("Crear y jugar requiere el servicio de partidas de Pokémon.");
+    }
+}
+}  // namespace wl

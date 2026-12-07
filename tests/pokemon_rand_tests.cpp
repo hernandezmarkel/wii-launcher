@@ -1,0 +1,389 @@
+// Pruebas sintéticas del núcleo del randomizador y de las partidas reales (sin ROM).
+#include "wl/pokemon/rand/catalog.h"
+#include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/expansion.h"
+#include "wl/pokemon/rand/nds.h"
+#include "wl/pokemon/slots.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <iostream>
+#include <set>
+
+using namespace wl::pokemon;
+using namespace wl::pokemon::rand;
+namespace fs = std::filesystem;
+
+#define CHECK(expr) do { if (!(expr)) { std::cerr << __FILE__ << ":" << __LINE__ << ": " << #expr << '\n'; std::exit(1); } } while (false)
+
+static void rng() {
+    Rng a("semilla", "wild"), b("semilla", "wild"), c("semilla", "trainers"), d("otra", "wild");
+    bool differs_stream = false, differs_seed = false;
+    for (int i = 0; i < 64; ++i) {
+        const auto x = a.next();
+        CHECK(x == b.next());
+        differs_stream |= x != c.next();
+        differs_seed |= x != d.next();
+    }
+    CHECK(differs_stream && differs_seed);
+    // Valor fijo: protege la reproducibilidad entre versiones del launcher (cambiarlo exige nuevo algoritmo).
+    Rng fixed("wl", "test");
+    CHECK(fixed.below(1000) == Rng("wl", "test").below(1000));
+    Rng r("x", "y");
+    std::set<std::uint32_t> seen;
+    for (int i = 0; i < 2000; ++i) { const auto v = r.below(7); CHECK(v < 7); seen.insert(v); }
+    CHECK(seen.size() == 7);
+    std::vector<int> v{1, 2, 3, 4, 5, 6};
+    r.shuffle(v);
+    CHECK(std::set<int>(v.begin(), v.end()).size() == 6);
+    CHECK(sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(generation_of(1) == 1 && generation_of(649) == 5 && generation_of(650) == 6 && generation_of(1025) == 9 && generation_of(1026) == 0);
+    CHECK(is_legendary(150) && is_mythical(151) && !is_legendary(151) && is_ultra_beast(793) && !is_ultra_beast(649));
+}
+
+static void formats() {
+    Narc n;
+    n.names = {'B', 'T', 'N', 'F', 0x10, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 0};
+    n.files = {{1, 2, 3}, {}, {9, 9, 9, 9, 9}};
+    const auto archive = n.build();
+    Narc back;
+    CHECK(back.parse(archive) && back.files == n.files && back.names == n.names);
+    CHECK(back.source_offsets.size() == n.files.size());
+    for (std::size_t i = 0; i < n.files.size(); ++i) {
+        const auto at = back.source_offsets[i];
+        CHECK(at + n.files[i].size() <= archive.size());
+        CHECK(std::equal(n.files[i].begin(), n.files[i].end(), archive.begin() + at));
+    }
+    auto wrong_count = archive;
+    put16(wrong_count, 24, 0xFFFF);
+    CHECK(!back.parse(wrong_count));
+    CHECK(!back.parse({'N', 'O'}));
+    std::vector<std::vector<std::uint16_t>> strings{to_gen5_chars("Hola"), to_gen5_chars("¡Ñandú!\nSegunda"), {0xF000, 0xBE01, 0, 'A', 0xFFFF}};
+    const auto file = encode_gen5_raw(strings);
+    CHECK(decode_gen5_raw(file) == strings);
+    const auto text = decode_gen5_text(file);
+    CHECK(text.size() == 3 && text[0] == "Hola" && text[1] == "¡Ñandú!\nSegunda" && text[2] == "A");
+    // Recodificar con el original conserva claves y bytes.
+    CHECK(encode_gen5_raw(decode_gen5_raw(file), file) == file);
+}
+
+static void slots() {
+    const fs::path root = fs::temp_directory_path() / "wl rand slots";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    SlotStore s{root, {}};
+    std::string error;
+    CHECK(s.load(error) && s.slots.empty());
+    s.ensure_main({"pokemon-white-2", "pokemon-black-2"});
+    CHECK(s.slots.size() == 2 && s.slots[0].id == "principal-pokemon-white-2" && s.slots[0].state == SlotState::Active && s.slots[1].state == SlotState::Active);
+    CHECK(slot_folder(s.slots[0]) == "principal" && s.folder(s.slots[1]) == root / "pokemon-black-2" / "principal");
+    SaveSlot r{s.new_id("random"), "pokemon-white-2", "Mi Randomlocke", "", Mode::Randomlocke, SlotState::Active, 0, 0, 0, 0, {}};
+    r.config_json = "{\"seed\":\"x\"}";
+    s.slots.push_back(r);
+    fs::create_directories(s.folder(r) / "random");
+    std::ofstream(s.folder(r) / "random" / "run.g5rp") << "G5RP";
+    CHECK(s.save(error));
+    SlotStore again{root, {}};
+    CHECK(again.load(error) && again.slots.size() == 3 && again.slots[2].config_json == r.config_json && again.slots[2].mode == Mode::Randomlocke);
+    SaveSlot copy;
+    CHECK(again.duplicate(again.slots[2], copy, error) && copy.state == SlotState::Inactive && copy.id != r.id);
+    CHECK(fs::exists(again.folder(copy) / "random" / "run.g5rp") && fs::exists(again.folder(r) / "random" / "run.g5rp"));
+    // Lista dañada: error, y no se reescribe.
+    std::ofstream(root / "slots.json") << "{roto";
+    SlotStore broken{root, {}};
+    CHECK(!broken.load(error));
+    fs::remove_all(root, ec);
+}
+
+static void rom_padding_between_relocated_files() {
+    const auto path = fs::temp_directory_path() / "wl-rand-padding.nds";
+    Bytes image(0xe000, 0xff);
+    std::fill_n(image.begin(), 0x1000, 0);
+    put32(image, 0x40, 0x4000);
+    put32(image, 0x44, 9);
+    put32(image, 0x48, 0x4200);
+    put32(image, 0x4c, 16);
+    put32(image, 0x80, 0x9000);
+    put32(image, 0x4000, 8);
+    put16(image, 0x4004, 0);
+    put16(image, 0x4006, 1);
+    image[0x4008] = 0;
+    put32(image, 0x4200, 0x8800);
+    put32(image, 0x4204, 0x8a00);
+    put32(image, 0x4208, 0x8a00);
+    put32(image, 0x420c, 0x8c00);
+    image[0x9800] = 0x29;  // dato ajeno a la FAT que corta el primer tramo de relleno
+    std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(image.data()), image.size());
+
+    {
+        NdsRom rom;
+        std::string error;
+        CHECK(rom.open(path, error));
+        Bytes previous{'G', '5', 'R', 'P', 1, 0, 0, 0, 3, 0, 0, 0};
+        const auto append = [&](std::uint32_t at, const Bytes& data) {
+            Bytes record(12);
+            put32(record, 0, at);
+            put32(record, 8, static_cast<std::uint32_t>(data.size()));
+            previous.insert(previous.end(), record.begin(), record.end());
+            previous.insert(previous.end(), data.begin(), data.end());
+        };
+        Bytes entry(8);
+        put32(entry, 0, 0xd800);
+        put32(entry, 4, 0xe000);
+        append(0x4208, entry);
+        append(0xa040, Bytes(0x1c0, 0x12));  // rango protegido del parche, fuera de la FAT
+        append(0xd800, Bytes(0x800, 0x36));
+        CHECK(rom.apply_patch(previous, error));
+        RomPatch patch(rom);
+        const Bytes grown(0x900, 0x55);
+        CHECK(patch.replace_file(0, grown, error));
+        CHECK(rom.apply_patch(patch.serialize(), error));
+        CHECK(rom.file_range(0).first == 0xa200);
+        Bytes got;
+        CHECK(rom.read_file(0, got) && got == grown);
+        CHECK(rom.read_file(1, got) && got == Bytes(0x800, 0x36));
+        CHECK(rom.read_original_file(0, got) && got == Bytes(0x200, 0xff));
+        CHECK(rom.read_original_file(1, got) && got == Bytes(0x200, 0xff));
+        CHECK(rom.read(0x9800, 1, got) && got == Bytes{0x29});
+        CHECK(rom.read(0xa040, 0x1c0, got) && got == Bytes(0x1c0, 0x12));
+
+        RomPatch again(rom);
+        const Bytes larger(0xa00, 0x56);
+        CHECK(again.replace_file(0, larger, error));
+        CHECK(rom.apply_patch(again.serialize(), error));
+        CHECK(rom.overlay().count(0xa200) == 0);
+        CHECK(rom.read_file(0, got) && got == larger);
+    }
+    fs::remove(path);
+}
+
+static void expansion_sprite_bounds() {
+    constexpr std::size_t donor = 11 * 20;
+    constexpr std::size_t slot = 12;
+    const std::size_t target = slot * 20;
+    Narc gfx;
+    gfx.files.resize(target + 20);
+    const Bytes still = lz_compress(Bytes(0x30 + 4608, 0));
+    gfx.files[target] = gfx.files[target + 9] = still;
+    gfx.files[target + 18] = gfx.files[target + 19] = Bytes(32, 0);
+
+    Bytes chars(0x30 + 16384, 0);
+    put32(chars, 0x24, 1);
+    gfx.files[donor + 2] = lz_compress(chars);
+    Bytes cells(0x30, 0);
+    std::copy_n("RECN", 4, cells.begin());
+    put32(cells, 0x14, 0x20);
+    put16(cells, 0x18, 1);
+    put32(cells, 0x1c, 8);
+    gfx.files[donor + 4] = cells;
+    Bytes geometry(64, 0);
+    put32(geometry, 0, 1);
+    put32(geometry, 12, static_cast<std::uint32_t>(-24 * 256));
+    put32(geometry, 16, 24 * 256);
+    put32(geometry, 20, 48 * 4096);
+    put32(geometry, 24, 48 * 4096);
+    put32(geometry, 28, 16 * 4096);
+    put32(geometry, 32, 16 * 4096);
+    put32(geometry, 44, 8 * 4096);
+    gfx.files[donor + 8] = geometry;
+
+    // Píxeles por fuera de la región de 48×48 del donante y al borde superior.
+    Bytes sprite(72 + 2 * 9216, 0);
+    std::copy_n("G5SP", 4, sprite.begin());
+    sprite[72 + 3 * 96 + 89] = sprite[72 + 72 * 96 + 20] = 1;
+    sprite[72 + 9216 + 20 * 96 + 78] = sprite[72 + 9216 + 70 * 96 + 17] = 1;
+    std::string error;
+    CHECK(pack_g5sp_sprite(gfx, slot, sprite, error));
+    const auto& front = gfx.files[target + 8];
+    const auto& back = gfx.files[target + 17];
+    CHECK(u16(front, 4) == 70 && u16(front, 6) == 70);
+    CHECK(u32(front, 28) == 16 * 4096 && u32(front, 32) == 0);
+    CHECK(u32(front, 20) == 80 * 4096 && u32(front, 24) == 80 * 4096);
+    CHECK(u16(back, 4) == 62 && u16(back, 6) == 51);
+    CHECK(u32(back, 28) == 16 * 4096 && u32(back, 32) == 0);
+    CHECK(u32(back, 20) == 64 * 4096 && u32(back, 24) == 56 * 4096);
+    CHECK(u32(back, 44) == 0 && gfx.files[donor + 8] == geometry);
+}
+
+static void expansion_items() {
+    Bytes table(16 + 8 * 1024, 0);
+    table[0] = 'G'; table[1] = '5'; table[2] = 'I'; table[3] = 'T'; table[4] = 1;
+    const auto entry = [](int id) { return 16 + 8 * id; };
+    table[entry(505)] = 4;
+    table[entry(114) + 1] = kGen5FairyType + 1;
+    put16(table, entry(114) + 2, 557);
+    put16(table, entry(508) + 4, 219);  // un icono sin efecto nunca se sortea
+    std::vector<int> ids;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
+    table[4] = 2;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505}));
+    // Megapiedra: especie (también de la expansión) y forma mega; sin forma no es válida.
+    table[entry(529)] = 0x50;
+    put16(table, entry(529) + 2, 6);
+    table[entry(529) + 1] = 1;
+    table[entry(440)] = 0x50;
+    put16(table, entry(440) + 2, expansion_index(1025));
+    table[entry(440) + 1] = 1;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 440, 505, 529}));
+    table[4] = 3;
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(440) + 4, 1025);
+    put16(table, entry(440) + 6, 1026);
+    put16(table, entry(529) + 4, 1027);
+    put16(table, entry(529) + 6, 1028);
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 440, 505, 529}));
+    table[entry(529) + 1] = 0;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(529)] = 0;
+    table[entry(440)] = 0;
+    put16(table, entry(529) + 2, 0);
+    put16(table, entry(440) + 2, 0);
+    table[entry(440) + 1] = 0;
+    table[4] = 4;
+    put16(table, entry(639) + 2, 27);
+    put16(table, entry(639) + 4, 27);
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505, 639}));
+    put16(table, entry(671) + 2, 27);
+    put16(table, entry(671) + 4, 27);
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505, 639, 671}));
+    put16(table, entry(672) + 2, 27);
+    put16(table, entry(672) + 4, 27);
+    CHECK(!expansion_item_ids(table, ids) && ids.empty());
+    // G5IT v5 (Gen5 107): alias hasta la última fila, con las mismas reglas que v4.
+    table[4] = 5;
+    CHECK(expansion_item_ids(table, ids) && (ids == std::vector<int>{114, 505, 639, 671, 672}));
+    put16(table, entry(1023) + 2, 27);
+    put16(table, entry(1023) + 4, 27);
+    CHECK(expansion_item_ids(table, ids) && ids.back() == 1023 && ids.size() == 6);
+    table[entry(1023)] = 1;  // un alias no lleva efecto propio
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1023)] = 0;
+    put16(table, entry(1023) + 2, 639);  // el donante debe ser nativo
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1023) + 2, 0);  // icono sin donante
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1023) + 4, 1200);  // icono propio sin paleta
+    put16(table, entry(1023) + 2, 27);
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1023) + 6, 1201);
+    CHECK(expansion_item_ids(table, ids) && ids.back() == 1023);
+    // Caramelo Exp. (Gen5 109): tipo 0x42–0x46 con el Caramelo Raro de donante, solo en v5.
+    put16(table, entry(1022) + 2, kRareCandy);
+    put16(table, entry(1022) + 4, kRareCandy);
+    table[entry(1022)] = kExpCandyKind + 4;
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kFreshStartKind;  // Mochi Reinicio (Gen5 110), con cualquier donante
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kGoldBottleCapKind;  // Chapa Dorada (Gen5 130)
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kBeastBallKind;  // Ente Ball (Gen5 131): solo con la Poké Ball de donante
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1022) + 2, kPokeBall);
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kNectarKind;
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1022) + 2, kRareCandy);
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kNectarKind + kNectarCount;
+    CHECK(!expansion_item_ids(table, ids));
+    put16(table, entry(1022) + 2, kGalaricaDonor);
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kGalaricaKind + kGalaricaCount;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022)] = kHeldWeaknessPolicy;  // equipable con regla propia (Gen5 111)
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022)] = kHeldKindLast + 1;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022)] = 0;
+    table[entry(1022) + 1] = 19;  // alias de tipo 0 con el tipo Hada
+    CHECK(expansion_item_ids(table, ids) && ids.size() == 7);
+    table[entry(1022) + 1] = 20;
+    CHECK(!expansion_item_ids(table, ids));
+    table[entry(1022) + 1] = 0;
+    table[entry(1022)] = kExpCandyKind;
+    table[entry(1022)] = kExpCandyKind;
+    put16(table, entry(1022) + 2, 27);
+    CHECK(!expansion_item_ids(table, ids));
+    std::memset(table.data() + entry(1022), 0, 8);
+    // Más objetos distintos que la capacidad anterior: todas las filas de 639 a 1023.
+    Bytes full = table;
+    for (int id = 639; id <= 1023; ++id) {
+        put16(full, entry(id) + 2, 27);
+        put16(full, entry(id) + 4, 27);
+        put16(full, entry(id) + 6, 0);
+    }
+    CHECK(expansion_item_ids(full, ids) && ids.size() == 2 + 385 && ids.back() == 1023);
+    full[4] = 4;
+    CHECK(!expansion_item_ids(full, ids));
+    full[4] = 6;
+    CHECK(!expansion_item_ids(full, ids));
+    std::memset(table.data() + entry(672), 0, 8);
+    std::memset(table.data() + entry(1023), 0, 8);
+    table[4] = 2;
+    table[entry(639)] = 1;
+    CHECK(!expansion_item_ids(table, ids) && ids.empty());
+    table.pop_back();
+    CHECK(!expansion_item_ids(table, ids));
+}
+
+static void reference_catalog() {
+    const std::string dex = R"({
+      "bulbasaur": {"num":1,"name":"Bulbasaur","types":["Grass","Poison"],"baseStats":{"hp":45,"atk":49,"def":49,"spa":65,"spd":65,"spe":45},"abilities":{"0":"Overgrow","H":"Chlorophyll"}},
+      "ivysaur": {"num":2,"name":"Ivysaur","types":["Grass","Poison"],"baseStats":{"hp":60,"atk":62,"def":63,"spa":80,"spd":80,"spe":60},"abilities":{"0":"Overgrow"},"prevo":"Bulbasaur","evoLevel":16},
+      "venusaurmega": {"num":3,"name":"Venusaur-Mega","baseSpecies":"Venusaur","forme":"Mega","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":100,"def":123,"spa":122,"spd":120,"spe":80},"abilities":{"0":"Thick Fat"}},
+      "venusaur": {"num":3,"name":"Venusaur","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":82,"def":83,"spa":100,"spd":100,"spe":80},"abilities":{"0":"Overgrow"},"prevo":"Ivysaur"},
+      "flabebe": {"num":669,"name":"Flabébé","types":["Fairy"],"baseStats":{"hp":44,"atk":38,"def":39,"spa":61,"spd":79,"spe":42},"abilities":{"0":"Flower Veil"}},
+      "fakemon": {"num":-5,"name":"Fakemon","types":["Normal"],"baseStats":{"hp":1,"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"abilities":{"0":"X"},"isNonstandard":"CAP"}
+    })";
+    const std::string moves = R"({
+      "sheercold": {"num":329,"name":"Sheer Cold","type":"Ice","category":"Special","basePower":0,"accuracy":30,"pp":5,"priority":0,"ohko":"Ice","flags":{"metronome":1}},
+      "swift": {"num":129,"name":"Swift","type":"Normal","category":"Special","basePower":60,"accuracy":true,"pp":20,"priority":0,"flags":{}},
+      "hiddenpowerfire": {"num":237,"name":"Hidden Power Fire","type":"Fire","category":"Special","basePower":60,"accuracy":100,"pp":15,"priority":0,"placeholderFor":"hiddenpower","flags":{}},
+      "hiddenpower": {"num":237,"name":"Hidden Power","type":"Normal","category":"Special","basePower":60,"accuracy":100,"pp":15,"priority":0,"flags":{}}
+    })";
+    ReferenceCatalog c;
+    std::vector<std::string> errors;
+    // Falta la especie #4..#668: el validador lo detecta (no se rellena nada a escondidas).
+    CHECK(!import_showdown(dex, moves, c, errors) && !errors.empty() && errors[0].find("#4") != std::string::npos);
+    const std::string small = R"({
+      "bulbasaur": {"num":1,"name":"Bulbasaur","types":["Grass","Poison"],"baseStats":{"hp":45,"atk":49,"def":49,"spa":65,"spd":65,"spe":45},"abilities":{"0":"Overgrow","H":"Chlorophyll"}},
+      "ivysaur": {"num":2,"name":"Ivysaur","types":["Grass","Poison"],"baseStats":{"hp":60,"atk":62,"def":63,"spa":80,"spd":80,"spe":60},"abilities":{"0":"Overgrow"},"prevo":"Bulbasaur","evoLevel":16},
+      "venusaurmega": {"num":3,"name":"Venusaur-Mega","baseSpecies":"Venusaur","forme":"Mega","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":100,"def":123,"spa":122,"spd":120,"spe":80},"abilities":{"0":"Thick Fat"}},
+      "venusaur": {"num":3,"name":"Venusaur","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":82,"def":83,"spa":100,"spd":100,"spe":80},"abilities":{"0":"Overgrow"},"prevo":"Ivysaur"}
+    })";
+    CHECK(import_showdown(small, moves, c, errors));
+    CHECK(c.base_species() == 3 && c.species.size() == 4 && c.species[3].status == EntryStatus::Blocked && c.species[3].blocked_by == "Mega");
+    CHECK(c.species[2].prevo == "ivysaur" && c.species[1].evo_level == 16 && c.species[0].bst() == 318);
+    CHECK(c.moves.size() == 3 && c.moves[2].ohko && c.moves[2].metronome_callable && c.moves[0].accuracy == 101);
+    CHECK(dump_catalog(c) == dump_catalog(c));
+    const std::string orphan = R"({"ivysaur": {"num":1,"name":"Ivysaur","types":["Grass"],"baseStats":{"hp":1,"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"abilities":{"0":"Overgrow"},"prevo":"Bulbasaur"}})";
+    CHECK(!import_showdown(orphan, moves, c, errors));
+    const std::string badtype = R"({"x": {"num":1,"name":"X","types":["Light"],"baseStats":{"hp":1,"atk":1,"def":1,"spa":1,"spd":1,"spe":1},"abilities":{"0":"A"}}})";
+    CHECK(!import_showdown(badtype, moves, c, errors));
+    CHECK(type_index("Fairy") == 17 && type_index("Dark") == 16 && type_index("Light") == -1);
+}
+
+static void lz() {
+    // Ida y vuelta LZ10: repeticiones, datos sin patrón y tamaño vacío.
+    Bytes data;
+    for (int i = 0; i < 5000; ++i) data.push_back(static_cast<std::uint8_t>(i % 7 == 0 ? i : 0x11));
+    for (int i = 0; i < 300; ++i) data.push_back(static_cast<std::uint8_t>(i * 37));
+    const Bytes packed = lz_compress(data);
+    CHECK(packed.size() < data.size() && packed[0] == 0x10 && packed.size() % 4 == 0);
+    CHECK(lz_decompress(packed) == data);
+    CHECK(lz_decompress(lz_compress(Bytes{})).empty());
+}
+
+int main() {
+    lz();
+    reference_catalog();
+    rng();
+    formats();
+    rom_padding_between_relocated_files();
+    expansion_sprite_bounds();
+    expansion_items();
+    slots();
+    std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
+}

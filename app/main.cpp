@@ -33,6 +33,7 @@
 #include "imgui_impl_sdlrenderer3.h"
 #include "mods_service.h"
 #include "prefs.h"
+#include "pokemon_ui.h"
 #include "update_service.h"
 #include "wl/account/service.h"
 #include "wl/catalog.h"
@@ -203,7 +204,7 @@ struct Game {
     bool lan_loaded = false;
 };
 
-enum class Page { Game, Room, Launcher, Mods, Account };
+enum class Page { Game, Room, Launcher, Mods, Account, Pokemon };
 
 struct App {
     std::vector<std::unique_ptr<Game>> games;
@@ -211,6 +212,7 @@ struct App {
     int selected = 0;
     Page page = Page::Game;
     Prefs prefs;
+    PokemonUi pokemon;
     std::unique_ptr<account::AccountService> accounts;
     char account_email[255] = {};
     char account_password[256] = {};
@@ -459,10 +461,10 @@ void sidebar(App& app, float height) {
         ImGui::PushID((int)i);
         ImGui::SetCursorPosX(px(12));
         ImVec2 pos = ImGui::GetCursorScreenPos();
-        bool selected = (int)i == app.selected;
+        bool selected = (int)i == app.selected && app.page != Page::Pokemon;
         ImGui::PushStyleColor(ImGuiCol_Header, v4(P.card));
         if (ImGui::Selectable("##game", selected, ImGuiSelectableFlags_None, ImVec2(px(256), px(60)))) {
-            if (app.selected != (int)i || app.page == Page::Launcher) app.page = Page::Game;
+            if (app.selected != (int)i || app.page == Page::Launcher || app.page == Page::Pokemon) app.page = Page::Game;
             app.selected = (int)i;
             app.prefs.set("selected", g.manifest.game_id);
         }
@@ -494,6 +496,21 @@ void sidebar(App& app, float height) {
         ImGui::PopFont();
         ImGui::PopID();
     }
+    ImGui::Spacing();
+    ImGui::SetCursorPosX(px(24));
+    text(g_regular, 13, P.faint, "Nintendo DS");
+    ImGui::SetCursorPosX(px(12));
+    ImGui::PushStyleColor(ImGuiCol_Header, v4(P.card));
+    ImGui::BeginDisabled(app.page == Page::Room);
+    ImGui::PushFont(g_semibold, 15);
+    if (ImGui::Selectable("Pokémon##pokemon-section", app.page == Page::Pokemon, ImGuiSelectableFlags_None, ImVec2(px(256), px(33)))) {
+        app.page = Page::Pokemon;
+        app.pokemon.open();
+    }
+    ImGui::PopFont();
+    ImGui::EndDisabled();
+    ImGui::PopStyleColor();
+
     // Pie: versión del launcher y acceso a sus ajustes. Si hay versión nueva, un aviso discreto.
     UpdateSnapshot u = app.updates ? app.updates->snapshot() : UpdateSnapshot{};
     bool news = u.state == UpdState::Available || u.state == UpdState::Downloading || u.state == UpdState::Verifying || u.state == UpdState::Ready;
@@ -2112,7 +2129,8 @@ int main(int argc, char** argv) {
     int select = -1;
     bool host_now = false, mods_now = false;
     std::string post_update_journal, update_failed;
-    bool auto_update = false, open_settings = false, open_account = false;
+    bool auto_update = false, open_settings = false, open_account = false, open_pokemon = false;
+    const char* pokemon_preview = nullptr;
     // Modo aplicador: esta copia del exe sustituye los archivos del launcher y no abre ventana.
     if (argc > 1 && !std::strcmp(argv[1], "--apply-update")) {
         upd::ApplyArgs a;
@@ -2139,6 +2157,13 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(argv[i], "--mods")) mods_now = true;  // abre la página de Mods del juego elegido (pruebas y capturas)
         else if (!std::strcmp(argv[i], "--launcher-settings")) open_settings = true;  // abre Ajustes del launcher (pruebas y capturas)  // abre la sala del juego elegido (pruebas)
         else if (!std::strcmp(argv[i], "--account")) open_account = true;
+        else if (!std::strcmp(argv[i], "--pokemon")) open_pokemon = true;
+#ifdef WL_POKEMON_DEV
+        else if (!std::strcmp(argv[i], "--pokemon-preview") && i + 1 < argc) {
+            pokemon_preview = argv[++i];
+            open_pokemon = true;
+        }
+#endif
     }
     // Junto al exe hay una carpeta manifests/ en la versión instalable; en desarrollo se usa la del repo.
     if (const char* base = SDL_GetBasePath()) {
@@ -2166,7 +2191,15 @@ int main(int argc, char** argv) {
     float scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
     if (scale <= 0) scale = 1;
     if (const char* forced = SDL_getenv("WL_SCALE")) scale = (float)std::atof(forced);  // pruebas de escalado
-    SDL_Window* window = SDL_CreateWindow("Wii Ports", (int)(1120 * scale), (int)(700 * scale), SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+    int logical_width = 1120, logical_height = 700;
+#ifdef WL_POKEMON_DEV
+    if (pokemon_preview && SDL_getenv("WL_POKEMON_QA_MIN_WINDOW")) {
+        logical_width = 900;
+        logical_height = 580;
+    }
+#endif
+    SDL_Window* window = SDL_CreateWindow("Wii Ports", (int)(logical_width * scale), (int)(logical_height * scale),
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
     if (!window || !renderer) {
         std::fprintf(stderr, "ventana: %s\n", SDL_GetError());
@@ -2259,8 +2292,13 @@ int main(int argc, char** argv) {
         open_mods(app);
         for (int i = 0; i < 400 && (app.mods->snapshot().busy || !app.mods->snapshot().ready); ++i) SDL_Delay(5);
     }
+    app.pokemon.init(app.prefs, window, pokemon_preview);
+    if (open_pokemon && app.page != Page::Room) {
+        app.page = Page::Pokemon;
+        app.pokemon.open();
+    }
     SDL_ShowWindow(window);
-    if (screenshot.empty() && post_update_journal.empty() && !auto_update) app.updates->start_auto();
+    if (screenshot.empty() && !pokemon_preview && post_update_journal.empty() && !auto_update) app.updates->start_auto();
     // Recién actualizado: una comprobación ya, para traer los instaladores de esta misma versión (p. ej. el parche de MP9)
     // sin esperar a la siguiente comprobación automática (cada 6 h).
     if (!post_update_journal.empty()) app.updates->check_now();  // hilo aparte: no retrasa la ventana
@@ -2273,11 +2311,12 @@ int main(int argc, char** argv) {
         // Reposo: espera eventos. Con sala abierta o un juego en marcha, despierta a ~30 Hz para la red.
         bool busy = app.room && app.room->mode() != RoomMode::Idle;
         SDL_Event ev;
-        bool got = redraw > 0 || !screenshot.empty() ? SDL_PollEvent(&ev) : SDL_WaitEventTimeout(&ev, busy ? 33 : 1000);
+        bool got = redraw > 0 || !screenshot.empty() ? SDL_PollEvent(&ev) : SDL_WaitEventTimeout(&ev, busy || (app.page == Page::Pokemon && app.pokemon.busy()) ? 33 : 1000);
         while (got) {
             ImGui_ImplSDL3_ProcessEvent(&ev);
             // Arrastrar un ZIP o una carpeta a la ventana en la página de Mods = importar (con revisión previa).
             if (ev.type == SDL_EVENT_DROP_FILE && app.page == Page::Mods && app.mods && ev.drop.data) app.mods->preview(fs::u8path(ev.drop.data));
+            if (ev.type == SDL_EVENT_DROP_FILE && app.page == Page::Pokemon && ev.drop.data) app.pokemon.drop(ev.drop.data);
             if (ev.type == SDL_EVENT_QUIT || (ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && ev.window.windowID == SDL_GetWindowID(window))) quit = true;
             redraw = 2;
             got = SDL_PollEvent(&ev);
@@ -2371,6 +2410,7 @@ int main(int argc, char** argv) {
             if (auto_update && (us.state == UpdState::Error || us.state == UpdState::UpToDate)) auto_update = false;
         }
         if (app.quit_for_update) break;  // el aplicador espera a que este proceso termine
+        if (app.page == Page::Pokemon && app.pokemon.busy()) redraw = std::max(redraw, 1);
         if (redraw <= 0 && screenshot.empty()) continue;
         redraw--;
 
@@ -2384,30 +2424,34 @@ int main(int argc, char** argv) {
         ImGui::SameLine(0, 0);
         ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.bg));
         ImGui::BeginChild("##main", ImVec2(0, io.DisplaySize.y));
-        float width = std::min(ImGui::GetContentRegionAvail().x - px(96.0f), px(860.0f));
-        ImGui::Indent(px(48));
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.card));
         if (app.page != Page::Account) {
             SecureZeroMemory(app.account_password, sizeof app.account_password);
             SecureZeroMemory(app.account_code, sizeof app.account_code);
         }
-        if (app.page == Page::Account) {
-            account_page(app, width);
-        } else if (app.games.empty()) {
-            ImGui::SetCursorPosY(px(40));
-            text(g_semibold, 20, P.text, "No hay juegos en el catálogo.");
-        } else if (app.page == Page::Room && app.room_game >= 0) {
-            room_page(app, width);
-        } else if (app.page == Page::Launcher) {
-            launcher_page(app, width);
-        } else if (app.page == Page::Mods && app.mods) {
-            mods_page(app, width);
+        if (app.page == Page::Pokemon) {
+            app.pokemon.draw(g_regular, g_semibold, g_scale);
         } else {
-            game_page(app, *app.games[app.selected], width);
+            const float width = std::min(ImGui::GetContentRegionAvail().x - px(96.0f), px(860.0f));
+            ImGui::Indent(px(48));
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.card));
+            if (app.page == Page::Account) {
+                account_page(app, width);
+            } else if (app.games.empty()) {
+                ImGui::SetCursorPosY(px(40));
+                text(g_semibold, 20, P.text, "No hay juegos en el catálogo.");
+            } else if (app.page == Page::Room && app.room_game >= 0) {
+                room_page(app, width);
+            } else if (app.page == Page::Launcher) {
+                launcher_page(app, width);
+            } else if (app.page == Page::Mods && app.mods) {
+                mods_page(app, width);
+            } else {
+                game_page(app, *app.games[app.selected], width);
+            }
+            for (const auto& e : app.catalog_errors) text(g_regular, 12, P.bad, ("Manifest rechazado: " + e).c_str(), width);
+            ImGui::PopStyleColor();
+            ImGui::Unindent(px(48));
         }
-        for (const auto& e : app.catalog_errors) text(g_regular, 12, P.bad, ("Manifest rechazado: " + e).c_str(), width);
-        ImGui::PopStyleColor();
-        ImGui::Unindent(px(48));
         ImGui::EndChild();
         ImGui::PopStyleColor();
         // Atajos: flechas arriba/abajo cambian de juego, Intro = Jugar (también con mando vía navegación).

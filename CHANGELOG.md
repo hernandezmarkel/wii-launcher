@@ -6,6 +6,18 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.1] - 2026-12-07
+
+- Pokémon Blanco 2 y Negro 2 en español llegan en beta al launcher, con Randomlocke y soporte para paquetes locales Gen5 139.
+- Se corrige la detección de GCC cuando el compilador de Mario Party 9 ya está instalado. Los errores de Gen5 se conservan en el registro local de compilación.
+- Las nuevas Randomlockes incluyen la opción de aleatorizar regalos y premios fijos. Los objetos clave y las MO se conservan.
+- El Coliseo privado por IP y puerto se ha probado con dos instancias en un PC. Las pruebas entre dos ordenadores, de campaña completa y de postgame siguen pendientes.
+- El runtime de Pokémon se instala aparte en instalaciones nuevas. Las partidas, semillas y paquetes locales existentes se conservan al actualizar el launcher.
+
+## [1.1.0] - en preparación
+
+- El launcher incorpora la biblioteca de Pokémon, el randomizador y el diagnóstico de instalación.
+
 ## [1.0.0-beta.8] - 2026-11-24
 
 - Cuenta en pruebas: registro, inicio de sesión, recuperación por código y alias. Para habilitarla, configura un proyecto Supabase compatible mediante WL_SUPABASE_URL y WL_SUPABASE_PUBLISHABLE_KEY. La instalación estándar permite jugar como invitado.

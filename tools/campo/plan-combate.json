@@ -1,0 +1,64 @@
+[
+ {
+  "state": "build-pokemon/qa-auditoria-combate/campo/estados/{ed}-combate-663",
+  "inputs": "build-pokemon/qa-randomizer-relevo/megas-qa/{ed}-ver.inputs",
+  "touches": [
+   "10500-10506:128:90",
+   "10800-10806:128:90",
+   "11100-11106:128:90",
+   "11800-11806:64:56",
+   "14400-14406:128:90",
+   "15100-15106:192:56"
+  ],
+  "name": "semilla-electro-recogida",
+  "patch": "build-pokemon/qa-auditoria-combate/gen5-112/{game}/paquete/expansion.g5rp",
+  "frames": 15200,
+  "capture_every": 300,
+  "edits": [
+   [
+    "a/0/1/6",
+    509,
+    3,
+    "a0"
+   ],
+   [
+    "a/0/1/8",
+    504,
+    0,
+    "85020100850201008502010085020100"
+   ],
+   [
+    "a/0/1/8",
+    509,
+    0,
+    "85020100850201008502010085020100"
+   ]
+  ],
+  "expect": {
+   "battle": [
+    {
+     "at": {
+      "phase": "fin-turno"
+     },
+     "mon": 0,
+     "is": {
+      "item": 0,
+      "consumed": 663,
+      "stages": [
+       6,
+       7,
+       6,
+       6,
+       6,
+       6,
+       6
+      ]
+     }
+    }
+   ],
+   "match": [
+    "terrain seed 663 mon 0"
+   ]
+  }
+ }
+]

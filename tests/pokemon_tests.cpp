@@ -1,0 +1,197 @@
+#include "wl/pokemon/model.h"
+#include "mock.h"
+
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+
+using namespace wl::pokemon;
+
+#define CHECK(expr) do { if (!(expr)) { std::cerr << __LINE__ << ": " << #expr << '\n'; std::exit(1); } } while (false)
+
+void port() {
+    dev::Mock mock;
+    Installation white(editions[0]), black(editions[1]);
+    CHECK(!white.begin(PortAction::Play, 1));
+    CHECK(!mock.capabilities(editions[2]).inspect);
+    white.state = black.state = PortState::MissingRom;
+    const auto send = [&](Installation& i, PortAction a, std::uint64_t id) {
+        CHECK(i.begin(a, id));
+        CHECK(mock.submit({i.edition, id, a, {}, {}}));
+    };
+    const auto tick = [&] {
+        mock.advance();
+        for (const auto& e : mock.drain()) CHECK((e.edition == white.edition ? white : black).apply(e));
+    };
+    mock.scenario = dev::Scenario::WrongEdition;
+    send(white, PortAction::Inspect, 1);
+    tick();
+    CHECK(white.state == PortState::Incompatible);
+    mock.scenario = dev::Scenario::Success;
+    send(white, PortAction::Inspect, 2);
+    send(black, PortAction::Inspect, 3);
+    CHECK(!white.apply({EventKind::Inspected, black.edition, 2}));
+    tick();
+    CHECK(white.rom->edition == white.edition && black.rom->edition == black.edition);
+    send(white, PortAction::Install, 4);
+    CHECK(!white.begin(PortAction::Install, 9));
+    CHECK(!white.apply({EventKind::Ready, white.edition, 1}));
+    CHECK(!white.apply({EventKind::Progress, white.edition, 4, "", std::numeric_limits<float>::quiet_NaN()}));
+    tick();
+    CHECK(!white.progress && white.state == PortState::Installing);
+    CHECK(mock.cancel(white.edition, 4) && white.request_cancel());
+    CHECK(white.state == PortState::Cancelling);
+    tick();
+    CHECK(white.state == PortState::NotInstalled);
+    mock.scenario = dev::Scenario::BuildError;
+    send(white, PortAction::Install, 5);
+    for (int n = 0; n < 6; ++n) tick();
+    CHECK(white.state == PortState::Error);
+    mock.scenario = dev::Scenario::Success;
+    send(white, PortAction::Install, 6);
+    for (int n = 0; n < 6; ++n) tick();
+    CHECK(white.state == PortState::Ready && black.state == PortState::NotInstalled);
+    send(white, PortAction::Play, 7);
+    tick();
+    CHECK(white.state == PortState::Running);
+    for (int n = 0; n < 4; ++n) tick();
+    CHECK(white.state == PortState::Ready);
+    white.state = PortState::UpdateAvailable;
+    send(white, PortAction::Update, 8);
+    tick();
+    CHECK(white.state == PortState::Updating && mock.cancel(white.edition, 8) && white.request_cancel());
+    tick();
+    CHECK(white.state == PortState::UpdateAvailable);
+    send(white, PortAction::Update, 9);
+    for (int n = 0; n < 6; ++n) tick();
+    CHECK(white.state == PortState::Ready);
+}
+
+void random_rules() {
+    RandomConfig a, b;
+    std::string error;
+    a.seed = "Mix-1+3";
+    a.species_exclude = {2,1};
+    a.bst_exceptions = {6};
+    CHECK(validate(a, &dev::species()).empty());
+    CHECK(import_random(export_random(a, true), b, error));
+    CHECK(export_random(a, true) == export_random(b, true));
+    CHECK(import_random(export_random(a, false), b, error) && b.seed == a.seed);
+    const std::string before = export_random(b, true);
+    CHECK(!import_random("{\"schema\":2}", b, error) && export_random(b, true) == before);
+    CHECK(!import_random(std::string(65537, 'x'), b, error));
+    auto expanded = a;
+    expanded.expansion = true;
+    expanded.items_sha256 = std::string(64, 'b');
+    auto imported = b;
+    CHECK(import_random(export_random(expanded, true), imported, error));
+    CHECK(imported.items_sha256 == expanded.items_sha256);
+    CHECK(import_random(export_random(expanded, false), imported, error));
+    CHECK(imported.items_sha256.empty() && imported.seed == expanded.seed);
+    expanded.items_sha256.back() = 'x';
+    CHECK(!import_random(export_random(expanded, true), imported, error));
+    a.bst_exceptions = {1};
+    CHECK(!validate(a).empty());
+    a.bst_exceptions.clear();
+    a[Option::BstMin] = a[Option::BstMax] = 526;
+    CHECK(!validate(a, &dev::species()).empty());
+    a[Option::BstMaxExclusive] = 1;
+    CHECK(!validate(a).empty());
+    a[Option::BstMax] = std::numeric_limits<int>::min();
+    CHECK(!validate(a).empty());
+    a[Option::BstMax] = 0;
+    a.generations = 0;
+    CHECK(!validate(a).empty());
+    apply_preset(b, "chaos");
+    CHECK(b.seed == "Mix-1+3" && b.species_exclude.empty() && b.bst_exceptions.empty() && b[Option::Wild] == 2);
+}
+
+void dual_rules() {
+    CHECK(compatible_editions(editions[0].id, editions[1].id));
+    CHECK(compatible_editions(editions[4].id, editions[4].id));
+    CHECK(!compatible_editions(editions[0].id, editions[8].id));
+    CHECK(next_medal({2,2,true,false,false,false}) == MedalGate::Allowed);
+    CHECK(next_medal({3,2,true,false,false,false}) == MedalGate::Gap);
+    CHECK(next_medal({2,2,true,false,true,false}) == MedalGate::OfficialPending);
+    CHECK(next_medal({2,2,false,true,false,false}) == MedalGate::AwaitingSync);
+    CHECK(next_medal({{},2,true,false,false,false}) == MedalGate::AwaitingSync);
+    DualSession dual;
+    dual.invitation = Invitation::Accepted;
+    dual.accepted_player = 1;
+    CHECK(!rules_accepted(dual));
+    dual.accepted_rival = 1;
+    CHECK(rules_accepted(dual));
+    dual.invitation = Invitation::Expired;
+    CHECK(!rules_accepted(dual));
+    dual.invitation = Invitation::Accepted;
+    dual.pending_rules = dual.rules;
+    dual.pending_rules->revision = 2;
+    dual.pending_player = true;
+    CHECK(!apply_proposal(dual, false));
+    dual.pending_rival = true;
+    CHECK(!apply_proposal(dual, true) && apply_proposal(dual, false) && rules_accepted(dual));
+    BattleRules battle;
+    battle.format = BattleFormat::Doubles;
+    battle.team_size = 1;
+    CHECK(!validate(battle).empty());
+    battle.team_size = 3;
+    CHECK(!validate(battle, 2, 3).empty() && validate(battle, 3, 3).empty());
+    ContentManifest left;
+    left.edition = editions[0].id;
+    left.rules = left.content = left.runtime = left.algorithm = left.catalog = "1";
+    left.seed = "seed-left";
+    left.rom_revision = "left-v0";
+    auto right = left;
+    right.edition = editions[1].id;
+    right.seed = "seed-right";
+    right.rom_revision = "right-v1";
+    CHECK(compare(left, right, false).empty());
+    CHECK(!compare(left, right, true).empty());
+    right.mod_refs = {"version-distinta"};
+    CHECK(!compare(left, right, false).empty());
+    std::vector<BattleResult> results;
+    BattleResult result{"fixture-1", "", "", ResultKind::Official, BattleStatus::Interrupted};
+    CHECK(!add_result(results, result));
+    result.status = BattleStatus::Resolved;
+    CHECK(add_result(results, result) && !add_result(results, result));
+}
+void saved_and_private() {
+    const auto slots = dev::saves();
+    auto copy = inactive_copy(slots[0], "copy-normal");
+    CHECK(copy.state == SlotState::Inactive && !can_activate(slots, copy));
+    auto dual = inactive_copy(slots[1], "copy-dual");
+    CHECK(dual.rival_id.empty() && !can_activate(slots, dual));
+    dual.rival_id = slots[1].rival_id;
+    CHECK(!can_activate(slots, dual));
+    dual.rival_id = "fixture-other";
+    CHECK(can_activate(slots, dual));
+    auto profile = dev::profile(true);
+    auto visible = rival_view(profile, friends, transparent);
+    CHECK(visible.team[0] && !visible.team[0]->species.empty() && visible.team[0]->moves[0].empty());
+    CHECK(visible.captures.empty() && visible.location.empty() && !visible.minutes);
+    visible = rival_view(profile, 0, transparent);
+    CHECK(!visible.team[0] && visible.captures.empty() && visible.favorite.empty() && visible.medal_dates.size() == 8);
+    visible = rival_view(profile, transparent, transparent);
+    CHECK(visible.captures.size() == 2 && !visible.team[0]->ability.empty());
+    const auto historical = rival_view(dev::battle_profile(true), friends, transparent);
+    CHECK(historical.team[0] && historical.team[0]->moves[0].empty() && historical.team[0]->hp == 0);
+    CHECK(rival_view(dev::battle_profile(true), 0, transparent).team[0] == std::nullopt);
+    CHECK(presence_text({false,true,true}, profile).location.empty());
+    CHECK(!presence_text({true,true,false}, profile).location.empty() && presence_text({true,true,false}, profile).activity.empty());
+    profile.stale = true;
+    CHECK(presence_text({true,true,true}, profile).location.empty());
+    DsSettings ds;
+    ds.keyboard[0] = ds.keyboard[1] = "A";
+    CHECK(!validate(ds).empty());
+}
+int main() {
+    CHECK(editions.size() == 9);
+    std::size_t pilots = 0;
+    for (const auto& edition : editions) pilots += edition.pilot;
+    CHECK(pilots == 2);
+    port();
+    random_rules();
+    dual_rules();
+    saved_and_private();
+    std::cout << "Contratos Pokémon: catálogo, port, reglas, partidas y privacidad.\n";
+}

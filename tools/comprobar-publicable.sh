@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 fail=0
 
 # 1. Tipos de archivo prohibidos entre los rastreados.
-bad=$(git ls-files | grep -Ei '\.(iso|wbfs|rvz|wia|gcz|ciso|wad|dol|elf|rel|szs|brres|nand|exe|dll|zip|7z|key|pem|pfx|p12|sav)$|(^|/)(keys|otp|seeprom)\.bin$|(^|/)prefs\.ini$|(^|/)\.env' || true)
+bad=$(git ls-files | grep -Ei '\.(iso|wbfs|rvz|wia|gcz|ciso|wad|dol|elf|rel|szs|brres|nand|exe|dll|zip|7z|key|pem|pfx|p12|sav|nds|dsv|srm)$|(^|/)\.gen5-cache/|(^|/)(keys|otp|seeprom|firmware|save)\.bin$|(^|/)prefs\.ini$|(^|/)\.env' || true)
 if [ -n "$bad" ]; then
     echo "ERROR: archivos no publicables rastreados:"; echo "$bad"; fail=1
 fi
