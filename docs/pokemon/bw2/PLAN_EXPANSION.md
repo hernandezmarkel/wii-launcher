@@ -12,10 +12,10 @@ El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Ne
 | 02. Motor | Obligatoria | Estabilidad, compatibilidad de guardados anteriores, Pokédex ampliada con vistos, capturados, formas y búsqueda, y mensajes de error verificables. |
 | 03. Especies y recursos | Obligatoria | Las 376 especies añadidas y todas las formas admitidas. Completar auditoría de identidad, iconos, animaciones de especies y gritos. |
 | 04. Movimientos | Obligatoria para efectos y MT | Completar lógica, efectos, compatibilidad de MT y regresión de los donantes de Gen V. Las animaciones propias de los movimientos pasan al backlog. |
-| 05. Objetos | Obligatoria y en ejecución | Catálogo de 224 entradas. Variocolor, siluetas y variantes tienen pruebas de juego en las dos ediciones. Se recogieron y recargaron Saquito Fragante y Dulce de Nata en semillas ordinarias de ambas ediciones. Se conserva la prueba del método nativo equipado. El intercambio entre jugadores pasa al backlog. Sigue por resolver cómo acceder a esas dos evoluciones desde una partida normal dentro del alcance 1.0. Los iconos donantes funcionales pasan al backlog estético. [Relevo](HANDOFF.md) |
+| 05. Objetos | Obligatoria y en ejecución | Catálogo de 224 entradas. Variocolor, siluetas y variantes tienen pruebas de juego en las dos ediciones. Se recogieron y recargaron Saquito Fragante y Dulce de Nata en semillas ordinarias de ambas ediciones. Se conserva la prueba del método nativo equipado. El intercambio entre jugadores pasa al backlog. Se añadieron y probaron vías de evolución al subir de nivel. Queda verificar la obtención de los ejemplares y su evolución en un mismo recorrido de aventura. Los iconos donantes funcionales pasan al backlog estético. [Relevo](HANDOFF.md) |
 | 06. Habilidades | Obligatoria | Completar efectos reales, incompatibilidades intencionadas y persistencia de identificadores. |
 | 07 y 08. Formas y megas | Obligatoria | Formas independientes, megas temporales y permanentes, restauración y bosses autorizados. Conservar las decisiones de diseño abiertas. |
-| 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. Conservar el método equipado verificado y resolver el acceso a esas evoluciones sin depender del intercambio multijugador aplazado. |
+| 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. La candidata añade rutas por nivel para las ocho ramas de Cordón Unión cuando el ítem falta en una semilla. Kadabra y Boldore tienen pruebas en ambas ediciones. Continuar con las evoluciones especiales, el tutor de Pueblo Chamota y las fuentes de Roca del Rey por semilla. |
 | 10. Randomizador | Obligatoria | Generación completa, Level Cap, entrenadores y bosses, persistencia, semillas deterministas e integración gráfica. Conservar el modo informativo aprobado de Level Cap hasta acordar cualquier restricción. |
 | Combate privado | Obligatoria y en ejecución | Coliseo por TCP directo con anfitrión, puerto configurable e invitado por IP y puerto. Individuales y dobles, cruce Blanco 2/Negro 2 con tablas compatibles, contenido moderno, rechazo de versiones incompatibles, desconexiones, revanchas y guardados protegidos. La aceptación exige pruebas entre dos ordenadores, por LAN y por Internet. [Pruebas](TESTS.md#combate-privado-en-el-coliseo) |
 | 11 y 12. QA y cierre | Obligatoria | Validar ambos ports, actualización e integración gráfica, conexión entre redes distintas, desconexiones y recorridos completos desde el inicio hasta el postgame con varias semillas. |
@@ -37,6 +37,10 @@ La única entrada de red de la 1.0 es la conexión directa por IP y puerto. El a
 | Iconos provisionales de objetos | Se mantienen los 25 donantes funcionales identificados hasta disponer de recursos definitivos reutilizables. |
 | Invitaciones desde el launcher, códigos de salas privadas, sistema de amigos y servidores de matchmaking | Se conserva el diseño existente para una futura versión. |
 | Intercambio de Pokémon entre jugadores | Aplazado en la 1.0. Se conservan las pruebas del método equipado, su consumo y la investigación del Club Unión. |
+
+### Preparación de la beta privada
+
+Trabajar los P0 que comprometen motor, guardados o progreso y los P1 necesarios para jugar una Randomlocke con la expansión. La lista separa errores reproducidos, mecánicas incompletas y pruebas pendientes. Los P2 quedan en el backlog. [Candidata, prioridades y recorrido de aceptación](BETA_TESTERS.md)
 
 ### Puerta de cierre de la 1.0
 
