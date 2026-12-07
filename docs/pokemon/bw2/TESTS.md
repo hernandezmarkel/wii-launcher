@@ -2358,3 +2358,15 @@ Runtime `389fd93`. El auditor exige que cada proceso ofrezca su equipo actual y 
 | Solo confirma el anfitrión | `campo-unilateral-b2-r1` | `campo-unilateral-w2-r1` |
 
 Los casos unilaterales reciben la oferta y se quedan en el campo. Los confirmados regresan al mapa con victoria y derrota, los equipos previos al combate y los mismos hashes de sus guardados. `campo-dobles-b2-r1` confirmó el mismo flujo en dobles. `campo-reglas-w2-r1` siguió rechazando el catálogo incompatible antes de ofrecer equipos. Estas pruebas usan TCP de bucle local. Queda probar un cambio real de equipo entre el arranque del proceso y la confirmación.
+
+### Revancha y reconexión del Coliseo
+
+Runtime `5aa8344`, Gen5 139. La misma pareja de procesos permanece abierta durante cada prueba. Para cada combate completado se comparan las trazas de ambos motores tras las acciones, los resultados y el estado del equipo de aventura. La conexión anterior se cierra y la segunda negocia un RNG de combate propio. Los hashes SHA-256 de los dos guardados permanecen idénticos a los de entrada.
+
+| Caso | Negro 2 español | Blanco 2 español | Resultado |
+| --- | --- | --- | --- |
+| Dos individuales consecutivos | `revancha-b2-r1` | `revancha-w2-r1` | Dos victorias del anfitrión y dos derrotas del invitado. Cada combate empieza con los PS, PP y etapas de su propio inicio. |
+| Corte en la primera orden | `reconexion-b2-r1` | `reconexion-w2-r1` | El relé local corta ambos sentidos al observar `0x107`. Los dos vuelven al mapa y completan un nuevo combate. El ensayo de Negro 2 añade 70 y 130 ms por sentido. |
+| Dos combates cruzados con la expansión | `revancha-cruzada-moderna-r1` | `revancha-cruzada-moderna-r1` | Blanco 2 aloja y Negro 2 se une. Ambos combates registran Lycanroc Nocturno, Fuerza Lunar, +1 de Ataque Especial por Coránima y Pluma Feérica equipada. |
+
+La prueba habitual de Rust pasó con 249 casos. Los replays usan dos instancias locales con equipos preparados en copias. La reconexión inicia un combate nuevo tras volver al mapa. Quedan las pruebas a través de Internet y el flujo gráfico del launcher.

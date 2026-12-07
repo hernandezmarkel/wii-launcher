@@ -476,3 +476,5 @@ El auditor admite `--campo --latencia-ms 70 130` para ensayar demora asimétrica
 Para ensayar el cruce con la expansión, usar `--expansion` con el paquete del anfitrión y añadir `--invitado <caché> <estado>` y `--expansion-invitado <paquete>` con la caché, estado y paquete de la otra edición. Se pueden reutilizar los dos paquetes preparados en `enlace-local/moderno-{b2,w2}-r1/coliseo.g5rp` con sus auxiliares. El runtime rechaza equipos sin intercambiarlos si difieren las tablas de combate.
 
 El modo `--campo` conserva la entrada L+R+Select. Con `--confirmacion-tardia` se ejercita una demora en la decisión del invitado. `--confirmacion-unilateral` verifica que la oferta del anfitrión llega y ambos procesos permanecen en el mapa.
+
+Con `--campo --revancha` el auditor completa dos combates consecutivos. Con `--campo --reconexion` el relé de QA cierra la primera pareja de sockets al llegar la primera orden nativa. El auditor requiere que las mismas dos instancias regresen a su mapa, vuelvan a confirmar y completen un combate nuevo. Ambas opciones admiten `--latencia-ms 70 130`.

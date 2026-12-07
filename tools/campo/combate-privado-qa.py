@@ -126,10 +126,10 @@ def desconectar_invitado(casos, root):
     raise RuntimeError("El invitado no llegó a la selección de órdenes del Coliseo")
 
 
-def simular_latencia(puerto, ida, vuelta):
+def repetir_enlace(puerto, ida, vuelta, conexiones, cortar):
     repetidor = socket.create_server(("127.0.0.1", 0))
     puerto_invitado = repetidor.getsockname()[1]
-    repetidor.settimeout(10)
+    repetidor.settimeout(55 if conexiones > 1 else 10)
 
     def transferir(origen, destino, milisegundos):
         try:
@@ -144,16 +144,34 @@ def simular_latencia(puerto, ida, vuelta):
             except OSError:
                 pass
 
+    def cortar_al_elegir(invitado, anfitrion, terminado):
+        while not terminado.wait(0.03):
+            if cortar.exists() and "received 0x107" in cortar.read_text(encoding="utf-8", errors="replace"):
+                for lado in (invitado, anfitrion):
+                    try:
+                        lado.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                return
+
     def atender():
         try:
             with repetidor:
-                invitado, _ = repetidor.accept()
-            with invitado, socket.create_connection(("127.0.0.1", puerto), timeout=5) as anfitrion:
-                anfitrion.settimeout(None)
-                envio = threading.Thread(target=transferir, args=(invitado, anfitrion, ida), daemon=True)
-                envio.start()
-                transferir(anfitrion, invitado, vuelta)
-                envio.join(timeout=3)
+                for sesion in range(conexiones):
+                    invitado, _ = repetidor.accept()
+                    with invitado, socket.create_connection(("127.0.0.1", puerto), timeout=5) as anfitrion:
+                        anfitrion.settimeout(None)
+                        terminado = threading.Event()
+                        if sesion == 0 and cortar:
+                            threading.Thread(target=cortar_al_elegir, args=(invitado, anfitrion, terminado),
+                                             daemon=True).start()
+                        envio = threading.Thread(target=transferir, args=(invitado, anfitrion, ida), daemon=True)
+                        envio.start()
+                        try:
+                            transferir(anfitrion, invitado, vuelta)
+                            envio.join(timeout=3)
+                        finally:
+                            terminado.set()
         except OSError:
             pass  # El auditor comprueba el motivo en los dos procesos del juego.
 
@@ -183,6 +201,10 @@ def main():
                               help="el invitado espera hasta el fotograma 2800 para confirmar desde el campo")
     confirmacion.add_argument("--confirmacion-unilateral", action="store_true",
                               help="el invitado no confirma y ambos permanecen en el campo")
+    confirmacion.add_argument("--revancha", action="store_true",
+                              help="completa dos combates separados sin reiniciar ninguna instancia")
+    confirmacion.add_argument("--reconexion", action="store_true",
+                              help="corta la primera conexión y completa un combate en las mismas instancias")
     parser.add_argument("--invitado", nargs=2, type=Path, metavar=("CACHÉ", "ESTADO"),
                         help="caché y guardado de la otra edición para el ensayo cruzado")
     parser.add_argument("--expansion-invitado", type=Path,
@@ -195,9 +217,10 @@ def main():
     if (args.desincronizacion or args.reglas_incompatibles) and (not args.campo or args.invitado):
         parser.error("el ensayo de discrepancia requiere --campo y dos instancias de la misma edición")
     confirmar_campo = args.confirmacion_tardia or args.confirmacion_unilateral
-    if confirmar_campo and (not args.campo or args.relevo or args.desconexion
-                            or args.desincronizacion or args.reglas_incompatibles or args.mega):
-        parser.error("la confirmación asimétrica requiere --campo sin otro control negativo ni replay específico")
+    repetir = args.revancha or args.reconexion
+    if (confirmar_campo or repetir) and (not args.campo or args.relevo or args.desconexion
+                                        or args.desincronizacion or args.reglas_incompatibles or args.mega):
+        parser.error("la confirmación y reconexión requieren --campo sin otro control ni replay específico")
     if args.mega and not args.expansion:
         parser.error("el ensayo de megaevoluciones requiere --expansion")
     if args.expansion_invitado and not (args.invitado and args.expansion):
@@ -218,10 +241,12 @@ def main():
     if args.desincronizacion or args.reglas_incompatibles:
         parche_invitado = cambiar_potencia_placaje(args.cache / "rom.nds", root / "placaje-invitado.g5rp")
     replay = root / "replay.inputs"
-    cuadros = 11500 if args.relevo else FRAMES
+    cuadros = 15500 if repetir else 11500 if args.relevo else FRAMES
     inicio = ["1300-1305:start", "1500-1506:start"]
     if args.campo:
         inicio = [f"{i}-{i + 12}:l+r+select" for i in range(1000, 3000, 300)]
+    if repetir:
+        inicio += [f"{i}-{i + 12}:l+r+select" for i in range(8100, 9400, 300)]
     botones = [f"{i}-{i + 8}:a" for i in range(3100 if args.campo else 1650, cuadros - 40, 100)]
     replay.write_text("\n".join([*inicio, *botones]) + "\n", encoding="ascii")
     replay_tardio = root / "replay-campo-invitado.inputs"
@@ -230,6 +255,9 @@ def main():
             f"{i}-{i + 12}:l+r+select" for i in range(2800, 3300, 150)
         ]
         replay_tardio.write_text("\n".join([*confirmaciones, *botones]) + "\n", encoding="ascii")
+    if args.reconexion:
+        replay_tardio.write_text("\n".join([*inicio, *[b for b in botones if int(b.split("-")[0]) >= 8100]]) + "\n",
+                                encoding="ascii")
     replay_mega = root / "replay-mega.inputs"
     if args.mega in ("invitado", "anfitrion"):
         boton_mega = [f"{i}-{i + 5}:r" for i in range(3100, 5200, 100)]
@@ -246,7 +274,10 @@ def main():
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         puerto = reservation.getsockname()[1]
-    puerto_invitado = simular_latencia(puerto, *args.latencia_ms) if args.latencia_ms else puerto
+    puerto_invitado = puerto
+    if args.latencia_ms or args.reconexion:
+        puerto_invitado = repetir_enlace(puerto, *(args.latencia_ms or (0, 0)), 2 if repetir else 1,
+                                         root / "join.log" if args.reconexion else None)
     casos = []
     evidencia = {}
     try:
@@ -281,7 +312,7 @@ def main():
             guardado = estado / "save.bin"
             original = sha(guardado)
             entradas = replay
-            if rol == "join" and confirmar_campo:
+            if rol == "join" and (confirmar_campo or args.reconexion):
                 entradas = replay_tardio
             if rol == "join" and args.desconexion:
                 entradas = espera
@@ -308,8 +339,11 @@ def main():
             }
             if not parche_rol:
                 entorno.pop("GEN5_ROM_PATCH")
-            if args.latencia_ms:
+            if args.latencia_ms or repetir:
                 entorno["GEN5_BOOT_FPS"] = "240"
+            if repetir:
+                entorno["GEN5_BOOT_SECONDS"] = "95"
+                entorno["GEN5_SCREEN_EVERY"] = "1600"
             if rol == "join" and args.relevo:
                 entorno["GEN5_TOUCH"] = ",".join(
                     f"{f + d}-{f + d + 8}:{x}:{y}"
@@ -332,7 +366,7 @@ def main():
         if args.desconexion:
             desconectar_invitado(casos, root)
         for rol, proc, guardado, original in casos:
-            code = proc.wait(timeout=85)
+            code = proc.wait(timeout=105 if repetir else 85)
             run = (root / f"{rol}.log").read_text(encoding="utf-8", errors="replace")
             for line in run.splitlines():
                 if "native " in line or "private " in line or "stopped:" in line:
@@ -364,15 +398,28 @@ def main():
                 if motivo not in run:
                     raise RuntimeError(f"{rol} no registró la causa esperada de la cancelación")
             else:
-                if args.campo:
-                    confirmaciones = [
-                        run.find("private link offered the current field team"),
-                        run.find("private link received the peer's field team"),
-                    ]
-                    inicio_coliseo = run.find("native Coliseum event started")
-                    if not all(0 <= marca < inicio_coliseo for marca in confirmaciones):
-                        raise RuntimeError(f"{rol} abrió el Coliseo antes de validar ambas confirmaciones")
-                evidencia[rol] = comprobar(rol, code, run, bool(args.expansion), args.dobles, args.mega, args.relevo)
+                sesiones = run.split("gen5: private link reconnected in the field")
+                if len(sesiones) != (2 if repetir else 1):
+                    raise RuntimeError(f"{rol} inició {len(sesiones)} conexiones con el juego abierto")
+                if args.reconexion:
+                    primero = sesiones.pop(0)
+                    if ("aborted and returned to the field, adventure team unchanged: true" not in primero
+                            or "the other process closed the connection" not in primero
+                            or "received 0x107" not in primero):
+                        raise RuntimeError(f"{rol} no canceló el primer combate tras la pérdida de conexión")
+                evidencia[rol] = []
+                for sesion in sesiones:
+                    if args.campo:
+                        confirmaciones = [
+                            sesion.find("private link offered the current field team"),
+                            sesion.find("private link received the peer's field team"),
+                        ]
+                        inicio_coliseo = sesion.find("native Coliseum event started")
+                        if not all(0 <= marca < inicio_coliseo for marca in confirmaciones):
+                            raise RuntimeError(f"{rol} abrió el Coliseo antes de validar ambas confirmaciones")
+                    evidencia[rol].append(comprobar(
+                        rol, code, sesion, bool(args.expansion), args.dobles, args.mega, args.relevo,
+                    ))
         if evidencia and evidencia["host"] != evidencia["join"]:
             raise RuntimeError("Las dos instancias discrepan en el RNG o el estado tras las acciones")
     finally:
