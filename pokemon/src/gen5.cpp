@@ -557,8 +557,8 @@ struct Shared {
     fs::path log(const std::string& edition, const char* what) const { return config.log_dir / (edition + "-" + what + ".log"); }
 };
 
-std::vector<std::wstring> with_cc(std::vector<std::wstring> args, const Gen5Config& c) {
-    if (!c.cc.empty()) args.push_back(L"--cc=" + c.cc.wstring());
+std::vector<std::wstring> with_cc(std::vector<std::wstring> args, const fs::path& compiler) {
+    if (!compiler.empty()) args.push_back(L"--cc=" + compiler.wstring());
     args.push_back(L"--json");
     return args;
 }
@@ -649,9 +649,11 @@ void do_inspect(Shared& s, PortRequest r) {
         std::string msg;
         if (id->support == RomIdentity::Support::Unsupported) msg = "Esta ROM no es un juego de Pokémon de quinta generación compatible.";
         else if (id->edition != r.edition) msg = "La ROM corresponde a otra edición. Selecciónala en su propia ficha.";
+        else if ((id->code == "IRDS" && id->crc32 == "EA70C572") || (id->code == "IRES" && id->crc32 == "06CE7DD3"))
+            msg = "ROM española verificada. Activa un paquete de expansión de esta misma edición.";
         else if (id->support == RomIdentity::Support::Experimental)
-            msg = "ROM en " + id->region + ": experimental. El port solo se ha probado con las versiones inglesas.";
-        else msg = "ROM reconocida: versión inglesa probada por el port.";
+            msg = "ROM reconocida. Esta revisión aún es experimental.";
+        else msg = "ROM reconocida para el port base. La expansión de la beta requiere una ROM española verificada.";
         s.emit({EventKind::Inspected, r.edition, r.operation, msg, {}, id});
     }
     finish(s, r.edition);
@@ -659,6 +661,7 @@ void do_inspect(Shared& s, PortRequest r) {
 
 void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
     std::vector<std::wstring> args;
+    const auto& compiler = r.compiler.empty() ? s.config.cc : r.compiler;
     if (r.action == PortAction::Install) {
         // La ROM que se instala debe ser exactamente la inspeccionada: nunca se sustituye por otra.
         std::string expected;
@@ -671,14 +674,14 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
             finish(s, r.edition);
             return;
         }
-        args = with_cc({L"install", r.local_rom.wstring(), L"--data-dir=" + s.config.data_dir.wstring()}, s.config);
+        args = with_cc({L"install", r.local_rom.wstring(), L"--data-dir=" + s.config.data_dir.wstring()}, compiler);
     } else {
         fs::path cache;
         {
             std::lock_guard lock(s.m);
             cache = s.installs[r.edition];
         }
-        args = with_cc({L"update", cache.wstring()}, s.config);
+        args = with_cc({L"update", cache.wstring()}, compiler);
     }
     Gen5Line terminal;
     const auto log = s.log(r.edition, "build");
@@ -714,9 +717,16 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
         s.emit({EventKind::Cancelled, r.edition, r.operation, "La operación no respondió y se detuvo. Al reintentar se reutiliza lo ya compilado."});
     } else if (!res.started) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});
-    } else if (terminal.diagnostic.find("could not run gcc: program not found") != std::string::npos) {
+    } else if (terminal.diagnostic.rfind("incompatible compiler target:", 0) == 0) {
         s.emit({EventKind::Failed, r.edition, r.operation,
-                "No se encontró GCC. Instala MinGW-w64 x64 o configura WL_GEN5_CC con la ruta a gcc.exe."});
+                "El compilador no genera código para Windows x64. Elige el GCC de MinGW-w64 UCRT64."});
+    } else if (terminal.diagnostic.find("program not found") != std::string::npos ||
+               terminal.diagnostic.rfind("compiler not found:", 0) == 0) {
+        s.emit({EventKind::Failed, r.edition, r.operation,
+                "No se encontró GCC. Instala MinGW-w64 x64 o pulsa Elegir gcc.exe."});
+    } else if (terminal.diagnostic.rfind("compiler check failed:", 0) == 0) {
+        s.emit({EventKind::Failed, r.edition, r.operation,
+                "GCC no pudo iniciarse correctamente. Revisa las dependencias de MinGW-w64 y el registro local."});
     } else {
         s.emit({EventKind::Failed, r.edition, r.operation,
                 "La compilación falló. Consulta el registro de compilación en los logs de Pokémon."});

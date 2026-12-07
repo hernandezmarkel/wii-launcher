@@ -153,9 +153,13 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
     if (versioned) directory = directory.parent_path();
     if (active_expansion_file(directory) != active) return "Selecciona la expansión activa de esta edición.";
     Bytes patch, items, icons, abilities;
-    if (!read_all(candidate, patch) || !read_all(auxiliary(candidate, ".objetos"), items) ||
-        !read_all(auxiliary(candidate, ".paletas"), icons) || !read_all(auxiliary(candidate, ".habilidades"), abilities))
-        return "Selecciona expansion.g5rp junto con sus tres archivos auxiliares.";
+    if (!read_all(candidate, patch)) return "No se pudo leer el archivo de expansión G5RP seleccionado.";
+    for (const auto& [suffix, destination] : {std::pair{".objetos", &items},
+                                             std::pair{".paletas", &icons},
+                                             std::pair{".habilidades", &abilities}}) {
+        if (!read_all(auxiliary(candidate, suffix), *destination))
+            return std::string("Falta o no se pudo leer el archivo G5RP") + suffix + " junto al paquete seleccionado.";
+    }
     if (is_boundless_generation(candidate.parent_path().filename().u8string()) &&
         generation_id(patch, icons, items, abilities) != candidate.parent_path().filename().u8string())
         return "Los archivos del paquete no coinciden con la huella de su generación.";

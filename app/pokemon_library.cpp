@@ -96,6 +96,20 @@ std::optional<Gen5Config> gen5_config() {
             if (fs::is_regular_file(shared, ec)) c.cc = std::move(shared);
         }
     }
+    if (c.cc.empty()) {
+        const auto msys = [&](const fs::path& root) {
+            for (const char* subsystem : {"ucrt64", "mingw64"}) {
+                const auto path = root / subsystem / "bin" / "gcc.exe";
+                if (fs::is_regular_file(path, ec)) return path;
+            }
+            return fs::path{};
+        };
+        if (const char* root = std::getenv("MSYS2_ROOT"); root && *root) c.cc = msys(fs::u8path(root));
+        if (c.cc.empty()) {
+            if (const char* drive = std::getenv("SystemDrive"); drive && *drive)
+                c.cc = msys(fs::u8path(std::string(drive) + "/msys64"));
+        }
+    }
     c.data_dir = local / "cache";
     c.log_dir = local / "logs";
     c.state_root = roaming_app_data() / "WiiLauncher" / "pokemon" / "saves";
@@ -169,7 +183,18 @@ void PokemonUi::View::tick_library() {
         found = std::exchange(picker->selection, {});
         if (std::exchange(picker->error, false)) notice = "El selector de archivos no está disponible. Prueba arrastrando el archivo.";
     }
-    if (found) inspect(std::move(*found));
+    if (found && found->compiler) {
+        std::error_code ec;
+        auto name = found->path.filename().u8string();
+        for (auto& ch : name) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if ((name != "gcc.exe" && name != "x86_64-w64-mingw32-gcc.exe") ||
+            !std::filesystem::is_regular_file(found->path, ec)) {
+            notice = "Selecciona gcc.exe de una instalación MinGW-w64 x64.";
+        } else {
+            prefs->set("pokemon.compiler", found->path.u8string());
+            notice = "Compilador configurado. Se comprobará al instalar o actualizar el port.";
+        }
+    } else if (found) inspect(std::move(*found));
     tick_boundless();
 #ifdef WL_POKEMON_DEV
     if (mock && ImGui::GetTime() >= next_tick) {
@@ -199,7 +224,14 @@ bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, boo
     const auto path = action == PortAction::Inspect || action == PortAction::Install ? rom_paths[edition_index] : std::filesystem::path{};
     std::optional<DsSettings> settings;
     if (action == PortAction::Play) settings = ds_override[edition_index].value_or(ds_global);
-    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random, std::move(coliseum)})) {
+    std::filesystem::path compiler;
+    if (action == PortAction::Install || action == PortAction::Update) {
+        compiler = std::filesystem::u8path(prefs->get("pokemon.compiler"));
+        if (compiler.empty())
+            if (const auto config = gen5_config()) compiler = config->cc;
+    }
+    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random,
+                    std::move(coliseum), std::move(compiler)})) {
         notice = "No se pudo iniciar la operación. Vuelve a intentarlo.";
         return false;
     }
@@ -209,28 +241,33 @@ bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, boo
 }
 
 void PokemonUi::View::file_picked(void* data, const char* const* files, int) {
-    using Request = std::pair<std::shared_ptr<Picker>, std::size_t>;
+    using Request = std::pair<std::shared_ptr<Picker>, FileSelection>;
     std::unique_ptr<Request> req(static_cast<Request*>(data));
     {
         std::lock_guard lock(req->first->mutex);
         req->first->pending = false;
         req->first->error = !files;
-        if (files && *files) req->first->selection = FileSelection{req->second, std::filesystem::u8path(*files)};
+        if (files && *files) {
+            req->second.path = std::filesystem::u8path(*files);
+            req->first->selection = std::move(req->second);
+        }
     }
     SDL_Event event{};
     event.type = SDL_EVENT_USER;  // El launcher vuelve a dibujar al recibir el resultado del selector.
     SDL_PushEvent(&event);
 }
-void PokemonUi::View::choose_rom() {
+void PokemonUi::View::choose_install_file(bool compiler) {
     if (!capabilities().inspect) return;
     {
         std::lock_guard lock(picker->mutex);
         if (picker->pending) return;
         picker->pending = true;
     }
-    static constexpr SDL_DialogFileFilter filter{"ROM Nintendo DS", "nds"};
-    using Request = std::pair<std::shared_ptr<Picker>, std::size_t>;
-    SDL_ShowOpenFileDialog(file_picked, new Request{picker, edition_index}, window, &filter, 1, nullptr, false);
+    static constexpr SDL_DialogFileFilter rom_filter{"ROM Nintendo DS", "nds"};
+    static constexpr SDL_DialogFileFilter gcc_filter{"Compilador MinGW-w64", "exe"};
+    using Request = std::pair<std::shared_ptr<Picker>, FileSelection>;
+    SDL_ShowOpenFileDialog(file_picked, new Request{picker, {edition_index, {}, compiler}}, window,
+                           compiler ? &gcc_filter : &rom_filter, 1, nullptr, false);
 }
 void PokemonUi::View::inspect(FileSelection file) {
     auto* p = adapter();
@@ -304,7 +341,7 @@ void PokemonUi::View::installation_page() {
             else body("Progreso indeterminado");
         }
         const bool can_pick = cap.inspect && !i.operation && i.state != PortState::Ready && i.state != PortState::UpdateAvailable;
-        if (button("Seleccionar ROM", i.state == PortState::MissingRom, can_pick)) choose_rom();
+        if (button("Seleccionar ROM", i.state == PortState::MissingRom, can_pick)) choose_install_file();
         if (i.state == PortState::Unavailable || i.state == PortState::Ready) {
             ImGui::SameLine();
             if (button("Jugar", i.state == PortState::Ready, cap.play && i.state == PortState::Ready && !i.operation)) {
@@ -319,14 +356,16 @@ void PokemonUi::View::installation_page() {
                 }
             }
         }
-        if (i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
+        const bool retry_update = i.state == PortState::Error && rom_paths[edition_index].empty() &&
+                                  port && port->rom_image(i.edition).has_value();
+        if (!retry_update && i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
             ImGui::SameLine();
             if (button(i.state == PortState::Error ? "Reintentar" : "Instalar", true, cap.install)) {
                 if (confirm_build) { no_confirm = false; ImGui::OpenPopup("Confirmar instalación"); }
                 else submit(PortAction::Install);
             }
         }
-        if (cap.update && i.state == PortState::UpdateAvailable)
+        if (cap.update && !i.operation && (i.state == PortState::UpdateAvailable || retry_update))
             if (button("Actualizar port", true)) submit(PortAction::Update);
         if (auto* port = adapter(); port && (i.state == PortState::Installing || i.state == PortState::Updating))
             if (button("Cancelar operación", false, cap.cancel) && port->cancel(i.edition, i.operation)) i.request_cancel();
@@ -355,7 +394,14 @@ void PokemonUi::View::installation_page() {
         if (i.state == PortState::Error && i.rom && button("Volver al estado de actualización")) i.state = PortState::UpdateAvailable;
     }
 #endif
-    section("Requisitos", "Windows x64, un compilador MinGW-w64 y gráficos compatibles con Direct3D 12 o Vulkan. Las revisiones en español requieren validación.");
+    section("Compilador", "La instalación necesita GCC de MinGW-w64 para Windows x64. Puedes elegir gcc.exe sin modificar el PATH.");
+    if (button("Elegir gcc.exe", false, cap.inspect && !i.operation)) choose_install_file(true);
+    if (!prefs->get("pokemon.compiler").empty() && button("Usar detección automática", false, !i.operation)) {
+        prefs->set("pokemon.compiler", "");
+        notice = "Detección automática activada.";
+    }
+    if (button("Instalar GCC con MSYS2")) SDL_OpenURL("https://www.msys2.org/");
+    section("Requisitos", "Windows x64 y gráficos compatibles con Direct3D 12 o Vulkan.");
     if (button("Copiar diagnóstico local")) {
         // Sin rutas, cuenta ni contenido del guardado: solo lo necesario para reproducir.
         auto report = "Pokémon UI / v1.1\nEdición: " + i.edition + "\nEstado: " + state_text(i.state) +

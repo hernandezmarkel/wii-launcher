@@ -57,7 +57,7 @@ struct PokemonUi::View {
     std::array<bool, 9> tile_focus{};
     std::string preview;
     std::string notice;
-    struct FileSelection { std::size_t edition; std::filesystem::path path; };
+    struct FileSelection { std::size_t edition; std::filesystem::path path; bool compiler = false; };
     struct Picker {
         std::mutex mutex;
         std::optional<FileSelection> selection;
@@ -212,7 +212,7 @@ struct PokemonUi::View {
     void new_game();
     void show_stats();
     bool continue_card();
-    void choose_rom();
+    void choose_install_file(bool compiler = false);
     void inspect(FileSelection selection);
     pokemon::Capabilities capabilities() const;
     pokemon::RandomConfig seed_config() const;

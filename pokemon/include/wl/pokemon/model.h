@@ -73,6 +73,7 @@ struct PortRequest {
     std::optional<DsSettings> settings = {};  // solo en Play: ajustes efectivos de la edición
     bool requires_random = false;             // una Randomlocke nunca arranca sin su payload
     std::optional<ColiseumOptions> coliseum;
+    std::filesystem::path compiler{};  // selección efectiva de GCC para instalar o actualizar
 };
 struct PortEvent {
     EventKind kind;
