@@ -6,6 +6,14 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.2] - 2026-12-08
+
+- Los premios de los entrenadores tras el combate se sortean con «Regalos y premios». Se conservan los objetos clave, las MO y la opción aparte de MT.
+- Los movimientos con nombres largos, como Azote Torrencial, ya muestran su nombre en combate. Requiere «Actualizar port».
+- Nueva opción de progresión de especies: iniciales de primera etapa y potencia baja, y salvajes y entrenadores ajustados a la etapa y la potencia de cada hueco original.
+- Nueva opción de Pokémon extra para rivales y jefes, hasta un máximo de seis. El límite normal del equipo ya no añade miembros por su cuenta.
+- La instalación comprueba el compilador antes de importar la ROM y permite reintentar tras configurar GCC.
+
 ## [1.1.0-beta.1] - 2026-12-07
 
 - Pokémon Blanco 2 y Negro 2 en español llegan en beta al launcher, con Randomlocke y soporte para paquetes locales Gen5 139.

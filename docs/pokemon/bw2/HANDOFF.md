@@ -1316,3 +1316,13 @@ Los archivos preparados están en `build-pokemon/publicacion-1.1.0-beta.1`. El l
 La ampliación de contenido queda en pausa durante las correcciones. [Inventario y evidencias](QA_BETA_1.md). Primer bloque de código del launcher, conservar el generador histórico e incorporar opciones explícitas de progresión y extras. Distinguir las pruebas de datos de los combates jugados. Se reutilizan las instalaciones de QA existentes y se prueban ambas ediciones españolas.
 
 El bloque B1-01 ya modifica el campo de premios del entrenador con el algoritmo nuevo. Negro 2 superó las 20 semillas de datos y el control desactivado. La prueba de Blanco 2 usa la misma herramienta. Escenario jugable pendiente, vencer a un Pokémon Ranger con premio nativo y comparar bolsa y recarga del guardado aislado. [Detalles](QA_BETA_1.md#b1-01--premios-normales-después-de-un-combate)
+
+### 08/12/2026 · Beta 2 local preparada
+
+Launcher `f77c13b` (1.1.0-beta.2) y runtime `8f4d062`. Los cinco hallazgos de la Beta 1 quedan corregidos y medidos. [Estado y evidencias](QA_BETA_1.md#estado-al-cerrar-las-correcciones-08122026)
+
+El trabajo de Codex sin commit ya estaba en `8b4fac7`, `ac7d1be`, `62b50ff` (launcher) y `64f380a`, `8f4d062` (Gen5); solo faltaba su auditor de textos, ahora incluido. Se añadió un suelo de potencia a la progresión de salvajes porque el postgame salía más débil que sin progresión. Rust 252 pruebas, CTest 5 de 5.
+
+ZIP local `build-pokemon/beta2/Gen5-Expansion-1.0-beta.2-Windows-x64.zip` (SHA-256 en `SHA256.txt`), con `versiones.json` y el LEEME de la Beta 2. Se extrajo y se comprobaron las huellas y la versión de Gen5. No se ha hecho push, etiqueta ni release.
+
+Siguiente acción: con autorización, publicar la Beta 2 (rama, etiqueta y prerelease). Antes conviene una partida jugada con progresión y extras activados hasta el primer rival y el primer líder en cada edición, y la prueba de GCC en el otro PC.

@@ -2454,3 +2454,19 @@ Con el ZIP público verificado y una copia de la ROM española de Negro 2, `gen5
 Negro 2 español pasó la recompilación con el GCC disponible y devolvió `ready` en la caché aislada. Después se completó «Actualizar port» desde la interfaz, el estado mostró «Instalación lista y verificada» y «Jugar» abrió la ventana nativa hasta la pantalla de créditos de inicio.
 
 Blanco 2 español pasó la instalación desde una caché nueva con el mismo runtime y GCC. El resultado fue `ready`. La prueba de arranque sin ventana avanzó 2200 fotogramas y se inspeccionó la captura de la introducción.
+
+## Correcciones de la Beta 1 (Beta 2 local)
+
+Launcher `f77c13b`, runtime `8f4d062`. Evidencias en `build-pokemon/qa-auditoria-combate/beta2-auditoria`. Rust 247 + 5 pruebas habituales y seis optativas; CTest 5 de 5.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Premios: los 148 entrenadores varían en 20 semillas y el control apagado los conserva | PASS | PASS |
+| Premio jugado contra un Pokémon Ranger y un líder, guardado de origen intacto | PASS | PASS |
+| Azote Torrencial en combate antes de `64f380a` | PASS | FAIL (sin traza del ataque) |
+| Azote Torrencial en combate con `64f380a` | PASS | PASS |
+| Auditor de textos: sin nombres vacíos ni mensajes de uso incoherentes | PASS | PASS |
+| Progresión con suelo, 30 semillas y 30 controles: iniciales ≤ 350, etapa y potencia por hueco, tamaño de equipos con dos extras | PASS | PASS |
+| ZIP de la Beta 2 extraído: huellas de `versiones.json` y `gen5 version` | PASS | |
+
+BST medio de los salvajes con progresión (sin ella, unos 407 en todas las fases): inicio 307, intermedio 354, avanzado 400, postgame 384.
