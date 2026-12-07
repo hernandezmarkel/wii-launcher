@@ -2378,3 +2378,23 @@ Runtime `a439fb1`, Gen5 139. `equipo-actual-b2-r1` y `equipo-actual-w2-r1` perd�
 En `equipo-actual-b2-r2` y `equipo-actual-w2-r2`, el anfitrión empezó con Lycanroc Nocturno sin objeto, abrió la bolsa y equipó el Saquito Fragante (704) recogido previamente. El equipo de combate se preparó en una copia de ese guardado. La entrada táctil eligió el objeto y la captura `host-pantallas/frame-06300.png` confirma la acción «Dar». Ambos motores recibieron en combate especie 851, forma nocturna y objeto 704, ejecutaron Fuerza Lunar y registraron el aumento de Coránima. No se repitió la negociación durante la preparación del equipo. En ambas ediciones regresaron al campo con el equipo previo al combate y el mismo SHA-256 del archivo de partida.
 
 Se aprobaron 249 pruebas habituales de Rust después del ajuste. Los cinco CTest y las seis optativas de Rust se repitieron también en el checkpoint de reconexión. [Reproducción](BUILD.md#pruebas-del-coliseo-local)
+
+### Coliseo directo por IP y puerto
+
+Runtime `704649f`, Gen5 139. Dos procesos de Gen5 ejecutaron el motor nativo y sus menús por TCP en la interfaz Wi-Fi del mismo ordenador. El auditor prepara copias de las partidas y comprueba RNG, resultado, trazas de las acciones y estado del equipo al regresar al mapa. Los SHA-256 de `save.bin` y `firmware.bin` coincidieron con los de entrada en cada ejecución aprobada. Las rutas de esta tabla cuelgan de `build-pokemon/qa-auditoria-combate/enlace-local`.
+
+| Caso | Evidencia | Resultado |
+| --- | --- | --- |
+| Individual, Negro 2 | `directa-ip-individual-b2-r2` | RNG idéntico, victoria y derrota, ambos de vuelta al mapa. |
+| Dobles, anfitrión Blanco 2 e invitado Negro 2 | `directa-ip-dobles-cruzados-r2` | Lycanroc Nocturno con Coránima y Pluma Feérica. Surf logra dos KO y su aliado activa Absorbe Agua. Coránima sube dos etapas. Coinciden PS, PP, turnos y resultado en los dos motores. |
+| Revancha individual cruzada, anfitrión Negro 2 e invitado Blanco 2 | `directa-ip-revancha-cruzada-r1` | Sondeo inicial del puerto y dos combates consecutivos con la expansión. Cada uno negocia su RNG y restaura el equipo de aventura. |
+| Mega temporal, Blanco 2 | `directa-ip-mega-w2-r2` | El invitado elige MEGA. Ambos motores observan Mega-Charizard X y su habilidad propia. El equipo previo se recupera al volver al campo. |
+| Mega permanente, Negro 2 | `directa-ip-mega-permanente-b2-r1` | Mega-Charizard X participa sin piedra y mantiene su forma en el equipo de aventura. |
+| Corte y reconexión, Blanco 2 | `directa-ip-puerto-reconexion-w2-r1` | El anfitrión mantiene el puerto después de un sondeo vacío. Con demoras añadidas de 70 y 130 ms por sentido y un corte en la primera orden, ambos vuelven al mapa y disputan un combate nuevo. |
+| IPv6, Blanco 2 | `directa-ipv6-w2-r1` | Individual por `::1` en la interfaz de bucle local. |
+| Rechazo de datos, Blanco 2 | `directa-ip-reglas-w2-r1` | Los dos procesos cierran el enlace antes de aceptar un equipo al detectar diferencias en las tablas de combate. |
+| Rechazo de versión y formato, Negro 2 | `directa-ip-negociacion-r2` | Un cliente de prueba modifica un campo del saludo por caso. El runtime rechaza ambas discrepancias y conserva el guardado y firmware. |
+
+En el primer doble, el invitado llegó al mapa después del último fotograma de trazas previsto. La segunda ejecución dio margen para registrar el retorno. El primer replay de mega repetía R y A antes de que el menú de movimientos estuviese abierto. La revisión abre «Luchar», activa R y después confirma el movimiento.
+
+Se aprobó la compilación release, 251 casos habituales de Rust, las seis pruebas optativas en procesos separados y las cinco suites de CTest. El script PowerShell se comprobó con los archivos de una Randomlocke Gen5 139 y un ejecutable de prueba que registraba los argumentos y el entorno. Los replays nativos ejecutaron directamente el binario de Gen5. Quedan la aceptación entre dos ordenadores, el recorrido desde una partida real de cada jugador y la prueba por Internet desde redes distintas. [Reproducción](BUILD.md#coliseo-directo-por-ip-y-puerto)

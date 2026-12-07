@@ -4,7 +4,7 @@
 
 ## Workflow vigente de la versión 1.0
 
-El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Negro 2 españoles y combatir por Internet contra un amigo desde el juego. La fase 05 continúa activa. La numeración conserva el workflow maestro de Pokémon Gen5 Expansion. El cierre V2 detallaba los criterios de auditoría, motor, recursos, catálogos, randomización, instalación y QA que siguen aplicando.
+El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Negro 2 españoles y combatir por Internet contra un amigo desde el juego. La fase 05 conserva sus validaciones de objetos. La conexión del Coliseo tiene un alcance propio fijado para la 1.0. La numeración conserva el workflow maestro de Pokémon Gen5 Expansion. El cierre V2 detallaba los criterios de auditoría, motor, recursos, catálogos, randomización, instalación y QA que siguen aplicando.
 
 | Fase del workflow maestro | Clasificación | Entrega pendiente para la 1.0 |
 | --- | --- | --- |
@@ -12,14 +12,18 @@ El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Ne
 | 02. Motor | Obligatoria | Estabilidad, compatibilidad de guardados anteriores, Pokédex ampliada con vistos, capturados, formas y búsqueda, y mensajes de error verificables. |
 | 03. Especies y recursos | Obligatoria | Las 376 especies añadidas y todas las formas admitidas. Completar auditoría de identidad, iconos, animaciones de especies y gritos. |
 | 04. Movimientos | Obligatoria para efectos y MT | Completar lógica, efectos, compatibilidad de MT y regresión de los donantes de Gen V. Las animaciones propias de los movimientos pasan al backlog. |
-| 05. Objetos | Obligatoria y en ejecución | Catálogo de 224 entradas. Variocolor, siluetas y variantes tienen pruebas de juego en las dos ediciones. Se recogieron y recargaron Saquito Fragante y Dulce de Nata en semillas ordinarias de ambas ediciones. Queda llevar el método nativo de intercambio equipado, verificado en QA, a la partida normal. Los iconos donantes funcionales pasan al backlog estético. [Relevo](HANDOFF.md) |
+| 05. Objetos | Obligatoria y en ejecución | Catálogo de 224 entradas. Variocolor, siluetas y variantes tienen pruebas de juego en las dos ediciones. Se recogieron y recargaron Saquito Fragante y Dulce de Nata en semillas ordinarias de ambas ediciones. Se conserva la prueba del método nativo equipado. El intercambio entre jugadores pasa al backlog. Sigue por resolver cómo acceder a esas dos evoluciones desde una partida normal dentro del alcance 1.0. Los iconos donantes funcionales pasan al backlog estético. [Relevo](HANDOFF.md) |
 | 06. Habilidades | Obligatoria | Completar efectos reales, incompatibilidades intencionadas y persistencia de identificadores. |
 | 07 y 08. Formas y megas | Obligatoria | Formas independientes, megas temporales y permanentes, restauración y bosses autorizados. Conservar las decisiones de diseño abiertas. |
-| 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. Verificar los casos equipados al cerrar objetos. |
+| 09. Evoluciones | Obligatoria | Métodos compatibles con el motor, la progresión y las semillas. Conservar el método equipado verificado y resolver el acceso a esas evoluciones sin depender del intercambio multijugador aplazado. |
 | 10. Randomizador | Obligatoria | Generación completa, Level Cap, entrenadores y bosses, persistencia, semillas deterministas e integración gráfica. Conservar el modo informativo aprobado de Level Cap hasta acordar cualquier restricción. |
-| Combate privado | Obligatoria y en ejecución | El Coliseo completa individuales y dobles locales en ambos ports. Se verificaron megas, relevo, tres turnos, retorno al mapa tras una pérdida del invitado y un cruce de ediciones con catálogo base. El campo abre el prototipo en sesiones habilitadas. Se comprobó la cancelación ante discrepancias y un combate con latencia simulada por edición. Se completó el cruce con la expansión cuando las tablas efectivas coinciden. La entrada desde el mapa espera la confirmación de los dos jugadores. Ambas ediciones abren otro combate tras terminar o perder la conexión, con los mismos procesos. Se verificó el envío del equipo actualizado después de equipar un objeto desde la bolsa. Quedan las reglas cruzadas entre semillas con tablas distintas, Internet y el selector del launcher. [Pruebas](TESTS.md#combate-privado-en-el-coliseo) |
+| Combate privado | Obligatoria y en ejecución | Coliseo por TCP directo con anfitrión, puerto configurable e invitado por IP y puerto. Individuales y dobles, cruce Blanco 2/Negro 2 con tablas compatibles, contenido moderno, rechazo de versiones incompatibles, desconexiones, revanchas y guardados protegidos. La aceptación exige pruebas entre dos ordenadores, por LAN y por Internet. [Pruebas](TESTS.md#combate-privado-en-el-coliseo) |
 | 11 y 12. QA y cierre | Obligatoria | Validar ambos ports, actualización e integración gráfica, conexión entre redes distintas, desconexiones y recorridos completos desde el inicio hasta el postgame con varias semillas. |
 | Optimización y presentación fuera de los criterios de estabilidad | Opcional | Telemetría adicional y mejoras visuales y de rendimiento cuando no afecten el cierre. Rankings, matchmaking público y espectadores quedan fuera de 1.0. |
+
+### 07/12/2026 · Alcance del Coliseo
+
+La única entrada de red de la 1.0 es la conexión directa por IP y puerto. El anfitrión abre el puerto TCP elegido y el invitado escribe la dirección y el puerto. Cada jugador confirma en el mapa con su equipo actual. El protocolo compara versión y datos de combate. La aventura, la expansión y la integración del Randomlocke con el launcher conservan su propio flujo de instalación y verificación.
 
 ### Backlog posterior a la 1.0
 
@@ -31,11 +35,12 @@ El objetivo es completar una Randomlocke con toda la expansión en Blanco 2 y Ne
 | Animaciones propias de los movimientos | Donantes funcionales activos. Se conservan 119 recursos B2MA, 113 enlaces, extractores e inventarios. |
 | Chapa Plateada | Requisitos, inventario y decisión de alcance vigentes. |
 | Iconos provisionales de objetos | Se mantienen los 25 donantes funcionales identificados hasta disponer de recursos definitivos reutilizables. |
-| Intercambio entre jugadores | Se puede aplazar para las evoluciones con un método alternativo ya aprobado. Se mantiene la comprobación equipada en el motor. |
+| Invitaciones desde el launcher, códigos de salas privadas, sistema de amigos y servidores de matchmaking | Se conserva el diseño existente para una futura versión. |
+| Intercambio de Pokémon entre jugadores | Aplazado en la 1.0. Se conservan las pruebas del método equipado, su consumo y la investigación del Club Unión. |
 
 ### Puerta de cierre de la 1.0
 
-La aventura completa y el postgame se recorren por edición con varias semillas. Registrar los tramos cubiertos por ejecución real o automatizada y los checkpoints, incluidos rivales, gimnasios, Equipo Plasma, Alto Mando y campeón. Queda abierta la versión mientras haya fallos críticos de progresión, captura, evolución, forma, guardado o combate. El online se acredita con dos partidas reales, validación de versiones, formatos individual y doble, salida normal y desconexiones. Los dos guardados originales deben conservar sus hashes y seguir abriendo. [Investigación de combate privado](COMBATE_PRIVADO.md) · [Pruebas](TESTS.md)
+La aventura completa y el postgame se recorren por edición con varias semillas. Registrar los tramos cubiertos por ejecución real o automatizada y los checkpoints, incluidos rivales, gimnasios, Equipo Plasma, Alto Mando y campeón. Queda abierta la versión mientras haya fallos críticos de progresión, captura, evolución, forma, guardado o combate. El online se acredita por IP y puerto con dos partidas reales en ordenadores distintos, primero en LAN y después entre redes distintas. Cada ejecución comprueba versiones, formato, salida normal y desconexiones. La verificación cubre individuales, dobles y el cruce entre ediciones. Los dos guardados originales deben conservar sus hashes y seguir abriendo. [Investigación de combate privado](COMBATE_PRIVADO.md) · [Pruebas](TESTS.md)
 
 ## Prioridades históricas · relevo del 26/11/2026
 

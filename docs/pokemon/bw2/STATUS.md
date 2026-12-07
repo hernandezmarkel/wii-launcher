@@ -178,3 +178,7 @@ Shellos del Mar Este conservó la forma 1 y la habilidad 263 tras captura, dos g
 ## 06/12/2026 · Objetivo de la primera versión
 
 Fase 05 en curso, Gen5 139 `fd0752f` y launcher `ac4a163` como base de este cambio de prioridades. La versión 1.0 debe completar la aventura de Randomlocke en ambos ports e incluir combates privados por Internet, individuales y dobles, con equipos de las partidas. Los sistemas cooperativos del Dualocke siguen en el backlog. El cierre exige resultados de progresión, compatibilidad de guardados, integración gráfica y combates en dos equipos. [Workflow](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10) · [Relevo](HANDOFF.md)
+
+## 07/12/2026 · Coliseo por IP y puerto
+
+Gen5 139 habilita sesiones directas en el motor original. El anfitrión configura el puerto TCP y el invitado usa IP y puerto. Se verificó el enlace cruzado con la expansión en dos procesos del mismo PC. Queda la aceptación entre dos ordenadores por LAN e Internet. La fase 05 sigue abierta por el acceso a las dos evoluciones equipadas desde una partida normal. El intercambio entre jugadores queda aplazado. [Workflow](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10) · [Pruebas](TESTS.md#coliseo-directo-por-ip-y-puerto)

@@ -480,3 +480,27 @@ El modo `--campo` conserva la entrada L+R+Select. Con `--confirmacion-tardia` se
 Con `--campo --revancha` el auditor completa dos combates consecutivos. Con `--campo --reconexion` el relé de QA cierra la primera pareja de sockets al llegar la primera orden nativa. El auditor requiere que las mismas dos instancias regresen a su mapa, vuelvan a confirmar y completen un combate nuevo. Ambas opciones admiten `--latencia-ms 70 130`.
 
 Para probar un cambio real antes de confirmar, ejecutar el auditor con `--campo --equipar-antes --expansion <paquete>` y usar como estado el guardado de `alcremie/acceso-normal/actual/partidas/*-ruta-r5-<edición>-704/state`. El estado inicial contiene el Saquito Fragante que el juego recogió. El auditor prepara el equipo en las copias y ejecuta «Dar» en la interfaz real. Comprueba el objeto equipado de los dos motores y los hashes de los guardados.
+
+### Coliseo directo por IP y puerto
+
+Construir el runtime `704649f` o posterior con `cargo build --release --locked` y usar el mismo ejecutable en ambos ordenadores. El runtime anuncia `directColiseum: true` en `gen5 version --json` y conserva la capacidad 139. Se puede reutilizar la caché del port que ya tenga los ganchos del Coliseo en el código generado. Si la caché es anterior a esos ganchos, usar «Actualizar port» con el ejecutable actual. Conservar los paquetes y semillas existentes.
+
+El script carga desde el disco la partida indicada y sus archivos de Randomlocke si los tiene. Cerrar primero cualquier juego que esté usando esa carpeta. En cada ordenador, `$cache` apunta a su instalación española y `$partida` al directorio de su propia partida que contiene `save.bin`.
+
+```powershell
+# Anfitrión
+.\tools\pokemon-coliseo-directo.ps1 -Gen5 $gen5 -Cache $cache -Partida $partida `
+    -Anfitrion -Puerto 47631
+
+# Invitado. Sustituir la dirección por la IP del anfitrión.
+.\tools\pokemon-coliseo-directo.ps1 -Gen5 $gen5 -Cache $cache -Partida $partida `
+    -Unirse '192.168.1.10:47631'
+```
+
+Para dobles, añadir `-Dobles` en ambos comandos. El anfitrión tiene 60 segundos en el arranque para que se conecte el invitado. Ya en el campo, ambos pulsan L+R+Select para confirmar. Tras el resultado o una caída, ambos vuelven a confirmar para abrir un encuentro nuevo. Guardado y firmware permanecen en memoria durante todo este modo. Para retomar y guardar la aventura, cerrar Gen5 y abrir la partida de forma normal.
+
+El invitado usa la IP local en LAN y una dirección del anfitrión accesible desde su red para la prueba por Internet. Si el anfitrión está tras un router, el puerto TCP tiene que llegar al ordenador que lo escucha. Según la conexión disponible, puede hacer falta redirección de puerto o una dirección IPv6 enrutable. IPv6 se escribe como `[dirección]:puerto`. El comando nativo acepta `--coliseo-host=IP:PUERTO` para escuchar en una dirección concreta. Las dos partidas deben usar tablas de combate compatibles, incluso cuando sus semillas o ediciones difieran.
+
+Para verificar la prueba entre ordenadores, usar copias de las partidas y calcular SHA-256 de `save.bin` y `firmware.bin` en cada PC antes y después. Ejecutar individual, doble cruzado, revancha y corte de red en un turno. Verificar resultado, regreso al mapa, PS, PP y objeto equipado, y reabrir cada partida en modo normal. Repetir con dos redes distintas y registrar edición, formato, versión de Gen5 y resultado.
+
+En un solo ordenador, el auditor admite `--directa <IP>` para vincular el anfitrión a una interfaz y ejecutar los dos motores con las opciones públicas de Gen5. `--probar-puerto` abre y cierra una conexión TCP antes de que llegue el invitado. Para reproducir la caída y recuperación, añadir `--reconexion --latencia-ms 70 130`. [Resultados](TESTS.md#coliseo-directo-por-ip-y-puerto)

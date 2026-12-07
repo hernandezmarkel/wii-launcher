@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -76,9 +77,14 @@ def comprobar(rol, code, run, moderno, dobles, mega, relevo, objeto_moderno=661)
         raise RuntimeError(f"{rol} no registró las acciones de los dos jugadores")
     if dobles:
         final = {mon["species"]: mon for mon in acciones[-1]["mons"]}
+        atacante = 851 if moderno else 25
         if (len(final) != 4 or any(final[species]["hp"] for species in (19, 263))
-                or any(final[species]["hp"] != 16 for species in (25, 60))):
+                or any(final[species]["hp"] != 16 for species in (atacante, 60))):
             raise RuntimeError(f"{rol} no reprodujo el Surf con los dos KO y el aliado inmune")
+        if moderno:
+            lobo = final[atacante]
+            if (lobo["form"], lobo["ability"], lobo["item"], lobo["stages"][2]) != (1, 220, 661, 8):
+                raise RuntimeError(f"{rol} no conservó la forma, la Pluma Feérica y los dos aumentos de Coránima")
         for species in (19, 263):
             if final[species]["pp"][0] != 34:
                 raise RuntimeError(f"{rol} no ejecutó la orden del combatiente {species}")
@@ -126,7 +132,7 @@ def desconectar_invitado(casos, root):
     raise RuntimeError("El invitado no llegó a la selección de órdenes del Coliseo")
 
 
-def repetir_enlace(puerto, ida, vuelta, conexiones, cortar):
+def repetir_enlace(destino, ida, vuelta, conexiones, cortar):
     repetidor = socket.create_server(("127.0.0.1", 0))
     puerto_invitado = repetidor.getsockname()[1]
     repetidor.settimeout(55 if conexiones > 1 else 10)
@@ -159,7 +165,7 @@ def repetir_enlace(puerto, ida, vuelta, conexiones, cortar):
             with repetidor:
                 for sesion in range(conexiones):
                     invitado, _ = repetidor.accept()
-                    with invitado, socket.create_connection(("127.0.0.1", puerto), timeout=5) as anfitrion:
+                    with invitado, socket.create_connection(destino, timeout=5) as anfitrion:
                         anfitrion.settimeout(None)
                         terminado = threading.Event()
                         if sesion == 0 and cortar:
@@ -188,7 +194,7 @@ def main():
     modalidad = parser.add_mutually_exclusive_group()
     modalidad.add_argument("--expansion", type=Path, help="paquete real de la expansión con sus auxiliares")
     modalidad.add_argument("--desconexion", action="store_true", help="cierra el invitado al recibir órdenes")
-    modalidad.add_argument("--dobles", action="store_true", help="dos Pokémon activos por jugador")
+    parser.add_argument("--dobles", action="store_true", help="dos Pokémon activos por jugador")
     modalidad.add_argument("--relevo", action="store_true", help="individual con un sustituto en el equipo invitado")
     modalidad.add_argument("--desincronizacion", action="store_true", help="el invitado carga un Placaje de potencia diferente")
     modalidad.add_argument("--reglas-incompatibles", action="store_true",
@@ -196,6 +202,10 @@ def main():
     parser.add_argument("--latencia-ms", type=int, nargs=2, metavar=("IDA", "VUELTA"),
                         help="retarda los datos de las dos direcciones del enlace local")
     parser.add_argument("--campo", action="store_true", help="abre el Coliseo desde el campo sin parche de guion")
+    parser.add_argument("--directa", type=ipaddress.ip_address, metavar="IP",
+                        help="arranca ambas instancias con las opciones de conexión directa")
+    parser.add_argument("--probar-puerto", action="store_true",
+                        help="abre y cierra una conexión TCP antes de que entre el invitado")
     confirmacion = parser.add_mutually_exclusive_group()
     confirmacion.add_argument("--confirmacion-tardia", action="store_true",
                               help="el invitado espera hasta el fotograma 2800 para confirmar desde el campo")
@@ -214,6 +224,10 @@ def main():
     parser.add_argument("--mega", choices=("permanente", "ninguna", "invitado", "anfitrion"),
                         help="Mega-Charizard X permanente o con Charizardita X en el invitado")
     args = parser.parse_args()
+    if args.directa:
+        args.campo = True
+    elif args.probar_puerto:
+        parser.error("--probar-puerto requiere --directa")
     if args.latencia_ms and any(demora < 0 for demora in args.latencia_ms):
         parser.error("las demoras deben ser no negativas")
     if (args.desincronizacion or args.reglas_incompatibles) and (not args.campo or args.invitado):
@@ -225,6 +239,8 @@ def main():
         parser.error("la confirmación y reconexión requieren --campo sin otro control ni replay específico")
     if args.equipar_antes and (not args.campo or not args.expansion or args.mega):
         parser.error("--equipar-antes requiere --campo y la expansión en ambas instancias")
+    if args.dobles and (args.relevo or args.mega):
+        parser.error("--dobles necesita sus propios equipos y entradas")
     if args.mega and not args.expansion:
         parser.error("el ensayo de megaevoluciones requiere --expansion")
     if args.expansion_invitado and not (args.invitado and args.expansion):
@@ -245,7 +261,14 @@ def main():
     if args.desincronizacion or args.reglas_incompatibles:
         parche_invitado = cambiar_potencia_placaje(args.cache / "rom.nds", root / "placaje-invitado.g5rp")
     replay = root / "replay.inputs"
-    cuadros = 15500 if repetir else 14200 if args.equipar_antes else 11500 if args.relevo else FRAMES
+    if repetir:
+        cuadros = 15500
+    elif args.equipar_antes:
+        cuadros = 14200
+    elif args.relevo:
+        cuadros = 11500
+    else:
+        cuadros = 9500 if args.dobles and args.expansion else FRAMES
     inicio = ["1300-1305:start", "1500-1506:start"]
     if args.campo:
         inicio = [f"{i}-{i + 12}:l+r+select" for i in range(1000, 3000, 300)]
@@ -274,9 +297,13 @@ def main():
         replay_equipo.write_text("\n".join([*bolsa, *inicio, *botones]) + "\n", encoding="ascii")
     replay_mega = root / "replay-mega.inputs"
     if args.mega in ("invitado", "anfitrion"):
-        boton_mega = [f"{i}-{i + 5}:r" for i in range(3100, 5200, 100)]
-        replay_mega.write_text("\n".join(["1300-1305:start", "1500-1506:start", *botones, *boton_mega]) + "\n",
-                               encoding="ascii")
+        if args.campo:
+            inicio_mega = [*inicio, "3750-3756:r"]
+            ataques_mega = [f"{i}-{i + 8}:a" for i in range(4100, cuadros - 40, 100)]
+        else:
+            inicio_mega = [*inicio, *[f"{i}-{i + 5}:r" for i in range(3100, 5200, 100)]]
+            ataques_mega = botones
+        replay_mega.write_text("\n".join([*inicio_mega, *ataques_mega]) + "\n", encoding="ascii")
     replay_relevo = root / "replay-relevo.inputs"
     if args.relevo:
         sin_elegir_primero = [f"{i}-{i + 8}:a" for i in range(1650, cuadros - 40, 100)
@@ -285,13 +312,16 @@ def main():
                                   encoding="ascii")
     espera = root / "espera.inputs"
     espera.write_text("\n".join(["1300-1305:start", "1500-1506:start", *botones[:6]]) + "\n", encoding="ascii")
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
+    ip_anfitrion = str(args.directa) if args.directa else "127.0.0.1"
+    familia = socket.AF_INET6 if args.directa and args.directa.version == 6 else socket.AF_INET
+    with socket.socket(familia) as reservation:
+        reservation.bind((ip_anfitrion, 0))
         puerto = reservation.getsockname()[1]
-    puerto_invitado = puerto
+    ip_invitado, puerto_invitado = ip_anfitrion, puerto
     if args.latencia_ms or args.reconexion:
-        puerto_invitado = repetir_enlace(puerto, *(args.latencia_ms or (0, 0)), 2 if repetir else 1,
-                                         root / "join.log" if args.reconexion else None)
+        ip_invitado = "127.0.0.1"
+        puerto_invitado = repetir_enlace((ip_anfitrion, puerto), *(args.latencia_ms or (0, 0)),
+                                         2 if repetir else 1, root / "join.log" if args.reconexion else None)
     casos = []
     evidencia = {}
     try:
@@ -317,14 +347,16 @@ def main():
             if args.dobles:
                 if rol == "host":
                     pokemon.update(moves=[[57, 15]], special_attack=100)
-                    equipo.append(dict(pokemon, species=60, ability=11, moves=[[45, 35]], speed=20))
+                    equipo.append(dict(pokemon, species=60, form=0, item=0, ability=11,
+                                       moves=[[45, 35]], speed=20))
                 else:
                     equipo.append(dict(pokemon, species=263, speed=60))
             if args.relevo and rol == "join":
                 equipo.append(dict(pokemon, species=263, speed=60))
             QA["prepare_save"](origen, estado, equipo)
             guardado = estado / "save.bin"
-            original = sha(guardado)
+            firmware = estado / "firmware.bin"
+            original = sha(guardado), sha(firmware)
             entradas = replay_equipo if rol == "host" and args.equipar_antes else replay
             if rol == "join" and (confirmar_campo or args.reconexion):
                 entradas = replay_tardio
@@ -373,13 +405,32 @@ def main():
                                GEN5_ABILITY_MAP=f"{parche_rol}.habilidades", GEN5_ICON_PALETTES=f"{parche_rol}.paletas")
             if args.mega:
                 entorno["GEN5_MEGA_DEBUG"] = str(root / f"{rol}-mega.log")
+                if args.campo and entradas == replay_mega:
+                    entorno["GEN5_TOUCH"] = "3000-3008:128:93"
+            comando = [str(args.gen5.resolve()), "boot", str(cache.resolve()), str(cuadros),
+                       str(root / f"{rol}-pantallas")]
+            if args.directa:
+                for variable in tuple(entorno):
+                    if variable.startswith("GEN5_LOCAL_BATTLE"):
+                        entorno.pop(variable)
+                ip, port = (ip_anfitrion, puerto) if rol == "host" else (ip_invitado, puerto_invitado)
+                direccion = f"[{ip}]:{port}" if ":" in ip else f"{ip}:{port}"
+                comando.append(f"--coliseo-{rol}={direccion}")
+                if args.dobles:
+                    comando.append("--coliseo-doubles")
             with (root / f"{rol}.log").open("wb") as log:
-                proc = subprocess.Popen(
-                    [str(args.gen5.resolve()), "boot", str(cache.resolve()), str(cuadros),
-                     str(root / f"{rol}-pantallas")],
-                    env=entorno, stdout=log, stderr=subprocess.STDOUT,
-                )
+                proc = subprocess.Popen(comando, env=entorno, stdout=log, stderr=subprocess.STDOUT)
             casos.append((rol, proc, guardado, original))
+            if rol == "host" and args.probar_puerto:
+                limite = time.monotonic() + 10
+                while True:
+                    try:
+                        socket.create_connection((ip_anfitrion, puerto), timeout=1).close()
+                        break
+                    except ConnectionRefusedError:
+                        if time.monotonic() >= limite or proc.poll() is not None:
+                            raise
+                        time.sleep(0.03)
         if args.desconexion:
             desconectar_invitado(casos, root)
         for rol, proc, guardado, original in casos:
@@ -388,9 +439,11 @@ def main():
             for line in run.splitlines():
                 if "native " in line or "private " in line or "stopped:" in line:
                     print(rol, line)
-            if sha(guardado) != original:
+            if sha(guardado) != original[0]:
                 raise RuntimeError(f"El guardado de {rol} cambió")
-            print(rol, f"salida {code}, guardado SHA-256 {original}")
+            if args.directa and sha(guardado.with_name("firmware.bin")) != original[1]:
+                raise RuntimeError(f"El firmware de {rol} cambió")
+            print(rol, f"salida {code}, guardado SHA-256 {original[0]}")
             if args.desconexion:
                 if rol == "host" and (code != 0 or "the other process closed the connection" not in run
                                       or "aborted and returned to the field, adventure team unchanged: true" not in run):
