@@ -180,7 +180,8 @@ void PokemonUi::View::tick_library() {
         }
     }
 }
-bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, bool requires_random) {
+bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, bool requires_random,
+                              std::optional<ColiseumOptions> coliseum) {
     auto* p = adapter();
     if (!p) return false;
     auto& i = installs[edition_index];
@@ -190,7 +191,7 @@ bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, boo
     const auto path = action == PortAction::Inspect || action == PortAction::Install ? rom_paths[edition_index] : std::filesystem::path{};
     std::optional<DsSettings> settings;
     if (action == PortAction::Play) settings = ds_override[edition_index].value_or(ds_global);
-    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random})) {
+    if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random, std::move(coliseum)})) {
         notice = "No se pudo iniciar la operación. Vuelve a intentarlo.";
         return false;
     }
@@ -546,6 +547,15 @@ void PokemonUi::View::saves() {
             if (submit(PortAction::Play, real_slots ? slot_folder(slot) : slot.id, slot.mode == Mode::Randomlocke))
                 last_slot = slot.id;
         }
+        if (real_slots && !mock_active() && slot.mode != Mode::Dualocke && port
+            && port->capabilities(*edition).direct_coliseum) {
+            const auto& install = installs[index];
+            if (install.rom && (install.rom->code == "IRDS" || install.rom->code == "IRES")) {
+                if (button("Coliseo privado", false, install.state == PortState::Ready && !install.operation))
+                    ImGui::OpenPopup("Coliseo privado");
+                coliseum_popup(slot, index);
+            }
+        }
         if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
         if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
     } else if (slot.state != SlotState::Trash) {
@@ -598,6 +608,40 @@ void PokemonUi::View::saves() {
             ImGui::EndPopup();
         }
     }
+}
+
+void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) {
+    ImGui::SetNextWindowSize(ImVec2(px(400), 0), ImGuiCond_Appearing);
+    if (!ImGui::BeginPopupModal("Coliseo privado", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+    if (ImGui::RadioButton("Alojar", !coliseum_guest)) coliseum_guest = false;
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Unirse", coliseum_guest)) coliseum_guest = true;
+    if (coliseum_guest) {
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        ImGui::InputTextWithHint("##coliseo-ip", "IP del anfitrión", coliseum_address.data(), coliseum_address.size());
+    }
+    ImGui::InputInt("Puerto TCP", &coliseum_port, 0);
+    ImGui::Checkbox("Combate doble", &coliseum_doubles);
+    body("Usa una partida guardada. Ambos jugadores confirman con L+R+Select desde el mapa. El guardado queda protegido durante la sesión.");
+    const bool valid = coliseum_port > 0 && coliseum_port <= 65535
+        && (!coliseum_guest || coliseum_address[0] != '\0');
+    if (!valid) status("Escribe un puerto entre 1 y 65535 y la IP si te unes.", true);
+    if (button(coliseum_guest ? "Conectar" : "Escuchar", true, valid)) {
+        ColiseumOptions config;
+        config.port = coliseum_port;
+        config.doubles = coliseum_doubles;
+        if (coliseum_guest) config.host_address = coliseum_address.data();
+        edition_index = edition;
+        notice.clear();
+        if (submit(PortAction::Play, slot_folder(slot), slot.mode == Mode::Randomlocke, std::move(config))) {
+            last_slot = slot.id;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::SameLine();
+    if (button("Volver")) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
 }
 
 void PokemonUi::View::saves_cloud() {

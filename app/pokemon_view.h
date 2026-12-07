@@ -83,6 +83,9 @@ struct PokemonUi::View {
     pokemon::Mode new_mode = pokemon::Mode::Normal;
     bool new_expansion = false;
     std::string last_slot;
+    bool coliseum_guest = false, coliseum_doubles = false;
+    int coliseum_port = 47631;
+    std::array<char, 48> coliseum_address{};
     std::uint64_t next_slot = 1;
     pokemon::RandomConfig random;
     bool random_advanced = false;
@@ -166,6 +169,7 @@ struct PokemonUi::View {
     void ds_page();
     void saves();
     void saves_cloud();
+    void coliseum_popup(const pokemon::SaveSlot& slot, std::size_t edition);
     void open_random();
     void random_page();
     void random_advanced_page();
@@ -213,7 +217,8 @@ struct PokemonUi::View {
     pokemon::Capabilities capabilities() const;
     pokemon::RandomConfig seed_config() const;
     pokemon::PortAdapter* adapter();
-    bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false);
+    bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false,
+                std::optional<pokemon::ColiseumOptions> coliseum = {});
     void toggle_favorite();
     bool create_slot(pokemon::Mode mode, const std::string& rival = {});
     static void file_picked(void* data, const char* const* files, int filter);

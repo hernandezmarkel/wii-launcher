@@ -545,6 +545,7 @@ struct Shared {
     int items_format = 0;  // 1: legado, 2: mentas, 3: iconos de megapiedras, 4: IDs hasta 671, 5: hasta 1023
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
+    bool direct_coliseum = false;
     std::string version;
 
     void emit(PortEvent e) {
@@ -732,7 +733,7 @@ int wide_item_table_capacity(const fs::path& path, int format) {
 
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
-    bool runtime_has_patch;
+    bool runtime_has_patch, runtime_has_coliseum;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
     int runtime_items_format;
@@ -741,6 +742,7 @@ void do_play(Shared& s, PortRequest r) {
         std::lock_guard lock(s.m);
         cache = s.installs[r.edition];
         runtime_has_patch = s.rom_patch;
+        runtime_has_coliseum = s.direct_coliseum;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
         runtime_items_format = s.items_format;
@@ -756,6 +758,42 @@ void do_play(Shared& s, PortRequest r) {
     const auto edition_dir = s.config.state_root / r.edition;
     const auto state_dir = edition_dir / profile_folder(r.profile_id);
     std::error_code ec;
+    std::vector<std::wstring> args{L"run", cache.wstring()};
+    if (r.coliseum) {
+        auto reject = [&](const char* message) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation, message});
+            finish(s, r.edition);
+        };
+        if (!runtime_has_coliseum || (st->game_code != "IRDS" && st->game_code != "IRES")) {
+            reject("El Coliseo directo requiere un Gen5 actualizado y una edición española.");
+            return;
+        }
+        const auto& link = *r.coliseum;
+        if (link.port < 1 || link.port > 65535) {
+            reject("El puerto TCP del Coliseo debe estar entre 1 y 65535.");
+            return;
+        }
+        if (fs::file_size(state_dir / "save.bin", ec) != 512 * 1024 || ec) {
+            reject("Guarda la partida en el juego antes de entrar al Coliseo.");
+            return;
+        }
+        const auto number = std::to_wstring(link.port);
+        if (link.host_address) {
+            std::string ip = *link.host_address;
+            if (ip.size() >= 2 && ip.front() == '[' && ip.back() == ']')
+                ip = ip.substr(1, ip.size() - 2);
+            if (ip.empty() || ip.size() > 45 || ip.find_first_not_of("0123456789abcdefABCDEF.:") != std::string::npos) {
+                reject("Introduce la dirección IPv4 o IPv6 del anfitrión.");
+                return;
+            }
+            if (ip.find(':') != std::string::npos) ip = "[" + ip + "]";
+            args.push_back(L"--coliseo-join=" + std::wstring(ip.begin(), ip.end()) + L":" + number);
+        } else {
+            args.push_back(L"--coliseo-host=" + number);
+        }
+        args.push_back(L"--continue");
+        if (link.doubles) args.push_back(L"--coliseo-doubles");
+    }
     const auto random_dir = state_dir / "random";
     const auto patch_file = random_dir / "run.g5rp";
     const auto manifest_file = random_dir / "run.json";
@@ -892,7 +930,7 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_FAIRY", fairy},
         {L"GEN5_ABILITY_MAP", ability_map},
         {L"GEN5_ITEMS", items}};
-    auto res = play(s.config.gen5, {L"run", cache.wstring()}, env, s.log(r.edition, "run"),
+    auto res = play(s.config.gen5, args, env, s.log(r.edition, r.coliseum ? "coliseo" : "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});
@@ -911,6 +949,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         std::lock_guard lock(s->m);
         s->verified = true;
         s->version = j["version"].str();
+        s->direct_coliseum = j["directColiseum"].boolean();
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         if (j["romPatch"].num() >= 2) {
@@ -1028,6 +1067,7 @@ public:
         if (s_->verified && edition.pilot) {
             c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = true;
             c.random = s_->rom_patch;
+            c.direct_coliseum = s_->direct_coliseum;
             c.expansion = c.random && expansion_file(edition.id).has_value();
             c.expanded_items = c.random && s_->items_format >= 4;
             c.items_format = c.random ? s_->items_format : 0;

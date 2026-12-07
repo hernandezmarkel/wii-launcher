@@ -32,6 +32,7 @@ struct Capabilities {
     bool expanded_items = false;
     int items_format = 0;  // versión de G5IT más alta que admite el runtime instalado (5: Gen5 107)
     int expansion_capacity = 0;
+    bool direct_coliseum = false;
 };
 enum class PortState {
     Unavailable, MissingRom, Inspecting, Incompatible, NotInstalled, Installing,
@@ -57,6 +58,12 @@ struct DsSettings {
 };
 std::vector<std::string> validate(const DsSettings& settings);
 
+struct ColiseumOptions {
+    std::optional<std::string> host_address;  // solo el invitado escribe la IP
+    int port = 47631;
+    bool doubles = false;
+};
+
 struct PortRequest {
     std::string edition;
     std::uint64_t operation = 0;
@@ -65,6 +72,7 @@ struct PortRequest {
     std::string profile_id;
     std::optional<DsSettings> settings = {};  // solo en Play: ajustes efectivos de la edición
     bool requires_random = false;             // una Randomlocke nunca arranca sin su payload
+    std::optional<ColiseumOptions> coliseum;
 };
 struct PortEvent {
     EventKind kind;

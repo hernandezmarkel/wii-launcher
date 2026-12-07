@@ -190,10 +190,11 @@ struct Harness {
         CHECK(!"tiempo agotado");
     }
     bool send(Installation& i, PortAction a, const fs::path& rom = {}, std::string profile = {},
-              std::optional<DsSettings> ds = {}, bool requires_random = false) {
+              std::optional<DsSettings> ds = {}, bool requires_random = false,
+              std::optional<ColiseumOptions> coliseum = {}) {
         const auto op = next++;
         if (!i.begin(a, op)) return false;
-        return adapter->submit({i.edition, op, a, rom, profile, ds, requires_random});
+        return adapter->submit({i.edition, op, a, rom, profile, ds, requires_random, coliseum});
     }
 };
 
@@ -320,6 +321,38 @@ static void adapter_flow(const fs::path& exe) {
             std::string text((std::istreambuf_iterator<char>(f)), {});
             CHECK(text.find("\"layout\": \"Split\"") != std::string::npos);
         }
+        const auto cache = root / "caché de prueba" / "pokemon-white-2" / "0000ABCD";
+        CHECK(h.adapter->capabilities(editions[0]).direct_coliseum);
+        CHECK(h.send(h.white, PortAction::Play, {}, "perfil____malo", {}, false, ColiseumOptions{}));
+        h.pump([&] { return !h.white.operation; });
+        CHECK(h.white.message.find("española") != std::string::npos);
+        CHECK(!fs::exists(cache / "coliseum-run"));
+        std::ofstream(cache / "code") << "IRDS";
+
+        const auto save = h.state_root / "pokemon-white-2" / "perfil____malo" / "save.bin";
+        const std::string original(512 * 1024, 's');
+        std::ofstream(save, std::ios::binary) << original;
+        const auto contents = [](const fs::path& path) {
+            std::ifstream in(path, std::ios::binary);
+            return std::string(std::istreambuf_iterator<char>(in), {});
+        };
+        const auto launch = [&](ColiseumOptions options) {
+            CHECK(h.send(h.white, PortAction::Play, {}, "perfil____malo", {}, false, options));
+            h.pump([&] { return !h.white.operation; });
+            CHECK(h.white.state == PortState::Ready && contents(save) == original);
+            return contents(cache / "coliseum-run");
+        };
+        const auto host_log = launch(ColiseumOptions{{}, 48123, false});
+        CHECK(host_log.find("--coliseo-host=48123\n--continue\n") != std::string::npos);
+        CHECK(host_log.find("--coliseo-doubles") == std::string::npos);
+        const auto guest_log = launch(ColiseumOptions{std::string("::1"), 48123, true});
+        CHECK(guest_log.find("--coliseo-join=[::1]:48123\n--continue\n--coliseo-doubles\n") != std::string::npos);
+        CHECK(launch(ColiseumOptions{{}, 65536, false}) == guest_log);
+        CHECK(h.white.message.find("65535") != std::string::npos);
+        CHECK(launch(ColiseumOptions{std::string("equipo-ajeno"), 48123, false}) == guest_log);
+        CHECK(h.white.message.find("dirección") != std::string::npos);
+        std::ofstream(cache / "code") << "IRDO";
+
         // Partida aleatoria: el parche solo se pasa si el manifest corresponde a la instalación y al hash.
         CHECK(h.send(h.white, PortAction::Play, {}, "copia-sin-parche", {}, true));
         h.pump([&] { return !h.white.operation; });

@@ -105,7 +105,7 @@ static int real_main(int argc, char** argv) {
     const std::string cmd = argv[1];
     if (cmd == "version") {
         const char* expansion = std::getenv("WL_TEST_GEN5_EXPANSION");
-        std::printf("{\"version\":\"0.1.0+fake\",\"romPatch\":2,\"expansion\":%d}\n", expansion ? std::atoi(expansion) : 6);
+        std::printf("{\"version\":\"0.1.0+fake\",\"romPatch\":2,\"directColiseum\":true,\"expansion\":%d}\n", expansion ? std::atoi(expansion) : 6);
         return 0;
     }
     if (cmd == "inspect" && argc >= 3) {
@@ -142,7 +142,15 @@ static int real_main(int argc, char** argv) {
         const char* state = std::getenv("GEN5_STATE_DIR");
         const char* settings = std::getenv("GEN5_SETTINGS_FILE");
         if (!state || !settings) return 3;
-        std::ofstream(fs::u8path(state) / "save.bin") << "partida";
+        const auto host = opt(argc, argv, "--coliseo-host");
+        const auto guest = opt(argc, argv, "--coliseo-join");
+        if (host.empty() && guest.empty()) {
+            std::ofstream(fs::u8path(state) / "save.bin") << "partida";
+        } else {
+            auto out = std::ofstream(fs::u8path(argv[2]) / "coliseum-run", std::ios::binary);
+            out << state << '\n';
+            for (int i = 3; i < argc; ++i) out << argv[i] << '\n';
+        }
         const char* patch = std::getenv("GEN5_ROM_PATCH");
         const char* items = std::getenv("GEN5_ITEMS");
         std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings << "\n"
