@@ -478,3 +478,5 @@ Para ensayar el cruce con la expansión, usar `--expansion` con el paquete del a
 El modo `--campo` conserva la entrada L+R+Select. Con `--confirmacion-tardia` se ejercita una demora en la decisión del invitado. `--confirmacion-unilateral` verifica que la oferta del anfitrión llega y ambos procesos permanecen en el mapa.
 
 Con `--campo --revancha` el auditor completa dos combates consecutivos. Con `--campo --reconexion` el relé de QA cierra la primera pareja de sockets al llegar la primera orden nativa. El auditor requiere que las mismas dos instancias regresen a su mapa, vuelvan a confirmar y completen un combate nuevo. Ambas opciones admiten `--latencia-ms 70 130`.
+
+Para probar un cambio real antes de confirmar, ejecutar el auditor con `--campo --equipar-antes --expansion <paquete>` y usar como estado el guardado de `alcremie/acceso-normal/actual/partidas/*-ruta-r5-<edición>-704/state`. El estado inicial contiene el Saquito Fragante que el juego recogió. El auditor prepara el equipo en las copias y ejecuta «Dar» en la interfaz real. Comprueba el objeto equipado de los dos motores y los hashes de los guardados.

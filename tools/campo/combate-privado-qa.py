@@ -62,7 +62,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def comprobar(rol, code, run, moderno, dobles, mega, relevo):
+def comprobar(rol, code, run, moderno, dobles, mega, relevo, objeto_moderno=661):
     resultado = 0 if rol == "host" else 1
     cierre = f"returned to the field, result {resultado}, adventure team unchanged: true"
     if code != 0 or cierre not in run:
@@ -101,8 +101,8 @@ def comprobar(rol, code, run, moderno, dobles, mega, relevo):
             or ganador["hp"] != 16 or debilitado["hp"] != 0):
         raise RuntimeError(f"{rol} no reprodujo las dos acciones y el KO esperados")
     if moderno and mega != "anfitrion" and (ganador["species"], ganador["form"], ganador["ability"], ganador["item"],
-                    ganador["moves"][0], ganador["stages"][2]) != (851, 1, 220, 661, 626, 7):
-        raise RuntimeError(f"{rol} no reprodujo a Lycanroc Nocturno con Fuerza Lunar y Coránima")
+                    ganador["moves"][0], ganador["stages"][2]) != (851, 1, 220, objeto_moderno, 626, 7):
+        raise RuntimeError(f"{rol} no reprodujo a Lycanroc Nocturno con Fuerza Lunar, Coránima y el objeto {objeto_moderno}")
     if mega:
         rival = ganador if mega == "anfitrion" else a["mons"][1]
         forma = 0 if mega == "ninguna" else 1
@@ -205,6 +205,8 @@ def main():
                               help="completa dos combates separados sin reiniciar ninguna instancia")
     confirmacion.add_argument("--reconexion", action="store_true",
                               help="corta la primera conexión y completa un combate en las mismas instancias")
+    confirmacion.add_argument("--equipar-antes", action="store_true",
+                              help="el anfitrión equipa Saquito Fragante desde una bolsa que ya lo contiene")
     parser.add_argument("--invitado", nargs=2, type=Path, metavar=("CACHÉ", "ESTADO"),
                         help="caché y guardado de la otra edición para el ensayo cruzado")
     parser.add_argument("--expansion-invitado", type=Path,
@@ -221,6 +223,8 @@ def main():
     if (confirmar_campo or repetir) and (not args.campo or args.relevo or args.desconexion
                                         or args.desincronizacion or args.reglas_incompatibles or args.mega):
         parser.error("la confirmación y reconexión requieren --campo sin otro control ni replay específico")
+    if args.equipar_antes and (not args.campo or not args.expansion or args.mega):
+        parser.error("--equipar-antes requiere --campo y la expansión en ambas instancias")
     if args.mega and not args.expansion:
         parser.error("el ensayo de megaevoluciones requiere --expansion")
     if args.expansion_invitado and not (args.invitado and args.expansion):
@@ -241,13 +245,17 @@ def main():
     if args.desincronizacion or args.reglas_incompatibles:
         parche_invitado = cambiar_potencia_placaje(args.cache / "rom.nds", root / "placaje-invitado.g5rp")
     replay = root / "replay.inputs"
-    cuadros = 15500 if repetir else 11500 if args.relevo else FRAMES
+    cuadros = 15500 if repetir else 14200 if args.equipar_antes else 11500 if args.relevo else FRAMES
     inicio = ["1300-1305:start", "1500-1506:start"]
     if args.campo:
         inicio = [f"{i}-{i + 12}:l+r+select" for i in range(1000, 3000, 300)]
     if repetir:
         inicio += [f"{i}-{i + 12}:l+r+select" for i in range(8100, 9400, 300)]
-    botones = [f"{i}-{i + 8}:a" for i in range(3100 if args.campo else 1650, cuadros - 40, 100)]
+    primer_boton = 3100 if args.campo else 1650
+    if args.equipar_antes:
+        inicio = [f"{i}-{i + 12}:l+r+select" for i in range(7800, 9800, 250)]
+        primer_boton = 9950
+    botones = [f"{i}-{i + 8}:a" for i in range(primer_boton, cuadros - 40, 100)]
     replay.write_text("\n".join([*inicio, *botones]) + "\n", encoding="ascii")
     replay_tardio = root / "replay-campo-invitado.inputs"
     if confirmar_campo:
@@ -258,6 +266,12 @@ def main():
     if args.reconexion:
         replay_tardio.write_text("\n".join([*inicio, *[b for b in botones if int(b.split("-")[0]) >= 8100]]) + "\n",
                                 encoding="ascii")
+    replay_equipo = root / "replay-equipo-anfitrion.inputs"
+    if args.equipar_antes:
+        bolsa = ["4000-4008:x"]
+        bolsa += [f"{i}-{i + 5}:a" for i in (5900, 6000, 6150, 6350, 6550)]
+        bolsa += [f"{i}-{i + 5}:b" for i in (6800, 7000, 7300)]
+        replay_equipo.write_text("\n".join([*bolsa, *inicio, *botones]) + "\n", encoding="ascii")
     replay_mega = root / "replay-mega.inputs"
     if args.mega in ("invitado", "anfitrion"):
         boton_mega = [f"{i}-{i + 5}:r" for i in range(3100, 5200, 100)]
@@ -291,8 +305,8 @@ def main():
             pokemon = dict(species=especie, item=0, ability=0, moves=[[mov, 35]], level=10,
                            hp=16, max_hp=16, attack=40, defense=9, speed=velocidad, status=0)
             if rol == "host" and args.expansion:
-                pokemon.update(species=851, form=1, ability=220, item=661, special_attack=70,
-                               moves=[[626, 15]])
+                pokemon.update(species=851, form=1, ability=220, item=0 if args.equipar_antes else 661,
+                               special_attack=70, moves=[[626, 15]])
             if rol == "host" and args.mega == "anfitrion":
                 pokemon.update(species=6, form=0, ability=66, item=529)
             if rol == "join" and args.mega and args.mega != "anfitrion":
@@ -311,7 +325,7 @@ def main():
             QA["prepare_save"](origen, estado, equipo)
             guardado = estado / "save.bin"
             original = sha(guardado)
-            entradas = replay
+            entradas = replay_equipo if rol == "host" and args.equipar_antes else replay
             if rol == "join" and (confirmar_campo or args.reconexion):
                 entradas = replay_tardio
             if rol == "join" and args.desconexion:
@@ -339,8 +353,11 @@ def main():
             }
             if not parche_rol:
                 entorno.pop("GEN5_ROM_PATCH")
-            if args.latencia_ms or repetir:
+            if args.latencia_ms or repetir or args.equipar_antes:
                 entorno["GEN5_BOOT_FPS"] = "240"
+            if rol == "host" and args.equipar_antes:
+                entorno["GEN5_TOUCH"] = "4600-4607:60:92,5500-5506:180:47"
+                entorno["GEN5_SCREEN_RANGE"] = "4350-7500:350"
             if repetir:
                 entorno["GEN5_BOOT_SECONDS"] = "95"
                 entorno["GEN5_SCREEN_EVERY"] = "1600"
@@ -419,6 +436,7 @@ def main():
                             raise RuntimeError(f"{rol} abrió el Coliseo antes de validar ambas confirmaciones")
                     evidencia[rol].append(comprobar(
                         rol, code, sesion, bool(args.expansion), args.dobles, args.mega, args.relevo,
+                        704 if args.equipar_antes else 661,
                     ))
         if evidencia and evidencia["host"] != evidencia["join"]:
             raise RuntimeError("Las dos instancias discrepan en el RNG o el estado tras las acciones")

@@ -61,6 +61,8 @@ En `389fd93`, al entrar desde el mapa cada jugador confirma el equipo que tiene 
 
 En `5aa8344`, cada pareja puede volver a confirmar desde el mapa después de terminar o tras caerse la conexión. El anfitrión mantiene el puerto de bucle local. La nueva negociación se realiza fuera del hilo del juego y vuelve a comprobar versión, formato y datos de combate. Ambos equipos se envían al confirmar en el campo. Las barreras y órdenes se crean de nuevo para el siguiente combate. [Pruebas](TESTS.md#revancha-y-reconexión-del-coliseo)
 
+En `a439fb1`, el runtime mantiene el sondeo durante los menús mientras espera un combate. El primer ensayo con la bolsa abierta hizo expirar el enlace. Tras el cambio, ambas ediciones intercambian el equipo actualizado al confirmar, y los motores registran el objeto que se acaba de equipar desde la bolsa. [Pruebas](TESTS.md#equipo-actual-y-menús-antes-de-confirmar)
+
 ### Evoluciones mediante intercambio equipado
 
 El catálogo genera las filas de método 6 para Spritzee con Saquito Fragante y Swirlix con Dulce de Nata. Los dos objetos son elegibles en las fuentes que usan el catálogo general de la semilla. Las tiendas aleatorias los excluyen mientras carezcan de precio. El intercambio de NPC termina en `FIELD_TRADE_STEP_FINISH` después de copiar el Pokémon recibido. La ruta de jugadores del Club Unión llama a `PoketradeSave_StepCheckEvolution`, que entrega el recibido y el ejemplar enviado a `CheckEvolveSpecies`. `UnionCommand_Trade` encadena la animación evolutiva y vuelve a abrir el campo. Esta es la ruta pendiente para usar los objetos equipados con un ejemplar de una partida normal.

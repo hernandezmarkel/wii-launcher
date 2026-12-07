@@ -2357,7 +2357,7 @@ Runtime `389fd93`. El auditor exige que cada proceso ofrezca su equipo actual y 
 | Confirmación tardía | `campo-espera-b2-r1`, con demoras de 70 y 130 ms | `campo-espera-w2-r1` |
 | Solo confirma el anfitrión | `campo-unilateral-b2-r1` | `campo-unilateral-w2-r1` |
 
-Los casos unilaterales reciben la oferta y se quedan en el campo. Los confirmados regresan al mapa con victoria y derrota, los equipos previos al combate y los mismos hashes de sus guardados. `campo-dobles-b2-r1` confirmó el mismo flujo en dobles. `campo-reglas-w2-r1` siguió rechazando el catálogo incompatible antes de ofrecer equipos. Estas pruebas usan TCP de bucle local. Queda probar un cambio real de equipo entre el arranque del proceso y la confirmación.
+Los casos unilaterales reciben la oferta y se quedan en el campo. Los confirmados regresan al mapa con victoria y derrota, los equipos previos al combate y los mismos hashes de sus guardados. `campo-dobles-b2-r1` confirmó el mismo flujo en dobles. `campo-reglas-w2-r1` siguió rechazando el catálogo incompatible antes de ofrecer equipos. Estas pruebas usan TCP de bucle local. El cambio de equipo previo se comprobó en el ensayo posterior de la bolsa.
 
 ### Revancha y reconexión del Coliseo
 
@@ -2370,3 +2370,11 @@ Runtime `5aa8344`, Gen5 139. La misma pareja de procesos permanece abierta duran
 | Dos combates cruzados con la expansión | `revancha-cruzada-moderna-r1` | `revancha-cruzada-moderna-r1` | Blanco 2 aloja y Negro 2 se une. Ambos combates registran Lycanroc Nocturno, Fuerza Lunar, +1 de Ataque Especial por Coránima y Pluma Feérica equipada. |
 
 La prueba habitual de Rust pasó con 249 casos. Los replays usan dos instancias locales con equipos preparados en copias. La reconexión inicia un combate nuevo tras volver al mapa. Quedan las pruebas a través de Internet y el flujo gráfico del launcher.
+
+### Equipo actual y menús antes de confirmar
+
+Runtime `a439fb1`, Gen5 139. `equipo-actual-b2-r1` y `equipo-actual-w2-r1` perdían el enlace inicial al pasar varios segundos en la bolsa. El reloj de red dependía de `FieldmapProc_Update`, que deja de actualizarse al abrir ese menú. La espera ahora atiende el puerto al presentar cada fotograma hasta comenzar un combate.
+
+En `equipo-actual-b2-r2` y `equipo-actual-w2-r2`, el anfitrión empezó con Lycanroc Nocturno sin objeto, abrió la bolsa y equipó el Saquito Fragante (704) recogido previamente. El equipo de combate se preparó en una copia de ese guardado. La entrada táctil eligió el objeto y la captura `host-pantallas/frame-06300.png` confirma la acción «Dar». Ambos motores recibieron en combate especie 851, forma nocturna y objeto 704, ejecutaron Fuerza Lunar y registraron el aumento de Coránima. No se repitió la negociación durante la preparación del equipo. En ambas ediciones regresaron al campo con el equipo previo al combate y el mismo SHA-256 del archivo de partida.
+
+Se aprobaron 249 pruebas habituales de Rust después del ajuste. Los cinco CTest y las seis optativas de Rust se repitieron también en el checkpoint de reconexión. [Reproducción](BUILD.md#pruebas-del-coliseo-local)
