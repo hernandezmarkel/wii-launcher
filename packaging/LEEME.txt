@@ -40,6 +40,18 @@ Mario Kart Wii (BETA, puede fallar)
 - Estado real: se ha probado entrar al menú online en un PC. Una carrera entre dos PCs todavía no se
   ha probado. Si falla, el modo sin online sigue funcionando ("Jugar sin online").
 
+Pokémon Blanco 2 y Negro 2 (beta)
+--------------------------------
+- Si ya tienes Gen5 139, abre Pokémon desde el launcher actualizado y usa tu partida habitual.
+- En una instalación nueva, extrae el paquete del runtime Gen5 139 en la misma carpeta que
+  wii-launcher.exe. El archivo debe quedar en pokemon/gen5/gen5.exe.
+- Necesitas Windows x64, MinGW-w64 con GCC y tu propia ROM española. Abre Pokémon, selecciona
+  tu edición y elige Instalar o Actualizar port. Si GCC no está en PATH y el launcher no lo
+  detecta, puedes indicar la ruta a gcc.exe mediante WL_GEN5_CC.
+- Para jugar con la expansión completa, activa desde Instalación el G5RP local de tu edición.
+  Conserva junto a él los archivos .objetos, .habilidades y .paletas.
+- Si falla una compilación, consulta pokemon-*-build.log en %LOCALAPPDATA%/WiiLauncher/pokemon/logs.
+
 Si algo falla
 -------------
 - Pulsa "Volver a comprobar" en la ficha del juego: te dice qué falta.

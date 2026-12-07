@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 # La versión del launcher vive aquí (y en CHANGELOG.md). El workflow de release exige que coincida con la etiqueta.
-project(wii_launcher VERSION 1.0.0 LANGUAGES CXX)
+project(wii_launcher VERSION 1.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

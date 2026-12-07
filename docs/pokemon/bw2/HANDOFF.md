@@ -1302,3 +1302,11 @@ Launcher `66dfe01`, runtime de la Beta 1 sin cambios. Con el ZIP público y sin 
 La compilación corregida queda en `Downloads/Gen5-Expansion-1.0-beta.1-corregida`. Se comprobó que la interfaz invoca Gen5 con el GCC reutilizado y pasaron los cinco CTest. [Pruebas](TESTS.md#compilación-de-la-beta-1-y-registro-de-errores)
 
 Negro 2 terminó la actualización desde la interfaz y abrió el juego. Blanco 2 pasó una instalación limpia y la prueba de arranque. Las dos cachés quedaron en estado `ready`. La corrección se mantiene en local.
+
+### 07/12/2026 · Actualización del launcher 1.1.0-beta.1 preparada
+
+La versión 1.1.0-beta.1 supera tanto a la beta 8 del canal general como al launcher 1.0.0 del ZIP de Pokémon Gen5 Expansion. El manifiesto de actualización conserva las rutas admitidas por el actualizador anterior. Gen5 139 se reutiliza si ya está instalado. Para una instalación nueva se preparó el ZIP complementario del runtime con sus licencias.
+
+Compilación Windows Release con el modo de pruebas desactivado y cinco CTest aprobados. En un feed de staging firmado con una clave de pruebas, un cliente con versión 1.0.0-beta.8 descargó el ejecutable candidato, lo aplicó y registró `health = ok`. El guardado de prueba, el manifiesto de semilla y el runtime conservaron sus hashes. El manifiesto también pasó la verificación desde 1.0.0 en el canal beta. El canal estable rechazó la actualización.
+
+Los archivos preparados están en `build-pokemon/publicacion-1.1.0-beta.1`. El lanzamiento requiere autorización de publicación, CI en la etiqueta y aprobación del entorno de firma. Adjuntar `Gen5-Recomp-139-Windows-x64.zip` y `SHA256-Gen5.txt` al borrador generado por CI antes de publicar. [Flujo de publicación](../../updater/04-publicacion.md)
