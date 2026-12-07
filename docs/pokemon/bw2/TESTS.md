@@ -2444,3 +2444,13 @@ Launcher `dc5e732`, runtime `2aa6f0a`. `beta-privada/objetos-regalos-final` cons
 El replay de acceso a Ruta 19 comenzó en los guardados de `post-rival-entregas-r2`. El guardia dio Disco Bicho (604) en vez de Poción (17), terminó el tutorial de Bel y guardó en la zona 437. El lector comprobó una unidad del Disco, cero Pociones y el Mapa en ambos bancos de Negro 2 y Blanco 2. `ruta19-jugable/*/evidence.json` registra los resultados. Se conservaron las dos huellas históricas de Caos 24 con la opción desactivada y se generó por duplicado el parche con la opción activada. CTest aprobó las cinco suites.
 
 Para reproducir el caso en la CLI, indicar `WL_BASE_PATCH` con `alcremie/<edición>/confites-r2/expansion.g5rp`, activar `WL_RAND_EXPANSION=1` y ejecutar `wl_pokemon_rand generate <rom> <edición> acceso-evolutivo-24 chaos <salida> <config>`. Las dos configuraciones de control y las trazas están junto al parche de cada edición. La cobertura de datos incluye los premios de gimnasio. La comprobación de bolsa de esta ronda se hizo en el regalo de la caseta. Quedan los premios dinámicos y los intercambios especiales fuera de las firmas de los guiones verificados.
+
+## Compilación de la Beta 1 y registro de errores
+
+Con el ZIP público verificado y una copia de la ROM española de Negro 2, `gen5 install <rom> --data-dir=<qa> --json` reprodujo el fallo sin GCC en PATH. El JSON registró el error de programa ausente y stderr quedó vacío. La ventana de la beta corregida inició `gen5 update` con la ruta absoluta al GCC MinGW-w64 detectado, sin configurar `WL_GEN5_CC` ni cambiar PATH. Evidencias locales bajo `build-pokemon/qa-auditoria-combate/beta-privada/compilacion-beta1`.
+
+`ctest --test-dir build-pokemon --output-on-failure` superó 5/5 suites en el launcher `66dfe01`. El caso del adaptador comprueba que el detalle solo aparece en el log y que el lector interpreta respuestas de error superiores a 4096 bytes.
+
+Negro 2 español pasó la recompilación con el GCC disponible y devolvió `ready` en la caché aislada. Después se completó «Actualizar port» desde la interfaz, el estado mostró «Instalación lista y verificada» y «Jugar» abrió la ventana nativa hasta la pantalla de créditos de inicio.
+
+Blanco 2 español pasó la instalación desde una caché nueva con el mismo runtime y GCC. El resultado fue `ready`. La prueba de arranque sin ventana avanzó 2200 fotogramas y se inspeccionó la captura de la introducción.

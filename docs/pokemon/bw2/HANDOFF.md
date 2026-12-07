@@ -1294,3 +1294,11 @@ Launcher `dc5e732`, Gen5 139. La opción de regalos estaba deshabilitada en el c
 Prerelease pública de descarga manual para Windows x64 autorizada por el usuario. Gen5 139, runtime `2aa6f0a` y launcher `dc5e732`. El ZIP contiene los dos ejecutables comprobados, instrucciones, licencias y versiones. Los usuarios aportan su ROM española y el G5RP local de su edición con sus auxiliares. La etiqueta apunta a la base pública `ac4aa3f`. Los commits de desarrollo siguen en local. [Prerelease y descargas](https://github.com/hernandezmarkel/wii-launcher/releases/tag/gen5-expansion-1.0-beta.1)
 
 Se comprobó la integridad del ZIP y que la descarga pública devolvía HTTP 200. GitHub confirmó el SHA-256 `3019d65071143c891d5f41ba353c8df4b6c701b02fe4c8537faed09aa70fc2b3`. La prueba de campaña continúa desde la primera medalla de Negro 2 y desde Ruta 19 de Blanco 2. Falta validar el Coliseo entre dos ordenadores, primero por LAN y después entre dos redes.
+
+### 07/12/2026 · La Beta 1 no encuentra el compilador
+
+Launcher `66dfe01`, runtime de la Beta 1 sin cambios. Con el ZIP público y sin GCC en PATH, Gen5 devuelve `could not run gcc: program not found` en la respuesta JSON de instalación. El registro del launcher estaba vacío porque solo recibía stderr y el adaptador descartaba el diagnóstico de esa respuesta. El launcher reutiliza ahora el MinGW-w64 instalado por Mario Party 9 cuando falta una ruta configurada y conserva el error de Gen5 en el log local. El mensaje de pantalla mantiene las rutas privadas fuera del diagnóstico copiable.
+
+La compilación corregida queda en `Downloads/Gen5-Expansion-1.0-beta.1-corregida`. Se comprobó que la interfaz invoca Gen5 con el GCC reutilizado y pasaron los cinco CTest. [Pruebas](TESTS.md#compilación-de-la-beta-1-y-registro-de-errores)
+
+Negro 2 terminó la actualización desde la interfaz y abrió el juego. Blanco 2 pasó una instalación limpia y la prueba de arranque. Las dos cachés quedaron en estado `ready`. La corrección se mantiene en local.
