@@ -43,6 +43,7 @@ constexpr int kSpeciesNames = 90, kMoveNames = 403, kAbilityNames = 374, kItemNa
 constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
 constexpr int kStarterScript = 854, kStarterMessages = 169, kFirstStarterLabel = 37, kTypeNames = 398;
 constexpr std::size_t kFacilityRecordSize = 16;
+constexpr std::size_t kTrainerRecordSize = 20, kTrainerReward = 18;
 constexpr std::array<std::size_t, 4> kFacilityMoves{2, 4, 6, 8};
 // Cada fila contiene la entrega y los argumentos de nombre de los diálogos de Ciudad Engobe.
 constexpr int kStarterOffsets[3][7] = {
@@ -594,6 +595,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         return false;
     }
     const std::string& seed = cfg.seed;
+    const bool beta2 = gen5_algorithm_for(cfg) == std::string_view(gen5_beta2_algorithm);
 
     // --- Pools filtrados (orden estable por id) ---
     Pools pools;
@@ -1089,6 +1091,25 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             }
             if (count) changed.insert(kScripts);
             summary.push_back("Regalos y premios: " + std::to_string(count) + " entregas con objetos aleatorios.");
+            if (beta2) {
+                Rng trainer_rewards(seed, "trainer-rewards");
+                int trainer_count = 0;
+                for (auto& trainer : d.trainers.files) {
+                    if (trainer.size() != kTrainerRecordSize || !trainer[3]) continue;
+                    const int item = u16(trainer, kTrainerReward);
+                    if (key(item) || (!ordinary_item(original_items, item) &&
+                        !(item >= 639 && eligible_item(item) && ordinary_item(current_items, item)))) continue;
+                    const auto duplicate = std::lower_bound(reward_pool.begin(), reward_pool.end(), item);
+                    const bool skip = duplicate != reward_pool.end() && *duplicate == item;
+                    auto index = static_cast<std::size_t>(trainer_rewards.below(
+                        static_cast<std::uint32_t>(reward_pool.size() - skip)));
+                    if (skip && index >= static_cast<std::size_t>(duplicate - reward_pool.begin())) ++index;
+                    put16(trainer, kTrainerReward, static_cast<std::uint32_t>(reward_pool[index]));
+                    ++trainer_count;
+                }
+                if (trainer_count) changed.insert(kTrainers);
+                summary.push_back("Premios de combate: " + std::to_string(trainer_count) + " entrenadores.");
+            }
             if (cfg[O::Tms] && !tms.empty()) {
                 // Use one permutation for gifts and ground slots. Duplicate branches keep the same TM.
                 std::map<int, int> permutation;
@@ -1194,7 +1215,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     if (!rom_crc.empty()) m.set("romCrc32", std::string(rom_crc));
     m.set("catalog", c.hash);
     auto recorded_config = cfg;
-    if (cfg.expansion || cfg[O::Gifts]) recorded_config.algorithm = gen5_algorithm_for(cfg);
+    if (beta2 || cfg.expansion || cfg[O::Gifts]) recorded_config.algorithm = gen5_algorithm_for(cfg);
     const auto config_json = export_random(recorded_config, true);
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));

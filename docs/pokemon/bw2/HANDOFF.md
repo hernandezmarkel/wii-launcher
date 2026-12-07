@@ -1310,3 +1310,9 @@ La versión 1.1.0-beta.1 supera tanto a la beta 8 del canal general como al laun
 Compilación Windows Release con el modo de pruebas desactivado y cinco CTest aprobados. En un feed de staging firmado con una clave de pruebas, un cliente con versión 1.0.0-beta.8 descargó el ejecutable candidato, lo aplicó y registró `health = ok`. El guardado de prueba, el manifiesto de semilla y el runtime conservaron sus hashes. El manifiesto también pasó la verificación desde 1.0.0 en el canal beta. El canal estable rechazó la actualización.
 
 Los archivos preparados están en `build-pokemon/publicacion-1.1.0-beta.1`. El lanzamiento requiere autorización de publicación, CI en la etiqueta y aprobación del entorno de firma. Adjuntar `Gen5-Recomp-139-Windows-x64.zip` y `SHA256-Gen5.txt` al borrador generado por CI antes de publicar. [Flujo de publicación](../../updater/04-publicacion.md)
+
+### 07/12/2026 · Relevo de correcciones de Beta 1
+
+La ampliación de contenido queda en pausa durante las correcciones. [Inventario y evidencias](QA_BETA_1.md). Primer bloque de código del launcher, conservar el generador histórico e incorporar opciones explícitas de progresión y extras. Distinguir las pruebas de datos de los combates jugados. Se reutilizan las instalaciones de QA existentes y se prueban ambas ediciones españolas.
+
+El bloque B1-01 ya modifica el campo de premios del entrenador con el algoritmo nuevo. Negro 2 superó las 20 semillas de datos y el control desactivado. La prueba de Blanco 2 usa la misma herramienta. Escenario jugable pendiente, vencer a un Pokémon Ranger con premio nativo y comparar bolsa y recarga del guardado aislado. [Detalles](QA_BETA_1.md#b1-01--premios-normales-después-de-un-combate)
