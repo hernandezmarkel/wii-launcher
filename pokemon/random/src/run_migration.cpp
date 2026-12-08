@@ -202,6 +202,31 @@ bool prepare_random_run(const fs::path& dir, const fs::path& rom, std::string& m
     }
     fs::remove(new_json, ec);
 
+    // Recuadro negro de los movimientos Hada: los manifiestos anteriores nombraban el último archivo de a/0/1/1
+    // como paleta, y en los paquetes con pantallas añadidas detrás es una pantalla. Solo cambia ese número del
+    // manifiesto (un dato para el runtime); el parche, el guardado y la configuración no se tocan.
+    if (manifest["fairy"].num() > 1 && !manifest.has("fairyPaletteChecked")) {
+        rand::Bytes patch;
+        rand::NdsRom image;
+        if (read_all(patch_file, patch) && rand::sha256_hex(patch.data(), patch.size()) == manifest["patchSha256"].str() &&
+            image.open(rom, error) && image.apply_patch(patch, error)) {
+            const int found = rand::fairy_tile_palette_file(image);
+            const int before = static_cast<int>(manifest["fairy"].num());
+            manifest.set("fairy", found);
+            manifest.set("fairyPaletteChecked", 1);
+            const auto json = manifest.pretty();
+            if (write_all(new_json, json.data(), json.size())) {
+                fs::rename(new_json, json_file, ec);
+                if (!ec) {
+                    text.assign(json.begin(), json.end());
+                    log_line(dir, "paleta Hada: " + std::to_string(before) + " -> " + std::to_string(found));
+                }
+            }
+            fs::remove(new_json, ec);
+        }
+        error.clear();
+    }
+
     pokemon::RandomConfig config;
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return true;
     if (!rand::needs_trainer_moves_migration(config, manifest["algorithm"].str(),

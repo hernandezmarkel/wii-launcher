@@ -3113,6 +3113,26 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
     return true;
 }
 
+int fairy_tile_palette_file(const NdsRom& rom) {
+    constexpr std::size_t kPsychic = 469, kFirstNew = 481, kGradientFrom = 0x28 + 8 * 2, kGradientTo = 0x28 + 14 * 2;
+    Narc btlv;
+    Bytes raw;
+    const auto id = rom.file_id("a/0/1/1");
+    if (!id || !rom.read_file(*id, raw) || !btlv.parse(raw) || btlv.files.size() <= kFirstNew) return 1;
+    const auto& psychic = btlv.files[kPsychic];
+    if (psychic.size() < kGradientTo || std::memcmp(psychic.data(), "RLCN", 4) != 0) return 1;
+    for (std::size_t k = btlv.files.size(); k-- > kFirstNew;) {
+        const auto& f = btlv.files[k];
+        if (f.size() != psychic.size() ||
+            !std::equal(f.begin(), f.begin() + kGradientFrom, psychic.begin()) ||
+            !std::equal(f.begin() + kGradientTo, f.end(), psychic.begin() + kGradientTo) ||
+            std::equal(f.begin() + kGradientFrom, f.begin() + kGradientTo, psychic.begin() + kGradientFrom))
+            continue;
+        return static_cast<int>(k);
+    }
+    return 1;
+}
+
 std::vector<int> story_item_collisions(const Bytes& items_table) {
     std::vector<int> out;
     if (items_table.size() < kItemTableHeader || std::memcmp(items_table.data(), "G5IT", 4) != 0) return out;

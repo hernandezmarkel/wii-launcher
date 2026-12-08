@@ -2489,10 +2489,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         for (const auto& s : c.species) last = std::max(last, s.id);
         m.set("speciesLimit", last);
         // Tipo Hada (18): el runtime usa la tabla de tipos con Hada. El valor es el archivo de a/0/1/1 con la paleta
-        // de los botones de movimiento Hada que añadió la expansión (el último), o 1 si no la tiene.
-        Narc btlv;
-        std::string ignored;
-        m.set("fairy", load_narc(rom, "a/0/1/1", btlv, ignored) && btlv.files.size() > 572 ? static_cast<int>(btlv.files.size()) - 1 : 1);
+        // de los botones de movimiento Hada que añadió la expansión, o 1 si no la tiene. Antes era «el último
+        // archivo», que en los paquetes con pantallas añadidas detrás es una pantalla: el recuadro salía negro.
+        m.set("fairy", fairy_tile_palette_file(rom));
     }
     auto cap = Json::array();
     for (int leader : kLeaders) if (caps.count(leader)) cap.push(caps[leader]);  // en orden de gimnasio

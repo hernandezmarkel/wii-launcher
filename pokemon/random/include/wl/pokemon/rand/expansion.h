@@ -257,6 +257,11 @@ bool widen_expansion_items(const NdsRom& rom, const Bytes& current_items, Bytes&
 inline constexpr std::pair<int, int> kStoryItemStones[] = {{442, 466}, {453, 492}, {458, 493}, {465, 494},
                                                           {471, 495}, {504, 496}, {437, 497}};
 
+// Archivo de a/0/1/1 con la paleta rosa de los botones de movimiento Hada (copia de la de Psíquico, 469, con su
+// degradado cambiado), o 1 si la ROM no la tiene (el runtime usa entonces la de Psíquico). No es «el último
+// archivo»: los paquetes posteriores añaden pantallas detrás de ella.
+int fairy_tile_palette_file(const NdsRom& rom);
+
 // Objetos de la historia (kStoryItemStones) que una tabla G5IT todavía usa como megapiedra o Disco: los paquetes
 // anteriores a Gen5 139b. Con ellos la niña de Ciudad Aspertia entrega la Floettita en lugar del Mapa.
 std::vector<int> story_item_collisions(const Bytes& items_table);
