@@ -239,6 +239,8 @@ std::vector<std::string> validate(const RandomConfig& c, const std::vector<Speci
     if (c[O::WildDynamic] && !c[O::Wild])
         errors.emplace_back("Los encuentros dinámicos necesitan que los encuentros salvajes no sean los originales.");
     if (c[O::GuaranteedMoves] == 1) errors.emplace_back("Movimientos asegurados a nivel 1: elige 0 o de 2 a 4.");
+    if (c[O::WildDynamic] && (c[O::WildRestriction] >= 2 || c[O::Wild] >= 3))
+        errors.emplace_back("Encuentros dinámicos: cada encuentro ya se sortea en el momento; no se combinan con «Aleatorios por hueco», «Por zona», «Atrápalos a todos» ni «Zonas por tipo».");
     if (c[O::Starter] == 3) {
         const int a = c[O::StarterCustom1], b = c[O::StarterCustom2], d = c[O::StarterCustom3];
         if (!a || !b || !d || a == b || a == d || b == d)
