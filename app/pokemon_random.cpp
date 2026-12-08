@@ -163,8 +163,8 @@ void PokemonUi::View::random_page() {
         go(Screen::Saves);
     }
     if (!available && random.expansion && capabilities_now.random && !capabilities_now.expansion)
-        body("La expansión no está activa en esta edición. Actívala en Instalación → Recursos de la expansión "
-             "(paquete .g5rp con sus archivos .objetos, .habilidades y .paletas al lado) o quita la expansión.");
+        body("La expansión no está activa en esta edición. Instálala en Instalación → Expansión hasta Gen IX "
+             "o quita la expansión.");
     else if (!available) body("Crear la partida requiere un motor Randomlocke disponible para esta edición.");
     else if (random.seed.empty()) body("Introduce o genera una semilla antes de crear la partida.");
     if (!notice.empty()) body(notice.c_str(), false);
@@ -358,7 +358,14 @@ void PokemonUi::View::random_generations() {
         if (!random.expansion) random.generations &= static_cast<std::uint16_t>((1u << game().generation) - 1);
         random.preset = "custom";
     }
-    if (random.expansion && !capabilities().expansion) body("La expansión requiere verificación. Puedes preparar el borrador.");
+    if (!mock_active() && !capabilities().expansion && capabilities().random) {
+        body("La expansión no está instalada en esta edición.");
+        if (button("Instalar la expansión")) {
+            detail_tab = 0;
+            go(Screen::Edition);
+            refresh_expansion(false);
+        }
+    }
     for (int n = 0; n < IM_ARRAYSIZE(generation_names); ++n) {
         if (n && n % 5 != 0) ImGui::SameLine();
         const auto bit = static_cast<std::uint16_t>(1u << n);

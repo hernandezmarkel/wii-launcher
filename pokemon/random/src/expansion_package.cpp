@@ -41,7 +41,8 @@ bool parse_file(const Json& j, PackageFile& out) {
     out.url = j["url"].str();
     out.sha256 = j["sha256"].str();
     out.size = static_cast<std::uint64_t>(j["size"].num(-1));
-    return out.url.rfind("https://", 0) == 0 && hex64(out.sha256) && out.size > 0 && out.size <= kMaxPackageFile;
+    // https, o el servidor local de las builds de prueba (el launcher solo descarga de los orígenes permitidos).
+    return (out.url.rfind("https://", 0) == 0 || out.url.rfind("http://127.0.0.1:", 0) == 0) && hex64(out.sha256) && out.size > 0 && out.size <= kMaxPackageFile;
 }
 
 bool parse_kind(const std::string& s, PackageKind& kind) {

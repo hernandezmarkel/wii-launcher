@@ -4,6 +4,7 @@
 #include "prefs.h"
 
 #include "imgui.h"
+#include "wl/pokemon/rand/expansion_package.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/slots.h"
 
@@ -12,6 +13,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <set>
 
 #ifdef WL_POKEMON_DEV
 #include "mock.h"
@@ -36,6 +38,18 @@ struct ToolchainJob {
     int phase = 0;
     std::uint64_t progress = 0, total = 0;
     std::string message;
+};
+
+// Instalación automática de la expansión (pokemon_expansion.cpp).
+struct ExpansionJob {
+    std::mutex mutex;
+    std::atomic<bool> cancel{false};
+    bool checking = false, running = false, error = false, installed_present = false;
+    std::string edition, checked_edition, message, status_text, index_error, installed_id;
+    pokemon::rand::ExpansionState state = pokemon::rand::ExpansionState::NoPackage;
+    std::optional<pokemon::rand::ExpansionPackage> offer;
+    int phase = 0;
+    std::uint64_t progress = 0, total = 0;
 };
 
 struct PokemonUi::View {
@@ -77,6 +91,11 @@ struct PokemonUi::View {
     // Preparación de las animaciones de Boundless (pokemon_boundless.cpp).
     std::shared_ptr<BoundlessJob> boundless = std::make_shared<BoundlessJob>();
     std::shared_ptr<ToolchainJob> toolchain = std::make_shared<ToolchainJob>();
+    std::shared_ptr<ExpansionJob> expansion_job = std::make_shared<ExpansionJob>();
+    std::set<std::string> expansion_checked_once;
+    // Casilla «Instalar también la expansión» de Blanco 2 / Negro 2: se instala al terminar el port.
+    std::array<bool, 9> expansion_after_install{};
+    bool install_expansion_too = true;
     std::vector<pokemon::Installation> installs;
     std::array<std::filesystem::path, 9> rom_paths;
     std::uint64_t next_operation = 1;
@@ -182,6 +201,8 @@ struct PokemonUi::View {
     void tick_library();
     void installation_page();
     void boundless_card();
+    void expansion_card();
+    void refresh_expansion(bool install);
     void choose_expansion_source(bool items);
     void tick_boundless();
     // GCC automático: tarjeta con consentimiento, progreso y cancelación.

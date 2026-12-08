@@ -303,7 +303,17 @@ void PokemonUi::View::tick_library() {
             auto iter = std::find_if(installs.begin(), installs.end(), [&](const auto& i) { return i.edition == event.edition; });
             if (iter != installs.end() && iter->apply(event)) {
                 settle_until = ImGui::GetTime() + 0.10;  // Da a las tarjetas autoredimensionables otro fotograma.
-                if (event.kind == EventKind::Ready) rom_paths[static_cast<std::size_t>(iter - installs.begin())].clear();
+                if (event.kind == EventKind::Ready) {
+                    const auto index = static_cast<std::size_t>(iter - installs.begin());
+                    rom_paths[index].clear();
+                    if (std::exchange(expansion_after_install[index], false)) {
+                        const auto current = std::exchange(edition_index, index);
+                        refresh_expansion(true);
+                        edition_index = current;
+                        notice = "Port instalado. Ahora se instala la expansión: puedes seguir su progreso en Instalación.";
+                    }
+                }
+                if (event.kind == EventKind::Failed || event.kind == EventKind::Cancelled) expansion_after_install[static_cast<std::size_t>(iter - installs.begin())] = false;
                 if (event.kind == EventKind::PlayRejected) notice = event.message;
                 // Aviso de la migración de «Mejores movimientos» y cierres inesperados: quedan a la vista.
                 if (event.kind == EventKind::Phase && (event.message.find("«Mejores movimientos»") != std::string::npos ||
@@ -416,7 +426,7 @@ void PokemonUi::View::edition() {
     ImGui::Separator();
     if (detail_tab == 0) {
         installation_page();
-        boundless_card();
+        expansion_card();
     }
     if (detail_tab == 1) ds_page();
     if (detail_tab == 2) saves();
@@ -466,11 +476,13 @@ void PokemonUi::View::installation_page() {
         }
         const bool retry_update = i.state == PortState::Error && rom_paths[edition_index].empty() &&
                                   port && port->rom_image(i.edition).has_value();
+        const bool bw2 = i.rom && (i.rom->code == "IRES" || i.rom->code == "IRDS");
         if (!retry_update && i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
+            if (bw2) ImGui::Checkbox("Instalar también la expansión hasta Gen IX (opcional, recomendada)", &install_expansion_too);
             ImGui::SameLine();
             if (button(i.state == PortState::Error ? "Reintentar" : "Instalar", true, cap.install)) {
                 if (confirm_build) { no_confirm = false; ImGui::OpenPopup("Confirmar instalación"); }
-                else submit(PortAction::Install);
+                else if (submit(PortAction::Install)) expansion_after_install[edition_index] = bw2 && install_expansion_too;
             }
         }
         if (cap.update && !i.operation && (i.state == PortState::UpdateAvailable || retry_update))
@@ -483,7 +495,7 @@ void PokemonUi::View::installation_page() {
             if (!mock_active()) ImGui::Checkbox("Recordar mi elección", &no_confirm);
             if (button("Compilar e instalar", true, cap.install)) {
                 if (no_confirm) { confirm_build = false; prefs->set("pokemon.confirmBuild", "0"); }
-                submit(PortAction::Install);
+                if (submit(PortAction::Install)) expansion_after_install[edition_index] = bw2 && install_expansion_too;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
