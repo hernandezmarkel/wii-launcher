@@ -162,7 +162,10 @@ void PokemonUi::View::random_page() {
         save_filter = static_cast<int>(slots.back().state);
         go(Screen::Saves);
     }
-    if (!available) body("Crear la partida requiere un motor Randomlocke disponible para esta edición.");
+    if (!available && random.expansion && capabilities_now.random && !capabilities_now.expansion)
+        body("La expansión no está activa en esta edición. Actívala en Instalación → Recursos de la expansión "
+             "(paquete .g5rp con sus archivos .objetos, .habilidades y .paletas al lado) o quita la expansión.");
+    else if (!available) body("Crear la partida requiere un motor Randomlocke disponible para esta edición.");
     else if (random.seed.empty()) body("Introduce o genera una semilla antes de crear la partida.");
     if (!notice.empty()) body(notice.c_str(), false);
 }

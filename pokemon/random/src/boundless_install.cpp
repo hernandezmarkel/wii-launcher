@@ -180,7 +180,8 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
             !expansion_item_ids(items, item_ids) || item_ids.empty() ||
             expansion_ability_format(abilities) < 1 ||
             std::any_of(icons.begin(), icons.end(), [](auto palette) { return palette > 2; }))
-            return error.empty() ? "El paquete completo no es válido para esta edición." : error;
+            return error.empty() ? "El archivo no es un paquete de expansión completo de esta edición. Elige el expansion.g5rp de la "
+                                   "misma edición (Blanco 2 o Negro 2), no el parche de una partida." : error;
         return publish_generation(directory, active, patch, icons, items, abilities);
     }
     if (versioned && active.parent_path().filename().u8string() == generation_id(patch, icons, items, abilities))
@@ -191,6 +192,8 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
         !read_all(auxiliary(active, ".paletas"), old_icons) || !read_all(auxiliary(active, ".habilidades"), old_abilities) ||
         (versioned && !verify_boundless_generation(active, old_patch)))
         return "La expansión activa está dañada. Selecciona una copia válida del paquete activo para repararla.";
+    // Volver a elegir el paquete que ya está activo no es una migración: no hay nada que cambiar.
+    if (patch == old_patch && items == old_items && icons == old_icons && abilities == old_abilities) return {};
     const bool alcremie = icons != old_icons &&
         item_table_minimum_capacity(std::string_view(reinterpret_cast<const char*>(items.data()), items.size())) ==
             kAlcremieCapacity &&

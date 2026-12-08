@@ -905,6 +905,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         return false;
     }
     const auto eligible_item = [&](int id) {
+        // ZX: las MO (420–425) no se reparten ni se sustituyen; se reciben donde las da la historia. Los presets
+        // de Beta 2 conservan su resultado byte a byte.
+        if (zx_mode && id >= 420 && id <= 425) return false;
         return allowed_item(id) || std::binary_search(added_items.begin(), added_items.end(), id);
     };
     const auto item_names = names(d, kItemNames);
