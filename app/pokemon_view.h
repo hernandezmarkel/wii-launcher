@@ -126,6 +126,7 @@ struct PokemonUi::View {
     void start_random_slot();
     void tick_random();
     bool option_available(pokemon::Option option) const;
+    bool value_available(pokemon::Option option, int value) const;
     void sanitize_random();
 
     pokemon::DualSession dual;
@@ -189,6 +190,9 @@ struct PokemonUi::View {
     void open_random();
     void random_page();
     void random_advanced_page();
+    void random_option(pokemon::Option option);
+    const char* random_dependency(pokemon::Option option) const;
+    void random_generations();
     void random_seed();
     void random_exchange();
     void random_lists(const char* title, std::vector<int>& ids, bool species = false);

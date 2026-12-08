@@ -19,7 +19,59 @@ constexpr const char* generation_names[] = {"Gen I", "Gen II", "Gen III", "Gen I
 constexpr const char* cap_names[] = {"Informativo", "Bloqueo EXP", "Estricto"};
 constexpr const char* locke_names[] = {"Manual", "Asistido", "Estricto"};
 
-bool includes(const std::vector<int>& ids, int id) {
+// Pestañas y grupos del creador, con la disposición de Universal Pokémon Randomizer ZX 4.6.1.
+struct Group { Category category; const char* title; std::vector<Option> options; };
+const std::vector<Group>& groups() {
+    using O = Option;
+    using C = Category;
+    static const std::vector<Group> all = {
+        {C::Traits, "Estadísticas base", {O::BaseStats, O::BaseStatsFollow, O::BaseStatsEvoRandom, O::ExpCurves, O::ExpCurve}},
+        {C::Traits, "Tipos", {O::Types, O::ForceDualTypes}},
+        {C::Traits, "Habilidades", {O::Abilities, O::EvolveAbility, O::Hidden, O::WonderGuard, O::BanTrapping, O::BanNegative,
+                                    O::BanBad, O::EnsureTwoAbilities, O::CombineAbilities}},
+        {C::Traits, "Evoluciones", {O::Evolutions, O::EvoSimilar, O::EvoSameType, O::EvoMaxThree, O::EvoForceChange,
+                                    O::EvoImpossible, O::EvoEasier, O::EvoNoTime}},
+        {C::Starters, "Pokémon iniciales", {O::Starter, O::StarterCustom1, O::StarterCustom2, O::StarterCustom3}},
+        {C::Starters, "Pokémon estáticos", {O::Statics, O::StaticLimitLegendaries, O::Static600, O::StaticLevels}},
+        {C::Starters, "Intercambios del juego", {O::Trades, O::TradeNicknames, O::TradeOts, O::TradeIvs, O::TradeItems}},
+        {C::Moves, "Datos de movimiento", {O::MovePower, O::MoveAccuracy, O::MovePp, O::MoveTypes, O::MoveCategory}},
+        {C::Moves, "Movimientos de los Pokémon", {O::Moves, O::GuaranteedMoves, O::ReorderDamaging, O::NoGameBreaking, O::GoodDamaging}},
+        {C::Foes, "Pokémon de los entrenadores", {O::TrainerDifficulty, O::TrainerSimilar, O::TrainerTypeWeight,
+                                                  O::TrainerNoLegendaries, O::TrainerNoEarlyWonderGuard, O::TrainerFullyEvolved,
+                                                  O::TrainerLevels, O::LeagueUnique, O::DoubleBattles, O::BetterMovesets,
+                                                  O::TrainerNames, O::TrainerClassNames}},
+        {C::Foes, "Pokémon adicionales", {O::ExtrasBoss, O::ExtrasImportant, O::ExtrasRegular}},
+        {C::Foes, "Objetos de los entrenadores", {O::ItemsBoss, O::ItemsImportant, O::ItemsRegular, O::ItemsConsumable,
+                                                  O::ItemsSensible, O::ItemsHighest}},
+        {C::Wild, "Pokémon salvajes", {O::Wild, O::WildRestriction, O::WildTimeBased, O::WildNoLegendaries, O::WildShaking,
+                                       O::WildLevels}},
+        {C::Wild, "Otras opciones", {O::WildCatchRate, O::WildItems, O::WildBanBadItems}},
+        {C::Machines, "MT y MO", {O::TmMoves, O::TmKeepField, O::TmGoodDamaging, O::TmNoGameBreaking, O::TmCompatibility,
+                                  O::TmFullHm, O::TmSanity, O::TmFollow}},
+        {C::Machines, "Tutores", {O::Tutors, O::TutorKeepField, O::TutorGoodDamaging, O::TutorNoGameBreaking,
+                                  O::TutorCompatibility, O::TutorSanity, O::TutorFollow}},
+        {C::Items, "Objetos del suelo", {O::Ground, O::GroundBanBad}},
+        {C::Items, "Tiendas", {O::Shops, O::ShopBanOp, O::ShopBanBad, O::ShopBanRegular, O::ShopBalancePrices, O::ShopEvolution,
+                               O::ShopXItems}},
+        {C::Items, "Recogida", {O::Pickup, O::PickupBanBad}},
+        {C::Misc, "Ajustes varios", {O::FastestText, O::BanLuckyEgg, O::NoFreeLuckyEgg, O::BanBigManiac, O::UpdateTypeChart,
+                                     O::NationalDex, O::RunningShoes, O::ChallengeMode, O::NoLowHpMusic}},
+        {C::Own, "Especies que pueden salir", {O::Legendary, O::Mythical, O::Ultra, O::BstMin, O::BstMax, O::BstMinExclusive,
+                                               O::BstMaxExclusive}},
+        {C::Own, "Progresión y reglas", {O::Progressive, O::LevelCap, O::Nuzlocke}},
+        {C::Own, "Encuentros (propios)", {O::WildDynamic, O::WildRestricted}},
+        {C::Own, "Iniciales (propios)", {O::StarterPower, O::StarterStage}},
+        {C::Own, "Entrenadores (propios)", {O::TrainerSize, O::TrainerEvolution, O::TrainerBosses, O::TrainerExtras}},
+        {C::Own, "Movimientos (propios)", {O::Power, O::Accuracy, O::Type, O::Stab, O::Offensive}},
+        {C::Own, "Objetos y premios (propios)", {O::Held, O::Gifts, O::Tms}},
+    };
+    return all;
+}
+bool grouped(Option option) {
+    for (const auto& g : groups())
+        if (std::find(g.options.begin(), g.options.end(), option) != g.options.end()) return true;
+    return false;
+}bool includes(const std::vector<int>& ids, int id) {
     return std::find(ids.begin(), ids.end(), id) != ids.end();
 }
 const char* preset_name(const std::string& id) {
@@ -107,91 +159,202 @@ void PokemonUi::View::random_page() {
     if (!notice.empty()) body(notice.c_str(), false);
 }
 
+void PokemonUi::View::random_option(Option option) {
+    const auto& field = fields[static_cast<std::size_t>(option)];
+    ImGui::PushID(field.key);
+    auto& value = random[option];
+    const bool usable = option_available(option);
+    const char* blocked = usable ? random_dependency(option) : nullptr;
+    bool changed = false;
+    // Más compacto, como los paneles de ZX.
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(4), px(2)));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(px(8), px(3)));
+    ImGui::BeginDisabled(!usable || blocked);
+    const auto tooltip = [&](const char* text) {
+        if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", text);
+    };
+    if (field.choices) {
+        ImGui::TextUnformatted(field.name);
+        tooltip(field.help);
+        ImGui::Indent(px(14));
+        int index = 0;
+        for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++index) {
+            const bool possible = value_available(option, index);
+            ImGui::BeginDisabled(!possible);
+            if (ImGui::RadioButton(choice, value == index) && value != index) { value = index; changed = true; }
+            ImGui::EndDisabled();
+            if (!possible) {
+                ImGui::SameLine();
+                caption("sin soporte en Blanco 2 / Negro 2");
+            }
+        }
+        ImGui::Unindent(px(14));
+    } else if (field.maximum == 1 && field.minimum == 0) {
+        bool checked = value != 0;
+        if (ImGui::Checkbox(field.name, &checked)) { value = checked ? 1 : 0; changed = true; }
+        tooltip(field.help);
+    } else if (field.maximum - field.minimum <= 200) {
+        ImGui::SetNextItemWidth(std::min(px(220), ImGui::GetContentRegionAvail().x * .5f));
+        changed = ImGui::SliderInt(field.name, &value, field.minimum, field.maximum, field.minimum < 0 ? "%+d" : "%d");
+        if (changed) value = std::clamp(value, field.minimum, field.maximum);
+        tooltip(field.help);
+    } else {
+        ImGui::SetNextItemWidth(px(110));
+        changed = ImGui::InputInt(field.name, &value, 0, 0);
+        if (changed) value = std::clamp(value, field.minimum, field.maximum);
+        tooltip(field.help);
+        if (catalog && value > 0) {
+            for (const auto& s : catalog->species)
+                if (s.id == value) { ImGui::SameLine(); caption(s.name.c_str()); break; }
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::PopStyleVar(2);
+    if (changed) {
+        random.preset = "custom";
+        random.algorithm.clear();
+    }
+    if (!usable)
+        caption(option == Option::LevelCap ? "Solo informativo: el bloqueo de EXP y el modo estricto aún no funcionan." :
+                option == Option::Nuzlocke ? "Solo manual: el launcher todavía no aplica las reglas." :
+                option == Option::ShopBalancePrices ? "Pendiente de tu decisión: los precios no se tocan." :
+                "Sin soporte en Blanco 2 / Negro 2 todavía.");
+    ImGui::PopID();
+}
+
+// Opciones que solo tienen efecto con otra activa, como en el creador de ZX.
+const char* PokemonUi::View::random_dependency(Option option) const {
+    const auto off = [&](Option o) { return random[o] == 0; };
+    switch (option) {
+    case Option::BaseStatsFollow: return off(Option::BaseStats) ? "Con estadísticas base" : nullptr;
+    case Option::BaseStatsEvoRandom: return off(Option::BaseStatsFollow) || off(Option::BaseStats) ? "Con «Seguir evoluciones»" : nullptr;
+    case Option::ExpCurve: return off(Option::ExpCurves) ? "Con curvas unificadas" : nullptr;
+    case Option::ForceDualTypes: return off(Option::Types) ? "Con tipos aleatorios" : nullptr;
+    case Option::WonderGuard: case Option::BanTrapping: case Option::BanNegative: case Option::BanBad:
+    case Option::EnsureTwoAbilities: case Option::CombineAbilities: case Option::EvolveAbility: case Option::Hidden:
+        return off(Option::Abilities) ? "Con habilidades aleatorias" : nullptr;
+    case Option::EvoSimilar: case Option::EvoSameType: case Option::EvoMaxThree: case Option::EvoForceChange:
+        return random[Option::Evolutions] != 1 ? "Con evoluciones aleatorias" : nullptr;
+    case Option::StarterCustom1: case Option::StarterCustom2: case Option::StarterCustom3:
+        return random[Option::Starter] != 3 ? "Con iniciales personalizados" : nullptr;
+    case Option::StarterPower: case Option::StarterStage:
+        return random[Option::Starter] != 2 ? "Con «Según potencia y etapa»" : nullptr;
+    case Option::StaticLimitLegendaries: case Option::Static600: case Option::StaticLevels:
+        return off(Option::Statics) ? "Con estáticos aleatorios" : nullptr;
+    case Option::TradeNicknames: case Option::TradeOts: case Option::TradeIvs: case Option::TradeItems:
+        return off(Option::Trades) ? "Con intercambios aleatorios" : nullptr;
+    case Option::GuaranteedMoves: case Option::ReorderDamaging: case Option::GoodDamaging:
+        return random[Option::Moves] == 0 || random[Option::Moves] == 3 ? "Con movimientos aleatorios" : nullptr;
+    case Option::TrainerSimilar: return random[Option::TrainerDifficulty] < 3 ? "Con los modos aleatorios o por tipo" : nullptr;
+    case Option::TrainerTypeWeight: return random[Option::TrainerDifficulty] < 6 ? "Con «Por tipo»" : nullptr;
+    case Option::ItemsConsumable: case Option::ItemsSensible: case Option::ItemsHighest:
+        return off(Option::ItemsBoss) && off(Option::ItemsImportant) && off(Option::ItemsRegular) ? "Con objetos para entrenadores" : nullptr;
+    case Option::WildRestriction: case Option::WildTimeBased: case Option::WildNoLegendaries: case Option::WildShaking:
+    case Option::WildDynamic: case Option::WildRestricted:
+        return off(Option::Wild) ? "Con salvajes aleatorios" : nullptr;
+    case Option::WildBanBadItems: return off(Option::WildItems) ? "Con objetos de los salvajes" : nullptr;
+    case Option::TmKeepField: case Option::TmGoodDamaging: case Option::TmNoGameBreaking:
+        return off(Option::TmMoves) ? "Con movimientos de MT aleatorios" : nullptr;
+    case Option::TmFollow: return off(Option::TmCompatibility) ? "Con compatibilidad aleatoria" : nullptr;
+    case Option::TutorKeepField: case Option::TutorGoodDamaging: case Option::TutorNoGameBreaking:
+        return off(Option::Tutors) ? "Con movimientos de tutor aleatorios" : nullptr;
+    case Option::TutorFollow: return off(Option::TutorCompatibility) ? "Con compatibilidad aleatoria" : nullptr;
+    case Option::GroundBanBad: return off(Option::Ground) ? "Con objetos del suelo aleatorios" : nullptr;
+    case Option::ShopBanOp: case Option::ShopBanBad: case Option::ShopBanRegular: case Option::ShopBalancePrices:
+    case Option::ShopEvolution: case Option::ShopXItems:
+        return off(Option::Shops) ? "Con tiendas aleatorias" : nullptr;
+    case Option::PickupBanBad: return off(Option::Pickup) ? "Con Recogida aleatoria" : nullptr;
+    default: return nullptr;
+    }
+}
+
 void PokemonUi::View::random_advanced_page() {
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x, px(340)));
     ImGui::InputTextWithHint("##buscar-regla", "Buscar ajustes, p. ej. Superguarda", random_search.data(), random_search.size());
     const std::string_view filter = random_search.data();
-    if (filter.empty()) {
-        ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x * .66f, px(300)));
-        ImGui::Combo("Categoría", &random_category, categories, IM_ARRAYSIZE(categories));
-    }
-    const auto category = static_cast<Category>(random_category);
-    if (filter.empty() && category == Category::Traits) {
-        ImGui::BeginDisabled(!mock_active() && !capabilities().expansion);
-        const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
-        ImGui::EndDisabled();
-        if (toggled) {
-            random.items_sha256.clear();
-            if (!random.expansion) random.generations &= static_cast<std::uint16_t>((1u << game().generation) - 1);
-            random.preset = "custom";
+    if (!filter.empty()) {
+        int found = 0;
+        for (const auto& field : fields) {
+            if (!matches(std::string(field.name) + " " + field.help, filter)) continue;
+            ++found;
+            random_option(field.option);
         }
-        if (random.expansion && !capabilities().expansion) body("La expansión requiere verificación. Puedes preparar el borrador.");
-        section("Generaciones");
-        const bool horizontal = ImGui::GetContentRegionAvail().x >= px(560);
-        for (int n = 0; n < IM_ARRAYSIZE(generation_names); ++n) {
-            if (n && (horizontal ? n % 5 != 0 : n % 3 != 0)) ImGui::SameLine();
-            const auto bit = static_cast<std::uint16_t>(1u << n);
-            bool selected = (random.generations & bit) != 0;
-            ImGui::BeginDisabled(n + 1 > (random.expansion ? 9 : game().generation));
-            if (ImGui::Checkbox(generation_names[n], &selected)) {
-                if (selected) random.generations |= bit;
-                else random.generations &= static_cast<std::uint16_t>(~bit);
-                random.preset = "custom";
+        if (!found) body("No hay ajustes que coincidan con la búsqueda.");
+        return;
+    }
+    if (!ImGui::BeginTabBar("##zx-pestanas", ImGuiTabBarFlags_FittingPolicyScroll)) return;
+    for (int tab = 0; tab < IM_ARRAYSIZE(categories); ++tab) {
+        if (!ImGui::BeginTabItem(categories[tab])) continue;
+        random_category = tab;
+        const auto category = static_cast<Category>(tab);
+        std::vector<const Group*> shown;
+        for (const auto& g : groups()) if (g.category == category) shown.push_back(&g);
+        const int columns = ImGui::GetContentRegionAvail().x >= px(820) && shown.size() > 1 ? 2 : 1;
+        if (ImGui::BeginTable("##grupos", columns, ImGuiTableFlags_SizingStretchSame)) {
+            for (std::size_t i = 0; i < shown.size(); ++i) {
+                ImGui::TableNextColumn();
+                const auto& g = *shown[i];
+                card((std::string("##g") + g.title).c_str(), 0, [&] {
+                    heading(g.title, 18.f);
+                    if (category == Category::Own && i == 0) random_generations();
+                    for (Option o : g.options) random_option(o);
+                });
             }
-            ImGui::EndDisabled();
+            if (category == Category::Own) {
+                // Cualquier opción sin grupo sigue visible aquí.
+                std::vector<Option> rest;
+                for (const auto& f : fields) if (!grouped(f.option)) rest.push_back(f.option);
+                if (!rest.empty()) {
+                    ImGui::TableNextColumn();
+                    card("##g-otros", 0, [&] {
+                        heading("Otros ajustes", 18.f);
+                        for (Option o : rest) random_option(o);
+                    });
+                }
+            }
+            ImGui::EndTable();
         }
-    }
-    int found = 0;
-    for (const auto& field : fields) {
-        if (filter.empty() ? field.category != category : !matches(std::string(field.name) + " " + field.help, filter))
-            continue;
-        ++found;
-        ImGui::PushID(field.key);
-        bool changed = false;
-        auto& value = random[field.option];
-        const bool usable = option_available(field.option);
-        ImGui::BeginDisabled(!usable);
-        if (field.choices) {
-            ImGui::SetNextItemWidth(std::min(px(246), ImGui::GetContentRegionAvail().x * .55f));
-            changed = ImGui::Combo(field.name, &value, field.choices);
-        } else if (field.maximum == 1) {
-            bool checked = value != 0;
-            changed = ImGui::Checkbox(field.name, &checked);
-            if (changed) value = checked ? 1 : 0;
-        } else {
-            ImGui::SetNextItemWidth(px(110));
-            changed = ImGui::InputInt(field.name, &value, 0, 0);
-            if (changed) value = std::clamp(value, field.minimum, field.maximum);
+        if (category == Category::Own) {
+            random_lists("Especies excluidas", random.species_exclude, true);
+            random_lists("Excepciones individuales a BST", random.bst_exceptions, true);
+            body("BST es la suma de las estadísticas base. Una excepción solo salta el intervalo BST. Generación, categoría y exclusiones siguen vigentes.");
+            body("Level Cap y Nuzlocke: las opciones asistida y estricta son borradores hasta que el port las aplique.");
+        } else if (category == Category::Traits) {
+            random_lists("Habilidades excluidas", random.ability_exclude);
+        } else if (category == Category::Moves) {
+            random_lists("Movimientos excluidos", random.move_exclude);
+            body("OHKO significa debilitamiento de un golpe. STAB es la bonificación por coincidir con el tipo del Pokémon.");
+        } else if (category == Category::Items) {
+            body("Los objetos clave y los necesarios para avanzar siempre quedan protegidos.");
         }
-        ImGui::EndDisabled();
-        if (changed) {
-            random.preset = "custom";
-            random.algorithm.clear();
-        }
-        body(field.help);
-        if (!usable) caption(field.option == Option::LevelCap ? "Solo informativo: el bloqueo de EXP y el modo estricto aún no funcionan." :
-                             field.option == Option::Nuzlocke ? "Solo manual: el launcher todavía no aplica las reglas." : "Todavía sin soporte en esta edición.");
-        ImGui::PopID();
+        ImGui::EndTabItem();
     }
-    if (!found && !filter.empty()) body("No hay ajustes que coincidan con la búsqueda.");
-    if (!filter.empty()) return;
-    if (category == Category::Traits) {
-        random_lists("Especies excluidas", random.species_exclude, true);
-        random_lists("Excepciones individuales a BST", random.bst_exceptions, true);
-        body("BST es la suma de las estadísticas base. Una excepción solo salta el intervalo BST. Generación, categoría y exclusiones siguen vigentes.");
-    } else if (category == Category::Traits) {
-        random_lists("Habilidades excluidas", random.ability_exclude);
-    }
-    if (category == Category::Moves) {
-        random_lists("Movimientos excluidos", random.move_exclude);
-        body("OHKO significa debilitamiento de un golpe. STAB es la bonificación por coincidir con el tipo del Pokémon.");
-    } else if (category == Category::Items) {
-        body("Los objetos clave y los necesarios para avanzar siempre quedan protegidos.");
-    } else if (category == Category::Own) {
-        body("Cap vigente y siguiente hito pendientes de datos del motor. Las opciones asistida y estricta son borradores hasta que el port las aplique.");
-    }
+    ImGui::EndTabBar();
 }
 
+void PokemonUi::View::random_generations() {
+    ImGui::BeginDisabled(!mock_active() && !capabilities().expansion);
+    const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
+    ImGui::EndDisabled();
+    if (toggled) {
+        random.items_sha256.clear();
+        if (!random.expansion) random.generations &= static_cast<std::uint16_t>((1u << game().generation) - 1);
+        random.preset = "custom";
+    }
+    if (random.expansion && !capabilities().expansion) body("La expansión requiere verificación. Puedes preparar el borrador.");
+    for (int n = 0; n < IM_ARRAYSIZE(generation_names); ++n) {
+        if (n && n % 5 != 0) ImGui::SameLine();
+        const auto bit = static_cast<std::uint16_t>(1u << n);
+        bool selected = (random.generations & bit) != 0;
+        ImGui::BeginDisabled(n + 1 > (random.expansion ? 9 : game().generation));
+        if (ImGui::Checkbox(generation_names[n], &selected)) {
+            if (selected) random.generations |= bit;
+            else random.generations &= static_cast<std::uint16_t>(~bit);
+            random.preset = "custom";
+        }
+        ImGui::EndDisabled();
+    }
+}
 void PokemonUi::View::random_lists(const char* title, std::vector<int>& ids, bool species_list) {
     if (!ImGui::CollapsingHeader(title)) return;
     ImGui::PushID(title);

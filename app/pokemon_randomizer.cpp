@@ -55,10 +55,18 @@ bool PokemonUi::View::option_available(Option option) const {
     return catalog->supported.count(option) != 0;
 }
 
+bool PokemonUi::View::value_available(Option option, int value) const {
+    if (mock_active() || !catalog) return true;
+    const auto found = catalog->unsupported_values.find(option);
+    return found == catalog->unsupported_values.end() || !found->second.count(value);
+}
+
 void PokemonUi::View::sanitize_random() {
     if (mock_active() || !catalog) return;
-    for (const auto& f : fields)
+    for (const auto& f : fields) {
         if (!option_available(f.option) && f.option != Option::LevelCap && f.option != Option::Nuzlocke) random[f.option] = 0;
+        if (!value_available(f.option, random[f.option])) random[f.option] = value_available(f.option, f.initial) ? f.initial : 0;
+    }
     random[Option::LevelCap] = 0;
     random[Option::Nuzlocke] = 0;
     // La expansión solo si el runtime la admite y está preparada para esta edición.
