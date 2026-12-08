@@ -290,6 +290,45 @@ void gift_dialogue(Data& d, std::set<std::size_t>& story, int file, int item) {
     }
 }
 
+// El paquete de la expansión guarda Tormenta de Diamantes (632) cortada a 16 caracteres. Se usa el nombre que dan los
+// propios juegos en español, «Torm. Diamantes», en el nombre, las mayúsculas y los tres mensajes de uso. El texto
+// nuevo es más corto, así que cada banco conserva su tamaño. Devuelve los bancos cambiados.
+std::set<std::size_t> restore_truncated_move_names(Narc& text) {
+    struct Fix { std::size_t bank; const char* from; const char* to; };
+    constexpr Fix fixes[] = {
+        {kMoveNames, "Tormenta de Diam", "Torm. Diamantes"},
+        {488, "TORMENTA DE DIAM", "TORM. DIAMANTES"},
+        {16, "Tormenta de Diam!", "Torm. Diamantes!"},
+    };
+    std::set<std::size_t> changed;
+    for (const auto& fix : fixes) {
+        if (fix.bank >= text.files.size()) continue;
+        auto& bank = text.files[fix.bank];
+        auto raw = decode_gen5_raw(bank);
+        auto from = to_gen5_chars(fix.from), to = to_gen5_chars(fix.to);
+        from.pop_back();
+        to.pop_back();
+        bool any = false;
+        for (auto& message : raw) {
+            const auto at = std::search(message.begin(), message.end(), from.begin(), from.end());
+            // Solo el texto recortado: «Tormenta de Diamantes» completo no se toca.
+            if (at == message.end() || (at + from.size() != message.end() && *(at + from.size()) != 0xFFFF &&
+                                        fix.bank != 16)) continue;
+            const auto pos = at - message.begin();
+            message.erase(at, at + static_cast<std::ptrdiff_t>(from.size()));
+            message.insert(message.begin() + pos, to.begin(), to.end());
+            any = true;
+        }
+        if (!any) continue;
+        auto updated = encode_gen5_raw(raw, bank);
+        if (updated.size() > bank.size()) continue;
+        updated.resize(bank.size());
+        bank = std::move(updated);
+        changed.insert(fix.bank);
+    }
+    return changed;
+}
+
 bool original_item_data(const NdsRom& rom, Narc& items) {
     const auto id = rom.file_id(kItemData);
     Bytes bytes;
@@ -1277,6 +1316,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     for (const auto bank : story_changes)
         if (!patch.replace_file_slice(*rom.file_id(kStory), d.story.source_offsets[bank],
                                       d.story.files[bank], error)) return false;
+    for (const auto bank : restore_truncated_move_names(d.text))
+        if (!patch.replace_file_slice(*rom.file_id(kText), d.text.source_offsets[bank], d.text.files[bank], error))
+            return false;
     out.patch = patch.serialize();
     out.patch_sha256 = sha256_hex(out.patch.data(), out.patch.size());
     using mods::Json;

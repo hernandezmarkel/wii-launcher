@@ -1,0 +1,997 @@
+{
+ "edicion": "IRES",
+ "fuente": "a/0/2/3 archivo 0",
+ "ajuste_maximo_px": 2,
+ "pantallas": {
+  "resumen": {
+   "origen": "Datos del Pokémon, placas de ataque (p_sta_skill): mapa de 11 casillas",
+   "ancho_px": 88,
+   "x": 3,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 797,
+    "ajustado": 37,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": [
+    {
+     "id": 601,
+     "nombre": "Plancha Voladora",
+     "px": 90,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 11
+    },
+    {
+     "id": 609,
+     "nombre": "Rugido de Guerra",
+     "px": 89,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 10
+    },
+    {
+     "id": 633,
+     "nombre": "Chorro de Vapor",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 4
+    },
+    {
+     "id": 634,
+     "nombre": "Paso Dimensional",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 2
+    },
+    {
+     "id": 635,
+     "nombre": "Shuriken de Agua",
+     "px": 89,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 9
+    },
+    {
+     "id": 636,
+     "nombre": "Llama Embrujada",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 4
+    },
+    {
+     "id": 637,
+     "nombre": "Barrera Espinosa",
+     "px": 91,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 9
+    },
+    {
+     "id": 638,
+     "nombre": "Niebla Aromática",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 0
+    },
+    {
+     "id": 640,
+     "nombre": "Trampa Venenosa",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 12
+    },
+    {
+     "id": 650,
+     "nombre": "Moflete Estático",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 1
+    },
+    {
+     "id": 653,
+     "nombre": "Puño Incremento",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 6
+    },
+    {
+     "id": 658,
+     "nombre": "Luz Aniquiladora",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 5
+    },
+    {
+     "id": 703,
+     "nombre": "Puntada Sombría",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 0
+    },
+    {
+     "id": 727,
+     "nombre": "Danza Despertar",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 10
+    },
+    {
+     "id": 761,
+     "nombre": "Cabeza Sorpresa",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 11
+    },
+    {
+     "id": 783,
+     "nombre": "Ferropuño Doble",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 0
+    },
+    {
+     "id": 797,
+     "nombre": "Cambio de Cancha",
+     "px": 89,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 13
+    },
+    {
+     "id": 816,
+     "nombre": "Estruendo Escama",
+     "px": 94,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 21
+    },
+    {
+     "id": 817,
+     "nombre": "Plancha Corporal",
+     "px": 90,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 11
+    },
+    {
+     "id": 839,
+     "nombre": "Allanador Férreo",
+     "px": 90,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 16
+    },
+    {
+     "id": 856,
+     "nombre": "Arenas Ardientes",
+     "px": 91,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 19
+    },
+    {
+     "id": 859,
+     "nombre": "Azote Torrencial",
+     "px": 89,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 11
+    },
+    {
+     "id": 864,
+     "nombre": "Patada Relámpago",
+     "px": 92,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 16
+    },
+    {
+     "id": 867,
+     "nombre": "Conjuro Funesto",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 5
+    },
+    {
+     "id": 872,
+     "nombre": "Ciclón Primavera",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 5
+    },
+    {
+     "id": 877,
+     "nombre": "Viento Carámbano",
+     "px": 91,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 12
+    },
+    {
+     "id": 882,
+     "nombre": "Rencor Reprimido",
+     "px": 88,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 4
+    },
+    {
+     "id": 885,
+     "nombre": "Marcha Espectral",
+     "px": 92,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 14
+    },
+    {
+     "id": 895,
+     "nombre": "Homenaje Póstumo",
+     "px": 94,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 27
+    },
+    {
+     "id": 899,
+     "nombre": "Extracto Picante",
+     "px": 91,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 3
+    },
+    {
+     "id": 906,
+     "nombre": "Triple Inmersión",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 0
+    },
+    {
+     "id": 923,
+     "nombre": "Limpieza General",
+     "px": 86,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 0
+    },
+    {
+     "id": 949,
+     "nombre": "Llama Protectora",
+     "px": 92,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 9
+    },
+    {
+     "id": 950,
+     "nombre": "Relámpago Súbito",
+     "px": 89,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 10
+    },
+    {
+     "id": 955,
+     "nombre": "Canto Encantador",
+     "px": 94,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 20
+    },
+    {
+     "id": 957,
+     "nombre": "Plancha Voltaica",
+     "px": 87,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 0
+    },
+    {
+     "id": 960,
+     "nombre": "Cadena Virulenta",
+     "px": 89,
+     "disponible": 85,
+     "estado": "ajustado",
+     "px_ajustado": 85,
+     "pisadas": 3
+    }
+   ]
+  },
+  "ficha-combate": {
+   "origen": "Combate, Pokémon > Movimientos > ataque (b_plist_bmp, ventana {4,4,11,2})",
+   "ancho_px": 88,
+   "x": 0,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 815,
+    "ajustado": 19,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": [
+    {
+     "id": 601,
+     "nombre": "Plancha Voladora",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 9
+    },
+    {
+     "id": 609,
+     "nombre": "Rugido de Guerra",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 2
+    },
+    {
+     "id": 635,
+     "nombre": "Shuriken de Agua",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 5
+    },
+    {
+     "id": 637,
+     "nombre": "Barrera Espinosa",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 797,
+     "nombre": "Cambio de Cancha",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 4
+    },
+    {
+     "id": 816,
+     "nombre": "Estruendo Escama",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 19
+    },
+    {
+     "id": 817,
+     "nombre": "Plancha Corporal",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 4
+    },
+    {
+     "id": 839,
+     "nombre": "Allanador Férreo",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 856,
+     "nombre": "Arenas Ardientes",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 11
+    },
+    {
+     "id": 859,
+     "nombre": "Azote Torrencial",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    },
+    {
+     "id": 864,
+     "nombre": "Patada Relámpago",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 12
+    },
+    {
+     "id": 877,
+     "nombre": "Viento Carámbano",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 10
+    },
+    {
+     "id": 885,
+     "nombre": "Marcha Espectral",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 5
+    },
+    {
+     "id": 895,
+     "nombre": "Homenaje Póstumo",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 14
+    },
+    {
+     "id": 899,
+     "nombre": "Extracto Picante",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 3
+    },
+    {
+     "id": 949,
+     "nombre": "Llama Protectora",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 950,
+     "nombre": "Relámpago Súbito",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    },
+    {
+     "id": 955,
+     "nombre": "Canto Encantador",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 13
+    },
+    {
+     "id": 960,
+     "nombre": "Cadena Virulenta",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    }
+   ]
+  },
+  "tutor-conocidos": {
+   "origen": "Tutor y recordador, ataques que ya sabe (move_tutor_main, ventana 14: 11 casillas)",
+   "ancho_px": 88,
+   "x": 0,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 815,
+    "ajustado": 19,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": [
+    {
+     "id": 601,
+     "nombre": "Plancha Voladora",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 9
+    },
+    {
+     "id": 609,
+     "nombre": "Rugido de Guerra",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 2
+    },
+    {
+     "id": 635,
+     "nombre": "Shuriken de Agua",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 5
+    },
+    {
+     "id": 637,
+     "nombre": "Barrera Espinosa",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 797,
+     "nombre": "Cambio de Cancha",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 4
+    },
+    {
+     "id": 816,
+     "nombre": "Estruendo Escama",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 19
+    },
+    {
+     "id": 817,
+     "nombre": "Plancha Corporal",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 4
+    },
+    {
+     "id": 839,
+     "nombre": "Allanador Férreo",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 856,
+     "nombre": "Arenas Ardientes",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 11
+    },
+    {
+     "id": 859,
+     "nombre": "Azote Torrencial",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    },
+    {
+     "id": 864,
+     "nombre": "Patada Relámpago",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 12
+    },
+    {
+     "id": 877,
+     "nombre": "Viento Carámbano",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 10
+    },
+    {
+     "id": 885,
+     "nombre": "Marcha Espectral",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 5
+    },
+    {
+     "id": 895,
+     "nombre": "Homenaje Póstumo",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 14
+    },
+    {
+     "id": 899,
+     "nombre": "Extracto Picante",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 3
+    },
+    {
+     "id": 949,
+     "nombre": "Llama Protectora",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 950,
+     "nombre": "Relámpago Súbito",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    },
+    {
+     "id": 955,
+     "nombre": "Canto Encantador",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 13
+    },
+    {
+     "id": 960,
+     "nombre": "Cadena Virulenta",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    }
+   ]
+  },
+  "caja": {
+   "origen": "Caja, ataques del Pokémon (box2_bmp, ventana {4,19,16,11,8})",
+   "ancho_px": 88,
+   "x": 0,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 815,
+    "ajustado": 19,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": [
+    {
+     "id": 601,
+     "nombre": "Plancha Voladora",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 9
+    },
+    {
+     "id": 609,
+     "nombre": "Rugido de Guerra",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 2
+    },
+    {
+     "id": 635,
+     "nombre": "Shuriken de Agua",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 5
+    },
+    {
+     "id": 637,
+     "nombre": "Barrera Espinosa",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 797,
+     "nombre": "Cambio de Cancha",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 4
+    },
+    {
+     "id": 816,
+     "nombre": "Estruendo Escama",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 19
+    },
+    {
+     "id": 817,
+     "nombre": "Plancha Corporal",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 4
+    },
+    {
+     "id": 839,
+     "nombre": "Allanador Férreo",
+     "px": 90,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 856,
+     "nombre": "Arenas Ardientes",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 11
+    },
+    {
+     "id": 859,
+     "nombre": "Azote Torrencial",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    },
+    {
+     "id": 864,
+     "nombre": "Patada Relámpago",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 12
+    },
+    {
+     "id": 877,
+     "nombre": "Viento Carámbano",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 10
+    },
+    {
+     "id": 885,
+     "nombre": "Marcha Espectral",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 5
+    },
+    {
+     "id": 895,
+     "nombre": "Homenaje Póstumo",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 14
+    },
+    {
+     "id": 899,
+     "nombre": "Extracto Picante",
+     "px": 91,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 3
+    },
+    {
+     "id": 949,
+     "nombre": "Llama Protectora",
+     "px": 92,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 7
+    },
+    {
+     "id": 950,
+     "nombre": "Relámpago Súbito",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    },
+    {
+     "id": 955,
+     "nombre": "Canto Encantador",
+     "px": 94,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 13
+    },
+    {
+     "id": 960,
+     "nombre": "Cadena Virulenta",
+     "px": 89,
+     "disponible": 88,
+     "estado": "ajustado",
+     "px_ajustado": 88,
+     "pisadas": 0
+    }
+   ]
+  },
+  "bolsa-fila-mt": {
+   "origen": "Bolsa, fila de MT (itemmenu_disp, mapa de 12x2 casillas)",
+   "ancho_px": 96,
+   "x": 0,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 834,
+    "ajustado": 0,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": []
+  },
+  "salon-fama-pc": {
+   "origen": "PC del Salón de la Fama, dos columnas de 96 px (hall_of_fame_pc_bmp)",
+   "ancho_px": 96,
+   "x": 0,
+   "alineacion": "columna",
+   "recuento": {
+    "cabe": 834,
+    "ajustado": 0,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": []
+  },
+  "intercambio-derecha": {
+   "origen": "Intercambio, resumen ancho: x = 152 en 31 casillas (pokemontrade_message)",
+   "ancho_px": 248,
+   "x": 152,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 834,
+    "ajustado": 0,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": []
+  },
+  "intercambio-lado": {
+   "origen": "Intercambio, resumen lateral: x = 16 en 16 casillas (pokemontrade_message)",
+   "ancho_px": 128,
+   "x": 16,
+   "alineacion": "izquierda",
+   "recuento": {
+    "cabe": 834,
+    "ajustado": 0,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": []
+  },
+  "lista-combate": {
+   "origen": "Combate, Pokémon > Movimientos (b_plist_bmp, ventanas de 14 casillas)",
+   "ancho_px": 112,
+   "x": null,
+   "alineacion": "centrado",
+   "recuento": {
+    "cabe": 834,
+    "ajustado": 0,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": []
+  },
+  "botones-combate": {
+   "origen": "Combate, botones de ataque (btlv_input, mitades de 128 px)",
+   "ancho_px": 128,
+   "x": null,
+   "alineacion": "centrado",
+   "recuento": {
+    "cabe": 834,
+    "ajustado": 0,
+    "recortado": 0,
+    "no cabe": 0
+   },
+   "maximo_px": 94,
+   "ajustados": []
+  }
+ }
+}

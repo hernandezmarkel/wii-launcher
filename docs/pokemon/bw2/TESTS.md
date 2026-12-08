@@ -2470,3 +2470,15 @@ Launcher `f77c13b`, runtime `8f4d062`. Evidencias en `build-pokemon/qa-auditoria
 | ZIP de la Beta 2 extraído: huellas de `versiones.json` y `gen5 version` | PASS | |
 
 BST medio de los salvajes con progresión (sin ella, unos 407 en todas las fases): inicio 307, intermedio 354, avanzado 400, postgame 384.
+
+## Nombres largos de movimiento (ajuste por anchura)
+
+Gen5 `b990546`, launcher con `restore_truncated_move_names`. Detalle en `QA_NOMBRES_MOVIMIENTOS.md`.
+
+| Caso | Negro 2 | Blanco 2 |
+| --- | --- | --- |
+| Atlas: 834 nombres en 10 pantallas, ninguno recortado | PASS | PASS |
+| Ficha del ataque en combate con Canto Encantador: antes cortado («Canto Encantado»), después completo | PASS | PASS (después) |
+| Resumen con los cuatro nombres más anchos: antes cortados, después completos | PASS | PASS (después) |
+| Partida nueva: «Torm. Diamantes» en nombre, mayúsculas y tres mensajes | PASS | PASS |
+| Rust `text_fit` (reparto del exceso) y CTest 5 de 5 | PASS | |

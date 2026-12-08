@@ -1326,3 +1326,14 @@ El trabajo de Codex sin commit ya estaba en `8b4fac7`, `ac7d1be`, `62b50ff` (lau
 ZIP local `build-pokemon/beta2/Gen5-Expansion-1.0-beta.2-Windows-x64.zip` (SHA-256 en `SHA256.txt`), con `versiones.json` y el LEEME de la Beta 2. Se extrajo y se comprobaron las huellas y la versión de Gen5. No se ha hecho push, etiqueta ni release.
 
 Siguiente acción: con autorización, publicar la Beta 2 (rama, etiqueta y prerelease). Antes conviene una partida jugada con progresión y extras activados hasta el primer rival y el primer líder en cada edición, y la prueba de GCC en el otro PC.
+
+### 08/12/2026 · Cuatro cambios antes de publicar la Beta 2 (en curso)
+
+Markel no autoriza aún la Beta 2. Pide cuatro cambios conservando todas las correcciones; el candidato `build-pokemon/beta2` (launcher `9dded0a`, Gen5 `8f4d062`) queda como control de regresión.
+
+1. Nombres largos de movimiento: hecho. Gen5 `f9eeee2` y `b990546` ajustan por anchura dibujada cualquier línea que no cabe en su mapa de bits; el randomizador cambia «Tormenta de Diam» por «Torm. Diamantes» en partidas nuevas. [QA y atlas](QA_NOMBRES_MOVIMIENTOS.md)
+2. Instalación automática de GCC: pendiente.
+3. Encuentros dinámicos (estilo Añil): pendiente.
+4. Creador con paridad de Universal Pokémon Randomizer ZX 4.6.1: pendiente.
+
+Sin push, merge ni release.
