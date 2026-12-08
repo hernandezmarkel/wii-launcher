@@ -1,5 +1,11 @@
 # Candidata privada de Pokémon Gen5 Expansion
 
+## Beta 2, candidata 4 (08/12/2026)
+
+ZIP local `build-pokemon/beta2-candidata-4/Gen5-Expansion-1.0-beta.2-candidata-4-Windows-x64.zip` (SHA-256 `405ddc08…affb1` en `SHA256.txt`). Launcher `723d07d`, Gen5 `dab816d` (`romPatch: 3`). Añade movimientos de MT y de tutores, Recogida, tutores prefiriendo el tipo y coherencia de tutores y nivel; corrige la creación bloqueada con encuentros dinámicos y los textos de intercambios. Hay que sustituir los dos ejecutables y pulsar **Actualizar port** en cada edición.
+
+Qué probar además: una MT comprada o recogida (movimiento y descripción en la Bolsa), el tutor de Ciudad Fayenza, un Pokémon con Recogida y un intercambio con mote.
+
 ## Beta 2, candidata 3 (08/12/2026)
 
 ZIP local `build-pokemon/beta2-candidata-3/Gen5-Expansion-1.0-beta.2-candidata-3-Windows-x64.zip` (SHA-256 en `SHA256.txt`). Launcher `5339aa8`, mismo Gen5 que la candidata 2 (`688d1cc`). Añade estáticos y regalos, intercambios del juego y abrir, guardar y copiar ajustes de ZX (.rnqs). Se actualiza igual: sustituir los dos ejecutables y **Actualizar port**.
