@@ -147,7 +147,8 @@ std::string install_boundless_expansion(const fs::path& rom_path, const fs::path
     return publish_generation(directory, previous, output, icons, items, abilities);
 }
 
-std::string activate_expansion_items(const fs::path& rom_path, const fs::path& active, const fs::path& candidate) {
+std::string activate_expansion_items(const fs::path& rom_path, const fs::path& active, const fs::path& candidate,
+                                     bool replace) {
     auto directory = active.parent_path();
     const bool versioned = is_boundless_generation(directory.filename().u8string());
     if (versioned) directory = directory.parent_path();
@@ -174,7 +175,7 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
     std::error_code ec;
     const bool has_active = fs::exists(active, ec);
     if (ec) return "No se pudo consultar la expansión activa.";
-    if (!has_active) {
+    if (!has_active || replace) {
         Gen5Catalog catalog;
         std::vector<int> item_ids;
         if (proposed.overlay().empty() || !load_gen5_catalog(proposed, catalog, error) ||

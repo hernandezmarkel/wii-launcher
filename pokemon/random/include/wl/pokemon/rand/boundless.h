@@ -53,10 +53,12 @@ std::string install_boundless_expansion(const std::filesystem::path& rom_path,
                                         const std::filesystem::path& directory,
                                         std::istream& identities, std::istream& item_icons);
 
-// Incorpora las altas de objetos a la generación activa de la edición.
+// Incorpora las altas de objetos a la generación activa de la edición. Con replace, publica el paquete tal cual
+// como generación nueva (instalación automática): las generaciones anteriores se conservan en su carpeta y las
+// Randomlockes existentes siguen con su propio parche y su tabla de objetos.
 std::string activate_expansion_items(const std::filesystem::path& rom_path,
                                      const std::filesystem::path& active,
-                                     const std::filesystem::path& candidate);
+                                     const std::filesystem::path& candidate, bool replace = false);
 
 // Comprueba que las cuatro partes activas coincidan con el identificador de su generación.
 bool verify_boundless_generation(const std::filesystem::path& patch, const Bytes& patch_bytes);

@@ -8,6 +8,9 @@
 #include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
+#include "wl/pokemon/rand/expansion_delta.h"
+#include "wl/pokemon/rand/expansion_package.h"
+#include "wl/update.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/rand/run_migration.h"
@@ -877,6 +880,145 @@ int main(int argc, char** argv) {
                   << ",\"movimientos\":" << out.changed_moves << ",\"bytes\":" << out.allowed.size()
                   << ",\"sha256\":\"" << sha256_hex(out.patch.data(), out.patch.size()) << "\"}\n" << out.report << '\n';
         return 0;
+    }
+    // expansion-delta <rom base> <expansion.g5rp> <salida.g5rd>: receta del paquete sin datos de la ROM.
+    if (cmd == "expansion-delta" && argc == 5) {
+        const std::string text = read_text(std::filesystem::u8path(argv[3]));
+        const Bytes target(text.begin(), text.end());
+        Bytes delta;
+        DeltaStats stats;
+        if (!encode_expansion_delta(std::filesystem::u8path(argv[2]), target, delta, stats, error)) { std::cerr << error << '\n'; return 1; }
+        std::ofstream(std::filesystem::u8path(argv[4]), std::ios::binary).write(reinterpret_cast<const char*>(delta.data()), static_cast<std::streamsize>(delta.size()));
+        std::cout << "{\"salida\":" << stats.output << ",\"copiados\":" << stats.copied << ",\"añadidos\":" << stats.added
+                  << ",\"copias\":" << stats.copies << ",\"bloques\":" << stats.adds << ",\"receta\":" << delta.size()
+                  << ",\"sha256\":\"" << sha256_hex(delta.data(), delta.size()) << "\"}\n";
+        return 0;
+    }
+    // expansion-undelta <rom base> <entrada.g5rd> <salida.g5rp>: lo que hace el launcher al instalar.
+    if (cmd == "expansion-undelta" && argc == 5) {
+        const std::string text = read_text(std::filesystem::u8path(argv[3]));
+        const Bytes delta(text.begin(), text.end());
+        Bytes out;
+        if (!apply_expansion_delta(std::filesystem::u8path(argv[2]), delta, out, error)) { std::cerr << error << '\n'; return 2; }
+        std::ofstream(std::filesystem::u8path(argv[4]), std::ios::binary).write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
+        std::cout << "ok " << out.size() << " " << sha256_hex(out.data(), out.size()) << '\n';
+        return 0;
+    }
+    // ecdsa-test-key <carpeta>: par de claves SOLO para pruebas locales (la clave de publicación no se toca).
+    if (cmd == "ecdsa-test-key" && argc == 3) {
+        std::string priv, pub;
+        if (!wl::upd::ecdsa_generate(priv, pub)) return 1;
+        std::ofstream(std::filesystem::u8path(argv[2]) / "prueba.privada") << priv;
+        std::ofstream(std::filesystem::u8path(argv[2]) / "prueba.publica") << pub;
+        std::cout << pub << '\n';
+        return 0;
+    }
+    // expansion-index-sign <index.json> <archivo de clave privada>: escribe index.json.sig.
+    if (cmd == "expansion-index-sign" && argc == 4) {
+        const auto text = read_text(std::filesystem::u8path(argv[2]));
+        std::string sig;
+        if (!wl::upd::ecdsa_sign(read_text(std::filesystem::u8path(argv[3])), text, sig)) { std::cerr << "no se pudo firmar\n"; return 1; }
+        std::ofstream(std::filesystem::u8path(std::string(argv[2]) + ".sig"), std::ios::binary) << sig;
+        std::cout << "firmado\n";
+        return 0;
+    }
+    // expansion-package <rom> <expansion.g5rp> <carpeta salida> [<expansion.g5rp anterior>]: receta y tablas con su
+    // huella como nombre, y la entrada del índice (sin url) en entrada.json. Con la anterior, también la diferencial.
+    if (cmd == "expansion-package" && (argc == 5 || argc == 6)) {
+        const auto rom_path = std::filesystem::u8path(argv[2]);
+        const auto patch_path = std::filesystem::u8path(argv[3]);
+        const auto out_dir = std::filesystem::u8path(argv[4]);
+        std::filesystem::create_directories(out_dir);
+        const auto text = read_text(patch_path);
+        const Bytes target(text.begin(), text.end());
+        const auto put = [&](const Bytes& data, const char* label) {
+            const auto sha = sha256_hex(data.data(), data.size());
+            std::ofstream(out_dir / sha, std::ios::binary).write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+            wl::mods::Json f = wl::mods::Json::object();
+            f.set("sha256", sha);
+            f.set("size", static_cast<std::uint64_t>(data.size()));
+            f.set("url", "https://REEMPLAZAR/" + sha);
+            std::cout << label << ": " << data.size() << " bytes\n";
+            return f;
+        };
+        Bytes delta;
+        DeltaStats stats;
+        if (!encode_expansion_delta(rom_path, target, delta, stats, error)) { std::cerr << error << '\n'; return 1; }
+        std::cout << "copiados de la ROM " << stats.copied << ", propios " << stats.added << '\n';
+        wl::mods::Json files = wl::mods::Json::object();
+        files.set("receta", put(delta, "receta"));
+        for (const auto& [suffix, key] : {std::pair{".objetos", "objetos"}, std::pair{".habilidades", "habilidades"}, std::pair{".paletas", "paletas"}}) {
+            const auto aux = read_text(std::filesystem::u8path(std::string(argv[3]) + suffix));
+            files.set(key, put(Bytes(aux.begin(), aux.end()), key));
+        }
+        wl::mods::Json entry = wl::mods::Json::object();
+        NdsRom image;
+        if (!image.open(rom_path, error)) { std::cerr << error << '\n'; return 1; }
+        char crc[9];
+        std::snprintf(crc, sizeof crc, "%08X", crc32_of_file(rom_path));
+        entry.set("gameCode", image.game_code());
+        entry.set("romCrc32", std::string(crc));
+        entry.set("files", files);
+        entry.set("itemsSha256", files["objetos"]["sha256"].str());
+        wl::mods::Json output = wl::mods::Json::object();
+        output.set("size", static_cast<std::uint64_t>(target.size()));
+        output.set("sha256", sha256_hex(target.data(), target.size()));
+        entry.set("output", output);
+        if (argc == 6) {
+            Bytes diff;
+            DeltaStats ds;
+            if (!encode_expansion_delta(std::filesystem::u8path(argv[5]), target, diff, ds, error)) { std::cerr << error << '\n'; return 1; }
+            std::cout << "diferencial: copiados " << ds.copied << ", propios " << ds.added << '\n';
+            wl::mods::Json d = wl::mods::Json::object();
+            d.set("desde", sha256_hex(read_text(std::filesystem::u8path(argv[5]))));
+            d.set("receta", put(diff, "diferencial"));
+            wl::mods::Json list = wl::mods::Json::array();
+            list.push(d);
+            entry.set("diferenciales", list);
+        }
+        std::ofstream(out_dir / "entrada.json") << entry.pretty();
+        return 0;
+    }
+    // expansion-status|expansion-install <índice> <clave pública> <edición> <rom> <carpeta de expansión de la edición>
+    //   <capacidad Gen5> <versión del launcher> [<carpeta de trabajo> <carpeta con los archivos del paquete>]
+    // Lo mismo que hace el launcher; la descarga se sustituye por una copia desde la carpeta local (pruebas).
+    if ((cmd == "expansion-status" && argc == 9) || (cmd == "expansion-install" && argc == 11)) {
+        const auto index_text = read_text(std::filesystem::u8path(argv[2]));
+        const auto sig = read_text(std::filesystem::u8path(std::string(argv[2]) + ".sig"));
+        const auto pub = read_text(std::filesystem::u8path(argv[3]));
+        ExpansionIndex index;
+        if (!parse_expansion_index(index_text, sig, [&](const std::string& d, const std::string& s) { return wl::upd::ecdsa_verify(pub, d, s); }, index, error)) {
+            std::cerr << error << '\n';
+            return 2;
+        }
+        const auto rom_path = std::filesystem::u8path(argv[5]);
+        NdsRom image;
+        if (!image.open(rom_path, error)) { std::cerr << error << '\n'; return 1; }
+        const auto active = wl::pokemon::active_expansion_file(std::filesystem::u8path(argv[6]));
+        const auto installed = inspect_installed_expansion(active);
+        const auto status = expansion_status(index, argv[4], image.game_code(), crc32_of_file(rom_path), std::atoi(argv[7]), argv[8], installed,
+                                             [](const std::string& a, const std::string& b) { return wl::upd::compare_versions(a, b); });
+        std::cout << "estado " << static_cast<int>(status.state) << " instalado=" << (status.installed_id.empty() ? "-" : status.installed_id)
+                  << " oferta=" << (status.offer ? status.offer->id : "-") << ": " << status.text << '\n';
+        if (cmd == "expansion-status") return 0;
+        if (!status.offer) return 2;
+        const auto local = std::filesystem::u8path(argv[10]);
+        std::atomic<bool> cancel{false};
+        const auto result = install_expansion_package(*status.offer, rom_path, active, std::filesystem::u8path(argv[9]),
+            [&](const std::string& url, const std::filesystem::path& part, std::uint64_t offset, const std::function<bool(std::uint64_t, std::uint64_t)>& progress, std::string& err) {
+                const auto name = url.substr(url.rfind('/') + 1);
+                std::ifstream in(local / name, std::ios::binary);
+                if (!in) { err = "falta " + name; return false; }
+                in.seekg(static_cast<std::streamoff>(offset));
+                std::ofstream out(part, std::ios::binary | (offset ? std::ios::app : std::ios::trunc));
+                out << in.rdbuf();
+                return progress(std::filesystem::file_size(local / name) - offset, 0);
+            },
+            [](const PackageProgress&) {}, cancel);
+        std::cout << (result.ok ? "instalado" : "error: " + result.error) << (result.differential ? " (diferencial)" : "") << '\n';
+        const auto after = inspect_installed_expansion(wl::pokemon::active_expansion_file(std::filesystem::u8path(argv[6])));
+        std::cout << "activa " << after.patch_sha256 << " paquete=" << (after.package_id.empty() ? "-" : after.package_id) << '\n';
+        return result.ok ? 0 : 2;
     }
     // prepare-run <carpeta random> <rom base>: lo mismo que hace el launcher antes de jugar (para pruebas con copias).
     if (cmd == "prepare-run" && argc == 4) {
