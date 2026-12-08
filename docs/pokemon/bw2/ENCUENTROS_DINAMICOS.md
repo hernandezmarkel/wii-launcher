@@ -106,6 +106,16 @@ Partida Caos con progresión, semilla `dinamico-1`, desde un guardado en la hier
 - Negro 2: 23 encuentros (contadores 0 a 22). El tramo se quedó en un combate contra Tympole: «Huir» no lo sacó y no llegó a guardar. Falta repetir hasta 50.
 - Falta el tramo 2 desde el guardado de Blanco 2 (`estado-tramo2/w2`) para comprobar que el contador sigue en 112.
 
+## Estado a 2026-12-08 (candidata Beta 2)
+
+- **Implementado, compilado y probado en simulación**: sorteo con todo el catálogo elegible, persistencia del contador en el guardado, filtros, progresión y reglas del modo normal.
+- **Opciones de ZX**: los candidatos respetan «Sin legendarios» y «Potencia similar» de la pestaña de salvajes. Con «Por hueco», «Por zona», «Atrápalos a todos» o «Zonas por tipo», la validación rechaza la configuración: esos modos reparten especies en la tabla fija, que los dinámicos no usan.
+- **Huir en Negro 2**: no hay pruebas de un fallo del juego ni del gancho. El tramo automático se quedó en el menú de combate y la entrada no llegó a «Huir». No se cambia nada sin un caso reproducible de un tester.
+- **Pendiente para los testers**: guardar, cerrar, volver a cargar y comprobar que los encuentros siguen la misma secuencia; jugar un tramo largo en las dos ediciones.
+- **Sin implementar**:
+  - Formas alternativas en los encuentros dinámicos. El runtime pone siempre la forma 0 y la caché solo guarda especies.
+  - Megas salvajes. Las formas con fila propia no llevan marca de mega en el catálogo del randomizador. Hacen falta esa marca, la forma en G5EN (versión 2) y el gancho del runtime escribiendo la forma.
+
 ## Limitaciones
 
 - El Pokédex (zona de hábitat) muestra las especies originales de la ruta, porque la tabla de la ROM no cambia.

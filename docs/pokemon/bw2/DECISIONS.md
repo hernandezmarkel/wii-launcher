@@ -225,3 +225,13 @@ Caos 24 no contiene Cordón Unión en las tablas de suelo y objetos salvajes aud
 ## 07/12/2026 · Recompensas de entrenadores y NPC
 
 El algoritmo `wl-rand-gen5-8` aplica «Regalos y premios» a las entregas con objeto fijo y guion comprobado de Blanco 2 y Negro 2 españoles. Las dos ramas del mismo regalo usan el mismo resultado. La clasificación de objetos clave se lee del cartucho original, porque la expansión reutiliza algunos IDs. Las MO se conservan. Con «MT como objetos» activado, una sola permutación reparte las MT de suelo y de regalos, manteniendo las repeticiones y las identidades disponibles. En este cambio siguen pendientes los premios calculados por eventos especiales y los intercambios con NPC. Las partidas anteriores conservan su propio G5RP y reproducen su semilla si «Regalos y premios» está desactivado.
+
+## 08/12/2026 · Creador con paridad de ZX 4.6.1
+
+Las opciones de Universal Pokémon Randomizer ZX 4.6.1 se reimplementan sin copiar su código (GPL-3). El clon `..\upr-zx-referencia` solo sirve para conocer opciones, disposición y el formato de los ajustes. Toda configuración que use una opción nueva o un modo nuevo genera con `wl-rand-gen5-10`. Las configuraciones anteriores conservan su algoritmo y su parche, y ninguna partida se regenera. Cada opción nueva usa su propio flujo de la semilla.
+
+Las opciones que necesitan datos sin localizar (estáticos, intercambios, movimientos de MT y tutores, recogida) o cambios en el código del juego (texto instantáneo, tabla de tipos, Pokédex Nacional, correr, modo difícil, música) se muestran desactivadas y marcadas como sin soporte. «Equilibrar precios» queda fuera a propósito porque los precios están pendientes de decisión. Las clases de jefes, importantes y de la Liga salen de la lista de clases de pokebw2. [Paridad](PARIDAD_RANDOMIZADOR_ZX.md)
+
+El importador traduce los ajustes de ZX 4.6.1 al esquema propio y lista lo que no importa. No promete el mismo resultado que ZX con la misma semilla.
+
+Los encuentros dinámicos no se combinan con los modos de ZX que reparten especies en la tabla fija (por hueco, por zona, atrápalos a todos, zonas por tipo).

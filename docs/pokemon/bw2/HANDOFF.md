@@ -1337,3 +1337,19 @@ Markel no autoriza aún la Beta 2. Pide cuatro cambios conservando todas las cor
 4. Creador con paridad de ZX 4.6.1: EN CURSO, SIN COMMIT y aún sin compilar. Hecho: enum `Option` y tabla `fields` con las pestañas de ZX (model.h, random.cpp), opciones nuevas opcionales, validación, `gen5_zx_algorithm` (`wl-rand-gen5-10`) en gen5.h, y `pokemon/random/src/gen5_zx.{h,cpp}` (estadísticas, curvas, tipos, evoluciones, datos de movimiento, ratio de captura y listas propias). Falta: añadir gen5_zx.cpp a CMake; en gen5.cpp tratar `wl-rand-gen5-10` como Beta 2 (`beta2`), copiar el catálogo y llamar a gen5_zx tras `load_all`; entrenadores, salvajes, sets, MT, tutores, intercambios, estáticos, tiendas y ajustes varios; arreglar `wild_names` en app/pokemon_random.cpp (Wild llega a 4) y las categorías nuevas; importador de ZX; PARIDAD_RANDOMIZADOR_ZX.md; comprobar que una configuración de Beta 2 da el mismo parche.
 
 Sin push, merge ni release.
+
+### 08/12/2026 · Continuación: GCC automático, creador ZX e importador
+
+Launcher `f0353e3`, `cf3f80e`, `f447005`, `a664bc1`, `4482019` sobre `4bdffd3`. Gen5 sigue en `688d1cc`.
+
+1. Espacio: solo se borraron temporales y compilaciones regenerables. El compilador de Mario Party 9 se reutiliza para compilar el launcher.
+2. GCC automático: implementado, compilado y probado con la descarga real autorizada (`mingw-20.0.exe` de nuwen.net, SHA-256 comprobado). «Instalar» instala primero GCC si falta. Hay comprobación de espacio y tres intentos que continúan la descarga. [Detalle](TOOLCHAIN_AUTOMATICA.md)
+3. Creador ZX: nueve pestañas con los grupos de ZX 4.6.1, dependencias, modos sin soporte marcados y búsqueda. Generador `wl-rand-gen5-10` para salvajes, entrenadores, iniciales, MT, tutores, objetos y ajustes varios. Las configuraciones de Beta 2 dan el mismo parche que `4bdffd3` (byte a byte, tres presets en las dos ediciones y seis JSON). [Paridad opción por opción](PARIDAD_RANDOMIZADOR_ZX.md)
+4. Importador de ajustes de ZX 4.6.1 (cadena o `.rnqs`) con lista de lo no importado. CTest 6 de 6.
+5. Encuentros dinámicos: compatibles con «Sin legendarios» y «Potencia similar»; la validación rechaza los modos por hueco, zona, atrápalos a todos y zonas por tipo. Formas y megas salvajes sin implementar. [Estado](ENCUENTROS_DINAMICOS.md#estado-a-2026-12-08-candidata-beta-2)
+
+Pruebas: solo las mínimas pedidas (compila, CTest, una generación por grupo de opciones, regresión de Beta 2, arranque del launcher). Nada de esto está verificado por beta testers.
+
+Candidata local: `build-pokemon/beta2-candidata-2/Gen5-Expansion-1.0-beta.2-candidata-2-Windows-x64.zip` (SHA-256 `d8464c8b…f814c` en `SHA256.txt`), launcher 1.1.0-beta.2 `4482019` y Gen5 `688d1cc`. Se extrajo, las huellas coinciden con `versiones.json` y el launcher arrancó en un perfil aislado. [Instrucciones](BETA_TESTERS.md#beta-2-candidata-2-08122026)
+
+Siguiente acción: probar la candidata con testers. Publicarla necesita la autorización de Markel.

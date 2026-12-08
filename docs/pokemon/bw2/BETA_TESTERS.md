@@ -1,5 +1,25 @@
 # Candidata privada de Pokémon Gen5 Expansion
 
+## Beta 2, candidata 2 (08/12/2026)
+
+ZIP local `build-pokemon/beta2-candidata-2/Gen5-Expansion-1.0-beta.2-candidata-2-Windows-x64.zip` (SHA-256 en `SHA256.txt`). Launcher 1.1.0-beta.2 (`4482019`), runtime `0.1.0+688d1cccec` (Gen5 139, `romPatch: 2`, `dynamicEncounters: 1`). Sustituye a la primera Beta 2 local, que se conserva en `build-pokemon/beta2` como control.
+
+Cambios: GCC automático (ya no hace falta `WL_GEN5_CC` ni PATH), creador con las opciones de ZX 4.6.1 ([paridad](PARIDAD_RANDOMIZADOR_ZX.md)), importador de ajustes de ZX, encuentros dinámicos ([estado](ENCUENTROS_DINAMICOS.md)) y nombres largos de movimiento.
+
+Actualizar desde la Beta 1 o la primera Beta 2: copia de `%APPDATA%/WiiLauncher/pokemon/saves`, sustituir los dos ejecutables y **Actualizar port** en cada edición. Las Randomlockes existentes conservan su parche.
+
+Qué probar, por orden:
+
+1. Instalación limpia en un PC sin GCC: descarga, cancelación y reintento, compilación y arranque.
+2. Randomlocke nueva con opciones de varias pestañas hasta el primer rival y el primer líder, en cada edición.
+3. Encuentros dinámicos: guardar, recargar y comprobar que la secuencia se repite; huir en Negro 2.
+4. Importar una cadena real de ZX 4.6.1 y revisar la lista de lo no importado.
+5. Abrir una Randomlocke de la Beta 1 y otra de la primera Beta 2.
+
+Las opciones nuevas están implementadas y compiladas, con una generación de comprobación por grupo. Ninguna está verificada en partida.
+
+## Versión anterior
+
 **Estado de la beta. Validación abierta.** Las compilaciones locales sirven para QA. La aceptación exige completar la aventura y el postgame con varias semillas en cada edición y comprobar el Coliseo entre dos ordenadores, por LAN y por Internet. La compilación de QA incluye Gen5 139, runtime `2aa6f0a` y launcher `dc5e732` con el sorteo de regalos. En las Randomlockes nuevas, **Objetos → Regalos y premios** viene activado. El parche conserva los objetos clave y las MO.
 
 ## Instalación y configuración
