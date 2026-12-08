@@ -5,7 +5,7 @@ Launcher `f0cd267`, runtime `77867b8` (`claude-markel/parche-rom`). Candidata 6 
 - Huevos: objetos solo nativos (≤ 638): el juego borra al guardar los ampliados que no se pueden equipar.
 - `kStoryItemStones` incluye el Bloc amigos (437 → 497). Los objetos clave con uso en el campo (ItemMenu_Use* del overlay 142) quedan todos fuera de las piedras.
 - Pendiente: probar una eclosión real.
-
+- Publicación preparada (sin publicar): `build-pokemon/publicacion-gen5-beta.2` con `Gen5-Expansion-1.0-beta.2-Windows-x64.zip` (SHA-256 `a1ea1be9…8b6f54`), `SHA256SUMS.txt` y `notas-release.md`. Misma forma que la Beta 1: prerelease `gen5-expansion-1.0-beta.2` con la etiqueta en la base pública `ac4aa3f`. Falta la autorización de Markel.
 ---
 # Handoff EXPANSION — 25/11/2026 18:30
 Agente: Claude (Claude Code). Rama `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`; runtime `gen5-recomp` `claude-markel/parche-rom` `8f69258` (recompilado: `0.1.0+8f69258e90`, `romPatch: 2`).
