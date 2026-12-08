@@ -254,6 +254,27 @@ void zx_settings() {
     broken[10] = broken[10] == 'A' ? 'B' : 'A';
     CHECK(!import_zx_settings(broken, base, out, error));
     CHECK(!import_zx_settings("321" + zx_string(s).substr(3), base, out, error));
+
+    // Exportar e importar de nuevo conserva las reglas con equivalente en ZX (cadena y archivo .rnqs).
+    CHECK(import_zx_settings(zx_string(s), base, out, error));
+    auto cfg = out.config;
+    cfg[Option::Statics] = 3; cfg[Option::StaticLevels] = -10; cfg[Option::Trades] = 2; cfg[Option::TradeOts] = 1;
+    cfg[Option::Moves] = 2; cfg[Option::GuaranteedMoves] = 4; cfg[Option::TmCompatibility] = 2; cfg[Option::Shops] = 2;
+    cfg[Option::Ground] = 3; cfg[Option::WildRestriction] = 3; cfg[Option::Evolutions] = 2; cfg[Option::TutorCompatibility] = 3;
+    cfg[Option::ExtrasBoss] = 2; cfg[Option::ItemsSensible] = 1; cfg[Option::BanLuckyEgg] = 1; cfg[Option::Types] = 1;
+    cfg[Option::Progressive] = 1;
+    const auto exported = export_zx_settings(cfg);
+    CHECK(exported.settings.compare(0, 3, "322") == 0 && !exported.lost.empty());
+    for (const auto& data : {exported.settings, exported.file}) {
+        ZxImport again;
+        CHECK(import_zx_settings(data, base, again, error));
+        for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
+            if (static_cast<Option>(i) != Option::ShopBalancePrices) CHECK(again.config.options[i] == cfg.options[i]);
+        for (auto o : {Option::Wild, Option::Starter, Option::TrainerDifficulty, Option::Moves, Option::TmCompatibility,
+                       Option::Ground, Option::Shops, Option::Abilities, Option::WonderGuard, Option::EvolveAbility})
+            CHECK(again.config[o] == cfg[o]);
+        CHECK(again.rom_name == "Pokemon Black 2 (S)");
+    }
 }
 int main() {    CHECK(editions.size() == 9);
     std::size_t pilots = 0;

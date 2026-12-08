@@ -1,8 +1,10 @@
 #include "wl/pokemon/zx_import.h"
 
+#include <algorithm>
 #include <array>
 #include <cctype>
 #include <cstdint>
+#include <initializer_list>
 
 namespace wl::pokemon {
 namespace {
@@ -254,6 +256,153 @@ bool import_zx_settings(std::string_view data, const RandomConfig& base, ZxImpor
 
     out.config = std::move(cfg);
     return true;
+}
+
+namespace {
+std::string encode_base64(const std::vector<std::uint8_t>& in) {
+    const char* alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    std::size_t i = 0;
+    for (; i + 3 <= in.size(); i += 3) {
+        const std::uint32_t v = static_cast<std::uint32_t>(in[i]) << 16 | static_cast<std::uint32_t>(in[i + 1]) << 8 | in[i + 2];
+        for (int k = 3; k >= 0; --k) out += alphabet[v >> (6 * k) & 63];
+    }
+    if (i < in.size()) {
+        std::uint32_t v = static_cast<std::uint32_t>(in[i]) << 16;
+        if (i + 1 < in.size()) v |= static_cast<std::uint32_t>(in[i + 1]) << 8;
+        out += alphabet[v >> 18 & 63];
+        out += alphabet[v >> 12 & 63];
+        out += i + 1 < in.size() ? alphabet[v >> 6 & 63] : '=';
+        out += '=';
+    }
+    return out;
+}
+void put_be(std::vector<std::uint8_t>& out, std::uint32_t v) {
+    for (int k = 3; k >= 0; --k) out.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
+}
+// Suma de la lista de nombres que trae ZX 4.6.1 (config/customnames.rncn): ZX la compara con la suya al cargar
+// unos ajustes con el byte 16, bit 4 activo. Con nombres editados en ZX, ZX avisará de que no coinciden.
+constexpr std::uint32_t kZxDefaultNamesChecksum = 0xE3C3388Au;
+}  // namespace
+
+ZxExport export_zx_settings(const RandomConfig& cfg) {
+    ZxExport out;
+    std::vector<std::uint8_t> b(kSettingsBytes, 0);
+    const auto bits = [&](std::size_t byte, std::initializer_list<bool> values) {
+        int i = 0;
+        for (bool v : values) { if (v) b[byte] |= static_cast<std::uint8_t>(1u << i); ++i; }
+    };
+    const auto v = [&](O o) { return cfg[o]; };
+    const auto lost = [&](bool active, const char* what) { if (active) out.lost.emplace_back(what); };
+    const auto level_mod = [](int modifier) { return static_cast<std::uint8_t>((modifier ? 0x80 : 0) | (modifier + 50)); };
+
+    bits(0, {v(O::EvoImpossible) != 0, false, false, v(O::TrainerNames) != 0, v(O::TrainerClassNames) != 0,
+             v(O::EvoEasier) != 0, v(O::EvoNoTime) != 0});
+    bits(1, {v(O::BaseStatsFollow) != 0, v(O::BaseStats) == 2, v(O::BaseStats) == 1, v(O::BaseStats) == 0,
+             v(O::ExpCurves) != 0, false, false, v(O::BaseStatsEvoRandom) != 0});
+    const bool limit = (cfg.generations & 0x1F) != 0x1F && (cfg.generations & 0x1F) != 0;
+    bits(2, {v(O::Types) == 1, v(O::Types) == 2, v(O::Types) == 0, false, v(O::NoGameBreaking) != 0, limit, false,
+             v(O::ForceDualTypes) != 0});
+    bits(3, {v(O::Abilities) == 0, v(O::Abilities) != 0, v(O::WonderGuard) == 0, v(O::EvolveAbility) == 0,
+             v(O::BanTrapping) != 0, v(O::BanNegative) != 0, v(O::BanBad) != 0, false});
+    const int starter = v(O::Starter);
+    bits(4, {starter == 3, starter == 1 || starter == 2, starter == 0, starter == 4});
+    lost(starter == 2, "Iniciales «según potencia y etapa»: se exporta como «aleatorios»");
+    for (int k = 0; k < 3; ++k) {
+        const int s = starter == 3 ? v(static_cast<O>(static_cast<int>(O::StarterCustom1) + k)) - 1 : 0;
+        b[5 + 2 * k] = static_cast<std::uint8_t>(std::max(s, 0) & 0xFF);
+        b[6 + 2 * k] = static_cast<std::uint8_t>(std::max(s, 0) >> 8 & 0xFF);
+    }
+    const int moves = v(O::Moves), guaranteed = v(O::GuaranteedMoves);
+    bits(11, {moves == 2, moves == 1, moves == 0, moves == 3, guaranteed != 0, v(O::ReorderDamaging) != 0});
+    b[11] |= static_cast<std::uint8_t>((guaranteed ? guaranteed - 2 : 0) << 6);
+    b[12] = static_cast<std::uint8_t>((v(O::GoodDamaging) ? 0x80 : 0) | v(O::GoodDamaging));
+    const int trainers = v(O::TrainerDifficulty);
+    bits(13, {trainers == 0, trainers >= 1 && trainers <= 3, trainers == 4, trainers == 5, trainers == 6, trainers == 7});
+    lost(trainers == 1 || trainers == 2, "Entrenadores «similar» o «alta»: se exportan como «aleatorios»");
+    b[14] = static_cast<std::uint8_t>((v(O::TrainerFullyEvolved) ? 0x80 : 0) | v(O::TrainerFullyEvolved));
+    const int wild = v(O::Wild), restriction = v(O::WildRestriction);
+    bits(15, {restriction == 2, wild == 4, restriction == 0 && wild != 1, restriction == 3, wild == 1 || wild == 2,
+              wild == 3, wild == 0, v(O::WildTimeBased) != 0});
+    bits(16, {v(O::WildCatchRate) != 0, v(O::WildNoLegendaries) != 0, restriction == 1 || wild == 1, v(O::WildItems) != 0,
+              v(O::WildBanBadItems) != 0, false, false, v(O::WildShaking) != 0});
+    const int statics = v(O::Statics);
+    bits(17, {statics == 0, statics == 1, statics == 2, statics == 3, v(O::StaticLimitLegendaries) != 0, v(O::Static600) != 0});
+    const int tm = v(O::TmCompatibility);
+    bits(18, {tm == 1 || tm == 3, tm == 2, tm == 0, v(O::TmMoves) != 0, v(O::TmMoves) == 0, v(O::TmSanity) != 0,
+              v(O::TmKeepField) != 0, tm == 4});
+    bits(19, {v(O::TmFullHm) != 0, v(O::TmFollow) != 0, v(O::TutorFollow) != 0});
+    b[20] = static_cast<std::uint8_t>((v(O::TmGoodDamaging) ? 0x80 : 0) | v(O::TmGoodDamaging));
+    const int tutor = v(O::TutorCompatibility);
+    bits(21, {tutor == 2, tutor == 1, tutor == 0, v(O::Tutors) != 0, v(O::Tutors) == 0, v(O::TutorSanity) != 0,
+              v(O::TutorKeepField) != 0, tutor == 3});
+    b[22] = static_cast<std::uint8_t>((v(O::TutorGoodDamaging) ? 0x80 : 0) | v(O::TutorGoodDamaging));
+    const int trades = v(O::Trades);
+    bits(23, {trades == 2, trades == 1, v(O::TradeItems) != 0, v(O::TradeIvs) != 0, v(O::TradeNicknames) != 0,
+              v(O::TradeOts) != 0, trades == 0});
+    const int ground = v(O::Ground);
+    bits(24, {ground == 1, ground == 2, ground == 0, v(O::GroundBanBad) != 0, ground == 3});
+    bits(25, {v(O::MovePower) != 0, v(O::MoveAccuracy) != 0, v(O::MovePp) != 0, v(O::MoveTypes) != 0, v(O::MoveCategory) != 0});
+    const int evolutions = v(O::Evolutions);
+    bits(26, {evolutions == 0, evolutions == 1, v(O::EvoSimilar) != 0, v(O::EvoSameType) != 0, v(O::EvoMaxThree) != 0,
+              v(O::EvoForceChange) != 0, false, evolutions == 2});
+    bits(27, {v(O::TrainerSimilar) != 0, true, v(O::TrainerTypeWeight) != 0, v(O::TrainerNoLegendaries) != 0,
+              v(O::TrainerNoEarlyWonderGuard) != 0, false, false, v(O::BetterMovesets) != 0});
+    const std::uint32_t restrictions = limit ? (cfg.generations & 0x1Fu) : 0;
+    for (int k = 0; k < 4; ++k) b[28 + k] = static_cast<std::uint8_t>(restrictions >> (8 * (3 - k)));
+    std::uint32_t tweaks = 0;
+    const auto tweak = [&](O o, int shift) { if (v(o)) tweaks |= 1u << shift; };
+    tweak(O::FastestText, 3); tweak(O::NationalDex, 7); tweak(O::UpdateTypeChart, 8); tweak(O::ChallengeMode, 9);
+    tweak(O::BanLuckyEgg, 12); tweak(O::NoFreeLuckyEgg, 13); tweak(O::BanBigManiac, 14); tweak(O::RunningShoes, 18);
+    tweak(O::NoLowHpMusic, 22);
+    for (int k = 0; k < 4; ++k) b[32 + k] = static_cast<std::uint8_t>(tweaks >> (8 * (3 - k)));
+    b[36] = level_mod(v(O::TrainerLevels));
+    const int shops = v(O::Shops);
+    bits(37, {shops == 1, shops == 2, shops == 0, v(O::ShopBanBad) != 0, v(O::ShopBanRegular) != 0, v(O::ShopBanOp) != 0,
+              v(O::ShopBalancePrices) != 0, v(O::ShopEvolution) != 0});
+    b[38] = level_mod(v(O::WildLevels));
+    const int curves = v(O::ExpCurves);
+    bits(39, {curves == 1, curves == 2, curves == 3, v(O::NoGameBreaking) != 0, v(O::TmNoGameBreaking) != 0,
+              v(O::TutorNoGameBreaking) != 0});
+    b[40] = static_cast<std::uint8_t>((v(O::DoubleBattles) ? 1 : 0) | (v(O::ExtrasBoss) & 7) << 1 |
+                                      (v(O::ExtrasImportant) & 7) << 4 | (v(O::CombineAbilities) ? 0x80 : 0));
+    b[41] = static_cast<std::uint8_t>((v(O::ExtrasRegular) & 7) | 0x08 | (v(O::ShopXItems) ? 0x80 : 0));
+    b[42] = 0x09;  // Pokémon dominantes y aliados sin cambios (Gen VII)
+    b[43] = level_mod(0);
+    b[46] = static_cast<std::uint8_t>(v(O::ExpCurve));
+    b[47] = level_mod(v(O::StaticLevels));
+    bits(48, {v(O::ItemsBoss) != 0, v(O::ItemsImportant) != 0, v(O::ItemsRegular) != 0, v(O::ItemsConsumable) != 0,
+              v(O::ItemsSensible) != 0, v(O::ItemsHighest) != 0, v(O::EnsureTwoAbilities) != 0});
+    bits(49, {v(O::Pickup) != 0, v(O::Pickup) == 0, v(O::PickupBanBad) != 0});
+    const int catch_level = v(O::WildCatchRate) ? v(O::WildCatchRate) : 1;
+    b[50] = static_cast<std::uint8_t>((v(O::LeagueUnique) & 7) | (catch_level - 1) << 3);
+
+    const std::string rom = cfg.edition == "pokemon-black-2" ? "Pokemon Black 2 (S)" : "Pokemon White 2 (S)";
+    b.push_back(static_cast<std::uint8_t>(rom.size()));
+    b.insert(b.end(), rom.begin(), rom.end());
+    put_be(b, crc32(b.data(), b.size()));
+    put_be(b, kZxDefaultNamesChecksum);
+    const auto base64 = encode_base64(b);
+    out.settings = std::to_string(kZxVersion) + base64;
+    std::vector<std::uint8_t> file;
+    put_be(file, kZxVersion);
+    put_be(file, static_cast<std::uint32_t>(base64.size()));
+    file.insert(file.end(), base64.begin(), base64.end());
+    out.file.assign(file.begin(), file.end());
+
+    // Opciones propias sin equivalente en ZX.
+    lost(v(O::Progressive) != 0, "Progresión de especies");
+    lost(v(O::WildDynamic) != 0, "Encuentros dinámicos (estilo Añil)");
+    lost(v(O::WildRestricted) != 0, "Limitar salvajes por etapa");
+    lost(v(O::TrainerExtras) != 0, "Pokémon extra de entrenadores importantes (opción propia)");
+    lost(v(O::Hidden) != 0, "Sortear también la habilidad oculta");
+    lost(v(O::Held) != 0 || v(O::Gifts) != 0 || v(O::Tms) != 0, "Objetos equipados, regalos y premios, MT como objetos");
+    lost(v(O::BstMin) != 0 || v(O::BstMax) != 0 || !cfg.bst_exceptions.empty(), "Filtros de BST");
+    lost(!cfg.species_exclude.empty() || !cfg.ability_exclude.empty() || !cfg.move_exclude.empty(), "Exclusiones de especies, habilidades o movimientos");
+    lost(v(O::Legendary) == 0 || v(O::Mythical) == 0 || v(O::Ultra) == 0, "Excluir legendarios, singulares o ultraentes en todo el juego");
+    lost((cfg.generations & ~0x1Fu) != 0, "Especies de la Gen VI en adelante (expansión)");
+    lost(cfg.expansion, "Expansión Gen IX (megas, formas, objetos y habilidades nuevas)");
+    return out;
 }
 
 }  // namespace wl::pokemon

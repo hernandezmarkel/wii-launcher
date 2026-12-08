@@ -2,6 +2,8 @@
 
 #include "wl/pokemon/zx_import.h"
 
+#include <SDL3/SDL.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -9,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 #include <random>
 
 namespace wl {
@@ -459,8 +462,38 @@ void PokemonUi::View::random_seed() {
     body("La reproducibilidad requiere la misma edición, revisión, versión de algoritmo y catálogo. Puedes compartir la configuración sin la semilla.");
 }
 
-void PokemonUi::View::random_exchange() {
-    const bool valid = validate(random).empty();
+namespace {
+struct ZxDialogState { std::string path; bool save = false; bool pending = false; };
+std::mutex& zx_dialog_mutex() { static std::mutex m; return m; }
+ZxDialogState& zx_dialog_state() { static ZxDialogState s; return s; }
+void zx_dialog_done(void* data, const char* const* files, int) {
+    const bool save = data != nullptr;
+    {
+        std::lock_guard lock(zx_dialog_mutex());
+        auto& state = zx_dialog_state();
+        state.pending = false;
+        if (files && *files) { state.path = *files; state.save = save; }
+    }
+    SDL_Event event{};
+    event.type = SDL_EVENT_USER;
+    SDL_PushEvent(&event);
+}
+}  // namespace
+
+void PokemonUi::View::open_zx_dialog(bool save) {
+    {
+        std::lock_guard lock(zx_dialog_mutex());
+        if (zx_dialog_state().pending) return;
+        zx_dialog_state().pending = true;
+    }
+    static constexpr SDL_DialogFileFilter filter{"Ajustes de ZX (.rnqs)", "rnqs"};
+    // El puntero de datos solo distingue guardar (no nulo) de abrir.
+    static int save_marker = 0;
+    if (save) SDL_ShowSaveFileDialog(zx_dialog_done, &save_marker, window, &filter, 1, "Randomlocke.rnqs");
+    else SDL_ShowOpenFileDialog(zx_dialog_done, nullptr, window, &filter, 1, nullptr, false);
+}
+
+void PokemonUi::View::random_exchange() {    const bool valid = validate(random).empty();
     const std::string draft_key = std::string("pokemon.random.draft.") + game().id;
     if (button("Guardar borrador en este PC", false, valid && !mock_active())) {
         prefs->set(draft_key, export_random(random, true));
@@ -490,10 +523,47 @@ void PokemonUi::View::random_exchange() {
             notice = "Preset cargado.";
         } else notice = "El preset guardado pertenece a otra edición o tiene un formato incompatible.";
     }
-    if (ImGui::CollapsingHeader("Importar ajustes de Universal Pokémon Randomizer ZX 4.6.1")) {
-        body("Pega la cadena de ajustes de ZX (empieza por 322) o la ruta de un archivo .rnqs. Se traducen las reglas; la misma semilla no dará el mismo resultado que en ZX.");
+    // Selector de archivos .rnqs (abrir o guardar): el resultado llega en otro hilo y se recoge aquí.
+    std::string zx_open_path, zx_save_path;
+    {
+        std::lock_guard lock(zx_dialog_mutex());
+        auto& state = zx_dialog_state();
+        if (!state.path.empty()) {
+            (state.save ? zx_save_path : zx_open_path) = std::move(state.path);
+            state.path.clear();
+        }
+    }
+    if (!zx_save_path.empty()) {
+        auto path = std::filesystem::u8path(zx_save_path);
+        if (path.extension() != ".rnqs") path += ".rnqs";
+        const auto exported = export_zx_settings(random);
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file.write(exported.file.data(), static_cast<std::streamsize>(exported.file.size()));
+        zx_lost = exported.lost;
+        notice = file ? "Ajustes guardados en " + path.filename().u8string() + ". Ábrelo en ZX 4.6.1 con «Cargar ajustes»."
+                      : std::string("No se pudo guardar el archivo .rnqs.");
+    }
+    if (ImGui::CollapsingHeader("Ajustes de Universal Pokémon Randomizer ZX 4.6.1 (.rnqs)")) {
+        body("Importa la cadena de ajustes de ZX (empieza por 322) o un archivo .rnqs, o exporta las reglas actuales en el mismo formato. Se traducen las reglas; la misma semilla no da el mismo resultado que en ZX.");
+        if (button("Abrir archivo .rnqs", true, !mock_active())) open_zx_dialog(false);
+        ImGui::SameLine();
+        if (button("Guardar como .rnqs", false, valid && !mock_active())) open_zx_dialog(true);
+        ImGui::SameLine();
+        if (button("Copiar cadena de ZX", false, valid)) {
+            const auto exported = export_zx_settings(random);
+            ImGui::SetClipboardText(exported.settings.c_str());
+            zx_lost = exported.lost;
+            notice = "Cadena de ajustes de ZX copiada. Pégala en ZX 4.6.1 con «Ajustes → Cargar desde cadena».";
+        }
+        if (!zx_lost.empty()) {
+            caption("ZX no tiene estas opciones propias (no se exportan):");
+            for (const auto& line : zx_lost) body(("· " + line).c_str());
+        }
         ImGui::InputTextMultiline("##zx-settings", zx_settings.data(), zx_settings.size(), ImVec2(-FLT_MIN, px(70)));
-        if (button("Importar ajustes de ZX", true, zx_settings[0] != 0)) {
+        if (!zx_open_path.empty()) {
+            std::snprintf(zx_settings.data(), zx_settings.size(), "%s", zx_open_path.c_str());
+        }
+        if (button("Importar ajustes de ZX", false, zx_settings[0] != 0) || !zx_open_path.empty()) {
             std::string data = zx_settings.data();
             while (!data.empty() && std::isspace(static_cast<unsigned char>(data.back()))) data.pop_back();
             std::string error;

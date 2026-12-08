@@ -19,4 +19,13 @@ struct ZxImport {
 // `data`: la cadena de ajustes (con o sin el número de versión delante) o el contenido de un archivo .rnqs.
 bool import_zx_settings(std::string_view data, const RandomConfig& base, ZxImport& out, std::string& error);
 
+// Exportación al formato de ZX 4.6.1: las reglas que tienen equivalente en ZX. `lost` lista, en español, las
+// opciones propias activas que ZX no tiene (progresión, encuentros dinámicos, Level Cap…).
+struct ZxExport {
+    std::string settings;            // cadena «322…», la que ZX muestra y acepta en «Cargar ajustes»
+    std::string file;                // contenido de un archivo .rnqs (bytes)
+    std::vector<std::string> lost;
+};
+ZxExport export_zx_settings(const RandomConfig& config);
+
 }  // namespace wl::pokemon

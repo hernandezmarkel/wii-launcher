@@ -108,6 +108,7 @@ struct PokemonUi::View {
     std::array<char, 65537> random_json{};
     std::array<char, 4096> zx_settings{};      // cadena de ajustes de ZX o ruta de un archivo .rnqs
     std::vector<std::string> zx_skipped;        // ajustes de ZX que no se pudieron importar
+    std::vector<std::string> zx_lost;           // opciones propias que no caben en una exportación a ZX
     int list_id = 0;
     // Partidas reales y randomizador (proveedor Gen5). Los trabajos pesados corren en otro hilo.
     struct RandomJob {
@@ -197,6 +198,7 @@ struct PokemonUi::View {
     void random_generations();
     void random_seed();
     void random_exchange();
+    void open_zx_dialog(bool save);  // selector de archivos .rnqs para abrir o guardar
     void random_lists(const char* title, std::vector<int>& ids, bool species = false);
     void sync_seed();
     static std::string generate_seed();

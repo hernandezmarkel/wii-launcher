@@ -40,6 +40,10 @@ constexpr const char* kEggs = "a/1/2/4";
 constexpr const char* kShops = "a/2/8/2";
 constexpr const char* kStarterGfx = "a/2/0/2";
 constexpr const char* kPokeGfx = "a/0/0/4";
+// Intercambios del juego: 31 ofertas de 27 u32 (pokebw2 FieldTradeOfferData). Motes y entrenadores, banco 37 de a/0/0/2.
+constexpr const char* kTrades = "a/1/6/3";
+constexpr std::size_t kTradeCount = 31, kTradeSize = 108, kTradeNames = 37;
+constexpr std::size_t kMinStatics = 30;
 
 constexpr int kSpeciesNames = 90, kMoveNames = 403, kAbilityNames = 374, kItemNames = 64;
 constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
@@ -124,6 +128,67 @@ bool load_all(const NdsRom& rom, Data& d, std::string& error) {
         load_narc(rom, kScripts, d.scripts, error) && load_narc(rom, kEggs, d.eggs, error) &&
         load_narc(rom, kShops, d.shops, error) && load_narc(rom, kStarterGfx, d.starter_gfx, error) &&
         load_narc(rom, kPokeGfx, d.poke_gfx, error);
+}
+
+// --- Pokémon estáticos y de regalo (scripts a/0/5/6) ---
+// Comandos del intérprete de scripts de Gen V, localizados en las ROM españolas y con la misma forma en las dos
+// ediciones: combate salvaje 0x174 (especie, nivel, opciones) y 0x297 (especie, nivel, forma); entrega 0x10C/0x10E
+// (variable, especie, forma, nivel), 0x2EA (variable, especie, nivel) y huevo 0x10F (variable, especie); fósiles
+// con setvar 0x28 sobre la variable 0x8023. Enlazados: grito 0xAB (especie, forma) y comprobación de equipo 0x114
+// (especie, variable). Los comandos no están alineados: se reconocen por su forma completa.
+constexpr int kFossilSpecies[] = {138, 140, 142, 345, 347, 408, 410, 564, 566};
+constexpr int kOriginalSpecies = 649;
+struct StaticEncounter {
+    int file = 0, species = 0, form = 0;
+    bool egg = false, fossil = false;
+    std::vector<int> species_at, level_at, form_at;  // en el archivo `file`
+};
+std::vector<StaticEncounter> find_statics(const Data& d) {
+    std::map<std::pair<int, std::pair<int, int>>, StaticEncounter> found;
+    const auto var = [](unsigned v) { return v >= 0x8000 && v <= 0x80FF; };
+    const auto species = [](unsigned v) { return v >= 1 && v <= kOriginalSpecies; };
+    const auto level = [](unsigned v) { return v >= 5 && v <= 100; };
+    for (std::size_t f = 0; f < d.scripts.files.size(); ++f) {
+        const auto& s = d.scripts.files[f];
+        const auto at = [&](std::size_t o) -> unsigned { return o + 2 <= s.size() ? u16(s, o) : 0xFFFFu; };
+        for (std::size_t o = 0; o + 8 <= s.size(); ++o) {
+            const unsigned op = at(o);
+            int sp = 0, form = 0;
+            int species_pos = -1, level_pos = -1, form_pos = -1;
+            bool egg = false, fossil = false;
+            if (op == 0x174 && species(at(o + 2)) &&
+                ((level(at(o + 4)) && (var(at(o + 6)) || at(o + 6) <= 1 || at(o + 6) == 0x80)) ||
+                 (var(at(o + 4)) && at(o + 6) == 0x400))) {
+                sp = static_cast<int>(at(o + 2)); species_pos = static_cast<int>(o + 2);
+                if (!var(at(o + 4))) level_pos = static_cast<int>(o + 4);
+            } else if (op == 0x297 && species(at(o + 2)) && level(at(o + 4)) && at(o + 6) < 32) {
+                sp = static_cast<int>(at(o + 2)); form = static_cast<int>(at(o + 6));
+                species_pos = static_cast<int>(o + 2); level_pos = static_cast<int>(o + 4); form_pos = static_cast<int>(o + 6);
+            } else if ((op == 0x10C || op == 0x10E) && o + 10 <= s.size() && var(at(o + 2)) && species(at(o + 4)) &&
+                       at(o + 6) < 32 && level(at(o + 8))) {
+                sp = static_cast<int>(at(o + 4)); species_pos = static_cast<int>(o + 4);
+                form_pos = static_cast<int>(o + 6); level_pos = static_cast<int>(o + 8);
+            } else if (op == 0x2EA && var(at(o + 2)) && species(at(o + 4)) && level(at(o + 6))) {
+                sp = static_cast<int>(at(o + 4)); species_pos = static_cast<int>(o + 4); level_pos = static_cast<int>(o + 6);
+            } else if (op == 0x10F && var(at(o + 2)) && species(at(o + 4))) {
+                sp = static_cast<int>(at(o + 4)); species_pos = static_cast<int>(o + 4); egg = true;
+            } else if (op == 0x28 && at(o + 2) == 0x8023 && among(kFossilSpecies, static_cast<int>(at(o + 4)))) {
+                sp = static_cast<int>(at(o + 4)); species_pos = static_cast<int>(o + 4); fossil = true;
+            } else {
+                continue;
+            }
+            // Un encuentro por especie y forma de combate en cada script (Deerling regala sus cuatro estaciones).
+            auto& e = found[{static_cast<int>(f), {sp, op == 0x297 ? form : 0}}];
+            e.file = static_cast<int>(f); e.species = sp; e.form = op == 0x297 ? form : 0;
+            e.egg |= egg; e.fossil |= fossil;
+            e.species_at.push_back(species_pos);
+            if (level_pos >= 0) e.level_at.push_back(level_pos);
+            if (form_pos >= 0) e.form_at.push_back(form_pos);
+        }
+    }
+    std::vector<StaticEncounter> out;
+    for (auto& [key, e] : found) out.push_back(std::move(e));
+    return out;
 }
 
 std::vector<std::string> names(const Data& d, int file) {
@@ -494,10 +559,23 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     }
     c.hash = sha256_hex(all).substr(0, 16);
     for (const auto& f : fields) c.supported.insert(f.option);
-    // Opciones de ZX que necesitan datos todavía no localizados en Blanco 2 / Negro 2 (scripts de estáticos,
-    // intercambios, tablas de MT, tutores y Recogida en el ARM9 o en overlays) o cambios del código del juego.
-    for (O o : {O::Statics, O::StaticLimitLegendaries, O::Static600, O::StaticLevels, O::Trades, O::TradeNicknames,
-                O::TradeOts, O::TradeIvs, O::TradeItems, O::TmMoves, O::TmKeepField, O::TmGoodDamaging,
+    // Estáticos e intercambios: solo si sus datos tienen la forma esperada en esta ROM.
+    if (find_statics(d).size() < kMinStatics) {
+        for (O o : {O::Statics, O::StaticLimitLegendaries, O::Static600, O::StaticLevels}) c.supported.erase(o);
+        c.notes.push_back("Estáticos: los scripts no tienen la forma esperada; se mantienen los originales.");
+    }
+    {
+        Narc trades;
+        std::string ignored;
+        if (!load_narc(rom, kTrades, trades, ignored) || trades.files.size() != kTradeCount ||
+            std::any_of(trades.files.begin(), trades.files.end(), [](const Bytes& f) { return f.size() != kTradeSize; })) {
+            for (O o : {O::Trades, O::TradeNicknames, O::TradeOts, O::TradeIvs, O::TradeItems}) c.supported.erase(o);
+            c.notes.push_back("Intercambios: la tabla no tiene la forma esperada; se mantienen los originales.");
+        }
+    }
+    // Opciones de ZX que necesitan datos todavía no localizados en Blanco 2 / Negro 2 (tablas de MT, tutores y
+    // Recogida en el ARM9 o en overlays) o cambios del código del juego.
+    for (O o : {O::TmMoves, O::TmKeepField, O::TmGoodDamaging,
                 O::TmNoGameBreaking, O::Tutors, O::TutorSanity, O::TutorKeepField, O::TutorGoodDamaging,
                 O::TutorNoGameBreaking, O::Pickup, O::PickupBanBad, O::ShopBalancePrices, O::FastestText,
                 O::UpdateTypeChart, O::NationalDex, O::RunningShoes, O::ChallengeMode, O::NoLowHpMusic})
@@ -511,7 +589,6 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         // El sorteo en el momento es un gancho del runtime en el overlay 36 de las ediciones españolas.
         c.supported.erase(O::WildDynamic);
     }
-    c.notes.push_back("Pokémon de regalo o estáticos: conservan sus especies.");
     c.notes.push_back("Level Caps: solo modo informativo; el bloqueo de EXP y el modo estricto no están implementados.");
     c.notes.push_back("Nuzlocke: solo modo manual; el launcher no aplica las reglas.");
     int found[3];
@@ -1887,6 +1964,204 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         }
     }
 
+    // --- Pokémon estáticos, de regalo, huevos y fósiles (opciones de ZX) ---
+    if (zx_mode && cfg[O::Statics]) {
+        Rng rng(seed, "zx/statics");
+        const int mode = cfg[O::Statics];
+        const auto strong = [&](const SpeciesEntry& s) {
+            return s.legendary || s.mythical || s.ultra || (mode == 1 && cfg[O::Static600] && s.bst >= 600);
+        };
+        std::vector<const SpeciesEntry*> strong_pool, normal_pool, basic_pool;
+        for (auto* p : pools.species) {
+            (strong(*p) ? strong_pool : normal_pool).push_back(p);
+            if (p->stage == 0) basic_pool.push_back(p);
+        }
+        auto encounters = find_statics(d);
+        // Gritos y comprobaciones de equipo que nombran la especie de un encuentro (antes de escribir nada).
+        struct Linked { int file, at, species; };
+        std::vector<Linked> linked;
+        std::set<int> wanted;
+        for (const auto& e : encounters) wanted.insert(e.species);
+        for (std::size_t f = 0; f < d.scripts.files.size(); ++f) {
+            const auto& s = d.scripts.files[f];
+            for (std::size_t o = 0; o + 6 <= s.size(); ++o) {
+                const unsigned op = u16(s, o), sp = u16(s, o + 2), arg = u16(s, o + 4);
+                if (!wanted.count(static_cast<int>(sp))) continue;
+                if ((op == 0xAB && arg < 32) || (op == 0x114 && arg >= 0x8000 && arg <= 0x80FF))
+                    linked.push_back({static_cast<int>(f), static_cast<int>(o + 2), static_cast<int>(sp)});
+            }
+        }
+        std::map<std::pair<int, int>, int> legendary_choice;  // (especie, forma) → nueva, compartida entre scripts
+        std::map<std::pair<int, int>, int> file_choice;       // (script, especie) → nueva
+        std::map<int, int> global_choice;                     // especie legendaria → nueva (gritos de otras escenas)
+        int count = 0, legendary_count = 0;
+        for (auto& e : encounters) {
+            const auto* original = find_species(c, e.species);
+            if (!original) continue;
+            const bool legendary = original->legendary || original->mythical || original->ultra;
+            int chosen = 0;
+            if (legendary) {
+                if (auto it = legendary_choice.find({e.species, e.form}); it != legendary_choice.end()) chosen = it->second;
+            }
+            if (!chosen) {
+                std::vector<const SpeciesEntry*> pool;
+                if (e.egg) pool = basic_pool;
+                else if (mode == 1) pool = strong(*original) ? strong_pool : normal_pool;
+                else if (cfg[O::StaticLimitLegendaries] && legendary) pool = strong_pool;
+                if (pool.empty()) pool = pools.species;
+                chosen = mode == 3 ? pick_similar(rng, pool, original->bst) : rng.pick(pool)->id;
+                if (legendary) legendary_choice[{e.species, e.form}] = chosen;
+            }
+            auto& script = d.scripts.files[static_cast<std::size_t>(e.file)];
+            for (int at : e.species_at) put16(script, static_cast<std::size_t>(at), static_cast<std::uint32_t>(chosen));
+            for (int at : e.form_at) put16(script, static_cast<std::size_t>(at), 0);
+            if (cfg[O::StaticLevels])
+                for (int at : e.level_at) {
+                    const int level = u16(script, static_cast<std::size_t>(at));
+                    const int scaled = std::clamp(level + level * cfg[O::StaticLevels] / 100, 1, 100);
+                    put16(script, static_cast<std::size_t>(at), static_cast<std::uint32_t>(scaled));
+                }
+            file_choice.emplace(std::pair{e.file, e.species}, chosen);
+            if (legendary) global_choice.emplace(e.species, chosen);
+            ++count;
+            legendary_count += legendary;
+        }
+        int links = 0;
+        for (const auto& l : linked) {
+            int chosen = 0;
+            if (auto it = file_choice.find({l.file, l.species}); it != file_choice.end()) chosen = it->second;
+            else if (auto g = global_choice.find(l.species); g != global_choice.end()) chosen = g->second;
+            if (!chosen) continue;
+            put16(d.scripts.files[static_cast<std::size_t>(l.file)], static_cast<std::size_t>(l.at), static_cast<std::uint32_t>(chosen));
+            ++links;
+        }
+        if (count) {
+            changed.insert(kScripts);
+            summary.push_back("Pokémon estáticos y de regalo: " + std::to_string(count) + " (" + std::to_string(legendary_count) +
+                              " legendarios), " + std::to_string(links) + " gritos y comprobaciones enlazados.");
+        }
+    }
+
+    // --- Intercambios del juego (opciones de ZX) ---
+    Narc trades;
+    bool trades_changed = false;
+    if (zx_mode && (cfg[O::Trades] || cfg[O::TradeNicknames] || cfg[O::TradeOts] || cfg[O::TradeIvs] || cfg[O::TradeItems])) {
+        if (!load_narc(rom, kTrades, trades, error)) return false;
+        Rng rng(seed, "zx/trades");
+        // Cada edición tiene una oferta de la otra (Cottonee/Petilil) que no se usa.
+        const std::size_t unused = c.game_code.compare(0, 3, "IRE") == 0 ? 25 : 24;
+        const auto get = [&](std::size_t i, std::size_t field) { return u32(trades.files[i], field * 4); };
+        const auto set = [&](std::size_t i, std::size_t field, std::uint32_t v) { put32(trades.files[i], field * 4, v); };
+        constexpr std::size_t kSpecies = 1, kForm = 2, kIvs = 4, kSex = 12, kItem = 19, kWanted = 23, kNick = 25, kOt = 26;
+        constexpr std::uint32_t kAnySpecies = 25;  // Pikachu: las ofertas de Yancy/Curtis aceptan cualquiera
+        auto names_bank = d.text.files.size() > kTradeNames ? decode_gen5_raw(d.text.files[kTradeNames])
+                                                            : std::vector<std::vector<std::uint16_t>>{};
+        const auto species_raw = decode_gen5_raw(d.text.files[kSpeciesNames]);
+        const auto raw_name = [&](std::uint32_t species) {
+            auto name = species < species_raw.size() ? species_raw[species] : std::vector<std::uint16_t>{};
+            while (!name.empty() && (name.back() == 0xFFFF || name.back() == 0)) name.pop_back();
+            return name;
+        };
+        std::vector<std::size_t> offers;
+        for (std::size_t i = 0; i < trades.files.size(); ++i)
+            if (i != unused && trades.files[i].size() == kTradeSize) offers.push_back(i);
+        std::vector<std::vector<std::uint16_t>> custom_nicknames, ots;
+        for (auto i : offers) {
+            const auto nick = get(i, kNick), ot = get(i, kOt);
+            if (nick < names_bank.size() && names_bank[nick] != raw_name(get(i, kSpecies))) custom_nicknames.push_back(names_bank[nick]);
+            if (ot < names_bank.size() && std::find(ots.begin(), ots.end(), names_bank[ot]) == ots.end()) ots.push_back(names_bank[ot]);
+        }
+        // Nombres que cambian en los diálogos de cada intercambio con especie pedida.
+        std::vector<std::pair<std::vector<std::uint16_t>, std::vector<std::uint16_t>>> renames;
+        std::vector<std::pair<std::vector<std::uint16_t>, std::vector<std::uint16_t>>> dialogue_pairs;
+        int given = 0, requested = 0;
+        for (auto i : offers) {
+            const auto old_given = get(i, kSpecies), old_wanted = get(i, kWanted);
+            const bool real_wanted = old_wanted != kAnySpecies;
+            std::uint32_t new_given = old_given, new_wanted = old_wanted;
+            if (cfg[O::Trades]) {
+                new_given = static_cast<std::uint32_t>(rng.pick(pools.species)->id);
+                set(i, kSpecies, new_given);
+                set(i, kForm, 0);
+                set(i, kSex, 0xFF);
+                ++given;
+                if (cfg[O::Trades] == 2 && real_wanted) {
+                    do new_wanted = static_cast<std::uint32_t>(rng.pick(pools.species)->id);
+                    while (new_wanted == new_given && pools.species.size() > 1);
+                    set(i, kWanted, new_wanted);
+                    ++requested;
+                }
+            }
+            const auto nick = get(i, kNick);
+            if (nick < names_bank.size()) {
+                if (cfg[O::TradeNicknames] && !custom_nicknames.empty()) names_bank[nick] = rng.pick(custom_nicknames);
+                else if (names_bank[nick] == raw_name(old_given) && new_given != old_given) names_bank[nick] = raw_name(new_given);
+            }
+            if (cfg[O::TradeIvs])
+                for (std::size_t k = 0; k < 6; ++k) set(i, kIvs + k, rng.below(32));
+            if (cfg[O::TradeItems] && !pools.items.empty()) set(i, kItem, static_cast<std::uint32_t>(rng.pick(pools.items)));
+            if (real_wanted && (new_given != old_given || new_wanted != old_wanted)) {
+                dialogue_pairs.push_back({raw_name(old_given), raw_name(old_wanted)});
+                if (new_given != old_given) renames.push_back({raw_name(old_given), raw_name(new_given)});
+                if (new_wanted != old_wanted) renames.push_back({raw_name(old_wanted), raw_name(new_wanted)});
+            }
+        }
+        if (cfg[O::TradeOts] && ots.size() > 1) {
+            auto shuffled = ots;
+            rng.shuffle(shuffled);
+            std::set<std::uint32_t> done;
+            for (auto i : offers) {
+                const auto ot = get(i, kOt);
+                if (ot >= names_bank.size() || !done.insert(ot).second) continue;
+                const auto found = std::find(ots.begin(), ots.end(), names_bank[ot]);
+                if (found != ots.end()) names_bank[ot] = shuffled[static_cast<std::size_t>(found - ots.begin())];
+            }
+        }
+        if (cfg[O::TradeNicknames] || cfg[O::TradeOts] || cfg[O::Trades]) {
+            const auto encoded = encode_gen5_raw(names_bank, d.text.files[kTradeNames]);
+            if (encoded != d.text.files[kTradeNames]) { d.text.files[kTradeNames] = encoded; text_changes.insert(kTradeNames); }
+        }
+        // Diálogos: bancos con un mensaje que nombra la especie que dan y la que piden; en ellos se cambian los dos
+        // nombres en todos los mensajes, de una pasada para que un nombre nuevo no se vuelva a sustituir.
+        const auto has = [](const std::vector<std::uint16_t>& text, const std::vector<std::uint16_t>& name) {
+            return !name.empty() && std::search(text.begin(), text.end(), name.begin(), name.end()) != text.end();
+        };
+        int dialogues = 0;
+        if (!renames.empty()) {
+            for (std::size_t bank = 0; bank < d.story.files.size(); ++bank) {
+                auto messages = decode_gen5_raw(d.story.files[bank]);
+                const bool trade_bank = std::any_of(messages.begin(), messages.end(), [&](const auto& m) {
+                    return std::any_of(dialogue_pairs.begin(), dialogue_pairs.end(),
+                                       [&](const auto& p) { return has(m, p.first) && has(m, p.second); });
+                });
+                if (!trade_bank) continue;
+                bool edited = false;
+                for (auto& m : messages) {
+                    std::vector<std::uint16_t> out;
+                    for (std::size_t k = 0; k < m.size();) {
+                        const auto* match = static_cast<const std::pair<std::vector<std::uint16_t>, std::vector<std::uint16_t>>*>(nullptr);
+                        for (const auto& r : renames)
+                            if (!r.first.empty() && k + r.first.size() <= m.size() &&
+                                std::equal(r.first.begin(), r.first.end(), m.begin() + static_cast<std::ptrdiff_t>(k)) &&
+                                (!match || r.first.size() > match->first.size()))
+                                match = &r;
+                        if (match) { out.insert(out.end(), match->second.begin(), match->second.end()); k += match->first.size(); edited = true; }
+                        else out.push_back(m[k++]);
+                    }
+                    m = std::move(out);
+                }
+                if (edited) {
+                    d.story.files[bank] = encode_gen5_raw(messages, d.story.files[bank]);
+                    story_changes.insert(bank);
+                    ++dialogues;
+                }
+            }
+        }
+        trades_changed = true;
+        summary.push_back("Intercambios: " + std::to_string(given) + " Pokémon que dan, " + std::to_string(requested) +
+                          " que piden, " + std::to_string(dialogues) + " diálogos actualizados.");
+    }
+
     // --- Parche ---
     RomPatch patch(rom);
     std::map<std::string, const Narc*> narcs{{kPersonal, &d.personal}, {kLearnsets, &d.learnsets}, {kWild, &d.wild},
@@ -1894,6 +2169,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         {kStarterGfx, &d.starter_gfx}, {kEvolutions, &d.evolutions}, {kMoves, &d.moves}};
     for (std::size_t i = 0; i < kFacilityTeams.size(); ++i)
         narcs.emplace(kFacilityTeams[i], &d.facility_teams[i]);
+    if (trades_changed) { narcs.emplace(kTrades, &trades); changed.insert(kTrades); }
     for (const auto& [path, narc] : narcs) {
         if (!changed.count(path)) continue;
         if (!patch.replace_file(*rom.file_id(path), narc->build(), error)) return false;
