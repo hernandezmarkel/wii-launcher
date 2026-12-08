@@ -39,8 +39,8 @@ Nueve pestañas: las ocho de ZX (Rasgos de los Pokémon; Iniciales, estáticos e
 | Rasgos | Cambiar evoluciones imposibles, más fáciles, sin evoluciones por hora | Implementado |
 | Iniciales | Personalizados, totalmente aleatorios, básicos con dos evoluciones | Implementado |
 | Iniciales | Objetos equipados de los iniciales | No aplica en Gen V |
-| Iniciales | Estáticos (intercambiar legendarios y normales, aleatorios, potencia similar, limitar legendarios, BST 600, niveles) | Sin soporte: hay que localizar cada estático en los guiones |
-| Iniciales | Intercambios del juego (el que dan, el que piden, motes, EO, IV, objetos) | Sin soporte: falta verificar la tabla de intercambios |
+| Iniciales | Estáticos y regalos (intercambiar legendarios y normales, aleatorios, potencia similar, limitar legendarios, BST 600, niveles) | Implementado: 42 encuentros en cada edición (legendarios, regalos, huevo de Happiny, fósiles, Foongus y Amoonguss falsos), con sus gritos y la comprobación de los Regis |
+| Iniciales | Intercambios del juego (el que dan, el que piden, motes, EO, IV, objetos) | Implementado: 30 ofertas (24 de Yancy/Curtis, que aceptan cualquier Pokémon, y 6 con especie pedida); los diálogos de esas 6 cambian los nombres |
 | Movimientos | Potencia, precisión, PP, tipo y categoría de los movimientos | Implementado |
 | Movimientos | Movesets: prefiriendo el tipo, totalmente aleatorios, solo Metrónomo | Implementado |
 | Movimientos | Asegurar 2–4 movimientos a nivel 1, reordenar los de daño, sin movimientos que rompen el juego, porcentaje de buenos de daño | Implementado |
@@ -71,9 +71,11 @@ Nueve pestañas: las ocho de ZX (Rasgos de los Pokémon; Iniciales, estáticos e
 
 Progresión de especies, encuentros dinámicos, Level Cap, filtros de BST y excepciones, especies, habilidades y movimientos excluidos, generaciones, legendarios, singulares y ultraentes, expansión Gen IX (megas, megas permanentes, habilidades y movimientos por forma, compatibilidad con MT por forma), premios de combate y objetos modernos, extras para jefes. Están en la pestaña «Opciones propias» y siguen funcionando con las opciones de ZX.
 
-## Importar ajustes de ZX
+## Importar y exportar ajustes de ZX (.rnqs)
 
-En «Borradores, presets e intercambio → Importar ajustes de Universal Pokémon Randomizer ZX 4.6.1»:
+En «Borradores, presets e intercambio → Ajustes de Universal Pokémon Randomizer ZX 4.6.1 (.rnqs)»:
+
+- **Abrir archivo .rnqs**, **Guardar como .rnqs** y **Copiar cadena de ZX** (la que ZX acepta en «Cargar desde cadena»). La exportación lista las opciones propias que ZX no tiene.
 
 - Acepta la cadena de ajustes (empieza por `322`) o la ruta de un archivo `.rnqs`.
 - Comprueba la versión (solo 4.6.1) y la suma CRC32.
@@ -81,7 +83,9 @@ En «Borradores, presets e intercambio → Importar ajustes de Universal Pokémo
 - No promete el mismo resultado que ZX con la misma semilla: solo se trasladan las reglas.
 - La importación y exportación propias en JSON no cambian.
 
-Pruebas: `wl_pokemon_tests` construye una cadena con el formato de 4.6.1, comprueba el mapeo de varios bytes y rechaza una cadena dañada y otra versión. No se ha probado con una cadena copiada de ZX real.
+Pruebas: `wl_pokemon_tests` construye una cadena con el formato de 4.6.1, comprueba el mapeo de varios bytes, rechaza una cadena dañada y otra versión, y exporta e importa de nuevo (cadena y archivo) conservando las reglas. No se ha probado todavía con ZX real.
+
+Al cargar un ajuste con «Sin objetos malos» en salvajes, ZX compara la suma de su lista de nombres: la exportación usa la de la lista que trae ZX 4.6.1. Si se editó esa lista en ZX, avisará de que no coincide.
 
 ## Limitaciones conocidas
 
@@ -89,4 +93,6 @@ Pruebas: `wl_pokemon_tests` construye una cadena con el formato de 4.6.1, compru
 - «Por tipo» da un tipo por entrenador (o solo a los jefes). Los entrenadores de cada gimnasio no comparten el tipo de su líder, porque no hay una lista de qué entrenadores son de cada gimnasio.
 - Las clases «importantes» salen de `generated/trainer_classes.txt` de pokebw2: rivales, N, Plasma (sin soldados), Colress, Cheren, Bel y campeones de otras regiones.
 - «Mejores movimientos» usa movimientos por nivel, huevo y MT compatibles, no tutores.
+- Estáticos: la forma del sustituto es siempre la 0. Los diálogos que nombran al legendario o al regalo no cambian.
+- Intercambios: los gritos del guion del intercambio conservan la especie original.
 - Combates dobles: se pasa a doble todo combate individual con dos o más Pokémon. No se ha probado en partida.

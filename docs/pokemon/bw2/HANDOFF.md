@@ -1353,3 +1353,16 @@ Pruebas: solo las mínimas pedidas (compila, CTest, una generación por grupo de
 Candidata local: `build-pokemon/beta2-candidata-2/Gen5-Expansion-1.0-beta.2-candidata-2-Windows-x64.zip` (SHA-256 `d8464c8b…f814c` en `SHA256.txt`), launcher 1.1.0-beta.2 `4482019` y Gen5 `688d1cc`. Se extrajo, las huellas coinciden con `versiones.json` y el launcher arrancó en un perfil aislado. [Instrucciones](BETA_TESTERS.md#beta-2-candidata-2-08122026)
 
 Siguiente acción: probar la candidata con testers. Publicarla necesita la autorización de Markel.
+
+### 08/12/2026 · Estáticos, intercambios y .rnqs (candidata 3)
+
+Markel probó la instalación automática de GCC (funciona) y pidió estáticos, regalos, intercambios y archivos .rnqs. Launcher `5339aa8`.
+
+- Estáticos: `find_statics` reconoce en los scripts los comandos de combate, regalo, huevo y fósil por su forma completa; salen 42 encuentros en cada edición española, los mismos sitios que usa ZX para la versión estadounidense. Gritos (0xAB) y comprobaciones de equipo (0x114) se enlazan: en el mismo script, y en cualquiera para los legendarios.
+- Intercambios: a/1/6/3, 31 ofertas de 108 bytes (pokebw2 `FieldTradeOfferData`); la 25 en Negro 2 y la 24 en Blanco 2 no se usan. Motes y entrenadores en el banco 37 de a/0/0/2; los diálogos con la especie pedida se detectan por los dos nombres en un mismo mensaje.
+- .rnqs: `export_zx_settings` escribe la cadena 322 y el archivo; el creador abre, guarda y copia. Prueba de ida y vuelta en `wl_pokemon_tests`.
+- Regresión: los presets de Beta 2 en las dos ediciones y `b2-custom.json` dan el mismo parche que `4bdffd3`. CTest 6 de 6. Generación sin errores con los tres modos de estáticos y los dos de intercambios en las dos ediciones.
+
+Candidata: `build-pokemon/beta2-candidata-3/…candidata-3-Windows-x64.zip`, extraída en `Downloads` y abierta para Markel. El GCC de Mario Party 9 sigue apartado (`mingw.apartado-pruebas`); para compilar se renombra a `mingw` y se vuelve a apartar.
+
+Siguiente acción: pruebas de Markel. Sin probar en partida todavía: ningún estático ni intercambio.

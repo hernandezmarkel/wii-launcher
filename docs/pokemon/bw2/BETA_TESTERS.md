@@ -1,5 +1,10 @@
 # Candidata privada de Pokémon Gen5 Expansion
 
+## Beta 2, candidata 3 (08/12/2026)
+
+ZIP local `build-pokemon/beta2-candidata-3/Gen5-Expansion-1.0-beta.2-candidata-3-Windows-x64.zip` (SHA-256 en `SHA256.txt`). Launcher `5339aa8`, mismo Gen5 que la candidata 2 (`688d1cc`). Añade estáticos y regalos, intercambios del juego y abrir, guardar y copiar ajustes de ZX (.rnqs). Se actualiza igual: sustituir los dos ejecutables y **Actualizar port**.
+
+Qué probar además: un legendario (Cobalion, o los Regis y Regigigas), un regalo (Eevee en Ciudad Porcelana), un fósil, un intercambio con especie pedida y su diálogo, y guardar un .rnqs y abrirlo en ZX 4.6.1.
 ## Beta 2, candidata 2 (08/12/2026)
 
 ZIP local `build-pokemon/beta2-candidata-2/Gen5-Expansion-1.0-beta.2-candidata-2-Windows-x64.zip` (SHA-256 en `SHA256.txt`). Launcher 1.1.0-beta.2 (`4482019`), runtime `0.1.0+688d1cccec` (Gen5 139, `romPatch: 2`, `dynamicEncounters: 1`). Sustituye a la primera Beta 2 local, que se conserva en `build-pokemon/beta2` como control.
