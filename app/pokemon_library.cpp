@@ -15,6 +15,7 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <thread>
 #include <utility>
 
 namespace wl {
@@ -122,7 +123,15 @@ std::optional<Gen5Config> gen5_config() {
     c.log_dir = local / "logs";
     c.state_root = roaming_app_data() / "WiiLauncher" / "pokemon" / "saves";
     // Antes de jugar una Randomlocke: migración de «Mejores movimientos» (solo los movimientos de los entrenadores).
-    c.prepare_random = prepare_random_run;
+    c.prepare_random = [](const std::filesystem::path& dir, const std::filesystem::path& rom, std::string& message) {
+        if (!prepare_random_run(dir, rom, message)) return false;
+        // Partidas creadas con un paquete anterior a 139b: se avisa; la reparación es opcional (ficha de la partida).
+        if (!story_items_problem(dir).empty())
+            message += std::string(message.empty() ? "" : " ") + "Esta Randomlocke se creó con un paquete anterior a "
+                       "Gen5 139b y la niña puede dar la Floettita en lugar del Mapa. Puedes repararla con «Reparar el "
+                       "Mapa» en la ficha de la partida.";
+        return true;
+    };
     c.crash_context = "launcher=" + upd::current_version();
     return c;
 }
@@ -297,7 +306,8 @@ void PokemonUi::View::tick_library() {
                 if (event.kind == EventKind::Ready) rom_paths[static_cast<std::size_t>(iter - installs.begin())].clear();
                 if (event.kind == EventKind::PlayRejected) notice = event.message;
                 // Aviso de la migración de «Mejores movimientos» y cierres inesperados: quedan a la vista.
-                if (event.kind == EventKind::Phase && event.message.find("«Mejores movimientos»") != std::string::npos)
+                if (event.kind == EventKind::Phase && (event.message.find("«Mejores movimientos»") != std::string::npos ||
+                                                       event.message.find("«Reparar el Mapa»") != std::string::npos))
                     notice = event.message;
                 if (event.kind == EventKind::Exited && event.message.rfind("El juego ", 0) == 0) notice = event.message;
             }
@@ -526,6 +536,74 @@ void PokemonUi::View::installation_page() {
     }
 }
 
+// Reparación opcional del Mapa en una Randomlocke creada con un paquete anterior a Gen5 139b. Solo con la
+// confirmación del jugador; trabaja en segundo plano y nunca toca el guardado.
+void PokemonUi::View::story_repair_card(const SaveSlot& slot, const Edition& edition) {
+    struct Repair {
+        std::mutex m;
+        std::string slot, problem, result;
+        bool running = false, checked = false;
+    };
+    static const auto shared = std::make_shared<Repair>();
+    const auto state = shared;
+    const auto config = gen5_config();
+    auto* port = adapter();
+    if (!config || !port) return;
+    const auto dir = config->state_root / slot.edition / pokemon::profile_folder(slot_folder(slot)) / "random";
+    std::string problem, result;
+    bool running;
+    {
+        std::lock_guard lock(state->m);
+        if (state->slot != slot.id) {
+            state->slot = slot.id;
+            state->checked = false;
+            state->result.clear();
+        }
+        if (!state->checked && !state->running) {
+            state->problem = story_items_problem(dir);
+            state->checked = true;
+        }
+        problem = state->problem;
+        result = state->result;
+        running = state->running;
+    }
+    if (!result.empty()) body(result.c_str());
+    if (problem.empty()) return;
+    body("Esta Randomlocke se creó con un paquete de expansión anterior a Gen5 139b: la niña de Ciudad Aspertia puede "
+         "dar la Floettita en lugar del Mapa.");
+    const auto rom = port->rom_image(edition.id);
+    if (button("Reparar el Mapa", false, !running && rom.has_value())) ImGui::OpenPopup("Reparar el Mapa");
+    if (ImGui::BeginPopupModal("Reparar el Mapa", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        body("Se moverán las megapiedras que ocupan los números del Mapa, Zahorí, Cámara Lucha, Piedra Magma, Pluma "
+             "Lunar, Caramelo Furia y Bloc amigos a sus números nuevos, como en el paquete 139b.");
+        body("El guardado, la semilla y el resto de la partida no cambian. Se guarda una copia en "
+             "random/respaldo-objetos-historia.");
+        body("Un objeto con esos números que ya tengas pasa a ser el objeto de la historia: la Floettita que te dio la "
+             "niña se convierte en el Mapa. Si conseguiste una de esas megapiedras de otra forma, también cambiará.");
+        if (button("Reparar", true)) {
+            {
+                std::lock_guard lock(state->m);
+                state->running = true;
+                state->result = "Reparando la partida…";
+            }
+            std::thread([state, dir, rom = *rom, id = slot.id] {
+                std::string message;
+                repair_story_items(dir, rom, message);
+                const auto after = story_items_problem(dir);
+                std::lock_guard lock(state->m);
+                state->running = false;
+                if (state->slot == id) {
+                    state->result = message;
+                    state->problem = after;
+                }
+            }).detach();
+            ImGui::CloseCurrentPopup();
+        }
+        if (button("Cancelar")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
 void PokemonUi::View::ds_page() {
     section("Pantallas y controles", "Ajustes del launcher para aplicar cuando el port confirme las capacidades. Puedes mantener valores globales o elegir otros por edición.");
     auto& override = ds_override[edition_index];
@@ -717,6 +795,7 @@ void PokemonUi::View::saves() {
                 coliseum_popup(slot, index);
             }
         }
+        if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) story_repair_card(slot, *edition);
         if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
         if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
     } else if (slot.state != SlotState::Trash) {

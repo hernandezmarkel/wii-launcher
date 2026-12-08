@@ -191,6 +191,7 @@ struct PokemonUi::View {
     void saves();
     void saves_cloud();
     void coliseum_popup(const pokemon::SaveSlot& slot, std::size_t edition);
+    void story_repair_card(const pokemon::SaveSlot& slot, const pokemon::Edition& edition);
     void open_random();
     void random_page();
     void random_advanced_page();

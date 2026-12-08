@@ -160,6 +160,8 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
         if (!read_all(auxiliary(candidate, suffix), *destination))
             return std::string("Falta o no se pudo leer el archivo G5RP") + suffix + " junto al paquete seleccionado.";
     }
+    // Paquetes anteriores a 139b: objetos de la historia ocupados por megapiedras (Mapa → Floettita).
+    if (const auto collision = story_item_collision_message(items); !collision.empty()) return collision;
     if (is_boundless_generation(candidate.parent_path().filename().u8string()) &&
         generation_id(patch, icons, items, abilities) != candidate.parent_path().filename().u8string())
         return "Los archivos del paquete no coinciden con la huella de su generación.";

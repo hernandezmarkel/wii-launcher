@@ -822,6 +822,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         return false;
     }
     if (cfg.seed.empty()) { error = "Falta la semilla."; return false; }
+    if (cfg.expansion && !story_item_collisions(expansion_items).empty()) {
+        error = story_item_collision_message(expansion_items);
+        return false;
+    }
     Data d;
     if (!load_all(rom, d, error)) return false;
     const auto all_known = [](const auto& ids, const auto& entries) {

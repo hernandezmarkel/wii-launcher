@@ -885,6 +885,16 @@ int main(int argc, char** argv) {
         std::cout << (ok ? "jugar" : "rechazar") << (message.empty() ? "" : ": ") << message << '\n';
         return ok ? 0 : 2;
     }
+    // repair-story-items <carpeta random> <rom base>: reparación opcional del Mapa (paquetes anteriores a 139b).
+    if (cmd == "repair-story-items" && argc == 4) {
+        const auto dir = std::filesystem::u8path(argv[2]);
+        const auto problem = wl::story_items_problem(dir);
+        std::cout << "antes: " << (problem.empty() ? "sin colisiones" : problem) << "\n";
+        std::string message;
+        const bool ok = wl::repair_story_items(dir, std::filesystem::u8path(argv[3]), message);
+        std::cout << (ok ? "ok: " : "error: ") << message << "\n";
+        return ok ? 0 : 2;
+    }
     // trainer-moves <rom base> <run.g5rp>: movimientos de los entrenadores de una partida (para comparar).
     if (cmd == "trainer-moves" && argc == 4) {
         const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));

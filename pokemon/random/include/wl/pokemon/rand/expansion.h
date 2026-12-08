@@ -257,6 +257,12 @@ bool widen_expansion_items(const NdsRom& rom, const Bytes& current_items, Bytes&
 inline constexpr std::pair<int, int> kStoryItemStones[] = {{442, 466}, {453, 492}, {458, 493}, {465, 494},
                                                           {471, 495}, {504, 496}, {437, 497}};
 
+// Objetos de la historia (kStoryItemStones) que una tabla G5IT todavía usa como megapiedra o Disco: los paquetes
+// anteriores a Gen5 139b. Con ellos la niña de Ciudad Aspertia entrega la Floettita en lugar del Mapa.
+std::vector<int> story_item_collisions(const Bytes& items_table);
+// Texto para el jugador con los objetos afectados (vacío si no hay colisiones).
+std::string story_item_collision_message(const Bytes& items_table);
+
 // Devuelve las piedras de kStoryItemStones a sus números nuevos y restaura los objetos de la historia con los
 // datos, textos y bolsillo de combate de la ROM original. La tabla G5IT conserva su versión.
 bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original, const Bytes& current_items,

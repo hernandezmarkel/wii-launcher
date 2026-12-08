@@ -3113,6 +3113,30 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
     return true;
 }
 
+std::vector<int> story_item_collisions(const Bytes& items_table) {
+    std::vector<int> out;
+    if (items_table.size() < kItemTableHeader || std::memcmp(items_table.data(), "G5IT", 4) != 0) return out;
+    for (const auto& [story, stone] : kStoryItemStones) {
+        (void)stone;
+        const auto row = kItemTableHeader + static_cast<std::size_t>(story) * kItemTableEntry;
+        if (row < items_table.size() && (items_table[row] == kMegaStoneKind || items_table[row] == kMemoryKind))
+            out.push_back(story);
+    }
+    return out;
+}
+
+std::string story_item_collision_message(const Bytes& items_table) {
+    static const std::map<int, const char*> names{{442, "Mapa"}, {453, "Pluma Lunar"}, {458, "Piedra Magma"},
+        {465, "Cámara Lucha"}, {471, "Zahorí"}, {504, "Caramelo Furia"}, {437, "Bloc amigos"}};
+    const auto ids = story_item_collisions(items_table);
+    if (ids.empty()) return {};
+    std::string list;
+    for (const int id : ids) list += (list.empty() ? "" : ", ") + std::string(names.at(id));
+    return "Este paquete de expansión es anterior a Gen5 139b: usa los números de objetos de la historia (" + list +
+           ") para megapiedras y, por ejemplo, la niña entregaría la Floettita en lugar del Mapa. Instala o actualiza "
+           "la expansión desde el launcher.";
+}
+
 bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original, const Bytes& current_items,
                                 Bytes& patch, Bytes& items, std::string& error) {
     if (current_items.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||

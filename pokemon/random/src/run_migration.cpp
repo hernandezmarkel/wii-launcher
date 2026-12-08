@@ -11,8 +11,11 @@
 #include "wl/mods/json.h"
 #include "wl/pokemon/model.h"
 #include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/gen5.h"
+#include "wl/pokemon/rand/nds.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 
@@ -48,7 +51,125 @@ void log_line(const fs::path& dir, const std::string& text) {
     std::ofstream(dir / "migraciones.log", std::ios::binary | std::ios::app) << text << '\n';
 }
 
+// Recuperación de una reparación interrumpida entre renombrados: run.json manda (como en la migración).
+void recover_story_repair(const fs::path& dir, const mods::Json& manifest) {
+    std::error_code ec;
+    for (const auto& [name, key] : {std::pair{"run.g5rp", "patchSha256"}, std::pair{"objetos.bin", "itemsSha256"}}) {
+        const auto pending = dir / (std::string(name) + ".nuevo");
+        if (!fs::exists(pending, ec)) continue;
+        if (manifest[key].str() == sha_file(pending)) {
+            fs::rename(pending, dir / name, ec);
+            log_line(dir, std::string("recuperación: se completó ") + name);
+        } else {
+            fs::remove(pending, ec);
+        }
+    }
+}
+
 }  // namespace
+
+std::string story_items_problem(const fs::path& dir) {
+    rand::Bytes items;
+    if (!read_all(dir / "objetos.bin", items)) return {};
+    return rand::story_item_collision_message(items);
+}
+
+bool repair_story_items(const fs::path& dir, const fs::path& rom, std::string& message) {
+    std::error_code ec;
+    const auto patch_file = dir / "run.g5rp", json_file = dir / "run.json", items_file = dir / "objetos.bin";
+    rand::Bytes text, before, items;
+    mods::Json manifest;
+    std::string error;
+    const auto fail = [&](const std::string& why) {
+        message = "No se reparó la partida: " + why + " La partida se conserva sin cambios.";
+        log_line(dir, "reparación de objetos de la historia no aplicada: " + why);
+        return false;
+    };
+    if (!read_all(json_file, text) ||
+        !mods::parse_json(std::string(text.begin(), text.end()), manifest, error, {256 * 1024, 6, 128 * 1024, 4096}))
+        return fail("no se pudo leer run.json.");
+    recover_story_repair(dir, manifest);
+    if (!read_all(patch_file, before) || !read_all(items_file, items)) return fail("faltan el parche o la tabla de objetos.");
+    const auto before_sha = rand::sha256_hex(before.data(), before.size());
+    const auto items_sha = rand::sha256_hex(items.data(), items.size());
+    if (before_sha != manifest["patchSha256"].str() || items_sha != manifest["itemsSha256"].str())
+        return fail("el parche o la tabla de objetos no coinciden con su huella.");
+    if (rand::story_item_collisions(items).empty()) {
+        message = "Esta partida ya tiene los objetos de la historia en su sitio.";
+        return true;
+    }
+    const auto space = fs::space(dir, ec);
+    if (!ec && space.available < before.size() * 3 + 16 * 1024 * 1024) return fail("no hay espacio libre suficiente.");
+
+    rand::NdsRom original, installed;
+    if (!original.open(rom, error) || !installed.open(rom, error) || !installed.apply_patch(before, error)) return fail(error);
+    rand::Bytes patch, new_items;
+    if (!rand::relocate_story_item_stones(installed, original, items, patch, new_items, error)) return fail(error);
+    if (!rand::story_item_collisions(new_items).empty()) return fail("quedaron objetos de la historia sin corregir.");
+
+    // Integridad: el resto de archivos y los rangos de código (ARM9) quedan igual.
+    rand::NdsRom repaired;
+    if (!repaired.open(rom, error) || !repaired.apply_patch(patch, error)) return fail(error);
+    if (repaired.file_count() != installed.file_count()) return fail("cambió el número de archivos.");
+    std::vector<std::size_t> allowed;
+    for (const char* path : {"a/0/2/4", "a/0/0/2", "a/2/2/8", "a/2/8/2", "a/0/2/5"})
+        if (const auto id = installed.file_id(path)) allowed.push_back(*id);
+    for (std::size_t id = 0; id < installed.file_count(); ++id) {
+        if (std::find(allowed.begin(), allowed.end(), id) != allowed.end()) continue;
+        rand::Bytes x, y;
+        installed.read_file(static_cast<std::uint16_t>(id), x);
+        repaired.read_file(static_cast<std::uint16_t>(id), y);
+        if (x != y) return fail("la verificación encontró otro archivo distinto (" + std::to_string(id) + ").");
+    }
+    for (const auto& [at, data] : installed.overlay())
+        if (at & rand::RomPatch::kArm9Range) {
+            const auto it = repaired.overlay().find(at);
+            if (it == repaired.overlay().end() || it->second != data) return fail("cambió un rango de código.");
+        }
+
+    // Copia de seguridad (una vez), «.nuevo», manifiesto y renombrados: run.json primero.
+    const auto backup = dir / "respaldo-objetos-historia";
+    if (!fs::exists(backup / "run.json", ec)) {
+        fs::create_directories(backup, ec);
+        if (ec || !write_all(backup / "run.g5rp", before.data(), before.size()) ||
+            !write_all(backup / "objetos.bin", items.data(), items.size()) ||
+            !write_all(backup / "run.json", text.data(), text.size()) || sha_file(backup / "run.g5rp") != before_sha)
+            return fail("no se pudo crear la copia de seguridad.");
+    }
+    const auto new_patch = dir / "run.g5rp.nuevo", new_items_file = dir / "objetos.bin.nuevo", new_json = dir / "run.json.nuevo";
+    const auto patch_sha = rand::sha256_hex(patch.data(), patch.size());
+    const auto table_sha = rand::sha256_hex(new_items.data(), new_items.size());
+    manifest.set("patchSha256", patch_sha);
+    manifest.set("itemsSha256", table_sha);
+    manifest.set("storyItemsRepair", 1);
+    manifest.set("storyItemsOriginalPatchSha256", before_sha);
+    const auto json = manifest.pretty();
+    const auto cleanup = [&] { for (const auto& f : {new_patch, new_items_file, new_json}) fs::remove(f, ec); };
+    if (!write_all(new_patch, patch.data(), patch.size()) || !write_all(new_items_file, new_items.data(), new_items.size()) ||
+        !write_all(new_json, json.data(), json.size()) || sha_file(new_patch) != patch_sha || sha_file(new_items_file) != table_sha) {
+        cleanup();
+        return fail("no se pudo escribir la versión reparada.");
+    }
+    const auto save_file = fs::absolute(dir, ec).parent_path() / "save.bin";
+    const auto save_before = fs::exists(save_file, ec) ? sha_file(save_file) : std::string("sin guardado");
+    fs::rename(new_json, json_file, ec);
+    if (ec) {
+        cleanup();
+        return fail("no se pudo activar la versión reparada.");
+    }
+    fs::rename(new_items_file, items_file, ec);
+    if (!ec) fs::rename(new_patch, patch_file, ec);
+    if (ec) {
+        message = "La reparación quedó a medias. Vuelve a pulsar «Continuar partida» para terminarla.";
+        return false;
+    }
+    const auto save_after = fs::exists(save_file, ec) ? sha_file(save_file) : std::string("sin guardado");
+    log_line(dir, "reparación de objetos de la historia: " + before_sha + " -> " + patch_sha + ". Guardado " +
+                      (save_before == save_after ? "idéntico." : "DISTINTO."));
+    message = "Partida reparada: los objetos de la historia (Mapa…) vuelven a su sitio. Copia anterior en "
+              "random/respaldo-objetos-historia.";
+    return true;
+}
 
 bool prepare_random_run(const fs::path& dir, const fs::path& rom, std::string& message) {
     message.clear();
@@ -64,6 +185,7 @@ bool prepare_random_run(const fs::path& dir, const fs::path& rom, std::string& m
         !mods::parse_json(std::string(text.begin(), text.end()), manifest, error, {256 * 1024, 6, 128 * 1024, 4096}))
         return true;  // el lanzador rechaza después un manifiesto dañado, con su mensaje
 
+    if (fs::exists(dir / "objetos.bin.nuevo", ec)) recover_story_repair(dir, manifest);
     // Recuperación: una migración interrumpida entre los dos renombrados se completa; una anterior se deshace.
     if (fs::exists(new_patch, ec)) {
         if (manifest["patchSha256"].str() == sha_file(new_patch)) {
