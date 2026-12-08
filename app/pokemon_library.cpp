@@ -3,6 +3,7 @@
 #include "wl/adapter.h"
 #include "wl/mods/json.h"
 #include "wl/pokemon/gen5.h"
+#include "wl/pokemon/toolchain.h"
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -88,6 +89,8 @@ std::optional<Gen5Config> gen5_config() {
     if (c.gen5.empty() || !fs::is_regular_file(c.gen5, ec)) return std::nullopt;
     if (const char* cc = std::getenv("WL_GEN5_CC")) c.cc = fs::u8path(cc);
     else for (const auto& r : roots) if (fs::is_regular_file(r / "mingw" / "bin" / "gcc.exe", ec)) { c.cc = r / "mingw" / "bin" / "gcc.exe"; break; }
+    // El GCC portátil que instala el propio launcher (compartido entre ports).
+    if (c.cc.empty()) c.cc = GccToolchain().installed_gcc();
     // Reutiliza el compilador que puede haber instalado el launcher de Mario Party 9.
     if (c.cc.empty()) {
         if (const char* appdata = std::getenv("LOCALAPPDATA")) {
@@ -394,7 +397,8 @@ void PokemonUi::View::installation_page() {
         if (i.state == PortState::Error && i.rom && button("Volver al estado de actualización")) i.state = PortState::UpdateAvailable;
     }
 #endif
-    section("Compilador", "La instalación necesita GCC de MinGW-w64 para Windows x64. Puedes elegir gcc.exe sin modificar el PATH.");
+    section("Compilador", "La instalación necesita GCC de MinGW-w64 para Windows x64. El launcher puede instalarlo solo, o puedes elegir tu gcc.exe sin modificar el PATH.");
+    toolchain_card(static_cast<bool>(i.operation));
     if (button("Elegir gcc.exe", false, cap.inspect && !i.operation)) choose_install_file(true);
     if (!prefs->get("pokemon.compiler").empty() && button("Usar detección automática", false, !i.operation)) {
         prefs->set("pokemon.compiler", "");

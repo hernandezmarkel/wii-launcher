@@ -2482,3 +2482,11 @@ Gen5 `b990546`, launcher con `restore_truncated_move_names`. Detalle en `QA_NOMB
 | Resumen con los cuatro nombres más anchos: antes cortados, después completos | PASS | PASS (después) |
 | Partida nueva: «Torm. Diamantes» en nombre, mayúsculas y tres mensajes | PASS | PASS |
 | Rust `text_fit` (reparto del exceso) y CTest 5 de 5 | PASS | |
+
+### 08/12/2026 · GCC automático
+
+| Caso | Resultado |
+| --- | --- |
+| Instalación desde cero, reutilización, huella incorrecta, descarga cancelada y continuada, restos limpiados, extracción fallida y cancelada, carpeta común (`wl_pokemon_toolchain_tests`) | PASS (7 casos) |
+| CTest completo | 6 de 6 |
+| Descarga real de nuwen.net | Pendiente del permiso de Markel |

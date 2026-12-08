@@ -1332,7 +1332,7 @@ Siguiente acción: con autorización, publicar la Beta 2 (rama, etiqueta y prere
 Markel no autoriza aún la Beta 2. Pide cuatro cambios conservando todas las correcciones; el candidato `build-pokemon/beta2` (launcher `9dded0a`, Gen5 `8f4d062`) queda como control de regresión.
 
 1. Nombres largos de movimiento: hecho. Gen5 `f9eeee2` y `b990546` ajustan por anchura dibujada cualquier línea que no cabe en su mapa de bits; el randomizador cambia «Tormenta de Diam» por «Torm. Diamantes» en partidas nuevas. [QA y atlas](QA_NOMBRES_MOVIMIENTOS.md)
-2. Instalación automática de GCC: pendiente.
+2. Instalación automática de GCC: hecho con pruebas sintéticas. GCC 15.2 de nuwen.net con huella fijada en `%LOCALAPPDATA%\WiiLauncher\toolchains`, compartido entre ports, con descarga que continúa, progreso, cancelación y limpieza de restos. Falta la descarga real, que necesita el permiso de Markel. [Detalle](TOOLCHAIN_AUTOMATICA.md)
 3. Encuentros dinámicos (estilo Añil): pendiente.
 4. Creador con paridad de Universal Pokémon Randomizer ZX 4.6.1: pendiente.
 

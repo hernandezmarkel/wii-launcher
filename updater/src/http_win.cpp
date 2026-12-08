@@ -155,9 +155,10 @@ public:
             return r;
         }
         std::ofstream file;
-        bool to_file = !req.to_file.empty() && r.status == 200;
+        // 206: el servidor atendió un «Range» para reanudar; el cuerpo continúa el archivo parcial.
+        bool to_file = !req.to_file.empty() && (r.status == 200 || r.status == 206);
         if (to_file) {
-            file.open(req.to_file, std::ios::binary | std::ios::trunc);
+            file.open(req.to_file, std::ios::binary | (r.status == 206 ? std::ios::app : std::ios::trunc));
             if (!file) {
                 r.error = "No se pudo escribir la descarga (¿disco lleno o sin permisos?).";
                 close();

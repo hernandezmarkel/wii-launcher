@@ -28,6 +28,16 @@ struct BoundlessJob {
     std::string edition, message;
 };
 
+// Instalación del GCC portátil compartido (pokemon_toolchain.cpp).
+struct ToolchainJob {
+    std::mutex mutex;
+    std::atomic<bool> cancel{false};
+    bool running = false, error = false, done = false;
+    int phase = 0;
+    std::uint64_t progress = 0, total = 0;
+    std::string message;
+};
+
 struct PokemonUi::View {
     enum class Screen { Home, Library, Edition, Appearance, Saves, NewGame, Random, Dual, Profile };
     struct Colors {
@@ -66,6 +76,7 @@ struct PokemonUi::View {
     std::shared_ptr<Picker> picker = std::make_shared<Picker>();
     // Preparación de las animaciones de Boundless (pokemon_boundless.cpp).
     std::shared_ptr<BoundlessJob> boundless = std::make_shared<BoundlessJob>();
+    std::shared_ptr<ToolchainJob> toolchain = std::make_shared<ToolchainJob>();
     std::vector<pokemon::Installation> installs;
     std::array<std::filesystem::path, 9> rom_paths;
     std::uint64_t next_operation = 1;
@@ -166,6 +177,9 @@ struct PokemonUi::View {
     void boundless_card();
     void choose_expansion_source(bool items);
     void tick_boundless();
+    // GCC automático: tarjeta con consentimiento, progreso y cancelación.
+    void toolchain_card(bool busy);
+    void start_toolchain();
     void ds_page();
     void saves();
     void saves_cloud();

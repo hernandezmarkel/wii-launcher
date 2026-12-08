@@ -6,6 +6,9 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+- El launcher puede instalar GCC por su cuenta: un botón descarga el compilador de nuwen.net, comprueba su huella, muestra el progreso y permite cancelar y continuar después. No necesita administrador ni cambia el PATH.
+- Los nombres de movimiento que no caben se juntan un poco en vez de cortarse, en todas las pantallas. Requiere «Actualizar port».
+
 ## [1.1.0-beta.2] - 2026-12-08
 
 - Los premios de los entrenadores tras el combate se sortean con «Regalos y premios». Se conservan los objetos clave, las MO y la opción aparte de MT.
