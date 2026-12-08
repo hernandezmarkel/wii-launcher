@@ -108,7 +108,7 @@ target_link_libraries(wl_account PUBLIC wl_mods crypt32)
 target_compile_options(wl_account PRIVATE -Wall -Wextra)
 target_compile_definitions(wl_account PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-add_library(wl_pokemon STATIC pokemon/src/model.cpp pokemon/src/random.cpp pokemon/src/gen5.cpp pokemon/src/slots.cpp pokemon/src/toolchain.cpp)
+add_library(wl_pokemon STATIC pokemon/src/model.cpp pokemon/src/random.cpp pokemon/src/gen5.cpp pokemon/src/slots.cpp pokemon/src/toolchain.cpp pokemon/src/zx_import.cpp)
 target_include_directories(wl_pokemon PUBLIC pokemon/include)
 target_link_libraries(wl_pokemon PRIVATE wl_mods)
 if(WIN32)

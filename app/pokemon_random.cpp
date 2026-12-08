@@ -1,9 +1,14 @@
 #include "pokemon_view.h"
 
+#include "wl/pokemon/zx_import.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <random>
 
 namespace wl {
@@ -484,6 +489,44 @@ void PokemonUi::View::random_exchange() {
             sync_seed();
             notice = "Preset cargado.";
         } else notice = "El preset guardado pertenece a otra edición o tiene un formato incompatible.";
+    }
+    if (ImGui::CollapsingHeader("Importar ajustes de Universal Pokémon Randomizer ZX 4.6.1")) {
+        body("Pega la cadena de ajustes de ZX (empieza por 322) o la ruta de un archivo .rnqs. Se traducen las reglas; la misma semilla no dará el mismo resultado que en ZX.");
+        ImGui::InputTextMultiline("##zx-settings", zx_settings.data(), zx_settings.size(), ImVec2(-FLT_MIN, px(70)));
+        if (button("Importar ajustes de ZX", true, zx_settings[0] != 0)) {
+            std::string data = zx_settings.data();
+            while (!data.empty() && std::isspace(static_cast<unsigned char>(data.back()))) data.pop_back();
+            std::string error;
+            const auto path = std::filesystem::u8path(data);
+            std::error_code ec;
+            if (data.size() > 5 && data.substr(data.size() - 5) == ".rnqs") {
+                std::ifstream in(path, std::ios::binary);
+                if (!in) error = "No se pudo abrir el archivo de ajustes de ZX.";
+                else data.assign(std::istreambuf_iterator<char>(in), {});
+            }
+            ZxImport imported;
+            if (error.empty() && import_zx_settings(data, random, imported, error)) {
+                zx_skipped = imported.skipped;
+                // Lo que esta edición no admite también se avisa y vuelve a su valor inicial.
+                for (const auto& f : fields) {
+                    const int value = imported.config[f.option];
+                    if (value == 0) continue;
+                    if (!option_available(f.option) && f.option != Option::LevelCap && f.option != Option::Nuzlocke)
+                        zx_skipped.push_back(std::string(f.name) + ": sin soporte en Blanco 2 / Negro 2 todavía");
+                    else if (!value_available(f.option, value))
+                        zx_skipped.push_back(std::string(f.name) + ": ese modo no tiene soporte en Blanco 2 / Negro 2");
+                }
+                random = std::move(imported.config);
+                sanitize_random();
+                sync_seed();
+                notice = "Ajustes de ZX importados" + (imported.rom_name.empty() ? std::string() : " (guardados con " + imported.rom_name + ")") +
+                         ". Revisa las pestañas antes de crear la partida.";
+            } else notice = error;
+        }
+        if (!zx_skipped.empty()) {
+            caption("No se importaron:");
+            for (const auto& line : zx_skipped) body(("· " + line).c_str());
+        }
     }
     if (ImGui::CollapsingHeader("Importar configuración JSON")) {
         ImGui::InputTextMultiline("##random-json", random_json.data(), random_json.size(), ImVec2(-FLT_MIN, px(105)));

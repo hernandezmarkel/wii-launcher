@@ -106,6 +106,8 @@ struct PokemonUi::View {
     std::array<char, 65> seed_buffer{};
     std::array<char, 100> random_search{};
     std::array<char, 65537> random_json{};
+    std::array<char, 4096> zx_settings{};      // cadena de ajustes de ZX o ruta de un archivo .rnqs
+    std::vector<std::string> zx_skipped;        // ajustes de ZX que no se pudieron importar
     int list_id = 0;
     // Partidas reales y randomizador (proveedor Gen5). Los trabajos pesados corren en otro hilo.
     struct RandomJob {

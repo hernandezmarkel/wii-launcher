@@ -1,4 +1,5 @@
 #include "wl/pokemon/model.h"
+#include "wl/pokemon/zx_import.h"
 #include "mock.h"
 
 #include <cstdlib>
@@ -200,14 +201,68 @@ void saved_and_private() {
     ds.keyboard[0] = ds.keyboard[1] = "A";
     CHECK(!validate(ds).empty());
 }
-int main() {
-    CHECK(editions.size() == 9);
+// Cadena de ajustes con el formato de ZX 4.6.1, escrita aquí byte a byte.
+std::string zx_string(const std::vector<std::uint8_t>& settings) {
+    std::vector<std::uint8_t> b = settings;
+    const std::string rom = "Pokemon Black 2 (U)";
+    b.push_back(static_cast<std::uint8_t>(rom.size()));
+    b.insert(b.end(), rom.begin(), rom.end());
+    std::uint32_t crc = 0xFFFFFFFFu;
+    for (auto x : b) { crc ^= x; for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u))); }
+    crc = ~crc;
+    for (int s = 24; s >= 0; s -= 8) b.push_back(static_cast<std::uint8_t>(crc >> s));
+    for (int k = 0; k < 4; ++k) b.push_back(0);
+    const char* abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out = "322";
+    for (std::size_t i = 0; i < b.size(); i += 3) {
+        const std::uint32_t v = b[i] << 16 | (i + 1 < b.size() ? b[i + 1] << 8 : 0) | (i + 2 < b.size() ? b[i + 2] : 0);
+        out += abc[v >> 18 & 63];
+        out += abc[v >> 12 & 63];
+        out += i + 1 < b.size() ? abc[v >> 6 & 63] : '=';
+        out += i + 2 < b.size() ? abc[v & 63] : '=';
+    }
+    return out;
+}
+void zx_settings() {
+    for (std::size_t i = 0; i < fields.size(); ++i) CHECK(static_cast<std::size_t>(fields[i].option) == i);
+    std::vector<std::uint8_t> s(51, 0);
+    s[1] = 0x01 | 0x02 | 0x10;      // seguir evoluciones, aleatorias, curvas unificadas
+    s[39] = 0x04;                   // todas las curvas
+    s[46] = 5;                      // lenta
+    s[4] = 0x01;                    // iniciales personalizados
+    s[5] = 0; s[7] = 3; s[9] = 6;   // Bulbasaur, Charmander, Squirtle (índice − 1)
+    s[13] = 0x10;                   // por tipo
+    s[15] = 0x02 | 0x80;            // por zona, por estación
+    s[16] = 0x01;                   // ratio mínimo
+    s[50] = 2 | (3 << 3);           // dos únicos de la Liga, ratio nivel 4
+    s[36] = 0x80 | (50 + 20);       // +20 % de nivel
+    s[37] = 0x40;                   // equilibrar precios: no se importa
+    s[32 + 3] = 1 << 3;             // texto instantáneo (bit 3 del entero big endian)
+    ZxImport out;
+    std::string error;
+    RandomConfig base;
+    base.edition = "pokemon-black-2";
+    CHECK(import_zx_settings(zx_string(s), base, out, error));
+    const auto& c = out.config;
+    CHECK(c[Option::BaseStats] == 2 && c[Option::BaseStatsFollow] == 1 && c[Option::ExpCurves] == 3 && c[Option::ExpCurve] == 5);
+    CHECK(c[Option::Starter] == 3 && c[Option::StarterCustom1] == 1 && c[Option::StarterCustom2] == 4 && c[Option::StarterCustom3] == 7);
+    CHECK(c[Option::TrainerDifficulty] == 6 && c[Option::Wild] == 4 && c[Option::WildTimeBased] == 1);
+    CHECK(c[Option::WildCatchRate] == 4 && c[Option::LeagueUnique] == 2 && c[Option::TrainerLevels] == 20);
+    CHECK(c[Option::FastestText] == 1 && c.edition == "pokemon-black-2" && out.rom_name == "Pokemon Black 2 (U)");
+    CHECK(out.skipped.size() == 1);
+    auto broken = zx_string(s);
+    broken[10] = broken[10] == 'A' ? 'B' : 'A';
+    CHECK(!import_zx_settings(broken, base, out, error));
+    CHECK(!import_zx_settings("321" + zx_string(s).substr(3), base, out, error));
+}
+int main() {    CHECK(editions.size() == 9);
     std::size_t pilots = 0;
     for (const auto& edition : editions) pilots += edition.pilot;
     CHECK(pilots == 2);
     port();
     random_rules();
     dual_rules();
+    zx_settings();
     saved_and_private();
     std::cout << "Contratos Pokémon: catálogo, port, reglas, partidas y privacidad.\n";
 }
