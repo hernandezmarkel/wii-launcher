@@ -585,6 +585,11 @@ std::vector<int> mega_stone_numbers() {
     // Tras las megapiedras, para los Discos de Silvally: más objetos del Lanzador (Tiraobjeto, Activaobjeto,
     // Quitaestado, Directo 3) y el 622, sin nombre. El 611 (Habilitador) se conserva: es el icono del Parche.
     for (int k : {612, 613, 614, 615, 622}) n.push_back(k);
+    // Seis de esos números son objetos que la historia sí entrega (el Mapa, el Zahorí…): sus piedras van a
+    // números que Blanco 2 y Negro 2 no reparten, en la misma posición de la lista.
+    for (auto& k : n)
+        for (const auto& [story, stone] : kStoryItemStones)
+            if (k == story) k = stone;
     return n;
 }
 
@@ -3105,6 +3110,94 @@ bool pack_g5sp_sprite(Narc& gfx, std::size_t slot, const Bytes& g5sp, std::strin
         if (palette.size() < 32) { error = "paleta inesperada"; return false; }
         std::copy(g5sp.begin() + static_cast<std::ptrdiff_t>(8 + p * 32), g5sp.begin() + static_cast<std::ptrdiff_t>(8 + p * 32 + 32), palette.end() - 32);
     }
+    return true;
+}
+
+bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original, const Bytes& current_items,
+                                Bytes& patch, Bytes& items, std::string& error) {
+    if (current_items.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
+        std::memcmp(current_items.data(), "G5IT", 4) != 0 || current_items[4] < 3 ||
+        installed.game_code() != original.game_code()) {
+        error = "Hace falta el paquete G5IT de la misma edición.";
+        return false;
+    }
+    const auto load = [](const NdsRom& rom, const char* path, Narc& narc) {
+        Bytes raw;
+        const auto id = rom.file_id(path);
+        return id && rom.read_file(*id, raw) && narc.parse(raw);
+    };
+    Narc data, base_data, text, base_text, battle, base_battle, shops, art;
+    if (!load(installed, "a/0/2/4", data) || !load(original, "a/0/2/4", base_data) ||
+        !load(installed, "a/0/0/2", text) || !load(original, "a/0/0/2", base_text) ||
+        !load(installed, "a/2/2/8", battle) || !load(original, "a/2/2/8", base_battle) ||
+        !load(installed, "a/2/8/2", shops) || !load(installed, "a/0/2/5", art) ||
+        data.files.size() <= kLastNativeItem || base_data.files.size() <= kLastNativeItem ||
+        text.files.size() <= kItemPlurals || base_text.files.size() <= kItemPlurals || battle.files.size() != 1 ||
+        base_battle.files.size() != 1 || battle.files.front().size() <= kLastNativeItem ||
+        base_battle.files.front().size() <= kLastNativeItem) {
+        error = "Faltan los datos, textos o bolsillos de objetos de la ROM o del paquete.";
+        return false;
+    }
+    items = current_items;
+    const std::array banks{kItemDescriptions, kItemNames, kItemPlurals};
+    using Messages = decltype(decode_gen5_raw(Bytes{}));
+    std::array<Messages, 3> labels, base_labels;
+    for (std::size_t i = 0; i < banks.size(); ++i) {
+        labels[i] = decode_gen5_raw(text.files[banks[i]]);
+        base_labels[i] = decode_gen5_raw(base_text.files[banks[i]]);
+        if (labels[i].size() <= kLastNativeItem || base_labels[i].size() <= kLastNativeItem) {
+            error = "Faltan los textos de objetos.";
+            return false;
+        }
+    }
+    auto& pockets = battle.files.front();
+    const auto& base_pockets = base_battle.files.front();
+    Bytes* icon_map = nullptr;
+    if (!art.files.empty() && art.files.back().size() >= 8 && std::memcmp(art.files.back().data(), "G5IO\x01\0", 6) == 0)
+        icon_map = &art.files.back();
+    int moved = 0;
+    for (const auto& [story, stone] : kStoryItemStones) {
+        const auto from = static_cast<std::size_t>(story), to = static_cast<std::size_t>(stone);
+        const auto row = [](std::size_t id) { return kItemTableHeader + id * kItemTableEntry; };
+        if (items[row(from)] != kMegaStoneKind) continue;  // ya corregido o sin piedra en este número
+        if (std::any_of(items.begin() + static_cast<std::ptrdiff_t>(row(to)),
+                        items.begin() + static_cast<std::ptrdiff_t>(row(to) + kItemTableEntry), [](auto b) { return b != 0; })) {
+            error = "El número " + std::to_string(stone) + " ya está ocupado en la tabla de objetos.";
+            return false;
+        }
+        std::copy_n(items.begin() + static_cast<std::ptrdiff_t>(row(from)), kItemTableEntry,
+                    items.begin() + static_cast<std::ptrdiff_t>(row(to)));
+        std::fill_n(items.begin() + static_cast<std::ptrdiff_t>(row(from)), kItemTableEntry, 0);
+        data.files[to] = data.files[from];
+        data.files[from] = base_data.files[from];
+        for (std::size_t i = 0; i < banks.size(); ++i) {
+            labels[i][to] = labels[i][from];
+            labels[i][from] = base_labels[i][from];
+        }
+        pockets[to] = pockets[from];
+        pockets[from] = base_pockets[from];
+        for (auto& list : shops.files)
+            for (std::size_t at = 0; at + 2 <= list.size(); at += 2)
+                if (u16(list, at) == story) put16(list, at, static_cast<std::uint32_t>(stone));
+        if (icon_map)
+            for (std::size_t at = 8; at + 6 <= icon_map->size(); at += 6)
+                if (u16(*icon_map, at) == story) put16(*icon_map, at, static_cast<std::uint32_t>(stone));
+        ++moved;
+    }
+    if (!moved) {
+        error = "El paquete ya tiene los objetos de la historia en su sitio.";
+        return false;
+    }
+    for (std::size_t i = 0; i < banks.size(); ++i)
+        text.files[banks[i]] = encode_gen5_raw(labels[i], text.files[banks[i]]);
+    RomPatch output(installed);
+    if (!output.replace_file(*installed.file_id("a/0/2/4"), data.build(), error) ||
+        !output.replace_file(*installed.file_id("a/0/0/2"), text.build(), error) ||
+        !output.replace_file(*installed.file_id("a/2/2/8"), battle.build(), error) ||
+        !output.replace_file(*installed.file_id("a/2/8/2"), shops.build(), error) ||
+        (icon_map && !output.replace_file(*installed.file_id("a/0/2/5"), art.build(), error)))
+        return false;
+    patch = output.serialize();
     return true;
 }
 

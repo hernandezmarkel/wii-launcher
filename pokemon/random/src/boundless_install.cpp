@@ -194,6 +194,24 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
         return "La expansión activa está dañada. Selecciona una copia válida del paquete activo para repararla.";
     // Volver a elegir el paquete que ya está activo no es una migración: no hay nada que cambiar.
     if (patch == old_patch && items == old_items && icons == old_icons && abilities == old_abilities) return {};
+    // El mismo paquete con los objetos de la historia devueltos a su sitio (Mapa, Zahorí…) sustituye al activo
+    // entero: no añade objetos que migrar.
+    if (icons == old_icons && abilities == old_abilities && items.size() == old_items.size() && items != old_items) {
+        Bytes relocated = old_items;
+        constexpr std::size_t header = 16, entry = 8;
+        for (const auto& [story, stone] : kStoryItemStones) {
+            const auto from = header + static_cast<std::size_t>(story) * entry;
+            const auto to = header + static_cast<std::size_t>(stone) * entry;
+            if (to + entry > relocated.size() || relocated[from] == 0 ||
+                std::any_of(relocated.begin() + static_cast<std::ptrdiff_t>(to),
+                            relocated.begin() + static_cast<std::ptrdiff_t>(to + entry), [](auto b) { return b != 0; }))
+                continue;
+            std::copy_n(relocated.begin() + static_cast<std::ptrdiff_t>(from), entry,
+                        relocated.begin() + static_cast<std::ptrdiff_t>(to));
+            std::fill_n(relocated.begin() + static_cast<std::ptrdiff_t>(from), entry, 0);
+        }
+        if (relocated == items) return publish_generation(directory, active, patch, icons, items, abilities);
+    }
     const bool alcremie = icons != old_icons &&
         item_table_minimum_capacity(std::string_view(reinterpret_cast<const char*>(items.data()), items.size())) ==
             kAlcremieCapacity &&

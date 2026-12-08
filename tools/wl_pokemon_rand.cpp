@@ -319,9 +319,11 @@ int main(int argc, char** argv) {
     const bool dex_measurements = cmd == "append-dex-measurements" && argc == 6;
     const bool alcremie_forms = cmd == "append-alcremie-forms" && argc == 6;
     const bool sweets = cmd == "append-sweets" && argc == 6;
+    // fix-story-items <rom> <paquete> <directorio nuevo>: devuelve el Mapa, el Zahorí, etc. a la historia.
+    const bool story = cmd == "fix-story-items" && argc == 5;
     if ((cmd == "migrate-items" && argc == 6) || medicines || widen || qa_alias || booster || candies || mochis ||
         fresh || held || seeds || goggles || competitive || evolution || gold_cap || fossils || beast_ball || nectars ||
-        galarica || dex_measurements || alcremie_forms || sweets) {
+        galarica || dex_measurements || alcremie_forms || sweets || story) {
         namespace fs = std::filesystem;
         const auto source = fs::u8path(argv[2]);
         const auto previous = fs::u8path(argv[3]);
@@ -348,7 +350,11 @@ int main(int argc, char** argv) {
         }
         const auto old_items = read_bytes(sidecar(previous, ".objetos"));
         bool prepared;
-        if (booster) {
+        if (story) {
+            NdsRom vanilla;
+            prepared = vanilla.open(source, error) &&
+                       relocate_story_item_stones(installed, vanilla, old_items, patch, items, error);
+        } else if (booster) {
             // Nombre de PokéAPI (1696, español). La descripción abrevia la oficial para caber en tres líneas.
             // Donante: Piedra Eterna (229), sin efectos en combate; el efecto lo aplica gen5. Precio 0: no se vende.
             AliasItem energy{std::atoi(argv[5]), 229, 0, "E. Potenciadora",  // el nombre admite 16 caracteres

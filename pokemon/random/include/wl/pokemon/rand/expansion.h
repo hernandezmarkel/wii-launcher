@@ -250,6 +250,17 @@ bool append_alias_items(const NdsRom& rom, const Bytes& current_items, const std
 bool widen_expansion_items(const NdsRom& rom, const Bytes& current_items, Bytes& patch, Bytes& items,
                            std::string& error);
 
+// Objetos que la historia de Blanco 2 / Negro 2 entrega y que los paquetes hasta Gen5 139 usaban como megapiedras
+// (Mapa, Pluma Lunar, Piedra Magma, Cámara Lucha, Zahorí y Caramelo Furia), con el número nuevo de su piedra.
+// Los nuevos son la Gracídea y Bonguri Balls de Cuarta Generación, que estas ediciones no reparten.
+inline constexpr std::pair<int, int> kStoryItemStones[] = {{442, 466}, {453, 492}, {458, 493},
+                                                          {465, 494}, {471, 495}, {504, 496}};
+
+// Devuelve las piedras de kStoryItemStones a sus números nuevos y restaura los objetos de la historia con los
+// datos, textos y bolsillo de combate de la ROM original. La tabla G5IT conserva su versión.
+bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original, const Bytes& current_items,
+                                Bytes& patch, Bytes& items, std::string& error);
+
 // 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.
 int expansion_ability_format(const Bytes& table);
 
