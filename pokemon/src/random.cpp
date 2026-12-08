@@ -110,7 +110,7 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::ItemsSensible,C::Foes,"itemsSensible","Objetos con sentido","Sin objetos que perjudican a quien los lleva.",0,1,0,nullptr},
     {O::ItemsHighest,C::Foes,"itemsHighest","Solo el de nivel más alto","Solo el Pokémon de más nivel lleva objeto.",0,1,0,nullptr},
     {O::DoubleBattles,C::Foes,"doubleBattles","Combates dobles","Los entrenadores con dos o más Pokémon combaten en doble.",0,1,0,nullptr},
-    {O::BetterMovesets,C::Foes,"betterMovesets","Mejores movimientos","Los Pokémon de los entrenadores llevan sus mejores movimientos de nivel, MT y huevo.",0,1,0,nullptr},
+    {O::BetterMovesets,C::Foes,"betterMovesets","Mejores movimientos","Los entrenadores mejoran algunos movimientos con opciones de nivel, MT y huevo. La mejora es moderada y crece con la aventura, sin repetir siempre los más fuertes.",0,1,0,nullptr},
     // --- Pokémon salvajes ---
     {O::WildRestriction,C::Wild,"wildRestriction","Restricción","«Atrápalos a todos» reparte todas las especies antes de repetir.",0,3,0,"Ninguna\0Potencia similar\0Atrápalos a todos\0Zonas por tipo\0"},
     {O::WildTimeBased,C::Wild,"wildTimeBased","Encuentros por estación","Cada estación del año se sortea por separado.",0,1,0,nullptr},

@@ -837,7 +837,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     const std::string& seed = cfg.seed;
     // El creador ZX parte de las reglas de Beta 2 (rival, premios, extras).
     const bool beta2 = gen5_algorithm_for(cfg) == std::string_view(gen5_beta2_algorithm) ||
-                       gen5_algorithm_for(cfg) == std::string_view(gen5_zx_algorithm);
+                       gen5_algorithm_for(cfg) == std::string_view(gen5_zx_algorithm) ||
+                       gen5_algorithm_for(cfg) == std::string_view(gen5_moves_algorithm);
+    // «Mejores movimientos» (v2): se sortean al final, con los datos definitivos de la partida (trainer_moves.cpp).
+    const bool better_moves = gen5_algorithm_for(cfg) == std::string_view(gen5_moves_algorithm);
     const bool zx_mode = gen5_uses_zx(cfg);
     std::vector<std::string> zx_summary;
     std::set<std::string> zx_changed;
@@ -1720,14 +1723,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     if (!cfg[O::ItemsHighest] || &m == &*top) { m.item = held.pick(trainer_items); ++zx_items; }
             }
             const bool with_items = has_items || give_items;
-            // Mejores movimientos (nivel, huevo y MT) o solo Metrónomo (ZX).
-            const bool metronome = zx_mode && cfg[O::Moves] == 3, better = zx_mode && cfg[O::BetterMovesets] && !metronome;
+            // Mejores movimientos (se rellenan al final, ver better_moves) o solo Metrónomo (ZX).
+            const bool metronome = zx_mode && cfg[O::Moves] == 3, better = better_moves;
             for (auto& m : team) {
                 if (metronome) m.moves = {kMetronome, 0, 0, 0};
-                else if (better)
-                    m.moves = zx::best_moves(d.learnsets, d.eggs, d.personal, c, u16(m.base, 4), u16(m.base, 2), [&](int id) {
-                        return !blocked_in_run(c, id) && !contains(cfg.move_exclude, id);
-                    });
+                else if (better) m.moves = {};
             }
             if (zx_mode && cfg[O::DoubleBattles] && tr[2] == 0 && team.size() >= 2) { tr[2] = 1; ++doubles; }
             // Con especies nuevas, los movimientos fijos ya no corresponden: se usan los del nivel (sin OHKO).
@@ -1780,7 +1780,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         if (zx_items) summary.push_back("Objetos para entrenadores: " + std::to_string(zx_items) + ".");
         if (doubles) summary.push_back("Combates dobles: " + std::to_string(doubles) + " entrenadores.");
         if (evolved) summary.push_back("Evoluciones completas por nivel: " + std::to_string(evolved) + ".");
-        if (zx_mode && cfg[O::BetterMovesets]) summary.push_back("Entrenadores con sus mejores movimientos.");
+        if (better_moves) summary.push_back("Entrenadores con movimientos mejorados de forma moderada.");
         if (mons || blocked || extras || (beta2 && cfg[O::TrainerSize]) || cfg[O::Held] || zx_mode) {
             changed.insert(kTrainers);
             changed.insert(kTrainerMons);
@@ -2377,6 +2377,13 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         out.extras = std::move(file);
         summary.push_back("Extras: Caramelo Infinito en objetos clave y " + std::to_string(eggs) +
                           " huevos distintos en las cajas 4 y 5.");
+    }
+
+    if (better_moves) {
+        const TrainerMovesData moves_data{d.learnsets, d.eggs, d.personal, d.moves, machine_moves, cfg.seed, cfg.edition,
+            [&](int id) { return !blocked_in_run(c, id) && !contains(cfg.move_exclude, id); }};
+        apply_trainer_moves_v2(moves_data, d.trainers, d.mons);
+        changed.insert(kTrainerMons);
     }
 
     // --- Parche ---

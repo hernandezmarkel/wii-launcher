@@ -4,12 +4,17 @@
 #include "wl/mods/json.h"
 #include "wl/pokemon/gen5.h"
 #include "wl/pokemon/toolchain.h"
+#include "wl/pokemon/rand/run_migration.h"
+#include "wl/update.h"
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
+#include <fstream>
+#include <iterator>
 #include <utility>
 
 namespace wl {
@@ -116,7 +121,69 @@ std::optional<Gen5Config> gen5_config() {
     c.data_dir = local / "cache";
     c.log_dir = local / "logs";
     c.state_root = roaming_app_data() / "WiiLauncher" / "pokemon" / "saves";
+    // Antes de jugar una Randomlocke: migración de «Mejores movimientos» (solo los movimientos de los entrenadores).
+    c.prepare_random = prepare_random_run;
+    c.crash_context = "launcher=" + upd::current_version();
     return c;
+}
+
+// Quita la carpeta del usuario de un texto: el informe no lleva su nombre de cuenta de Windows.
+std::string without_user_paths(std::string text) {
+    for (const char* var : {"USERPROFILE", "LOCALAPPDATA", "APPDATA"}) {
+        const char* value = std::getenv(var);
+        if (!value || !*value) continue;
+        for (std::string path : {std::string(value), [&] { std::string s = value; std::replace(s.begin(), s.end(), '\\', '/'); return s; }()}) {
+            for (std::size_t at; (at = text.find(path)) != std::string::npos;) text.replace(at, path.size(), std::string("%") + var + "%");
+        }
+    }
+    return text;
+}
+
+std::string tail_of(const std::filesystem::path& file, std::size_t max_bytes) {
+    std::ifstream f(file, std::ios::binary);
+    if (!f) return {};
+    std::string text((std::istreambuf_iterator<char>(f)), {});
+    if (text.size() > max_bytes) text = "[…]" + text.substr(text.size() - max_bytes);
+    return text;
+}
+
+// Junta en un .txt de Descargas los últimos informes de crash del juego y los registros de la última partida
+// y la anterior. Sin guardados, ROM ni rutas personales. Devuelve el archivo o vacío si no había nada.
+std::filesystem::path export_error_report(const Gen5Config& config, const std::string& edition, std::string& error) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    std::vector<fs::path> crashes;
+    for (const auto& entry : fs::directory_iterator(config.log_dir / "crash", ec))
+        if (entry.path().extension() == ".txt") crashes.push_back(entry.path());
+    std::sort(crashes.begin(), crashes.end());  // Nombre con fecha y hora: el último es el más reciente.
+    if (crashes.size() > 3) crashes.erase(crashes.begin(), crashes.end() - 3);
+    std::string text = "Informe de errores de Pokémon (Wii Launcher " + upd::current_version() + ")\nEdición: " + edition + "\n";
+    for (const auto& c : crashes) text += "\n===== " + c.filename().string() + " =====\n" + tail_of(c, 256 * 1024);
+    bool any = !crashes.empty();
+    for (const char* name : {"-run.log", "-run.prev.log", "-coliseo.log"}) {
+        const auto log = config.log_dir / (edition + name);
+        if (!fs::exists(log, ec)) continue;
+        any = true;
+        text += "\n===== " + edition + name + " (final) =====\n" + tail_of(log, 64 * 1024);
+    }
+    if (!any) {
+        error = "No hay informes de errores ni registros de partida de esta edición.";
+        return {};
+    }
+    fs::path folder = config.log_dir;
+    if (const char* home = std::getenv("USERPROFILE"); home && fs::is_directory(fs::u8path(home) / "Downloads", ec))
+        folder = fs::u8path(home) / "Downloads";
+    char stamp[32];
+    const std::time_t now = std::time(nullptr);
+    std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", std::localtime(&now));
+    const auto out = folder / ("informe-errores-pokemon-" + edition + "-" + stamp + ".txt");
+    std::ofstream f(out, std::ios::binary | std::ios::trunc);
+    f << without_user_paths(text);
+    if (!f.flush()) {
+        error = "No se pudo escribir el informe en " + folder.filename().string() + ".";
+        return {};
+    }
+    return out;
 }
 }  // namespace
 
@@ -229,6 +296,10 @@ void PokemonUi::View::tick_library() {
                 settle_until = ImGui::GetTime() + 0.10;  // Da a las tarjetas autoredimensionables otro fotograma.
                 if (event.kind == EventKind::Ready) rom_paths[static_cast<std::size_t>(iter - installs.begin())].clear();
                 if (event.kind == EventKind::PlayRejected) notice = event.message;
+                // Aviso de la migración de «Mejores movimientos» y cierres inesperados: quedan a la vista.
+                if (event.kind == EventKind::Phase && event.message.find("«Mejores movimientos»") != std::string::npos)
+                    notice = event.message;
+                if (event.kind == EventKind::Exited && event.message.rfind("El juego ", 0) == 0) notice = event.message;
             }
         }
     }
@@ -444,6 +515,14 @@ void PokemonUi::View::installation_page() {
         if (port) report += "\nRegistros locales: %LOCALAPPDATA%\\WiiLauncher\\pokemon\\logs";
         ImGui::SetClipboardText(report.c_str());
         notice = "Diagnóstico copiado al portapapeles.";
+    }
+    if (port && button("Exportar informe de errores")) {
+        std::string error;
+        if (const auto config = gen5_config()) {
+            const auto file = export_error_report(*config, i.edition, error);
+            notice = file.empty() ? error : "Informe guardado en Descargas: " + file.filename().string() +
+                ". Envíalo al equipo; no lleva guardados, ROM ni el nombre de tu cuenta.";
+        }
     }
 }
 

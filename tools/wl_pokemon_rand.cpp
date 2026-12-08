@@ -10,6 +10,7 @@
 #include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
+#include "wl/pokemon/rand/run_migration.h"
 #include "wl/mods/json.h"
 #include <zlib.h>
 
@@ -854,6 +855,62 @@ int main(int argc, char** argv) {
         if (alcremie_forms) capacity = std::max(capacity, kAlcremieCapacity);
         std::cout << "Paquete G5IT v" << int(items[4]) << " preparado. Requiere Gen5 "
                   << (capacity ? capacity : 106) << ".\n";
+        return 0;
+    }
+    // migrate-moves <rom base> <run.g5rp> <run.json> <salida.g5rp>: migración de «Mejores movimientos» v1 → v2.
+    if (cmd == "migrate-moves" && argc == 6) {
+        const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));
+        const Bytes run(patch_text.begin(), patch_text.end());
+        wl::mods::Json manifest;
+        if (!wl::mods::parse_json(read_text(std::filesystem::u8path(argv[4])), manifest, error)) { std::cerr << "run.json: " << error << '\n'; return 1; }
+        wl::pokemon::RandomConfig config;
+        if (!wl::pokemon::import_random(manifest["config"].str(), config, error)) { std::cerr << "config: " << error << '\n'; return 1; }
+        const auto algorithm = manifest["algorithm"].str();
+        if (!needs_trainer_moves_migration(config, algorithm, static_cast<int>(manifest["trainerMovesMigration"].num()))) {
+            std::cout << "{\"migrar\":false,\"algoritmo\":\"" << algorithm << "\"}\n";
+            return 0;
+        }
+        TrainerMovesMigration out;
+        if (!migrate_trainer_moves(std::filesystem::u8path(argv[2]), run, config, out, error)) { std::cerr << error << '\n'; return 1; }
+        std::ofstream(std::filesystem::u8path(argv[5]), std::ios::binary).write(reinterpret_cast<const char*>(out.patch.data()), static_cast<std::streamsize>(out.patch.size()));
+        std::cout << "{\"migrar\":true,\"pokemon\":" << out.mons << ",\"entrenadores\":" << out.trainers
+                  << ",\"movimientos\":" << out.changed_moves << ",\"bytes\":" << out.allowed.size()
+                  << ",\"sha256\":\"" << sha256_hex(out.patch.data(), out.patch.size()) << "\"}\n" << out.report << '\n';
+        return 0;
+    }
+    // prepare-run <carpeta random> <rom base>: lo mismo que hace el launcher antes de jugar (para pruebas con copias).
+    if (cmd == "prepare-run" && argc == 4) {
+        std::string message;
+        const bool ok = wl::prepare_random_run(std::filesystem::u8path(argv[2]), std::filesystem::u8path(argv[3]), message);
+        std::cout << (ok ? "jugar" : "rechazar") << (message.empty() ? "" : ": ") << message << '\n';
+        return ok ? 0 : 2;
+    }
+    // trainer-moves <rom base> <run.g5rp>: movimientos de los entrenadores de una partida (para comparar).
+    if (cmd == "trainer-moves" && argc == 4) {
+        const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));
+        const Bytes run(patch_text.begin(), patch_text.end());
+        NdsRom image;
+        if (!image.open(std::filesystem::u8path(argv[2]), error) || !image.apply_patch(run, error)) { std::cerr << error << '\n'; return 1; }
+        Narc trainers, mons, moves;
+        Bytes b;
+        if (!image.read_file(*image.file_id("a/0/9/1"), b) || !trainers.parse(b) || !image.read_file(*image.file_id("a/0/9/2"), b) ||
+            !mons.parse(b) || !image.read_file(*image.file_id("a/0/2/1"), b) || !moves.parse(b)) { std::cerr << "ilegible\n"; return 1; }
+        for (std::size_t t = 1; t < trainers.files.size() && t < mons.files.size(); ++t) {
+            const auto& tr = trainers.files[t];
+            if (tr.size() < 20 || !(tr[0] & 1)) continue;
+            const std::size_t stride = 8 + (tr[0] & 2 ? 2 : 0) + 8, at_moves = 8 + (tr[0] & 2 ? 2 : 0);
+            for (int k = 0; k < tr[3] && (static_cast<std::size_t>(k) + 1) * stride <= mons.files[t].size(); ++k) {
+                const auto& raw = mons.files[t];
+                const std::size_t at = static_cast<std::size_t>(k) * stride;
+                std::cout << t << '\t' << k << '\t' << u16(raw, at + 4) << '\t' << u16(raw, at + 2);
+                for (int j = 0; j < 4; ++j) {
+                    const int id = u16(raw, at + at_moves + static_cast<std::size_t>(j) * 2);
+                    const auto& m = id > 0 && static_cast<std::size_t>(id) < moves.files.size() ? moves.files[static_cast<std::size_t>(id)] : Bytes{};
+                    std::cout << '\t' << id << ':' << (m.size() > 4 ? static_cast<int>(m[3]) : 0);
+                }
+                std::cout << '\n';
+            }
+        }
         return 0;
     }
     NdsRom rom;

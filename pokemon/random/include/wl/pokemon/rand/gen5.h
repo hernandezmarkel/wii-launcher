@@ -5,6 +5,9 @@
 #include "wl/pokemon/rand/nds.h"
 
 #include <array>
+#include <filesystem>
+#include <functional>
+#include <string_view>
 #include <map>
 #include <set>
 #include <string>
@@ -18,6 +21,11 @@ inline constexpr const char* gen5_rewards_algorithm = "wl-rand-gen5-8";
 inline constexpr const char* gen5_beta2_algorithm = "wl-rand-gen5-9";
 // Creador con paridad de ZX 4.6.1: cualquier opción nueva o modo nuevo de una opción anterior.
 inline constexpr const char* gen5_zx_algorithm = "wl-rand-gen5-10";
+// Igual que la 10, con «Mejores movimientos» de entrenadores moderado y aleatorio (trainer_moves.cpp).
+inline constexpr const char* gen5_moves_algorithm = "wl-rand-gen5-11";
+// Versión de la migración de movimientos de entrenadores de las partidas wl-rand-gen5-10 con «Mejores
+// movimientos». También forma parte del flujo de azar, así que la 11 produce lo mismo que una partida migrada.
+inline constexpr int kTrainerMovesMigration = 1;
 inline bool gen5_uses_zx(const RandomConfig& config) {
     for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
         if (config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
@@ -26,7 +34,8 @@ inline bool gen5_uses_zx(const RandomConfig& config) {
            config[Option::Shops] > 1;
 }
 inline const char* gen5_algorithm_for(const RandomConfig& config) {
-    if (gen5_uses_zx(config)) return gen5_zx_algorithm;
+    if (gen5_uses_zx(config))
+        return config[Option::BetterMovesets] && config[Option::Moves] != 3 ? gen5_moves_algorithm : gen5_zx_algorithm;
     if (!config[Option::Progressive] && !config[Option::TrainerExtras] && !config[Option::WildDynamic] &&
         (config.algorithm == gen5_rewards_algorithm || config.algorithm == gen5_expansion_algorithm ||
          config.algorithm == gen5_algorithm)) {
@@ -95,5 +104,41 @@ struct Gen5Scan {
     std::array<int, 3> first_rival{};
 };
 bool scan_gen5(const NdsRom& rom, const Bytes& patch, const Gen5Catalog& catalog, Gen5Scan& out, std::string& error, bool wide_abilities = false);
+
+// ---- «Mejores movimientos» v2 y migración de partidas existentes (trainer_moves.cpp) ----
+// Datos de la partida que usa el sorteo: aprendizaje, huevo, fichas (compatibilidad con MT), datos de movimiento
+// y los movimientos de las MT de la partida.
+struct TrainerMovesData {
+    const Narc& learnsets;
+    const Narc& eggs;
+    const Narc& personal;
+    const Narc& moves;
+    const std::array<int, 101>& machines;
+    std::string seed, edition;
+    std::function<bool(int)> allowed;  // sin OHKO, Metrónomo ni movimientos excluidos
+};
+int trainer_moves_percent(int level);  // intensidad de mejora de la banda del nivel (10–30)
+std::array<int, 4> trainer_moves_v2(const TrainerMovesData& data, int species, int level, int trainer, int slot);
+// Reescribe solo los cuatro movimientos de los Pokémon de entrenador que llevan movimientos propios. Devuelve
+// cuántos Pokémon se procesaron.
+int apply_trainer_moves_v2(const TrainerMovesData& data, const Narc& trainers, Narc& mons);
+
+struct TrainerMovesMigration {
+    Bytes patch;                         // run.g5rp migrado (mismo tamaño y rangos)
+    std::vector<std::uint64_t> allowed;  // posiciones de la ROM cambiadas (solo movimientos)
+    int trainers = 0, mons = 0, changed_moves = 0;
+    std::string report;                  // comprobación de integridad, legible
+};
+// ¿Necesita la partida la migración? Solo wl-rand-gen5-10 con «Mejores movimientos» y sin Metrónomo, y si no se
+// aplicó ya esta versión.
+bool needs_trainer_moves_migration(const RandomConfig& config, std::string_view manifest_algorithm, int applied_version);
+// Lee la partida (ROM base + run.g5rp), sortea de nuevo los movimientos de entrenadores con la versión 2 y escribe
+// solo esos bytes en una copia del parche. Comprueba la integridad antes de devolver.
+bool migrate_trainer_moves(const std::filesystem::path& base_rom, const Bytes& run_patch, const RandomConfig& config,
+                           TrainerMovesMigration& out, std::string& error);
+// Integridad: mismos rangos y cabecera, un único rango distinto, todos los archivos idénticos salvo los equipos y,
+// en los equipos, solo campos de movimiento distintos.
+bool verify_trainer_moves_migration(const std::filesystem::path& base_rom, const Bytes& before, const Bytes& after,
+                                    std::string& report, std::string& error);
 
 }  // namespace wl::pokemon::rand

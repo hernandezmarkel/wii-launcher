@@ -751,6 +751,31 @@ int wide_item_table_capacity(const fs::path& path, int format) {
     return item_table_minimum_capacity(std::string_view(table, sizeof table));
 }
 
+// Texto de un cierre inesperado. 70: el juego se detuvo por un estado que no sabe manejar; 71: fallo interno;
+// otro código: Windows cerró el proceso (por ejemplo 0xC0000005). Siempre hay informe en logs\crash.
+std::string unexpected_exit_text(long long code) {
+    char hex[32];
+    std::snprintf(hex, sizeof hex, "0x%08llX", static_cast<unsigned long long>(code) & 0xFFFFFFFFull);
+    const std::string what = code == 70 ? "se detuvo por un error del juego" : code == 71 ? "tuvo un fallo interno" : "se cerró de forma inesperada";
+    return "El juego " + what + " (código " + (code == 70 || code == 71 ? std::to_string(code) : std::string(hex)) +
+           "). Tu última partida guardada está a salvo. Usa «Exportar informe de errores» para enviarlo al equipo.";
+}
+
+// Contexto para los informes de crash: versiones, edición, modo y partida. Sin rutas ni datos del jugador.
+std::wstring crash_context(Shared& s, const PortRequest& r, bool random) {
+    std::string text = s.config.crash_context;
+    if (!text.empty() && text.back() != '\n') text += '\n';
+    {
+        std::lock_guard lock(s.m);
+        text += "runtime=" + s.version + "\nexpansionCapability=" + std::to_string(s.expansion_capacity) + "\n";
+    }
+    text += "edition=" + r.edition + "\nslot=" + profile_folder(r.profile_id) + "\nmode=" +
+            (r.coliseum ? "coliseo" : random ? "randomlocke" : "normal") + "\n";
+    std::wstring out;
+    for (unsigned char c : text) out += c < 0x80 ? static_cast<wchar_t>(c) : L'?';
+    return out;
+}
+
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch, runtime_has_coliseum;
@@ -823,6 +848,14 @@ void do_play(Shared& s, PortRequest r) {
     const auto random_dir = state_dir / "random";
     const auto patch_file = random_dir / "run.g5rp";
     const auto manifest_file = random_dir / "run.json";
+    std::string migration_notice;
+    if (s.config.prepare_random && fs::exists(patch_file, ec) && fs::exists(manifest_file, ec) &&
+        !s.config.prepare_random(random_dir, cache / "rom.nds", migration_notice)) {
+        s.emit({EventKind::PlayRejected, r.edition, r.operation, migration_notice});
+        finish(s, r.edition);
+        return;
+    }
+    if (!migration_notice.empty()) s.emit({EventKind::Phase, r.edition, r.operation, migration_notice});
     const bool has_patch = fs::exists(patch_file, ec);
     const bool has_manifest = fs::exists(manifest_file, ec);
     const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
@@ -999,14 +1032,25 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_ABILITY_MAP", ability_map},
         {L"GEN5_ITEMS", items},
         {L"GEN5_ENCOUNTERS", encounters},
-        {L"GEN5_EXTRAS", extras}};
-    auto res = play(s.config.gen5, args, env, s.log(r.edition, r.coliseum ? "coliseo" : "run"),
+        {L"GEN5_EXTRAS", extras},
+        {L"GEN5_CRASH_DIR", (s.config.log_dir / "crash").wstring()},
+        {L"GEN5_CRASH_CONTEXT", crash_context(s, r, !patch.empty())}};
+    // El registro de la partida anterior se conserva como .prev.log: un cierre inesperado no se pierde
+    // al volver a abrir el juego para comprobarlo.
+    const auto run_log = s.log(r.edition, r.coliseum ? "coliseo" : "run");
+    {
+        auto previous = run_log;
+        previous.replace_extension(".prev.log");
+        std::error_code rotate;
+        if (fs::exists(run_log, rotate)) fs::rename(run_log, previous, rotate);
+    }
+    auto res = play(s.config.gen5, args, env, run_log,
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});
     } else {
         s.emit({EventKind::Exited, r.edition, r.operation,
-                res.exit == 0 ? "Partida cerrada." : "El juego se cerró con un error (código " + std::to_string(res.exit) + "). Revisa el registro local."});
+                res.exit == 0 ? "Partida cerrada." : unexpected_exit_text(res.exit)});
     }
     finish(s, r.edition);
 }

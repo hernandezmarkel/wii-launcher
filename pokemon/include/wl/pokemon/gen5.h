@@ -5,6 +5,7 @@
 #include "wl/pokemon/model.h"
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -18,6 +19,12 @@ struct Gen5Config {
     std::filesystem::path data_dir;    // cachés derivadas (instalaciones); nunca guardados
     std::filesystem::path state_root;  // <state_root>/<edición>/<perfil>/save.bin y firmware.bin
     std::filesystem::path log_dir;     // stderr de cada operación, solo local
+    // Antes de abrir una Randomlocke: migraciones validadas de la partida (movimientos de entrenadores). Recibe
+    // la carpeta random/ de la partida y la ROM base de la instalación. Devuelve false con `message` si la partida
+    // no se puede preparar con seguridad (se conserva tal cual); con true, `message` describe lo aplicado o va vacío.
+    std::function<bool(const std::filesystem::path& random_dir, const std::filesystem::path& rom, std::string& message)> prepare_random;
+    // Texto key=value para los informes de crash del juego (versión del launcher y de la expansión).
+    std::string crash_context;
 };
 
 // ---- Traducción del protocolo, sin procesos (probada en wl_pokemon_tests) ----
