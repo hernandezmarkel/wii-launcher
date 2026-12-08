@@ -1382,3 +1382,14 @@ Markel vio que no dejaba crear la Randomlocke y que seguían opciones desactivad
 - Pruebas: regresión byte a byte de los tres presets de Beta 2 en las dos ediciones y `b2-custom.json` frente al generador anterior; generación con todas las opciones nuevas en las dos ediciones; overlays parcheados idénticos al original salvo las tablas; arranque de Blanco 2 con el parche hasta el mapa y el menú X, y lectura en RAM de la lista de MT sorteada.
 
 Siguen sin soporte: «uniforme, historia principal», los ajustes que cambian el código del juego (texto instantáneo, tabla de tipos moderna, Pokédex Nacional, correr sin deportivas, modo difícil, música de PS bajos) y «Equilibrar precios» (decisión de Markel).
+
+### 08/12/2026 · MO fijas y activación de la expansión (candidata 5)
+
+Markel: «cuando activo la expansión no me deja crear» y «el .g5rp al activar la expansión dice que no es compatible».
+
+- Causa: el launcher de Markel no tenía expansión activa. La copia de `%LOCALAPPDATA%\WiiLauncher\pokemon\cache\expansion` que veían las sesiones de Claude está en la carpeta virtualizada de la app de Claude (`%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\WiiLauncher`), que un launcher abierto desde el Explorador no ve. Sin paquete activo, el creador bloqueaba «Crear» con el mensaje del motor Randomlocke.
+- El error «no compatible» se reproduce al reelegir el paquete activo: entraba en la migración de objetos (`La migración requiere… tablas compatibles`). Ahora reelegir los mismos bytes no hace nada y devuelve éxito.
+- Mensajes nuevos: el creador dice dónde activar la expansión, y el activador explica que hay que elegir el `expansion.g5rp` completo de la misma edición, no el parche de una partida.
+- Paquete Gen5 139 de las dos ediciones (copia del QA `activar-inicial-cli`) en `Downloads\Paquete-expansion-Gen5-139\<edición>`, fuera de AppData. Activación probada con el CLI `activate-items` contra copias, y generación con la config ZX real de Markel con y sin expansión.
+- MO: en modo ZX los objetos 420–425 dejan de ser elegibles (`eligible_item`): no salen en suelo, tiendas, premios, objetos de entrenador ni Recogida, y una MO original no se sustituye. Los regalos de MO ya no se tocaban (bolsillo 2). Los presets de Beta 2 dan el mismo SHA (comprobado con Equilibrado + expansión).
+- Candidata 5: launcher `2bb6e32`, mismo Gen5 `dab816d`. ZIP en `build-pokemon/beta2-candidata-5`, extraído en `Downloads`.

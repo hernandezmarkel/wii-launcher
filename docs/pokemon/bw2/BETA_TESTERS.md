@@ -1,5 +1,11 @@
 # Candidata privada de Pokémon Gen5 Expansion
 
+## Beta 2, candidata 5 (08/12/2026)
+
+ZIP local `build-pokemon/beta2-candidata-5/Gen5-Expansion-1.0-beta.2-candidata-5-Windows-x64.zip` (SHA-256 `3933f38e…fd362` en `SHA256.txt`). Launcher `2bb6e32`, mismo Gen5 `dab816d` que la candidata 4: solo cambia `wii-launcher.exe` y no hace falta **Actualizar port** otra vez. Con las opciones de ZX, los objetos MO (420–425) quedan fuera de suelo, tiendas, premios, objetos de entrenador y Recogida; los presets de Beta 2 siguen idénticos. Reelegir el paquete de expansión activo ya no da error de migración, y los mensajes indican dónde activar la expansión.
+
+Qué probar además: activar el paquete de expansión en cada edición y crear una Randomlocke con la expansión; recibir una MO en su sitio de la historia (MO01 Corte en Ciudad Engobe).
+
 ## Beta 2, candidata 4 (08/12/2026)
 
 ZIP local `build-pokemon/beta2-candidata-4/Gen5-Expansion-1.0-beta.2-candidata-4-Windows-x64.zip` (SHA-256 `405ddc08…affb1` en `SHA256.txt`). Launcher `723d07d`, Gen5 `dab816d` (`romPatch: 3`). Añade movimientos de MT y de tutores, Recogida, tutores prefiriendo el tipo y coherencia de tutores y nivel; corrige la creación bloqueada con encuentros dinámicos y los textos de intercambios. Hay que sustituir los dos ejecutables y pulsar **Actualizar port** en cada edición.
