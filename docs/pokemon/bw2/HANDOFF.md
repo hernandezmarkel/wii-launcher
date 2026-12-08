@@ -1,3 +1,34 @@
+# Handoff · Beta 2 Hotfix 1 — 09/12/2026
+Launcher `ab3e53a` (`claude-markel/pokemon-bw2-randomizer`, 1.1.0-beta.2.1) y runtime `3a0cd82` (`claude-markel/parche-rom`, capacidad 140). Candidato local en `build-pokemon/beta2-hotfix1`. **Sin push, merge, etiqueta ni release.** Publicar la Beta 2 no autoriza publicar este hotfix.
+
+Commits del hotfix:
+
+| Repositorio | Commit | Cambio |
+|---|---|---|
+| Runtime | `d92d394` | Esc sin diálogo nativo, informes de errores y guardado atómico |
+| Runtime | `6b080b2` | Un pánico cierra con código 71 tras escribir el informe |
+| Runtime | `61b9ff2` | Robasombra con el trabajo nativo de cambio de etapas |
+| Runtime | `3a0cd82` | Otros seis movimientos nuevos con el trabajo nativo |
+| Launcher | `7fe3ae5` | «Mejores movimientos» v2 (`wl-rand-gen5-11`), migración de partidas y exportar informe de errores |
+| Launcher | `3fd2be0` | Colisiones de objetos de la historia y «Reparar el Mapa» opcional |
+| Launcher | `d2f0f04` | Paleta del recuadro Hada buscada por su contenido |
+| Launcher | `2c95289` | Receta G5RD, índice firmado e instalador de la expansión |
+| Launcher | `ab3e53a` | Interfaz de instalar, actualizar y reparar la expansión |
+
+Hay un documento para cada parte:
+
+- [QA_BETA_2_HOTFIX](QA_BETA_2_HOTFIX.md): estado por área (implementado, compilado, comprobado o pendiente de beta);
+- [INSTALACION_AUTOMATICA_EXPANSION](INSTALACION_AUTOMATICA_EXPANSION.md): formatos, flujo, licencias y pruebas;
+- [MIGRACION_MOVIMIENTOS_ENTRENADORES](MIGRACION_MOVIMIENTOS_ENTRENADORES.md): v2, migración y «Reparar el Mapa».
+
+Siguiente acción: decisiones de Markel.
+
+1. Si se publica el hotfix y cómo: como `v1.1.0-beta.2.1` para que lo vea el updater, como prerelease `gen5-expansion-…`, o las dos cosas.
+2. Si se publican las recetas de la expansión, que contienen gráficos de terceros (ver la sección Licencias de INSTALACION_AUTOMATICA_EXPANSION). Mientras tanto, la interfaz dice que no hay paquetes y la activación manual sigue en Opciones avanzadas.
+3. Pruebas de beta de la lista de QA_BETA_2_HOTFIX.
+
+No hacer: subir ROM, recetas ni paquetes sin esa decisión. No tocar los guardados reales (todas las pruebas usaron copias).
+---
 # Handoff RANDOMIZER · extras — 08/12/2026
 Launcher `f0cd267`, runtime `77867b8` (`claude-markel/parche-rom`). Candidata 6 local en `build-pokemon/beta2-candidata-6`. Sin push, merge ni release.
 

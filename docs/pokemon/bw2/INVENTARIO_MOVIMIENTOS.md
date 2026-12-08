@@ -17,7 +17,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 560 | 601 | Plancha Voladora | Lógica propia sin verificación suficiente | runtime: eficacia de Lucha × Volador; traza 3 → 3 contra Agua (neutra, correcta), sin prueba contra un tipo donde difiera |
 | 561 | 602 | Escudo Tatami | Donante nativo sin verificar | manejadores del movimiento 182; protege como Protección; la regla de solo el primer turno está en el runtime, pero su comprobación no se ejecuta con los movimientos de protección, así que funciona en cualquier turno |
 | 562 | 603 | Eructo | Lógica propia verificada | runtime: falla si el usuario no ha consumido una baya (`consumedItem`); sin baya, `condition fails true` en las dos ediciones |
-| 563 | 604 | Fertilizante | Lógica propia sin verificación suficiente | runtime: +1 Ataque y At. Esp. a los Pokémon de tipo Planta que alcanza; traza en las dos ediciones (Charizard no es Planta y no sube); sin texto propio |
+| 563 | 604 | Fertilizante | Compilado, pendiente de beta | Hotfix 1 (`3a0cd82`): +1 Ataque y At. Esp. a los de tipo Planta con el trabajo nativo (mensajes del juego) |
 | 564 | 605 | Red Viscosa | Lógica propia sin verificación suficiente | runtime: marca el bando del objetivo; al entrar un Pokémon que toca el suelo en ese bando, −1 Velocidad sin texto; la marca da traza en las dos ediciones, la bajada al entrar requiere un cambio de Pokémon y no se ha probado |
 | 565 | 606 | Aguijón Letal | Lógica propia sin verificación suficiente | runtime: si el objetivo queda debilitado, +3 Ataque al final del turno; contra Magikarp salvaje el combate acaba antes del final del turno y no se pudo comprobar |
 | 566 | 607 | Golpe Fantasma | Donante nativo verificado | manejadores del movimiento 467; Blanco 2 y Negro 2: Blanco 2 y Negro 2: «ha desaparecido en un abrir y cerrar de ojos» y el Placaje rival falla; el turno de carga usa la animación del ataque |
@@ -33,7 +33,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 576 | 617 | Reversión | Lógica propia parcialmente verificada | Invierte los siete niveles del objetivo y actualiza las copias del cliente por la cola nativa. Falla si todos los niveles son neutros. En ambas ediciones, tras Rizo Defensa, la Defensa de Magikarp pasa de +1 a −1. Sustituto bloquea la inversión. Falta validar el mensaje propio y las interacciones con redirección y reflejo. |
 | 577 | 618 | Beso Drenaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 578 | 619 | Truco Defensa | Lógica propia verificada | runtime: protege su bando de los movimientos de estado rivales ese turno; Onda Trueno de Magikarp da `move 86 condition fails true` en las dos ediciones |
-| 579 | 620 | Defensa Floral | Lógica propia sin verificación suficiente | runtime: +1 Defensa a los de tipo Planta que alcanza; traza en las dos ediciones; sin texto propio |
+| 579 | 620 | Defensa Floral | Compilado, pendiente de beta | Hotfix 1 (`3a0cd82`): +1 Defensa a los de tipo Planta con el trabajo nativo |
 | 580 | 621 | Campo de Hierba | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos, «¡El terreno de combate se ha cubierto de hierba!» en las dos ediciones; Terratemblor contra Magikarp 4096 → 2048 y Fitoimpulso de Blastoise 4096 → 5325; sin la curación al final del turno |
 | 581 | 622 | Campo de Niebla | Lógica propia verificada | manejadores de Salpicadura; campo 5 turnos; Dragoaliento contra Magikarp en el suelo 4096 → 2048 en las dos ediciones; sin la protección contra problemas de estado |
 | 582 | 623 | Electrificación | Lógica propia verificada | runtime: el objetivo electrificado usa sus movimientos como Eléctricos ese turno (BattleMoveParamType); Magikarp electrifica a Charizard y su Placaje da `move 33 type 0->12`, en las dos ediciones |
@@ -53,10 +53,10 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 596 | 637 | Barrera Espinosa | Lógica propia parcialmente verificada | Protección nativa y daño de 1/8 de los PS máximos al atacante que entra en contacto. Traza de reacción en ambas ediciones. |
 | 597 | 638 | Niebla Aromática | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 598 | 639 | Onda Anómala | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 599 | 640 | Trampa Venenosa | Lógica propia sin verificación suficiente | runtime: con el objetivo envenenado (Punto Tóxico), −1 a Ataque, At. Esp. y Velocidad; traza solo tras el envenenamiento, en las dos ediciones; sin texto propio |
+| 599 | 640 | Trampa Venenosa | Compilado, pendiente de beta | Hotfix 1 (`3a0cd82`): −1 Ataque, At. Esp. y Velocidad con el trabajo nativo y el usuario como causante, así que Cuerpo Puro, Humo Blanco, Corte Fuerte (Ataque) y Neblina se aplican |
 | 600 | 641 | Polvo Explosivo | Lógica propia verificada | Ascuas falla y la explosión resta un cuarto de los PS máximos de Magikarp. Negro 2: 17→13/17. Blanco 2: 18→14/18. |
 | 601 | 642 | Geocontrol | Lógica propia verificada | datos de subidas propias (+2 At. Esp., Def. Esp. y Velocidad) con el bit de carga (MOVE_FLAG_CHARGE) y los manejadores de Viento Cortante (13) para el turno de carga, cuyo texto apaga el runtime; Negro 2: el primer turno sale «¡Ferroseed ha usado Geocontrol!» sin subidas, el segundo turno actúa solo y sube las tres características dos niveles; Blanco 2: trazas de los manejadores en las dos ediciones |
-| 602 | 643 | Aura Magnética | Lógica propia sin verificación suficiente | runtime: +1 Defensa y Def. Esp. al usuario con Más o Menos; traza en las dos ediciones; sin texto propio ni aliados |
+| 602 | 643 | Aura Magnética | Compilado, pendiente de beta | Hotfix 1 (`3a0cd82`): +1 Defensa y Def. Esp. con Más o Menos, con el trabajo nativo; sin aliados aún |
 | 603 | 644 | Paga Extra | Lógica de Showdown no aplicable | su efecto es dinero tras el combate |
 | 604 | 645 | Campo Eléctrico | Lógica propia verificada | manejadores de Salpicadura; el runtime pone el campo 5 turnos y muestra «¡Se ha formado un campo de electricidad!»; Blanco 2 y Negro 2: Impactrueno de Blastoise 4096 → 5325 |
 | 605 | 646 | Brillo Mágico | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -91,7 +91,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 671 | 712 | Foco | Donante nativo sin verificar | manejadores del movimiento 266; atrae como Señuelo, sin elegir objetivo; en combates individuales muestra «¡Pero ha fallado!», como Señuelo |
 | 672 | 713 | Hilo Venenoso | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 673 | 714 | Aguzar | Lógica propia verificada | runtime: el siguiente ataque del usuario hasta el final del turno siguiente es crítico (gancho BattleAlwaysCrit); Magikarp con Aguzar y Placaje, `critical hit for mon 12` en Negro 2 |
-| 674 | 715 | Piñón Auxiliar | Lógica propia sin verificación suficiente | runtime: +1 Ataque y At. Esp. al usuario con Más o Menos; traza en las dos ediciones; sin texto propio ni aliados |
+| 674 | 715 | Piñón Auxiliar | Compilado, pendiente de beta | Hotfix 1 (`3a0cd82`): +1 Ataque y At. Esp. con Más o Menos, con el trabajo nativo; sin aliados aún |
 | 675 | 716 | Golpe Mordaza | Lógica propia verificada | runtime: el objetivo no puede usar movimientos de sonido durante dos turnos; tras el golpe, Gruñido de Magikarp da `move 45 condition fails true`, en las dos ediciones |
 | 676 | 717 | Bola de Polen | Lógica de Showdown no aplicable | en combates individuales solo ataca al rival, como la plantilla; curar a un aliado solo existe en dobles |
 | 677 | 718 | Anclaje | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -120,7 +120,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 709 | 750 | Roca Veloz | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 710 | 751 | Hidroariete | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
 | 711 | 752 | Láser Prisma | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
-| 712 | 753 | Robasombra | Lógica propia sin verificación suficiente | runtime: antes del daño, el usuario toma los niveles subidos del objetivo; contra Rizo Defensa, traza «steals stages» en las dos ediciones; sin texto propio |
+| 712 | 753 | Robasombra | Compilado, pendiente de beta | Hotfix 1 (`61b9ff2`): antes del daño pone a +6 como máximo las mejoras del objetivo, las quita (sin pasar por Cuerpo Puro ni Humo Blanco, que no protegen de un robo) y las suma al usuario con el trabajo nativo de cambio de etapas (HANDEX 14): Simple duplica, Respondón invierte, límite ±6 y mensajes del juego. Las bajadas del objetivo se quedan. Diferencia con Gen VII: Gen V no tiene «atraviesa Sustituto», así que el robo ocurre pero el daño lo recibe el sustituto. Protección lo bloquea entero. Antes copiaba las etapas sin texto, sin Simple ni Respondón. Sin probar en combate |
 | 713 | 754 | Meteoimpacto | Lógica propia sin verificación suficiente | runtime: ignora solo las habilidades defensivas que implementa el runtime (Pelaje Recio, Peluche, Escamas de Hielo…), no las nativas de Gen V |
 | 714 | 755 | Rayo Umbrío | Lógica propia sin verificación suficiente | runtime: ignora solo las habilidades defensivas que implementa el runtime, no las nativas de Gen V |
 | 715 | 756 | Ojos Llorosos | Plantilla de datos | sin lógica especial en Showdown; datos, banderas y efectos secundarios en la plantilla |
@@ -135,7 +135,7 @@ Generado el 28/11/2026 desde `moves.json` y `data/moves.ts` de Showdown, en las 
 | 745 | 786 | Disparo Certero | Lógica de Showdown no aplicable | solo ignora redirecciones, que no existen en combates individuales |
 | 746 | 787 | Presa Maxilar | Lógica propia sin verificación suficiente | runtime: al golpear atrapa a los dos; traza en las dos ediciones; no se ha probado el bloqueo de la huida |
 | 747 | 788 | Atiborramiento | Lógica propia verificada | runtime: toma los manejadores de Tambor (187) y el runtime reescribe sus trabajos: el coste de PS pasa a ser comer la baya propia (FORCE_USE_ITEM, como Picoteo, con la baya consumida) y la subida, +2 de Defensa, sin el texto de Tambor; falla sin baya; como Tambor, también falla con la mitad de los PS o menos; Blanco 2 y Negro 2: traza `move 788 mon 0 eats item 155`; en Negro 2, «¡Ferroseed ha restaurado…!», 12 → 19/19 PS y la animación de subida |
-| 748 | 789 | Bastión Final | Lógica propia verificada | runtime: +1 a Ataque, Defensa, At. Esp., Def. Esp. y Velocidad; el segundo uso falla (`condition fails true`), en las dos ediciones; sin impedir el cambio y sin texto propio |
+| 748 | 789 | Bastión Final | Compilado, pendiente de beta | Hotfix 1 (`3a0cd82`): las cinco subidas usan el trabajo nativo de cambio de etapas (mensajes, Simple, Respondón, límite). Antes, lógica propia verificada con escritura directa; el segundo uso sigue fallando |
 | 749 | 790 | Alquitranazo | Lógica propia sin verificación suficiente | runtime: marca al objetivo y su debilidad al Fuego duplica el daño de esos movimientos; la marca da traza en las dos ediciones, la debilidad no se ha probado; la bajada de Velocidad viene de los datos |
 | 750 | 791 | Polvo Mágico | Lógica propia sin verificación suficiente | runtime: el objetivo pasa a tipo Psíquico; traza en las dos ediciones; sin texto propio |
 | 751 | 792 | Dracoflechas | Lógica de Showdown no aplicable | en combates individuales golpea dos veces al objetivo, como la plantilla |
@@ -296,3 +296,28 @@ Chorro de Vapor (633) tiene quemadura como efecto secundario. Las dos ediciones 
 ### Controles de objetos en Gen5 111–112
 
 Viento Feérico (625) registró potencia 4915/4096 con Pluma Feérica. En las copias de QA con tipo Agua o Normal, se conservó 4096/4096 con el mismo equipable. Campo Eléctrico (645) activó Semilla Electro antes del ataque rival en los replays de ambas ediciones y respetó Torpeza y Respondón. Quedan los respectivos controles con cambios y formatos múltiples. Las animaciones donantes se conservan. [Pruebas](TESTS.md#semillas-de-campo-y-gen5-112)
+
+## Clasificación de Beta 2 Hotfix 1 (09/12/2026)
+
+Correspondencia de los estados de la tabla con las seis clases que pide el hotfix. Este hotfix no añade animaciones propias de movimientos ni toca B2MA.
+
+| Clase | Estados de la tabla | Movimientos |
+| --- | --- | ---: |
+| Completo | Lógica propia verificada, Donante nativo verificado, Efecto o Lógica verificada en ambas ediciones, Lógica de Showdown no aplicable | 51 − 1 + 31 + 7 + 11 = 99 |
+| Parcial | Lógica propia parcialmente verificada, Donante nativo sin verificar | 9 + 10 = 19 |
+| Pendiente | Lógica propia pendiente | 1 |
+| Compilado, pendiente de beta | Las siete filas cambiadas en el hotfix (Robasombra, Bastión Final, Trampa Venenosa, Fertilizante, Defensa Floral, Aura Magnética, Piñón Auxiliar) | 7 |
+| Verificado antes | Plantilla de datos, verificada por muestreo en betas anteriores | 121 |
+| Pendiente de beta | Lógica propia sin verificación suficiente (implementada, con traza, sin un caso que la distinga en combate) | 34 − 6 = 28 |
+
+Total: 275. Las cuentas parten de los totales de la cabecera. Bastión Final salía de «verificada» y las otras seis de «sin verificación suficiente».
+
+### Auditoría de movimientos incompletos con cambios de características
+
+Se revisaron los movimientos con lógica propia que escribían las etapas directamente, sin el trabajo nativo. Esos no daban mensaje y no respetaban Simple, Respondón, Cuerpo Puro, Humo Blanco, Corte Fuerte, Neblina ni Sustituto. Los siete de arriba ya usan `change_stage` (`src/nds/abilities.rs`), que crea el trabajo HANDEX 14 (STAT_CHANGE) y lo procesa con el manejador nativo del overlay 167 (`0x134d0`), igual en las dos ediciones.
+
+Sigue pendiente de beta:
+
+- comprobar cada uno en combate individual, doble, triple, rotación y Coliseo;
+- los aliados de Aura Magnética y Piñón Auxiliar;
+- el mensaje de Robasombra cuando el objetivo no tiene mejoras.

@@ -89,3 +89,13 @@ El [workflow de la 1.0](PLAN_EXPANSION.md#workflow-vigente-de-la-versión-10) cl
 | Activación y generación desde el launcher | Verificado en ambas ediciones | Paquete activo, semilla Gen5 139 con huella G5IT v5, arranque y persistencia de las partidas en el perfil aislado. |
 
 La regresión de Ogerpon verifica equipamiento, retirada y persistencia de las tres máscaras en el PC en ambas ediciones. El traslado entre cajas y la habilidad aleatorizada se probaron con Máscara Fuente. La Pokédex Nacional pasa el control de color Blanco y Gris para Alcremie. [Pruebas](TESTS.md#regresiones-del-pc-las-semillas-y-los-filtros)
+
+## Beta 2 Hotfix 1 (09/12/2026)
+
+| Área | Estado | Evidencia y pendiente |
+| --- | --- | --- |
+| Robasombra | IMPLEMENTADO, PENDIENTE DE BETA | Trabajo nativo de cambio de etapas (`61b9ff2`). [Inventario](INVENTARIO_MOVIMIENTOS.md#clasificación-de-beta-2-hotfix-1-09122026) |
+| Seis movimientos con cambio de etapas | IMPLEMENTADO, PENDIENTE DE BETA | `3a0cd82` |
+| Objetos de la historia y megapiedras | COMPLETADO Y VERIFICADO (con copias) | Rechazo de colisiones y «Reparar el Mapa» opcional |
+| Paleta Hada | IMPLEMENTADO, PENDIENTE DE BETA | Paleta buscada por contenido; corrección de partidas al jugar |
+| Instalación automática y actualizaciones | IMPLEMENTADO, COMPROBADO CON COPIAS | Sin índice publicado; publicar es decisión de Markel. [Detalle](INSTALACION_AUTOMATICA_EXPANSION.md) |

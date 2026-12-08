@@ -390,3 +390,15 @@ El conversor gen5_move_data lee los campos declarativos de Showdown. El movimien
 La comparación de las dos expansiones anteriores con el catálogo fijado revisó 13 movimientos modernos con varias etapas declarativas. Once filas registran todos sus cambios. Estruendo Escama y Bastión Final superan los tres cambios representables por la fila y ya tienen lógica propia para las cinco subidas. Sigue registrada la falta del efecto de atrapamiento de Bastión Final. Esta diferencia es independiente de la fila vacía de Última Palabra.
 
 El motor también repetía la comprobación de Sustituto dentro de StatChangeCore, después de que el filtrado inicial aceptara el bit bypasssub. El nuevo gancho usa la bandera nativa en las llamadas directas de ApplyMoveStatChanges. Se conserva la comprobación de Sustituto para las demás rutas de cambios de características.
+
+## 09/12/2026 · Beta 2 Hotfix 1
+
+Auditoría de los movimientos que cambiaban etapas escribiendo directamente, sin mensajes ni interacciones. Robasombra, Bastión Final, Trampa Venenosa, Fertilizante, Defensa Floral, Aura Magnética y Piñón Auxiliar pasan al trabajo nativo `STAT_CHANGE`:
+
+- HANDEX 14;
+- manejador `0x134d0` del overlay 167;
+- `push` en `0x12b24`;
+- `ACTION_STATE_POP` en `0x17128`;
+- prólogos iguales en las dos ediciones.
+
+Están compilados, pero no se han probado en combate: es lo primero que conviene verificar en la próxima sesión con trazas. Detalle en [INVENTARIO_MOVIMIENTOS](INVENTARIO_MOVIMIENTOS.md#auditoría-de-movimientos-incompletos-con-cambios-de-características) y [QA_BETA_2_HOTFIX](QA_BETA_2_HOTFIX.md).

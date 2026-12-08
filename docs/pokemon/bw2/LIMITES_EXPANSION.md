@@ -508,3 +508,10 @@ El diario G5D1 conserva una fila agregada por especie moderna. Las filas 1 a 376
 G5C1 guarda los avistamientos y capturas de cada color en `0x7f200–0x7fbff`, en dos ranuras de `0x500` bytes vinculadas a los mismos cierres de banco que G5D1. Dream Radar accede a `0x7f000–0x7f097`. El tamaño del guardado y el agregado G5D1 se conservan. Se conserva cualquier ranura ocupada por datos ajenos. El color de encuentros anteriores que solo dejaron un agregado se desconoce.
 
 Ov298 amplía las dos tablas de la ficha a 128 entradas fuera de la estructura original. Su capacidad cubre las 126 combinaciones de forma y color de Alcremie. La visualización de variocolor de una megaforma añadida de una especie original se consulta por fila. El port conserva por separado los avistamientos nativos de la forma base cuando detecta la primera variante añadida. El registro independiente por sexo en especies modernas sigue pendiente. [Pruebas](TESTS.md#registro-variocolor-moderno)
+
+## Distribución de la expansión (Beta 2 Hotfix 1)
+
+- `a/0/1/1` tiene 577 archivos. La paleta de los movimientos Hada es la 572 (RLCN). Del 573 al 576 hay pantallas RCSN añadidas después. El manifiesto apuntaba al último archivo (576), y de ahí venía el recuadro negro. Ahora se busca la paleta por su contenido (`fairy_tile_palette_file`): es igual a la de Psíquico (469) salvo el degradado.
+- Los números de objeto 437, 442, 453, 458, 465, 471 y 504 son objetos de la historia. Las megapiedras van en 466 y 492–497. Un paquete que los use para otra cosa se rechaza.
+- **Lo que se puede distribuir.** Más del 95 % de los datos propios de un `expansion.g5rp` son gráficos de combate nuevos (`a/0/0/4`, que pasa de 8,3 a 32,6 MB). La receta G5RD evita los datos del cartucho, pero no evita esos gráficos, que son de terceros. [Detalle](INSTALACION_AUTOMATICA_EXPANSION.md#licencias-qué-se-distribuye-y-qué-no)
+- **Robasombra.** Gen V no tiene la bandera «atraviesa Sustituto», así que el robo se hace aunque el objetivo tenga sustituto.

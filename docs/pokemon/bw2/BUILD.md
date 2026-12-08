@@ -517,3 +517,25 @@ Usar la misma compilación de Gen5 en ambas máquinas. El modo privado del launc
 - El importador de ZX está en `pokemon/src/zx_import.cpp`; su prueba es parte de `wl_pokemon_tests`.
 - Regresión de Beta 2: exportar `4bdffd3` con `git archive` a una carpeta temporal, compilar su `wl_pokemon_rand` y comparar el SHA-256 del `.g5rp` con el actual para los presets `classic`, `balanced` y `chaos` en las dos ediciones y para las configuraciones JSON guardadas. Deben coincidir byte a byte: solo `wl-rand-gen5-10` puede cambiar el parche.
 - Comprobación mínima de una opción nueva: `wl_pokemon_rand generate <rom> <edición> <semilla> chaos <salida.g5rp> <config.json>` termina con código 0.
+
+## Beta 2 Hotfix 1 (09/12/2026)
+
+```bash
+source "$SCRATCH/env.sh"   # MinGW 20.0 / CMake / Ninja / Rust de Gen5Toolchain (ver HANDOFF)
+cmake -S . -B build-hotfix -DWL_VERSION_SUFFIX=beta.2.1 && cmake --build build-hotfix && ctest --test-dir build-hotfix
+(cd ../gen5-recomp && cargo build --release --offline)   # gen5 0.1.0+3a0cd82321, capacidad 140
+```
+
+El candidato se monta copiando la publicación de la Beta 2 (`build-pokemon/publicacion-gen5-beta.2/...`) y sustituyendo `wii-launcher.exe` y `pokemon/gen5/gen5.exe`. Luego se actualizan `versiones.json` (huellas, `wl-rand-gen5-11`, `trainerMovesMigration`) y el LEEME, y se crean `Compress-Archive` y `SHA256.txt`. El resultado está en `build-pokemon/beta2-hotfix1`.
+
+Paquete de expansión automático: herramienta `wl_pokemon_rand` (`build-hotfix/wl_pokemon_rand.exe`).
+
+```bash
+wl_pokemon_rand expansion-package <rom> <expansion.g5rp> <salida> [<expansion.g5rp anterior>]  # receta, tablas, entrada.json
+wl_pokemon_rand expansion-index-sign <indice.json> <clave privada>                                # solo con clave de prueba aquí
+wl_pokemon_rand expansion-status  <indice> <clave pública> <edición> <rom> <carpeta> <capacidad> <launcher>
+wl_pokemon_rand expansion-install <indice> <clave pública> <edición> <rom> <carpeta> <capacidad> <launcher> <trabajo> <archivos>
+wl_pokemon_rand expansion-delta|expansion-undelta <rom> <entrada> <salida>
+```
+
+La firma real del índice se hace con la misma clave que `wl_release sign`, en la publicación y nunca desde aquí.

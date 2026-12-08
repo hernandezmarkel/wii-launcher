@@ -235,3 +235,13 @@ Las opciones que necesitan datos sin localizar (estáticos, intercambios, movimi
 El importador traduce los ajustes de ZX 4.6.1 al esquema propio y lista lo que no importa. No promete el mismo resultado que ZX con la misma semilla.
 
 Los encuentros dinámicos no se combinan con los modos de ZX que reparten especies en la tabla fija (por hueco, por zona, atrápalos a todos, zonas por tipo).
+
+## 09/12/2026 · Beta 2 Hotfix 1
+
+- **La migración solo cambia los movimientos de los entrenadores.** Las partidas `wl-rand-gen5-10` con «Mejores movimientos» se actualizan una vez, antes de jugar. Es versionada, tiene copia de seguridad y verificación, y no regenera nada. El guardado no se toca.
+- **Reparar el Mapa es opcional.** El launcher nunca cambia por su cuenta los objetos de una partida existente. Las Randomlockes conservan su `objetos.bin`.
+- **La expansión se distribuye como receta.** No se distribuyen los `.g5rp`: la receta se reconstruye con la ROM del jugador y no contiene datos del cartucho. Sí contiene gráficos de terceros, así que publicarla es decisión de Markel. No se ha alojado nada.
+- **La instalación automática sustituye el paquete activo** por una generación nueva y conserva las anteriores. No fusiona tablas de objetos: ninguna partida existente lee la expansión activa.
+- **Los paquetes con colisiones de objetos de la historia se rechazan** al generar y al activar (139 y anteriores).
+- **El hotfix lleva la versión 1.1.0-beta.2.1.** Es mayor que beta.2 y menor que beta.3 para el updater. Su nombre es «Gen5 Expansion 1.0 Beta 2 Hotfix 1».
+- **Robasombra en Gen V.** No hay «atraviesa Sustituto»: el robo se hace, pero el daño lo recibe el sustituto. Las bajadas del objetivo no se roban.

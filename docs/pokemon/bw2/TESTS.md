@@ -2490,3 +2490,31 @@ Gen5 `b990546`, launcher con `restore_truncated_move_names`. Detalle en `QA_NOMB
 | Instalación desde cero, reutilización, huella incorrecta, descarga cancelada y continuada, restos limpiados, extracción fallida y cancelada, carpeta común (`wl_pokemon_toolchain_tests`) | PASS (7 casos) |
 | CTest completo | 6 de 6 |
 | Descarga real de nuwen.net | Pendiente del permiso de Markel |
+
+## Beta 2 Hotfix 1 (09/12/2026)
+
+Launcher `ab3e53a`, runtime `3a0cd82`. Solo las pruebas técnicas mínimas y las obligatorias. Todo con copias en `build-hotfix/qa-*`; ninguna toca un guardado real.
+
+| Prueba | Resultado |
+|---|---|
+| CTest | 6 de 6 |
+| Compilación del launcher y de Gen5 (release) | Sin errores ni avisos nuevos |
+| Migración de movimientos: siete casos (con y sin la opción, cada edición, dos veces, interrumpida, fallida) | PASS, guardado idéntico en todos ([detalle](MIGRACION_MOVIMIENTOS_ENTRENADORES.md#pruebas-copias-build-hotfixqa-migraciont)) |
+| Reparar el Mapa en la copia `t/m` | PASS: sin colisiones, guardado idéntico, idempotente |
+| Paleta Hada en la copia `t/m` | 576 → 572, idempotente |
+| Receta G5RD de 139b, B2 y W2 | Reconstrucción con el mismo SHA |
+| Instalación automática: once casos | PASS ([detalle](INSTALACION_AUTOMATICA_EXPANSION.md#comprobaciones-hechas-con-copias)) |
+| ZIP del candidato extraído | Las huellas coinciden con `versiones.json`; `gen5 version --json` da capacidad 140 |
+| Launcher en un perfil aislado (`APPDATA` y `LOCALAPPDATA` propios) | Arranca y sigue abierto a los 8 s |
+| Updater: `update.txt` 1.1.0-beta.2.1 firmado con una clave de prueba | Aceptado sobre beta.1 y beta.2; rechazado sobre beta.2.1 y beta.3 |
+
+Sin probar jugando:
+
+- Esc;
+- Robasombra y los otros seis movimientos;
+- los equipos de la v2;
+- el aviso de migración en pantalla;
+- el color Hada en todas las pantallas;
+- la tarjeta de expansión con un índice servido.
+
+Están en [QA_BETA_2_HOTFIX](QA_BETA_2_HOTFIX.md).
