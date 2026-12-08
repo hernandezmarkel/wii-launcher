@@ -80,6 +80,8 @@ struct PokemonUi::View {
     std::vector<pokemon::Installation> installs;
     std::array<std::filesystem::path, 9> rom_paths;
     std::uint64_t next_operation = 1;
+    // Instalar o actualizar sin compilador: primero se instala el GCC automático y luego sigue la operación.
+    std::optional<std::pair<std::size_t, pokemon::PortAction>> after_toolchain;
     double next_tick = 0, settle_until = 0;
     bool confirm_build = true, no_confirm = false;
     pokemon::DsSettings ds_global;

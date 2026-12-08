@@ -240,18 +240,37 @@ ToolchainResult GccToolchain::install(const ToolchainDownload& download,
         return result;
     };
 
-    // 1. Descarga, o continuación de una descarga interrumpida.
-    if (!fs::is_regular_file(archive, ec) || toolchain_sha256(archive) != spec_.sha256) {
+    // 0. Espacio: el archivo (unos 66 MB) más lo descomprimido (unos 700 MB), con margen.
+    const bool have_archive = fs::is_regular_file(archive, ec) && toolchain_sha256(archive) == spec_.sha256;
+    {
+        constexpr std::uint64_t kMiB = 1024 * 1024;
+        const std::uint64_t needed = (have_archive ? 0 : 80 * kMiB) + 800 * kMiB;
+        const auto space = fs::space(root_, ec);
+        if (!ec && space.available < needed) {
+            result.error = "No hay espacio suficiente para el compilador: hacen falta unos " +
+                           std::to_string(needed / kMiB) + " MB libres y hay " + std::to_string(space.available / kMiB) +
+                           " MB. Libera espacio en el disco y vuelve a intentarlo.";
+            return result;
+        }
+    }
+
+    // 1. Descarga, o continuación de una descarga interrumpida (hasta tres intentos, cada uno continúa el anterior).
+    if (!have_archive) {
         fs::remove(archive, ec);
-        const std::uint64_t offset = fs::is_regular_file(part, ec) ? fs::file_size(part, ec) : 0;
         std::string error;
-        const bool got = download(spec_.url, part, offset, [&](std::uint64_t done, std::uint64_t total) {
-            say(ToolchainPhase::Download, done, total);
-            return !cancel.load();
-        }, error);
+        bool got = false;
+        for (int attempt = 0; attempt < 3 && !got && !cancel.load(); ++attempt) {
+            if (attempt) std::this_thread::sleep_for(std::chrono::seconds(2));
+            const std::uint64_t offset = fs::is_regular_file(part, ec) ? fs::file_size(part, ec) : 0;
+            error.clear();
+            got = download(spec_.url, part, offset, [&](std::uint64_t done, std::uint64_t total) {
+                say(ToolchainPhase::Download, done, total);
+                return !cancel.load();
+            }, error);
+        }
         if (cancel.load()) return finish_cancel();
         if (!got) {
-            result.error = error.empty() ? "No se pudo descargar el compilador." : error;
+            result.error = "No se pudo descargar el compilador tras tres intentos (" + (error.empty() ? std::string("sin detalle") : error) + "). Comprueba la conexión y vuelve a intentarlo: la descarga continúa donde se quedó.";
             return result;
         }
         // 2. Huella del archivo completo antes de ejecutar nada.

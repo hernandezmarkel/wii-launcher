@@ -1,5 +1,6 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/expansion.h"
+#include "gen5_zx.h"
 #include "wl/pokemon/gen5.h"
 
 #include "wl/mods/json.h"
@@ -677,10 +678,13 @@ const MoveEntry* find_move(const Gen5Catalog& c, int id) {
 
 }  // namespace
 
-bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig& cfg,
+bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& cfg,
                     Gen5Result& out, std::string& error, std::string_view rom_crc, const Bytes& expansion_items,
                     const Bytes& expansion_abilities, const Bytes& expansion_palettes) {
     out = {};
+    // Copia propia del catálogo: los rasgos de ZX (tipos, estadísticas, evoluciones, datos de movimiento) la cambian.
+    Gen5Catalog local = catalog;
+    Gen5Catalog& c = local;
     const auto validation = validate(cfg);
     if (!validation.empty()) { error = validation.front(); return false; }
     const std::string_view expected = cfg.edition == "pokemon-white-2" ? "IRD" :
@@ -714,7 +718,21 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         return false;
     }
     const std::string& seed = cfg.seed;
-    const bool beta2 = gen5_algorithm_for(cfg) == std::string_view(gen5_beta2_algorithm);
+    // El creador ZX parte de las reglas de Beta 2 (rival, premios, extras).
+    const bool beta2 = gen5_algorithm_for(cfg) == std::string_view(gen5_beta2_algorithm) ||
+                       gen5_algorithm_for(cfg) == std::string_view(gen5_zx_algorithm);
+    const bool zx_mode = gen5_uses_zx(cfg);
+    std::vector<std::string> zx_summary;
+    std::set<std::string> zx_changed;
+    if (zx_mode) {
+        const auto before = d.personal.build();
+        zx::base_stats(d.personal, c, cfg, zx_summary);
+        zx::types(d.personal, c, cfg, zx_summary);
+        zx::exp_curves(d.personal, c, cfg, zx_summary);
+        zx::catch_rates(d.personal, cfg, zx_summary);
+        if (d.personal.build() != before) zx_changed.insert(kPersonal);
+        zx::refresh_catalog(c, d.personal, d.evolutions);
+    }
 
     // --- Pools filtrados (orden estable por id) ---
     Pools pools;
@@ -729,8 +747,23 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         pools.species.push_back(&s);
     }
     if (pools.species.empty()) { error = "Ninguna especie cumple los filtros."; return false; }
+    if (zx_mode) {
+        std::vector<int> eligible;
+        for (const auto* s : pools.species) eligible.push_back(s->id);
+        const auto before = d.evolutions.build();
+        if (!zx::evolutions(d.evolutions, c, cfg, eligible, zx_summary, error)) return false;
+        zx::evolution_fixes(d.evolutions, cfg, zx_summary);
+        if (d.evolutions.build() != before) {
+            zx_changed.insert(kEvolutions);
+            zx::refresh_catalog(c, d.personal, d.evolutions);
+        }
+        const auto moves_before = d.moves.build();
+        zx::move_data(d.moves, c, cfg, zx_summary);
+        if (d.moves.build() != moves_before) zx_changed.insert(kMoves);
+    }
     for (const auto& m : c.moves)
-        if (m.id != kStruggle && m.id != kMetronome && !m.ohko && !contains(cfg.move_exclude, m.id) && !m.name.empty() && m.name != "-" && m.name != "---")
+        if (m.id != kStruggle && m.id != kMetronome && !m.ohko && !contains(cfg.move_exclude, m.id) && !m.name.empty() && m.name != "-" && m.name != "---" &&
+            !(cfg[O::NoGameBreaking] && zx::game_breaking_move(m.id)))
             pools.moves.push_back(&m);
     if (pools.moves.empty()) { error = "Ningún movimiento cumple los filtros."; return false; }
     const int ability_format = expansion_ability_format(expansion_abilities);
@@ -742,7 +775,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     for (const auto& a : c.abilities)
         if ((a.id <= 255 || (wide_abilities && own_wide_ability(a.id) &&
                             expansion_abilities.size() > kAbilityMapHeader + static_cast<std::size_t>(a.id))) &&
-            !among(kBannedAbilities, a.id) && !(cfg[O::WonderGuard] && a.id == kWonderGuard) && !contains(cfg.ability_exclude, a.id))
+            !among(kBannedAbilities, a.id) && !(cfg[O::WonderGuard] && a.id == kWonderGuard) && !contains(cfg.ability_exclude, a.id) &&
+            !(cfg[O::BanTrapping] && zx::trapping_ability(a.id)) && !(cfg[O::BanNegative] && zx::negative_ability(a.id)) &&
+            !(cfg[O::BanBad] && zx::bad_ability(a.id)))
             pools.abilities.push_back(a.id);
     if (cfg[O::Abilities] && pools.abilities.empty()) { error = "Ninguna habilidad cumple los filtros."; return false; }
     std::vector<int> added_items;
@@ -768,8 +803,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     }
     for (int i = 1; i < static_cast<int>(item_names.size()); ++i)
         if (eligible_item(i) && !item_names[static_cast<std::size_t>(i)].empty() && item_names[static_cast<std::size_t>(i)] != "???") pools.items.push_back(i);
-    std::vector<std::string> summary;
-    std::set<std::string> changed;
+    std::vector<std::string> summary = zx_summary;
+    std::set<std::string> changed = zx_changed;
     std::set<std::size_t> story_changes;
 
     // --- Encuentros salvajes: una correspondencia por especie original, se conservan métodos y niveles ---
@@ -921,7 +956,19 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             const auto* s = find_species(c, static_cast<int>(i));
             auto form = form_rng(c, static_cast<int>(i), cfg, "abilities");
             Rng& rolls = form ? *form : rng;
-            std::array<int, 3> chosen{rolls.pick(pools.abilities), rolls.pick(pools.abilities), rolls.pick(pools.abilities)};
+            // «Agrupar habilidades parecidas»: primero se elige el grupo y luego una de sus habilidades.
+            const auto pick_ability = [&](Rng& r) {
+                if (!cfg[O::CombineAbilities]) return r.pick(pools.abilities);
+                std::vector<int> groups;
+                for (int a : pools.abilities) if (!contains(groups, zx::ability_group(a))) groups.push_back(zx::ability_group(a));
+                const int group = r.pick(groups);
+                std::vector<int> members;
+                for (int a : pools.abilities) if (zx::ability_group(a) == group) members.push_back(a);
+                return r.pick(members);
+            };
+            std::array<int, 3> chosen{pick_ability(rolls), pick_ability(rolls), pick_ability(rolls)};
+            for (int guard = 0; cfg[O::EnsureTwoAbilities] && chosen[1] == chosen[0] && pools.abilities.size() > 1 && guard < 50; ++guard)
+                chosen[1] = pick_ability(rolls);
             if (!cfg[O::EvolveAbility] && s) {
                 auto [it, fresh] = by_family.emplace(s->family, chosen);
                 chosen = it->second;
@@ -939,6 +986,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     }
 
     // --- Movimientos por nivel (y OHKO fuera siempre) ---
+    std::vector<int> good_moves;
+    for (const auto* m : pools.moves) if (zx::good_damaging(*m)) good_moves.push_back(m->id);
     {
         Rng rng(seed, "learnsets");
         int replaced = 0, blocked = 0;
@@ -953,6 +1002,14 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
             }
             auto form_rolls = form_rng(c, static_cast<int>(i), cfg, "learnsets");
             Rng& rolls = form_rolls ? *form_rolls : rng;
+            if (cfg[O::Moves] == 3) {
+                // Solo Metrónomo: un único movimiento a nivel 1.
+                if (l.size() >= 8 && u16(l, 0) != 0xFFFF) {
+                    l = Bytes{static_cast<std::uint8_t>(kMetronome), 0, 1, 0, 0xFF, 0xFF, 0xFF, 0xFF};
+                    ++replaced;
+                }
+                continue;
+            }
             std::set<int> taken;
             bool first = true;
             for (std::size_t at = 0; at + 4 <= l.size(); at += 4) {
@@ -961,7 +1018,18 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 const auto* original = find_move(c, move);
                 int chosen = move;
                 if (cfg[O::Moves]) {
-                    chosen = pick_move(rolls, pools, original, species, cfg, first && cfg[O::Offensive], taken);
+                    if (cfg[O::GoodDamaging] && rolls.chance(static_cast<std::uint32_t>(cfg[O::GoodDamaging]), 100) && !good_moves.empty()) {
+                        chosen = rolls.pick(good_moves);
+                        for (int guard = 0; taken.count(chosen) && guard < 20; ++guard) chosen = rolls.pick(good_moves);
+                    } else if (cfg[O::Moves] == 2) {
+                        // Totalmente aleatorios: cualquiera del conjunto, sin repetir si se puede.
+                        const bool damaging = first && cfg[O::Offensive];
+                        std::vector<int> any;
+                        for (const auto* m : pools.moves) if (!taken.count(m->id) && (!damaging || m->power)) any.push_back(m->id);
+                        chosen = any.empty() ? 0 : rolls.pick(any);
+                    } else {
+                        chosen = pick_move(rolls, pools, original, species, cfg, first && cfg[O::Offensive], taken);
+                    }
                     ++replaced;
                 } else if (blocked_in_run(c, move)) {
                     chosen = replace_banned_move(rolls, pools);
@@ -975,8 +1043,23 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
                 put16(l, at, static_cast<std::uint32_t>(chosen));
                 first = false;
             }
+            // «Ordenar los movimientos de daño»: en los huecos de daño, de menos a más potencia según el nivel.
+            if (cfg[O::ReorderDamaging]) {
+                std::vector<std::size_t> slots;
+                std::vector<int> damaging;
+                for (std::size_t at = 0; at + 4 <= l.size() && u16(l, at) != 0xFFFF; at += 4)
+                    if (const auto* m = find_move(c, u16(l, at)); m && m->power > 1) { slots.push_back(at); damaging.push_back(m->id); }
+                std::stable_sort(damaging.begin(), damaging.end(), [&](int a, int b) { return find_move(c, a)->power < find_move(c, b)->power; });
+                for (std::size_t k = 0; k < slots.size(); ++k) put16(l, slots[k], static_cast<std::uint32_t>(damaging[k]));
+            }
+            // «Movimientos asegurados a nivel 1»: los primeros N se aprenden a nivel 1.
+            if (cfg[O::GuaranteedMoves] >= 2) {
+                int n = 0;
+                for (std::size_t at = 0; at + 4 <= l.size() && u16(l, at) != 0xFFFF && n < cfg[O::GuaranteedMoves]; at += 4, ++n)
+                    put16(l, at + 2, 1);
+            }
         }
-        if (cfg[O::Moves] || blocked) changed.insert(kLearnsets);
+        if (cfg[O::Moves] || blocked || cfg[O::ReorderDamaging] || cfg[O::GuaranteedMoves]) changed.insert(kLearnsets);
         if (cfg[O::Moves]) summary.push_back("Movimientos por nivel: " + std::to_string(replaced) + " sustituidos.");
         if (blocked) summary.push_back("OHKO y Metrónomo retirados de movimientos por nivel: " + std::to_string(blocked) + ".");
         // Los movimientos de huevo solo cambian si permiten un OHKO directo o por Metrónomo.
@@ -1406,7 +1489,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     RomPatch patch(rom);
     std::map<std::string, const Narc*> narcs{{kPersonal, &d.personal}, {kLearnsets, &d.learnsets}, {kWild, &d.wild},
         {kTrainers, &d.trainers}, {kTrainerMons, &d.mons}, {kScripts, &d.scripts}, {kEggs, &d.eggs}, {kShops, &d.shops},
-        {kStarterGfx, &d.starter_gfx}};
+        {kStarterGfx, &d.starter_gfx}, {kEvolutions, &d.evolutions}, {kMoves, &d.moves}};
     for (std::size_t i = 0; i < kFacilityTeams.size(); ++i)
         narcs.emplace(kFacilityTeams[i], &d.facility_teams[i]);
     for (const auto& [path, narc] : narcs) {

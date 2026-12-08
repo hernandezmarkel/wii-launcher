@@ -9,43 +9,152 @@ namespace wl::pokemon {
 using C = Category;
 using O = Option;
 const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
-    {O::Legendary,C::Species,"legendary","Incluir legendarios","Permite legendarios en el catálogo elegible.",0,1,0,nullptr},
-    {O::Mythical,C::Species,"mythical","Incluir singulares","Permite singulares en el catálogo elegible.",0,1,0,nullptr},
-    {O::Ultra,C::Species,"ultra","Incluir Ultraentes","Requiere generaciones y catálogo compatibles.",0,1,0,nullptr},
-    {O::BstMin,C::Species,"bstMin","BST mínimo","0 deja el límite inferior sin fijar.",0,9999,0,nullptr},
-    {O::BstMax,C::Species,"bstMax","BST máximo","0 deja el límite superior sin fijar.",0,9999,0,nullptr},
-    {O::BstMinExclusive,C::Species,"bstMinExclusive","Excluir el valor mínimo","El límite inferior es inclusivo por defecto.",0,1,0,nullptr},
-    {O::BstMaxExclusive,C::Species,"bstMaxExclusive","Excluir el valor máximo","El límite superior es inclusivo por defecto.",0,1,0,nullptr},
-    {O::Wild,C::Encounters,"wild","Encuentros salvajes","Define cómo se elige la potencia del encuentro.",0,2,1,"Originales\0Potencia similar\0Totalmente aleatorios\0"},
-    {O::WildRestricted,C::Encounters,"wildRestricted","Limitar por etapa","Restringe la etapa del encuentro según datos del motor.",0,1,0,nullptr},
-    {O::Starter,C::Starters,"starter","Método de iniciales","Elección propuesta para el motor.",0,2,1,"Originales\0Aleatorios\0Según potencia y etapa\0"},
-    {O::StarterPower,C::Starters,"starterPower","Potencia inicial","Usa el catálogo compatible con la edición.",0,2,0,"Sin límite\0Similar\0Baja\0"},
-    {O::StarterStage,C::Starters,"starterStage","Etapa evolutiva","Aplica solo al conjunto de iniciales.",0,2,0,"Cualquiera\0Primera etapa\0Sin evolución\0"},
-    {O::TrainerDifficulty,C::Trainers,"trainerDifficulty","Dificultad","Mantener o proponer una curva de dificultad.",0,2,1,"Original\0Similar\0Alta\0"},
-    {O::TrainerSize,C::Trainers,"trainerSize","Límite normal del equipo","0 conserva el tamaño original. Los Pokémon extra se suman aparte.",0,6,0,nullptr},
-    {O::TrainerEvolution,C::Trainers,"trainerEvolution","Ajustar etapa por nivel","Afecta a equipos rivales, no a la evolución base.",0,1,0,nullptr},
-    {O::TrainerBosses,C::Trainers,"trainerBosses","Restringir jefes","Conservar restricciones para combates de jefe.",0,1,1,nullptr},
-    {O::Abilities,C::Abilities,"abilities","Aleatorizar habilidades","Elección completamente aleatoria al activarla.",0,1,1,nullptr},
-    {O::WonderGuard,C::Abilities,"banWonderGuard","Excluir Superguarda","Exclusión opcional para el conjunto aleatorio.",0,1,1,nullptr},
-    {O::Hidden,C::Abilities,"hidden","Incluir habilidades ocultas","Sujeto a las capacidades del catálogo.",0,1,0,nullptr},
-    {O::EvolveAbility,C::Abilities,"evolveAbility","Al evolucionar","Determina si se sortea otra habilidad al evolucionar.",0,1,0,"Conservar habilidad\0Sortear otra habilidad\0"},
-    {O::Moves,C::Moves,"moves","Aleatorizar movimientos","Guillotina, Perforador, Fisura, Frío Polar y equivalentes se excluyen en ambos bandos.",0,1,1,nullptr},
-    {O::Power,C::Moves,"power","Potencia de los movimientos","Ajusta el criterio de selección, no los datos del movimiento base.",0,2,1,"Original\0Similar\0Libre\0"},
-    {O::Accuracy,C::Moves,"accuracy","Precisión mínima","0 deja la precisión sin filtro.",0,100,0,nullptr},
-    {O::Type,C::Moves,"type","Tipo del movimiento","Criterio del conjunto de movimientos, no del tipo de la especie.",0,2,0,"Cualquiera\0Mismo tipo que el original\0Del tipo del Pokémon\0"},
-    {O::Stab,C::Moves,"stab","Priorizar STAB","Priorizar movimientos que coincidan con el tipo del Pokémon.",0,1,1,nullptr},
-    {O::Offensive,C::Moves,"offensive","Reservar un movimiento ofensivo","Propuesta para los conjuntos válidos.",0,1,1,nullptr},
-    {O::TmCompatibility,C::Moves,"tmCompatibility","Aleatorizar compatibilidad de movimientos y MT","La prohibición de OHKO también se aplica a estos conjuntos.",0,1,1,nullptr},
-    {O::Ground,C::Items,"ground","Objetos del suelo","Los objetos clave y de progreso quedan protegidos.",0,1,0,nullptr},
-    {O::Held,C::Items,"held","Objetos equipados","Independiente del resto de objetos.",0,1,0,nullptr},
-    {O::Shops,C::Items,"shops","Tiendas","Mantiene objetos necesarios para avanzar.",0,1,0,nullptr},
-    {O::Gifts,C::Items,"gifts","Regalos y premios","Sortea los objetos normales que entregan entrenadores y otros personajes. Conserva los objetos clave.",0,1,1,nullptr},
-    {O::Tms,C::Items,"tms","MT como objetos","Independiente de la compatibilidad de MT.",0,1,0,nullptr},
-    {O::LevelCap,C::Rules,"levelCap","Level Caps","El cap vigente y el siguiente hito los proporciona el motor.",0,2,0,"Informativo\0Bloqueo EXP\0Estricto\0"},
-    {O::Nuzlocke,C::Rules,"nuzlocke","Seguimiento Nuzlocke","Los dupes por familia no consumen captura. Fallar el primer encuentro válido la consume.",0,2,0,"Manual\0Asistido\0Estricto\0"},
-    {O::Progressive,C::Species,"progressive","Progresión de especies","Iniciales de primera etapa y potencia baja. Los Pokémon elegidos para un hueco se ajustan a su potencia y etapa originales.",0,1,0,nullptr},
-    {O::TrainerExtras,C::Trainers,"trainerExtras","Pokémon extra de entrenadores importantes","Añade miembros a rivales y jefes verificados hasta un máximo de seis.",0,5,0,nullptr},
-    {O::WildDynamic,C::Encounters,"wildDynamic","Encuentros dinámicos (estilo Añil)","Cada encuentro se sortea en el momento entre todas las especies elegibles, con los filtros y la progresión. Conserva niveles y formas de encuentro.",0,1,0,nullptr}
+    {O::Legendary,C::Own,"legendary","Incluir legendarios","Permite legendarios en el catálogo elegible.",0,1,0,nullptr},
+    {O::Mythical,C::Own,"mythical","Incluir singulares","Permite singulares en el catálogo elegible.",0,1,0,nullptr},
+    {O::Ultra,C::Own,"ultra","Incluir Ultraentes","Requiere generaciones y catálogo compatibles.",0,1,0,nullptr},
+    {O::BstMin,C::Own,"bstMin","BST mínimo","0 deja el límite inferior sin fijar.",0,9999,0,nullptr},
+    {O::BstMax,C::Own,"bstMax","BST máximo","0 deja el límite superior sin fijar.",0,9999,0,nullptr},
+    {O::BstMinExclusive,C::Own,"bstMinExclusive","Excluir el valor mínimo","El límite inferior es inclusivo por defecto.",0,1,0,nullptr},
+    {O::BstMaxExclusive,C::Own,"bstMaxExclusive","Excluir el valor máximo","El límite superior es inclusivo por defecto.",0,1,0,nullptr},
+    {O::Wild,C::Wild,"wild","Pokémon salvajes","Correspondencia global: cada especie original pasa a ser siempre la misma. Aleatorios: cada hueco por separado. Por zona: una correspondencia distinta en cada zona.",0,4,1,"Sin cambios\0Correspondencia global (potencia similar)\0Correspondencia global\0Aleatorios\0Correspondencia por zona\0"},
+    {O::WildRestricted,C::Own,"wildRestricted","Limitar salvajes por etapa","El sustituto tiene la misma etapa evolutiva y la misma capacidad de evolucionar.",0,1,0,nullptr},
+    {O::Starter,C::Starters,"starter","Pokémon iniciales","«Según potencia y etapa» usa los ajustes propios de iniciales.",0,4,1,"Sin cambios\0Aleatorios (totalmente)\0Según potencia y etapa\0Personalizados\0Aleatorios (básicos con dos evoluciones)\0"},
+    {O::StarterPower,C::Own,"starterPower","Potencia de los iniciales","Con «Según potencia y etapa».",0,2,0,"Sin límite\0Similar\0Baja\0"},
+    {O::StarterStage,C::Own,"starterStage","Etapa de los iniciales","Con «Según potencia y etapa».",0,2,0,"Cualquiera\0Primera etapa\0Sin evolución\0"},
+    {O::TrainerDifficulty,C::Foes,"trainerDifficulty","Pokémon de los entrenadores","«Similar» y «Alta» son los modos propios: potencia parecida o algo mayor que la original.",0,7,1,"Sin cambios\0Similar\0Alta\0Aleatorios\0Aleatorios (distribución uniforme)\0Aleatorios (uniforme, historia principal)\0Por tipo\0Por tipo (gimnasios y Alto Mando)\0"},
+    {O::TrainerSize,C::Own,"trainerSize","Límite normal del equipo","0 conserva el tamaño original. Los Pokémon extra se suman aparte.",0,6,0,nullptr},
+    {O::TrainerEvolution,C::Own,"trainerEvolution","Ajustar etapa por nivel","Los Pokémon de los entrenadores evolucionan si su nivel lo permite.",0,1,0,nullptr},
+    {O::TrainerBosses,C::Own,"trainerBosses","Restringir jefes","Los jefes conservan el tamaño de su equipo y no suben de dificultad.",0,1,1,nullptr},
+    {O::Abilities,C::Traits,"abilities","Habilidades","Sortea las dos habilidades normales de cada especie.",0,1,1,"Sin cambios\0Aleatorias\0"},
+    {O::WonderGuard,C::Traits,"banWonderGuard","Excluir Superguarda","ZX lo llama «Permitir Superguarda» (al revés).",0,1,1,nullptr},
+    {O::Hidden,C::Own,"hidden","Sortear también la habilidad oculta","ZX no la cambia.",0,1,0,nullptr},
+    {O::EvolveAbility,C::Traits,"evolveAbility","Al evolucionar","«Conservar» equivale a «Seguir evoluciones» de ZX.",0,1,0,"Conservar habilidad\0Sortear otra habilidad\0"},
+    {O::Moves,C::Moves,"moves","Movimientos por nivel","«Aleatorios» usa los ajustes propios de potencia, precisión, tipo y STAB.",0,3,1,"Sin cambios\0Aleatorios (prefiriendo el tipo)\0Aleatorios (totalmente)\0Solo Metrónomo\0"},
+    {O::Power,C::Own,"power","Potencia de los movimientos sorteados","Respecto al movimiento original del hueco.",0,2,1,"Original\0Similar\0Libre\0"},
+    {O::Accuracy,C::Own,"accuracy","Precisión mínima","0 deja la precisión sin filtro.",0,100,0,nullptr},
+    {O::Type,C::Own,"type","Tipo del movimiento sorteado","Criterio del conjunto de movimientos, no del tipo de la especie.",0,2,0,"Cualquiera\0Mismo tipo que el original\0Del tipo del Pokémon\0"},
+    {O::Stab,C::Own,"stab","Priorizar STAB","Prioriza movimientos del tipo del Pokémon.",0,1,1,nullptr},
+    {O::Offensive,C::Own,"offensive","Reservar un movimiento ofensivo","El primer movimiento de cada especie hace daño.",0,1,1,nullptr},
+    {O::TmCompatibility,C::Machines,"tmCompatibility","Compatibilidad con MT y MO","Las MO se conservan salvo con «Total». «Aleatoria» mantiene la cantidad original de cada especie.",0,4,1,"Sin cambios\0Aleatoria\0Aleatoria (prefiriendo el tipo)\0Aleatoria (totalmente)\0Total\0"},
+    {O::Ground,C::Items,"ground","Objetos del suelo","Los objetos clave, las MT y las MO no cambian.",0,3,0,"Sin cambios\0Aleatorios\0Barajar\0Aleatorios (distribución uniforme)\0"},
+    {O::Held,C::Own,"held","Objetos equipados (salvajes y entrenadores)","Opción propia anterior a la paridad con ZX.",0,1,0,nullptr},
+    {O::Shops,C::Items,"shops","Objetos de las tiendas","Las tiendas de MT y las básicas no cambian.",0,2,0,"Sin cambios\0Aleatorios\0Barajar\0"},
+    {O::Gifts,C::Own,"gifts","Regalos y premios","Sortea los objetos normales que entregan entrenadores y otros personajes. Conserva los objetos clave.",0,1,1,nullptr},
+    {O::Tms,C::Own,"tms","Barajar las MT como objetos","Las MT del suelo y de los regalos cambian de sitio entre sí.",0,1,0,nullptr},
+    {O::LevelCap,C::Own,"levelCap","Level Caps","El cap vigente y el siguiente hito los proporciona el motor.",0,2,0,"Informativo\0Bloqueo EXP\0Estricto\0"},
+    {O::Nuzlocke,C::Own,"nuzlocke","Seguimiento Nuzlocke","Los dupes por familia no consumen captura. Fallar el primer encuentro válido la consume.",0,2,0,"Manual\0Asistido\0Estricto\0"},
+    {O::Progressive,C::Own,"progressive","Progresión de especies","Iniciales de primera etapa y potencia baja. Los Pokémon elegidos para un hueco se ajustan a su potencia y etapa originales.",0,1,0,nullptr},
+    {O::TrainerExtras,C::Own,"trainerExtras","Pokémon extra de rivales y jefes","Añade miembros a rivales y jefes verificados hasta un máximo de seis.",0,5,0,nullptr},
+    {O::WildDynamic,C::Own,"wildDynamic","Encuentros dinámicos (estilo Añil)","Cada encuentro se sortea en el momento entre todas las especies elegibles, con los filtros y la progresión. Conserva niveles y formas de encuentro.",0,1,0,nullptr},
+    // --- Rasgos de los Pokémon ---
+    {O::BaseStats,C::Traits,"baseStats","Estadísticas base","Barajar cambia el orden de las seis. Aleatorias reparte de nuevo el total, que no cambia.",0,2,0,"Sin cambios\0Barajar\0Aleatorias\0"},
+    {O::BaseStatsFollow,C::Traits,"baseStatsFollow","Seguir evoluciones","Las evoluciones conservan el reparto de su preevolución.",0,1,0,nullptr},
+    {O::BaseStatsEvoRandom,C::Traits,"baseStatsEvoRandom","Sortear lo que suma la evolución","Con «Seguir evoluciones», lo que gana el Pokémon al evolucionar se reparte al azar.",0,1,0,nullptr},
+    {O::ExpCurves,C::Traits,"expCurves","Unificar curvas de experiencia","Los legendarios quedan en «Lenta» en las dos primeras.",0,3,0,"No\0Legendarios: lenta\0Legendarios fuertes: lenta\0Todos los Pokémon\0"},
+    {O::ExpCurve,C::Traits,"expCurve","Curva de experiencia","La que reciben los demás Pokémon.",0,5,0,"Medio rápida\0Errática\0Fluctuante\0Medio lenta\0Rápida\0Lenta\0"},
+    {O::Types,C::Traits,"types","Tipos de los Pokémon","«Siguen la evolución» conserva el tipo dentro de cada familia.",0,2,0,"Sin cambios\0Aleatorios (siguen la evolución)\0Aleatorios (totalmente)\0"},
+    {O::ForceDualTypes,C::Traits,"forceDualTypes","Forzar dos tipos","Todos los Pokémon tienen dos tipos distintos.",0,1,0,nullptr},
+    {O::BanTrapping,C::Traits,"banTrapping","Prohibir habilidades de atrapar","Sombra Trampa, Trampa Arena e Imán.",0,1,0,nullptr},
+    {O::BanNegative,C::Traits,"banNegative","Prohibir habilidades negativas","Ausente, Flaqueza, Pereza, Indeciso, Gula… (lista propia).",0,1,0,nullptr},
+    {O::BanBad,C::Traits,"banBad","Prohibir habilidades malas","Las que casi nunca tienen efecto en combate (lista propia).",0,1,0,nullptr},
+    {O::EnsureTwoAbilities,C::Traits,"ensureTwoAbilities","Asegurar dos habilidades","Las dos habilidades normales son distintas.",0,1,0,nullptr},
+    {O::CombineAbilities,C::Traits,"combineAbilities","Agrupar habilidades parecidas","Las habilidades con el mismo efecto cuentan como una en el sorteo (Espesura, Mar Llamas, Torrente…).",0,1,0,nullptr},
+    {O::Evolutions,C::Traits,"evolutions","Evoluciones","«En cada nivel»: cada Pokémon evoluciona al subir un nivel.",0,2,0,"Sin cambios\0Aleatorias\0Aleatorias en cada nivel\0"},
+    {O::EvoSimilar,C::Traits,"evoSimilar","Evoluciones de potencia similar","El BST de la evolución se parece al de la original.",0,1,0,nullptr},
+    {O::EvoSameType,C::Traits,"evoSameType","Evoluciones del mismo tipo","La evolución comparte al menos un tipo con la preevolución.",0,1,0,nullptr},
+    {O::EvoMaxThree,C::Traits,"evoMaxThree","Como mucho tres etapas","Ninguna cadena pasa de tres Pokémon.",0,1,0,nullptr},
+    {O::EvoForceChange,C::Traits,"evoForceChange","Forzar el cambio","Ninguna evolución sorteada coincide con la original.",0,1,0,nullptr},
+    {O::EvoImpossible,C::Traits,"evoImpossible","Cambiar evoluciones imposibles","Las de intercambio pasan a ser por nivel o por objeto.",0,1,0,nullptr},
+    {O::EvoEasier,C::Traits,"evoEasier","Evoluciones más fáciles","Las de nivel alto y las de amistad evolucionan antes.",0,1,0,nullptr},
+    {O::EvoNoTime,C::Traits,"evoNoTime","Quitar evoluciones por hora","Las de día o de noche funcionan a cualquier hora.",0,1,0,nullptr},
+    // --- Iniciales, estáticos e intercambios ---
+    {O::StarterCustom1,C::Starters,"starterCustom1","Inicial personalizado 1","Número de especie (con «Personalizados»).",0,1131,0,nullptr},
+    {O::StarterCustom2,C::Starters,"starterCustom2","Inicial personalizado 2","Número de especie (con «Personalizados»).",0,1131,0,nullptr},
+    {O::StarterCustom3,C::Starters,"starterCustom3","Inicial personalizado 3","Número de especie (con «Personalizados»).",0,1131,0,nullptr},
+    {O::Statics,C::Starters,"statics","Pokémon estáticos","Legendarios del juego, regalos y Pokémon que esperan en el mapa.",0,3,0,"Sin cambios\0Intercambiar legendarios y normales\0Aleatorios (totalmente)\0Aleatorios (potencia similar)\0"},
+    {O::StaticLimitLegendaries,C::Starters,"staticLimitLegendaries","Limitar legendarios de la historia","Los legendarios de la historia se sustituyen por legendarios.",0,1,0,nullptr},
+    {O::Static600,C::Starters,"static600","Sortear también los de BST 600 o más","Con «Intercambiar legendarios y normales».",0,1,0,nullptr},
+    {O::StaticLevels,C::Starters,"staticLevels","Modificar el nivel de los estáticos (%)","De −50 a 50. 0 no cambia.",-50,50,0,nullptr},
+    {O::Trades,C::Starters,"trades","Intercambios del juego","Los Pokémon que dan y piden los personajes.",0,2,0,"Sin cambios\0Solo el que te dan\0El que te dan y el que piden\0"},
+    {O::TradeNicknames,C::Starters,"tradeNicknames","Motes aleatorios","Para los Pokémon de los intercambios.",0,1,0,nullptr},
+    {O::TradeOts,C::Starters,"tradeOts","Entrenadores originales aleatorios","Para los Pokémon de los intercambios.",0,1,0,nullptr},
+    {O::TradeIvs,C::Starters,"tradeIvs","IV aleatorios","Para los Pokémon de los intercambios.",0,1,0,nullptr},
+    {O::TradeItems,C::Starters,"tradeItems","Objetos aleatorios","Para los Pokémon de los intercambios.",0,1,0,nullptr},
+    // --- Movimientos y sets ---
+    {O::MovePower,C::Moves,"movePower","Potencia de los movimientos","Cambia los datos del movimiento en todo el juego.",0,1,0,nullptr},
+    {O::MoveAccuracy,C::Moves,"moveAccuracy","Precisión de los movimientos","Cambia los datos del movimiento en todo el juego.",0,1,0,nullptr},
+    {O::MovePp,C::Moves,"movePp","PP de los movimientos","Cambia los datos del movimiento en todo el juego.",0,1,0,nullptr},
+    {O::MoveTypes,C::Moves,"moveTypes","Tipo de los movimientos","Cambia los datos del movimiento en todo el juego.",0,1,0,nullptr},
+    {O::MoveCategory,C::Moves,"moveCategory","Categoría de los movimientos","Físico o especial, en los movimientos que hacen daño.",0,1,0,nullptr},
+    {O::GuaranteedMoves,C::Moves,"guaranteedMoves","Movimientos asegurados a nivel 1","0 desactiva; de 2 a 4 movimientos.",0,4,0,nullptr},
+    {O::ReorderDamaging,C::Moves,"reorderDamaging","Ordenar los movimientos de daño","Los de más potencia se aprenden más tarde.",0,1,0,nullptr},
+    {O::NoGameBreaking,C::Moves,"noGameBreaking","Sin movimientos que rompen el juego","Bomsónico y Furia Dragón (lista propia). Los OHKO ya están siempre fuera.",0,1,0,nullptr},
+    {O::GoodDamaging,C::Moves,"goodDamaging","Porcentaje de buenos movimientos de daño","0 desactiva. Potencia 75 o más y precisión 85 o más.",0,100,0,nullptr},
+    // --- Pokémon rivales ---
+    {O::TrainerSimilar,C::Foes,"trainerSimilar","Intentar potencia similar","Con los modos aleatorios y por tipo.",0,1,0,nullptr},
+    {O::TrainerTypeWeight,C::Foes,"trainerTypeWeight","Pesar los tipos por número de Pokémon","Con «Por tipo».",0,1,0,nullptr},
+    {O::TrainerNoLegendaries,C::Foes,"trainerNoLegendaries","Sin legendarios","Los entrenadores no reciben legendarios.",0,1,0,nullptr},
+    {O::TrainerNoEarlyWonderGuard,C::Foes,"trainerNoEarlyWonderGuard","Sin Superguarda al principio","Hasta el nivel 20.",0,1,0,nullptr},
+    {O::TrainerNames,C::Foes,"trainerNames","Nombres de entrenador aleatorios","Mezcla los nombres de los entrenadores normales.",0,1,0,nullptr},
+    {O::TrainerClassNames,C::Foes,"trainerClassNames","Nombres de clase aleatorios","Mezcla los nombres de las clases de entrenador.",0,1,0,nullptr},
+    {O::TrainerFullyEvolved,C::Foes,"trainerFullyEvolved","Evolución completa desde el nivel","0 desactiva. Desde ese nivel, todos están en su última etapa.",0,100,0,nullptr},
+    {O::TrainerLevels,C::Foes,"trainerLevels","Modificar el nivel (%)","De −50 a 50. 0 no cambia.",-50,50,0,nullptr},
+    {O::LeagueUnique,C::Foes,"leagueUnique","Pokémon únicos en la Liga","Cuántos Pokémon de cada miembro de la Liga no salen en ningún otro entrenador.",0,2,0,nullptr},
+    {O::ExtrasBoss,C::Foes,"extrasBoss","Pokémon extra para jefes","Líderes, Alto Mando y campeón. Hasta seis en total.",0,5,0,nullptr},
+    {O::ExtrasImportant,C::Foes,"extrasImportant","Pokémon extra para entrenadores importantes","Rivales y Equipo Plasma. Hasta seis en total.",0,5,0,nullptr},
+    {O::ExtrasRegular,C::Foes,"extrasRegular","Pokémon extra para entrenadores normales","Hasta seis en total.",0,5,0,nullptr},
+    {O::ItemsBoss,C::Foes,"itemsBoss","Objetos para jefes","Cada Pokémon lleva un objeto.",0,1,0,nullptr},
+    {O::ItemsImportant,C::Foes,"itemsImportant","Objetos para entrenadores importantes","Cada Pokémon lleva un objeto.",0,1,0,nullptr},
+    {O::ItemsRegular,C::Foes,"itemsRegular","Objetos para entrenadores normales","Cada Pokémon lleva un objeto.",0,1,0,nullptr},
+    {O::ItemsConsumable,C::Foes,"itemsConsumable","Solo consumibles","Bayas y objetos de un uso.",0,1,0,nullptr},
+    {O::ItemsSensible,C::Foes,"itemsSensible","Objetos con sentido","Sin objetos que perjudican a quien los lleva.",0,1,0,nullptr},
+    {O::ItemsHighest,C::Foes,"itemsHighest","Solo el de nivel más alto","Solo el Pokémon de más nivel lleva objeto.",0,1,0,nullptr},
+    {O::DoubleBattles,C::Foes,"doubleBattles","Combates dobles","Los entrenadores con dos o más Pokémon combaten en doble.",0,1,0,nullptr},
+    {O::BetterMovesets,C::Foes,"betterMovesets","Mejores movimientos","Los Pokémon de los entrenadores llevan sus mejores movimientos de nivel, MT y huevo.",0,1,0,nullptr},
+    // --- Pokémon salvajes ---
+    {O::WildRestriction,C::Wild,"wildRestriction","Restricción","«Atrápalos a todos» reparte todas las especies antes de repetir.",0,3,0,"Ninguna\0Potencia similar\0Atrápalos a todos\0Zonas por tipo\0"},
+    {O::WildTimeBased,C::Wild,"wildTimeBased","Encuentros por estación","Cada estación del año se sortea por separado.",0,1,0,nullptr},
+    {O::WildNoLegendaries,C::Wild,"wildNoLegendaries","Sin legendarios","Los salvajes no son legendarios.",0,1,0,nullptr},
+    {O::WildCatchRate,C::Wild,"wildCatchRate","Ratio de captura mínimo","0 desactiva. Del 1 (un poco más fácil) al 5 (captura casi segura).",0,5,0,nullptr},
+    {O::WildItems,C::Wild,"wildItems","Objetos de los salvajes aleatorios","Los objetos que pueden llevar los Pokémon salvajes.",0,1,0,nullptr},
+    {O::WildBanBadItems,C::Wild,"wildBanBadItems","Prohibir objetos malos","Para los objetos de los salvajes.",0,1,0,nullptr},
+    {O::WildShaking,C::Wild,"wildShaking","Equilibrar la hierba que se mueve","Los Pokémon de la hierba que se mueve se eligen con la potencia del hueco.",0,1,0,nullptr},
+    {O::WildLevels,C::Wild,"wildLevels","Modificar el nivel (%)","De −50 a 50. 0 no cambia.",-50,50,0,nullptr},
+    // --- MT, MO y tutores ---
+    {O::TmMoves,C::Machines,"tmMoves","Movimientos de las MT","Las MO no cambian.",0,1,0,"Sin cambios\0Aleatorios\0"},
+    {O::TmFullHm,C::Machines,"tmFullHm","Compatibilidad total con MO","Todos pueden aprender todas las MO.",0,1,0,nullptr},
+    {O::TmSanity,C::Machines,"tmSanity","Coherencia de MT y nivel","Si un Pokémon aprende por nivel el movimiento de una MT, también es compatible con ella.",0,1,0,nullptr},
+    {O::TmKeepField,C::Machines,"tmKeepField","Conservar las MT de campo","Las MT con uso fuera de combate no cambian.",0,1,0,nullptr},
+    {O::TmGoodDamaging,C::Machines,"tmGoodDamaging","Porcentaje de buenos movimientos de daño","0 desactiva.",0,100,0,nullptr},
+    {O::TmNoGameBreaking,C::Machines,"tmNoGameBreaking","Sin movimientos que rompen el juego","Para las MT.",0,1,0,nullptr},
+    {O::TmFollow,C::Machines,"tmFollow","Seguir evoluciones","Las evoluciones conservan la compatibilidad de su preevolución.",0,1,0,nullptr},
+    {O::Tutors,C::Machines,"tutors","Movimientos de los tutores","Los cuatro tutores de movimientos de Blanco 2 y Negro 2.",0,1,0,"Sin cambios\0Aleatorios\0"},
+    {O::TutorSanity,C::Machines,"tutorSanity","Coherencia de tutores y nivel","Si un Pokémon aprende por nivel un movimiento de tutor, también es compatible.",0,1,0,nullptr},
+    {O::TutorKeepField,C::Machines,"tutorKeepField","Conservar los tutores de campo","Los movimientos con uso fuera de combate no cambian.",0,1,0,nullptr},
+    {O::TutorGoodDamaging,C::Machines,"tutorGoodDamaging","Porcentaje de buenos movimientos de daño","0 desactiva.",0,100,0,nullptr},
+    {O::TutorNoGameBreaking,C::Machines,"tutorNoGameBreaking","Sin movimientos que rompen el juego","Para los tutores.",0,1,0,nullptr},
+    {O::TutorFollow,C::Machines,"tutorFollow","Seguir evoluciones","Para la compatibilidad con tutores.",0,1,0,nullptr},
+    {O::TutorCompatibility,C::Machines,"tutorCompatibility","Compatibilidad con tutores","",0,3,0,"Sin cambios\0Aleatoria (prefiriendo el tipo)\0Aleatoria (totalmente)\0Total\0"},
+    // --- Objetos ---
+    {O::GroundBanBad,C::Items,"groundBanBad","Prohibir objetos malos","Para los objetos del suelo.",0,1,0,nullptr},
+    {O::ShopBanOp,C::Items,"shopBanOp","Prohibir objetos demasiado fuertes","Caramelos Raros, Huevo Suerte, Restos… (lista propia).",0,1,0,nullptr},
+    {O::ShopBanBad,C::Items,"shopBanBad","Prohibir objetos malos","Para las tiendas.",0,1,0,nullptr},
+    {O::ShopBanRegular,C::Items,"shopBanRegular","Prohibir los objetos normales de tienda","Poké Balls, pociones y curas básicas.",0,1,0,nullptr},
+    {O::ShopBalancePrices,C::Items,"shopBalancePrices","Equilibrar precios","Pendiente de decisión: los precios son tuyos.",0,1,0,nullptr},
+    {O::ShopEvolution,C::Items,"shopEvolution","Asegurar objetos de evolución","Piedras y objetos de evolución en alguna tienda.",0,1,0,nullptr},
+    {O::ShopXItems,C::Items,"shopXItems","Asegurar objetos X","Ataque X, Defensa X… en alguna tienda.",0,1,0,nullptr},
+    {O::Pickup,C::Items,"pickup","Objetos de Recogida","Lo que encuentran los Pokémon con Recogida.",0,1,0,"Sin cambios\0Aleatorios\0"},
+    {O::PickupBanBad,C::Items,"pickupBanBad","Prohibir objetos malos","Para Recogida.",0,1,0,nullptr},
+    // --- Ajustes varios ---
+    {O::FastestText,C::Misc,"fastestText","Texto instantáneo","El texto aparece de golpe.",0,1,0,nullptr},
+    {O::BanLuckyEgg,C::Misc,"banLuckyEgg","Prohibir el Huevo Suerte","No sale en objetos aleatorios.",0,1,0,nullptr},
+    {O::NoFreeLuckyEgg,C::Misc,"noFreeLuckyEgg","Sin Huevo Suerte de regalo","El que regala el juego pasa a ser otro objeto.",0,1,0,nullptr},
+    {O::BanBigManiac,C::Misc,"banBigManiac","Prohibir objetos para vender","Pepitas, Perlas y demás objetos que solo sirven para vender.",0,1,0,nullptr},
+    {O::UpdateTypeChart,C::Misc,"updateTypeChart","Tabla de tipos moderna","Acero ya no resiste Fantasma ni Siniestro.",0,1,0,nullptr},
+    {O::NationalDex,C::Misc,"nationalDex","Pokédex Nacional desde el principio","",0,1,0,nullptr},
+    {O::RunningShoes,C::Misc,"runningShoes","Correr sin deportivas","Se puede correr desde el principio.",0,1,0,nullptr},
+    {O::ChallengeMode,C::Misc,"challengeMode","Forzar el modo difícil","Los entrenadores usan el nivel del modo difícil.",0,1,0,nullptr},
+    {O::NoLowHpMusic,C::Misc,"noLowHpMusic","Sin música de PS bajos","",0,1,0,nullptr},
 }};
 
 RandomConfig::RandomConfig() {
@@ -74,10 +183,9 @@ void apply_preset(RandomConfig& config, std::string_view preset) {
 }
 
 namespace {
-// Opciones añadidas después de Beta 1: a cero no se escriben, así las configuraciones antiguas no cambian.
-bool optional_option(O option) {
-    return option == O::Progressive || option == O::TrainerExtras || option == O::WildDynamic;
-}
+// Opciones añadidas después de Beta 1 (progresión, extras, encuentros dinámicos y las de paridad con ZX): a su valor
+// inicial no se escriben, así las configuraciones antiguas no cambian y siguen dando la misma partida.
+bool optional_option(O option) { return option >= O::Progressive; }
 bool token(std::string_view value, std::size_t max_size) {
     return value.size() <= max_size && std::all_of(value.begin(), value.end(), [](char ch) {
         return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
@@ -130,6 +238,12 @@ std::vector<std::string> validate(const RandomConfig& c, const std::vector<Speci
         errors.emplace_back("El intervalo BST es vacío o excluye un extremo sin fijar.");
     if (c[O::WildDynamic] && !c[O::Wild])
         errors.emplace_back("Los encuentros dinámicos necesitan que los encuentros salvajes no sean los originales.");
+    if (c[O::GuaranteedMoves] == 1) errors.emplace_back("Movimientos asegurados a nivel 1: elige 0 o de 2 a 4.");
+    if (c[O::Starter] == 3) {
+        const int a = c[O::StarterCustom1], b = c[O::StarterCustom2], d = c[O::StarterCustom3];
+        if (!a || !b || !d || a == b || a == d || b == d)
+            errors.emplace_back("Iniciales personalizados: indica tres especies distintas.");
+    }
     for (const auto& [key, member] : lists)
         if (!valid_ids(c.*member)) errors.emplace_back(std::string("Lista de identificadores inválida: ") + key);
     for (int id : c.bst_exceptions)
@@ -164,7 +278,7 @@ std::string export_random(const RandomConfig& c, bool include_seed) {
     for (const auto& field : fields) {
         // Las configuraciones de Beta 1 carecen de estas claves. Si están a cero,
         // su ausencia conserva la representación de la configuración histórica.
-        if (optional_option(field.option) && !c[field.option]) continue;
+        if (optional_option(field.option) && c[field.option] == field.initial) continue;
         options.set(field.key, c[field.option]);
     }
     json.set("options", std::move(options));
@@ -219,6 +333,7 @@ bool import_random(std::string_view data, RandomConfig& settings, std::string& e
         return fail("Opciones incompletas o desconocidas.");
     for (const auto& field : fields) {
         if (optional_option(field.option) && !options.has(field.key)) continue;
+        if (!options[field.key].is_int()) return fail("Opción desconocida o fuera de rango.");
         const auto value = options[field.key].num(-1);
         if (value < field.minimum || value > field.maximum) return fail("Opción desconocida o fuera de rango.");
         incoming[field.option] = static_cast<int>(value);

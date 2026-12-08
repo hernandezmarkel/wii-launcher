@@ -198,6 +198,23 @@ void PokemonUi::View::tick_library() {
             notice = "Compilador configurado. Se comprobará al instalar o actualizar el port.";
         }
     } else if (found) inspect(std::move(*found));
+    if (after_toolchain) {
+        bool running, done, failed;
+        std::string message;
+        {
+            std::lock_guard lock(toolchain->mutex);
+            running = toolchain->running;
+            done = toolchain->done;
+            failed = toolchain->error;
+            message = toolchain->message;
+        }
+        if (!running) {
+            const auto [edition, action] = *after_toolchain;
+            after_toolchain.reset();
+            if (done && edition == edition_index) submit(action);
+            else if (!done) notice = (failed ? "No se pudo instalar el compilador: " : "") + message;
+        }
+    }
     tick_boundless();
 #ifdef WL_POKEMON_DEV
     if (mock && ImGui::GetTime() >= next_tick) {
@@ -232,6 +249,13 @@ bool PokemonUi::View::submit(PortAction action, std::string_view profile_id, boo
         compiler = std::filesystem::u8path(prefs->get("pokemon.compiler"));
         if (compiler.empty())
             if (const auto config = gen5_config()) compiler = config->cc;
+        // Sin ningún GCC (propio, de Mario Party 9, de MSYS2 o elegido): se instala solo y la operación sigue después.
+        if (compiler.empty() && !mock_active()) {
+            after_toolchain = std::make_pair(edition_index, action);
+            start_toolchain();
+            notice = "Falta el compilador: el launcher lo está descargando e instalando. La instalación seguirá sola.";
+            return true;
+        }
     }
     if (!p->submit({i.edition, op, action, path, std::string(profile_id), settings, requires_random,
                     std::move(coliseum), std::move(compiler)})) {

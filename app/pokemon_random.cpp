@@ -9,8 +9,9 @@
 namespace wl {
 using namespace pokemon;
 namespace {
-constexpr const char* categories[] = {"Pokémon", "Encuentros", "Iniciales", "Entrenadores",
-    "Habilidades", "Movimientos y MT", "Objetos", "Reglas"};
+constexpr const char* categories[] = {"Rasgos de los Pokémon", "Iniciales, estáticos e intercambios",
+    "Movimientos y movesets", "Pokémon rivales", "Pokémon salvajes", "MT/MO y tutores", "Objetos", "Ajustes varios",
+    "Opciones propias"};
 constexpr const char* preset_names[] = {"Clásico", "Equilibrado", "Caos"};
 constexpr const char* presets[] = {"classic", "balanced", "chaos"};
 constexpr const char* generation_names[] = {"Gen I", "Gen II", "Gen III", "Gen IV", "Gen V",
@@ -72,7 +73,7 @@ void PokemonUi::View::random_page() {
         });
         card("##random-summary", 0, [&] {
             heading("Resumen de reglas", 20);
-            const char* wild_names[] = {"Originales", "Potencia similar", "Totales"};
+            const char* wild_names[] = {"Originales", "Potencia similar", "Globales", "Totales", "Por zona"};
             const std::string detail = std::string(preset_name(random.preset)) + " · Encuentros " + wild_names[random[Option::Wild]] +
                 " · Level Cap " + cap_names[random[Option::LevelCap]] + " · Nuzlocke " + locke_names[random[Option::Nuzlocke]];
             body(detail.c_str(), false);
@@ -115,7 +116,7 @@ void PokemonUi::View::random_advanced_page() {
         ImGui::Combo("Categoría", &random_category, categories, IM_ARRAYSIZE(categories));
     }
     const auto category = static_cast<Category>(random_category);
-    if (filter.empty() && category == Category::Species) {
+    if (filter.empty() && category == Category::Traits) {
         ImGui::BeginDisabled(!mock_active() && !capabilities().expansion);
         const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
         ImGui::EndDisabled();
@@ -174,18 +175,19 @@ void PokemonUi::View::random_advanced_page() {
     }
     if (!found && !filter.empty()) body("No hay ajustes que coincidan con la búsqueda.");
     if (!filter.empty()) return;
-    if (category == Category::Species) {
+    if (category == Category::Traits) {
         random_lists("Especies excluidas", random.species_exclude, true);
         random_lists("Excepciones individuales a BST", random.bst_exceptions, true);
         body("BST es la suma de las estadísticas base. Una excepción solo salta el intervalo BST. Generación, categoría y exclusiones siguen vigentes.");
-    } else if (category == Category::Abilities) {
+    } else if (category == Category::Traits) {
         random_lists("Habilidades excluidas", random.ability_exclude);
-    } else if (category == Category::Moves) {
+    }
+    if (category == Category::Moves) {
         random_lists("Movimientos excluidos", random.move_exclude);
         body("OHKO significa debilitamiento de un golpe. STAB es la bonificación por coincidir con el tipo del Pokémon.");
     } else if (category == Category::Items) {
         body("Los objetos clave y los necesarios para avanzar siempre quedan protegidos.");
-    } else if (category == Category::Rules) {
+    } else if (category == Category::Own) {
         body("Cap vigente y siguiente hito pendientes de datos del motor. Las opciones asistida y estricta son borradores hasta que el port las aplique.");
     }
 }

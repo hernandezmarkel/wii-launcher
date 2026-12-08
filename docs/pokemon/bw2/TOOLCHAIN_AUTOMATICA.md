@@ -1,12 +1,13 @@
 # Instalación automática de GCC
 
-Estado: implementado y probado en un entorno limpio con un instalador sintético. Falta la prueba con la descarga real, que necesita el permiso de Markel (archivo de 65,5 MB de nuwen.net).
+Estado: implementado, compilado y probado con la descarga real de nuwen.net (autorizada por Markel el 2026-12-08). Sin verificar por beta testers en un PC limpio.
 
 ## Qué hace
 
 El port de Blanco 2 / Negro 2 compila el código recompilado con GCC. Antes había que tener un `gcc.exe` (MSYS2, el del launcher de Mario Party 9 o uno elegido a mano). Ahora el launcher lo instala solo:
 
-1. En la página de instalación, sección «Compilador», aparece **Instalar GCC automáticamente**.
+0. **Automático:** al pulsar **Instalar** o **Actualizar** un port, si no hay ningún compilador válido, el launcher instala GCC primero y después sigue con la instalación del port, sin más pasos. Si falla, el aviso explica el motivo y el botón vuelve a intentarlo.
+1. A mano: en la página de instalación, sección «Compilador», aparece **Instalar GCC automáticamente**.
 2. Un diálogo explica qué se descarga, de dónde, cuánto ocupa y dónde va, y pide confirmación («Descargar e instalar»).
 3. Se ve la fase y el progreso (MB descargados, MB escritos al descomprimir) y hay un botón **Cancelar**.
 4. Al terminar, el launcher usa ese GCC si no se ha elegido otro.
@@ -20,7 +21,7 @@ Sin permisos de administrador, sin tocar el PATH y sin ventanas de consola (los 
 | Paquete | MinGW-w64 GCC 15.2.0, distribución nuwen.net 20.0 |
 | URL | `https://nuwen.net/files/mingw/mingw-20.0.exe` |
 | SHA-256 | `bce8bdaa095848561488d34fd80371a1f36eb0a590202eb534f32e026e5cd8ef` |
-| Descarga | unos 65,5 MB (autoextraíble 7-Zip) |
+| Descarga | 62 MB reales (nuwen anuncia 65,5 MB; autoextraíble 7-Zip) |
 | Instalado | unos 700 MB |
 | Compilador | `MinGW/bin/gcc.exe` |
 
@@ -47,7 +48,8 @@ Orden de búsqueda del compilador al compilar el port: `WL_GEN5_CC`, `mingw\bin\
 
 | Fase | Qué pasa | Si falla o se cancela |
 |---|---|---|
-| Descarga | A `downloads\<archivo>.part`, con cabecera `Range` si ya había una parte. Acepta 200 (empieza de cero) y 206 (continúa). | Cancelar conserva la parte. El siguiente intento continúa desde ese byte. |
+| Espacio | Antes de descargar se comprueba que haya 800 MB libres más 80 MB si falta el archivo. | Error claro con los MB que faltan; no se descarga nada. |
+| Descarga | A `downloads\<archivo>.part`, con cabecera `Range` si ya había una parte. Acepta 200 (empieza de cero) y 206 (continúa). Hasta 3 intentos con pausa de 2 s, cada uno continuando la parte. | Cancelar conserva la parte. El siguiente intento continúa desde ese byte. |
 | Huella | Tamaño (si se fija) y SHA-256 del archivo entero. Si coinciden, se renombra a su nombre final. | Si no coincide, se borra la parte y se pide reintentar. |
 | Extracción | `<archivo> -y -o<carpeta temporal>` en `mingw-20.0.instalando-<pid>`. | La carpeta temporal se borra. El archivo verificado se conserva, así que el reintento no descarga otra vez. |
 | Comprobación | `gcc -dumpfullversion` debe dar `15.2.0`, y `gcc -dumpmachine` debe contener `x86_64` y `mingw32`. | Se borra la carpeta temporal. |
@@ -71,10 +73,14 @@ Si el launcher se cierra a mitad, en el siguiente intento se borran las carpetas
 
 CTest completo: 6/6.
 
+### Descarga real (2026-12-08)
+
+Con la herramienta `wl_pokemon_toolchain [carpeta] [--cancelar-a MB]` (mismo código que el launcher) en una carpeta de prueba de `%TEMP%`: se canceló a los 20 MB (la parte quedó en 20 971 520 bytes), el segundo intento continuó desde 20,1 MB, y pasaron la huella, la extracción y la comprobación (`15.2.0`, `x86_64-w64-mingw32`). La marca era correcta. Después se borró la copia de prueba para no duplicar 700 MB: en este PC se reutiliza el GCC de Mario Party 9.
+
 ## Limitaciones
 
-- **Falta la descarga real.** Descargar el archivo de nuwen.net necesita el permiso expreso de Markel. Con ese permiso, la prueba consiste en pulsar el botón en el launcher, cancelar a mitad, continuar y compilar el port con el GCC instalado.
-- **Espacio en disco.** La instalación ocupa unos 700 MB. Hoy quedan unos 1,5 GB libres en C:. Si la extracción falla por falta de espacio, el mensaje lo sugiere y el archivo descargado se conserva.
+- **Sin probar por testers.** Falta que un tester sin compilador pulse Instalar en un PC limpio.
+- **Espacio en disco.** La instalación ocupa unos 700 MB; se comprueba antes de descargar.
 - **El servidor no continúa una descarga.** Si responde 200 en vez de 206, la descarga empieza de cero, y la huella decide.
 - **Solo Windows.** En otros sistemas la función devuelve un error claro; el launcher solo se distribuye para Windows.
 - **Entorno limpio real.** No se ha probado en un Windows recién instalado ni en una máquina virtual. Las pruebas usan carpetas aisladas y no dependen de nada instalado en el PC aparte del propio test.

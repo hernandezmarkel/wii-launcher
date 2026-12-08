@@ -15,7 +15,17 @@ inline constexpr const char* gen5_algorithm = "wl-rand-gen5-5";
 inline constexpr const char* gen5_expansion_algorithm = "wl-rand-gen5-7";
 inline constexpr const char* gen5_rewards_algorithm = "wl-rand-gen5-8";
 inline constexpr const char* gen5_beta2_algorithm = "wl-rand-gen5-9";
+// Creador con paridad de ZX 4.6.1: cualquier opción nueva o modo nuevo de una opción anterior.
+inline constexpr const char* gen5_zx_algorithm = "wl-rand-gen5-10";
+inline bool gen5_uses_zx(const RandomConfig& config) {
+    for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
+        if (config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
+    return config[Option::Wild] > 2 || config[Option::Starter] > 2 || config[Option::TrainerDifficulty] > 2 ||
+           config[Option::Moves] > 1 || config[Option::TmCompatibility] > 1 || config[Option::Ground] > 1 ||
+           config[Option::Shops] > 1;
+}
 inline const char* gen5_algorithm_for(const RandomConfig& config) {
+    if (gen5_uses_zx(config)) return gen5_zx_algorithm;
     if (!config[Option::Progressive] && !config[Option::TrainerExtras] && !config[Option::WildDynamic] &&
         (config.algorithm == gen5_rewards_algorithm || config.algorithm == gen5_expansion_algorithm ||
          config.algorithm == gen5_algorithm)) {

@@ -139,13 +139,34 @@ struct SaveConflict {
     bool both_backed_up = false, rival_approved = false;
 };
 
-enum class Category { Species, Encounters, Starters, Trainers, Abilities, Moves, Items, Rules };
+// Pestañas del creador, en el orden de Universal Pokémon Randomizer ZX 4.6.1; «Own» reúne las opciones propias del
+// launcher, que ZX no tiene.
+enum class Category { Traits, Starters, Moves, Foes, Wild, Machines, Items, Misc, Own };
 enum class Option {
     Legendary, Mythical, Ultra, BstMin, BstMax, BstMinExclusive, BstMaxExclusive,
     Wild, WildRestricted, Starter, StarterPower, StarterStage, TrainerDifficulty, TrainerSize,
     TrainerEvolution, TrainerBosses, Abilities, WonderGuard, Hidden, EvolveAbility,
     Moves, Power, Accuracy, Type, Stab, Offensive, TmCompatibility,
-    Ground, Held, Shops, Gifts, Tms, LevelCap, Nuzlocke, Progressive, TrainerExtras, WildDynamic, Count
+    Ground, Held, Shops, Gifts, Tms, LevelCap, Nuzlocke, Progressive, TrainerExtras, WildDynamic,
+    // Paridad con ZX 4.6.1 (todas opcionales: a su valor inicial no se escriben).
+    BaseStats, BaseStatsFollow, BaseStatsEvoRandom, ExpCurves, ExpCurve, Types, ForceDualTypes,
+    BanTrapping, BanNegative, BanBad, EnsureTwoAbilities, CombineAbilities,
+    Evolutions, EvoSimilar, EvoSameType, EvoMaxThree, EvoForceChange, EvoImpossible, EvoEasier, EvoNoTime,
+    StarterCustom1, StarterCustom2, StarterCustom3,
+    Statics, StaticLimitLegendaries, Static600, StaticLevels,
+    Trades, TradeNicknames, TradeOts, TradeIvs, TradeItems,
+    MovePower, MoveAccuracy, MovePp, MoveTypes, MoveCategory,
+    GuaranteedMoves, ReorderDamaging, NoGameBreaking, GoodDamaging,
+    TrainerSimilar, TrainerTypeWeight, TrainerNoLegendaries, TrainerNoEarlyWonderGuard, TrainerNames, TrainerClassNames,
+    TrainerFullyEvolved, TrainerLevels, LeagueUnique, ExtrasBoss, ExtrasImportant, ExtrasRegular,
+    ItemsBoss, ItemsImportant, ItemsRegular, ItemsConsumable, ItemsSensible, ItemsHighest, DoubleBattles, BetterMovesets,
+    WildRestriction, WildTimeBased, WildNoLegendaries, WildCatchRate, WildItems, WildBanBadItems, WildShaking, WildLevels,
+    TmMoves, TmFullHm, TmSanity, TmKeepField, TmGoodDamaging, TmNoGameBreaking, TmFollow,
+    Tutors, TutorSanity, TutorKeepField, TutorGoodDamaging, TutorNoGameBreaking, TutorFollow, TutorCompatibility,
+    GroundBanBad, ShopBanOp, ShopBanBad, ShopBanRegular, ShopBalancePrices, ShopEvolution, ShopXItems, Pickup, PickupBanBad,
+    FastestText, BanLuckyEgg, NoFreeLuckyEgg, BanBigManiac, UpdateTypeChart, NationalDex,
+    RunningShoes, ChallengeMode, NoLowHpMusic,
+    Count
 };
 struct Field {
     Option option;
