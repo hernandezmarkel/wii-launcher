@@ -240,7 +240,8 @@ void PokemonUi::View::start_random_slot() {
                  (palettes.empty() || write_file(payload / "iconos.bin", reinterpret_cast<const std::uint8_t*>(palettes.data()), palettes.size())) &&
                  (abilities.empty() || write_file(payload / "habilidades.bin", reinterpret_cast<const std::uint8_t*>(abilities.data()), abilities.size())) &&
                  (items.empty() || write_file(payload / "objetos.bin", reinterpret_cast<const std::uint8_t*>(items.data()), items.size())) &&
-                 (result.encounters.empty() || write_file(payload / "encuentros.bin", result.encounters.data(), result.encounters.size()));
+                 (result.encounters.empty() || write_file(payload / "encuentros.bin", result.encounters.data(), result.encounters.size())) &&
+                 (result.extras.empty() || write_file(payload / "extras.bin", result.extras.data(), result.extras.size()));
             if (ok && (fs::exists(folder, ec) || ec)) {
                 ok = false;
                 error = "No se pudo reservar el identificador de esta partida.";
@@ -254,6 +255,7 @@ void PokemonUi::View::start_random_slot() {
                     fs::remove(payload / "habilidades.bin", ec);
                     fs::remove(payload / "objetos.bin", ec);
                     fs::remove(payload / "encuentros.bin", ec);
+                    fs::remove(payload / "extras.bin", ec);
                     fs::remove(payload, ec);
                     fs::remove(staging, ec);
                 }

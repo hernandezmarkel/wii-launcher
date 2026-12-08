@@ -78,6 +78,8 @@ struct Gen5Result {
     int starters[3]{};
     // encuentros.bin (G5EN v1, GEN5_ENCOUNTERS): listas de candidatos por especie original; vacío sin encuentros dinámicos.
     Bytes encounters;
+    // extras.bin (G5RX v1, GEN5_EXTRAS): el Caramelo Infinito y los huevos de las cajas 4 y 5.
+    Bytes extras;
 };
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,

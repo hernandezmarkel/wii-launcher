@@ -47,6 +47,10 @@ constexpr std::size_t kTradeCount = 31, kTradeSize = 108, kTradeNames = 37;
 constexpr std::size_t kMinStatics = 30;
 
 constexpr int kSpeciesNames = 90, kMoveNames = 403, kAbilityNames = 374, kItemNames = 64;
+// Extras de toda Randomlocke: Caramelo Infinito (datos del Carameloraro, bolsillo del Videomisor) y huevos.
+constexpr const char* kBattlePockets = "a/2/2/8";
+constexpr int kRareCandyItem = 50, kKeyPocket = 4, kPocketDonor = 621, kExtraEggs = 60, kEggFirstBox = 3, kEggHatchCycles = 20;
+constexpr std::size_t kItemDescriptionBank = 63, kItemPluralBank = 482;
 constexpr int kPersonalSize = 76, kAbilityAt = 24, kTmAt = 40, kHeldAt = 12;
 constexpr int kStarterScript = 854, kStarterMessages = 169, kFirstStarterLabel = 37, kTypeNames = 398;
 constexpr std::size_t kFacilityRecordSize = 16;
@@ -2280,6 +2284,101 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                           " que piden, " + std::to_string(dialogues) + " diálogos actualizados.");
     }
 
+    // --- Extras de toda Randomlocke (gen5 randomExtras 1, extras.bin G5RX v1): un Caramelo Infinito en objetos clave
+    // y las cajas 4 y 5 llenas de huevos. El caramelo es un objeto nuevo tras el último de la ROM: copia los datos del
+    // Carameloraro, es importante y va en objetos clave; el runtime no lo gasta y lo da con los huevos en la partida
+    // nueva. Flujos propios de la semilla: lo anterior no cambia. ---
+    Narc item_rows, battle_pockets;
+    {
+        Narc original_rows;
+        if (!load_narc(rom, kItemData, item_rows, error) || !original_item_data(rom, original_rows) ||
+            !load_narc(rom, kBattlePockets, battle_pockets, error) || battle_pockets.files.size() != 1 ||
+            item_rows.files.size() <= static_cast<std::size_t>(kRareCandyItem) ||
+            item_rows.files[kRareCandyItem].size() < 10 || d.text.files.size() <= kItemPluralBank) {
+            if (error.empty()) error = "No se pudieron leer los datos de objetos para el Caramelo Infinito.";
+            return false;
+        }
+        const auto key_item = [](const Narc& rows, int id) {
+            if (id < 1 || static_cast<std::size_t>(id) >= rows.files.size() || rows.files[id].size() < 10) return false;
+            const auto traits = u16(rows.files[id], 8);
+            return ((traits >> 7) & 15) == kKeyPocket && (traits & 0x20);
+        };
+        // Un objeto clave nativo del que el caramelo toma el bolsillo (el Videomisor si sigue siéndolo).
+        int pocket_donor = key_item(original_rows, kPocketDonor) && key_item(item_rows, kPocketDonor) ? kPocketDonor : 0;
+        for (int id = 1; !pocket_donor && id <= 638; ++id)
+            if (key_item(original_rows, id) && key_item(item_rows, id)) pocket_donor = id;
+        const int candy = static_cast<int>(item_rows.files.size());
+        if (!pocket_donor || candy <= 638 || candy > 1023 || (!added_items.empty() && added_items.back() >= candy)) {
+            error = "No hay sitio para el Caramelo Infinito en la tabla de objetos.";
+            return false;
+        }
+        Bytes row = item_rows.files[kRareCandyItem];
+        put16(row, 0, 0);  // sin precio
+        // Tipo de Don Natural intacto; importante, bolsillo de objetos clave y ninguno en combate.
+        put16(row, 8, (u16(row, 8) & 0x1F) | 0x20 | (kKeyPocket << 7));
+        item_rows.files.push_back(std::move(row));
+        auto& bits = battle_pockets.files.front();
+        if (bits.size() <= static_cast<std::size_t>(candy)) bits.resize(static_cast<std::size_t>(candy) + 1, 0);
+        bits[static_cast<std::size_t>(candy)] = 0;
+        const std::pair<std::size_t, const char*> labels[] = {
+            {kItemDescriptionBank, "Un Carameloraro que nunca se\ngasta. Sube un nivel al\nPokémon que lo toma."},
+            {static_cast<std::size_t>(kItemNames), "Caram. Infinito"}, {kItemPluralBank, "Caram. Infinito"}};
+        for (const auto& [bank, label] : labels) {
+            auto texts = decode_gen5_raw(d.text.files[bank]);
+            if (texts.size() <= static_cast<std::size_t>(candy)) texts.resize(static_cast<std::size_t>(candy) + 1, to_gen5_chars(""));
+            texts[static_cast<std::size_t>(candy)] = to_gen5_chars(label);
+            d.text.files[bank] = encode_gen5_raw(texts, d.text.files[bank]);
+            text_changes.insert(bank);
+        }
+        changed.insert(kItemData);
+        changed.insert(kBattlePockets);
+
+        // 60 huevos de especies distintas, de cualquier Pokémon del juego (con la expansión, también los nuevos): cada
+        // uno con objeto, tres movimientos y una habilidad al azar.
+        Rng extras(seed, "extras/huevos");
+        std::vector<int> egg_species;
+        for (const auto& s : c.species) egg_species.push_back(s.id);
+        extras.shuffle(egg_species);
+        const std::size_t eggs = std::min<std::size_t>(kExtraEggs, egg_species.size());
+        std::vector<int> held;
+        // Solo números nativos: el juego borra al guardar los ampliados que no son equipables (caramelos Exp.,
+        // mochis…), y el huevo se quedaría sin objeto.
+        for (int id : pools.items) if (id <= 638 && ordinary_item(item_rows, id)) held.push_back(id);
+        if (held.empty()) for (int id = 1; id <= 638; ++id) if (allowed_item(id) && ordinary_item(item_rows, id)) held.push_back(id);
+        std::vector<int> abilities = pools.abilities;
+        if (abilities.empty()) for (const auto& a : c.abilities) if (a.id >= 1 && a.id <= 164) abilities.push_back(a.id);
+        if (held.empty() || abilities.empty() || pools.moves.size() < 3) {
+            error = "No hay objetos, habilidades o movimientos para los huevos.";
+            return false;
+        }
+        Bytes file{'G', '5', 'R', 'X', 1, static_cast<std::uint8_t>(kEggFirstBox)};
+        const auto put = [&](std::uint64_t value, int bytes) {
+            for (int i = 0; i < bytes; ++i) file.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+        };
+        put(static_cast<std::uint64_t>(candy), 2);
+        put(static_cast<std::uint64_t>(pocket_donor), 2);
+        put(eggs, 2);
+        put(kEggHatchCycles, 1);
+        put(0, 3);
+        for (std::size_t i = 0; i < eggs; ++i) {
+            std::array<int, 3> moves{};
+            for (std::size_t k = 0; k < moves.size(); ++k)
+                do moves[k] = extras.pick(pools.moves)->id;
+                while (std::find(moves.begin(), moves.begin() + static_cast<std::ptrdiff_t>(k), moves[k]) !=
+                       moves.begin() + static_cast<std::ptrdiff_t>(k));
+            put(static_cast<std::uint64_t>(egg_species[i]), 2);
+            put(0, 2);  // forma base
+            put(static_cast<std::uint64_t>(extras.pick(held)), 2);
+            put(static_cast<std::uint64_t>(extras.pick(abilities)), 2);
+            for (int move : moves) put(static_cast<std::uint64_t>(move), 2);
+            put(0, 2);
+            put(extras.next() & 0xFFFFFFFFu, 4);
+        }
+        out.extras = std::move(file);
+        summary.push_back("Extras: Caramelo Infinito en objetos clave y " + std::to_string(eggs) +
+                          " huevos distintos en las cajas 4 y 5.");
+    }
+
     // --- Parche ---
     RomPatch patch(rom);
     std::map<std::string, const Narc*> narcs{{kPersonal, &d.personal}, {kLearnsets, &d.learnsets}, {kWild, &d.wild},
@@ -2288,6 +2387,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     for (std::size_t i = 0; i < kFacilityTeams.size(); ++i)
         narcs.emplace(kFacilityTeams[i], &d.facility_teams[i]);
     if (trades_changed) { narcs.emplace(kTrades, &trades); changed.insert(kTrades); }
+    narcs.emplace(kItemData, &item_rows);
+    narcs.emplace(kBattlePockets, &battle_pockets);
     for (const auto& [path, narc] : narcs) {
         if (!changed.count(path)) continue;
         if (!patch.replace_file(*rom.file_id(path), narc->build(), error)) return false;
@@ -2338,6 +2439,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     if (!out.encounters.empty()) {
         m.set("encountersFormat", 1);
         m.set("encountersSha256", sha256_hex(out.encounters.data(), out.encounters.size()));
+    }
+    if (!out.extras.empty()) {
+        m.set("extrasFormat", 1);
+        m.set("extrasSha256", sha256_hex(out.extras.data(), out.extras.size()));
     }
     if (cfg.expansion) {
         int minimum_expansion = gen5_dex_capacity;

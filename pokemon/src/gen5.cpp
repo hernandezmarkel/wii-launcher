@@ -549,6 +549,7 @@ struct Shared {
     bool expanded_ability_effects = false;
     bool direct_coliseum = false;
     int dynamic_encounters = 0;  // versión de G5EN que admite el runtime (GEN5_ENCOUNTERS)
+    int random_extras = 0;       // versión de G5RX que admite el runtime (GEN5_EXTRAS)
     std::string version;
 
     void emit(PortEvent e) {
@@ -754,6 +755,7 @@ void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch, runtime_has_coliseum;
     int runtime_encounters = 0;
+    int runtime_extras = 0;
     int runtime_rom_patch = 0;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
@@ -765,6 +767,7 @@ void do_play(Shared& s, PortRequest r) {
         runtime_has_patch = s.rom_patch;
         runtime_has_coliseum = s.direct_coliseum;
         runtime_encounters = s.dynamic_encounters;
+        runtime_extras = s.random_extras;
         runtime_rom_patch = s.rom_patch_version;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
@@ -823,7 +826,7 @@ void do_play(Shared& s, PortRequest r) {
     const bool has_patch = fs::exists(patch_file, ec);
     const bool has_manifest = fs::exists(manifest_file, ec);
     const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
-    std::wstring patch, species_limit, icon_palettes, fairy, ability_map, items, encounters;
+    std::wstring patch, species_limit, icon_palettes, fairy, ability_map, items, encounters, extras;
     if (requires_random || has_patch || has_manifest) {
         if (!runtime_has_patch) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation, "Este runtime de Gen5 no admite el parche de Randomlocke."});
@@ -938,6 +941,24 @@ void do_play(Shared& s, PortRequest r) {
             }
             encounters = encounter_table.wstring();
         }
+        // Extras de la Randomlocke: Caramelo Infinito y huevos de las cajas 4 y 5 (el runtime los da una vez).
+        if (manifest.has("extrasSha256")) {
+            const auto extras_file = random_dir / "extras.bin";
+            const auto expected_extras = manifest["extrasSha256"].str();
+            if (manifest["extrasFormat"].num() != 1 || runtime_extras < 1) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "Actualiza Gen5 para usar el Caramelo Infinito y los huevos de esta Randomlocke. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+            if (expected_extras.size() != 64 || expected_extras != sha256_file(extras_file)) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "El archivo de extras de la Randomlocke falta o está dañado. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+            extras = extras_file.wstring();
+        }
         // "fairy": 1 = tabla de tipos con Hada; mayor que 1 = además el archivo de la paleta de los botones Hada.
         if (const auto f = manifest["fairy"]; f.is_bool() ? f.boolean() : f.num() >= 1) fairy = std::to_wstring(f.is_bool() ? 1 : static_cast<int>(f.num()));
     }
@@ -977,7 +998,8 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_FAIRY", fairy},
         {L"GEN5_ABILITY_MAP", ability_map},
         {L"GEN5_ITEMS", items},
-        {L"GEN5_ENCOUNTERS", encounters}};
+        {L"GEN5_ENCOUNTERS", encounters},
+        {L"GEN5_EXTRAS", extras}};
     auto res = play(s.config.gen5, args, env, s.log(r.edition, r.coliseum ? "coliseo" : "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
@@ -999,6 +1021,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->version = j["version"].str();
         s->direct_coliseum = j["directColiseum"].boolean();
         s->dynamic_encounters = static_cast<int>(j["dynamicEncounters"].num());
+        s->random_extras = static_cast<int>(j["randomExtras"].num());
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         s->rom_patch_version = static_cast<int>(j["romPatch"].num());

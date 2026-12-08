@@ -585,7 +585,7 @@ std::vector<int> mega_stone_numbers() {
     // Tras las megapiedras, para los Discos de Silvally: más objetos del Lanzador (Tiraobjeto, Activaobjeto,
     // Quitaestado, Directo 3) y el 622, sin nombre. El 611 (Habilitador) se conserva: es el icono del Parche.
     for (int k : {612, 613, 614, 615, 622}) n.push_back(k);
-    // Seis de esos números son objetos que la historia sí entrega (el Mapa, el Zahorí…): sus piedras van a
+    // Siete de esos números son objetos que la historia sí entrega (el Mapa, el Zahorí, el Bloc amigos…): sus piedras van a
     // números que Blanco 2 y Negro 2 no reparten, en la misma posición de la lista.
     for (auto& k : n)
         for (const auto& [story, stone] : kStoryItemStones)
