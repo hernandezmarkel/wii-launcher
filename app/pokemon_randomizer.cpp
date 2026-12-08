@@ -50,6 +50,8 @@ bool PokemonUi::View::option_available(Option option) const {
     if (!catalog || catalog->game_code.empty()) return false;
     // Level Caps y Nuzlocke: solo el modo informativo/manual (valor 0) tiene efecto real.
     if (option == Option::LevelCap || option == Option::Nuzlocke) return false;
+    // Los encuentros dinámicos los sortea el runtime: hace falta un Gen5 que los admita.
+    if (option == Option::WildDynamic && capabilities().dynamic_encounters < 1) return false;
     return catalog->supported.count(option) != 0;
 }
 
@@ -216,7 +218,8 @@ void PokemonUi::View::start_random_slot() {
                  write_file(payload / "run.json", result.manifest.data(), result.manifest.size()) &&
                  (palettes.empty() || write_file(payload / "iconos.bin", reinterpret_cast<const std::uint8_t*>(palettes.data()), palettes.size())) &&
                  (abilities.empty() || write_file(payload / "habilidades.bin", reinterpret_cast<const std::uint8_t*>(abilities.data()), abilities.size())) &&
-                 (items.empty() || write_file(payload / "objetos.bin", reinterpret_cast<const std::uint8_t*>(items.data()), items.size()));
+                 (items.empty() || write_file(payload / "objetos.bin", reinterpret_cast<const std::uint8_t*>(items.data()), items.size())) &&
+                 (result.encounters.empty() || write_file(payload / "encuentros.bin", result.encounters.data(), result.encounters.size()));
             if (ok && (fs::exists(folder, ec) || ec)) {
                 ok = false;
                 error = "No se pudo reservar el identificador de esta partida.";
@@ -229,6 +232,7 @@ void PokemonUi::View::start_random_slot() {
                     fs::remove(payload / "iconos.bin", ec);
                     fs::remove(payload / "habilidades.bin", ec);
                     fs::remove(payload / "objetos.bin", ec);
+                    fs::remove(payload / "encuentros.bin", ec);
                     fs::remove(payload, ec);
                     fs::remove(staging, ec);
                 }

@@ -83,6 +83,14 @@ void random_rules() {
     RandomConfig imported_beta;
     CHECK(import_random(export_random(beta, true), imported_beta, error));
     CHECK(imported_beta[Option::Progressive] == 1 && imported_beta[Option::TrainerExtras] == 5);
+    // Encuentros dinámicos: clave opcional (ausente a cero) y solo con encuentros salvajes aleatorios.
+    CHECK(export_random(a, true).find("wildDynamic") == std::string::npos);
+    auto dynamic = a;
+    dynamic[Option::WildDynamic] = 1;
+    RandomConfig imported_dynamic;
+    CHECK(import_random(export_random(dynamic, true), imported_dynamic, error) && imported_dynamic[Option::WildDynamic] == 1);
+    dynamic[Option::Wild] = 0;
+    CHECK(!validate(dynamic).empty());
 
     CHECK(import_random(export_random(a, false), b, error) && b.seed == a.seed);
     const std::string before = export_random(b, true);

@@ -16,7 +16,7 @@ inline constexpr const char* gen5_expansion_algorithm = "wl-rand-gen5-7";
 inline constexpr const char* gen5_rewards_algorithm = "wl-rand-gen5-8";
 inline constexpr const char* gen5_beta2_algorithm = "wl-rand-gen5-9";
 inline const char* gen5_algorithm_for(const RandomConfig& config) {
-    if (!config[Option::Progressive] && !config[Option::TrainerExtras] &&
+    if (!config[Option::Progressive] && !config[Option::TrainerExtras] && !config[Option::WildDynamic] &&
         (config.algorithm == gen5_rewards_algorithm || config.algorithm == gen5_expansion_algorithm ||
          config.algorithm == gen5_algorithm)) {
         if (config[Option::Gifts]) return gen5_rewards_algorithm;
@@ -64,6 +64,8 @@ struct Gen5Result {
     std::vector<std::string> summary;  // resumen sin spoilers (recuentos)
     std::string patch_sha256;
     int starters[3]{};
+    // encuentros.bin (G5EN v1, GEN5_ENCOUNTERS): listas de candidatos por especie original; vacío sin encuentros dinámicos.
+    Bytes encounters;
 };
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,

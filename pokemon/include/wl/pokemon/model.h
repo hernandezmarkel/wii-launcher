@@ -33,6 +33,7 @@ struct Capabilities {
     int items_format = 0;  // versión de G5IT más alta que admite el runtime instalado (5: Gen5 107)
     int expansion_capacity = 0;
     bool direct_coliseum = false;
+    int dynamic_encounters = 0;  // G5EN que admite el runtime (encuentros dinámicos)
 };
 enum class PortState {
     Unavailable, MissingRom, Inspecting, Incompatible, NotInstalled, Installing,
@@ -144,7 +145,7 @@ enum class Option {
     Wild, WildRestricted, Starter, StarterPower, StarterStage, TrainerDifficulty, TrainerSize,
     TrainerEvolution, TrainerBosses, Abilities, WonderGuard, Hidden, EvolveAbility,
     Moves, Power, Accuracy, Type, Stab, Offensive, TmCompatibility,
-    Ground, Held, Shops, Gifts, Tms, LevelCap, Nuzlocke, Progressive, TrainerExtras, Count
+    Ground, Held, Shops, Gifts, Tms, LevelCap, Nuzlocke, Progressive, TrainerExtras, WildDynamic, Count
 };
 struct Field {
     Option option;

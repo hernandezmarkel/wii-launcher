@@ -487,7 +487,11 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     }
     c.hash = sha256_hex(all).substr(0, 16);
     for (const auto& f : fields) c.supported.insert(f.option);
-    if (c.game_code != "IRDS" && c.game_code != "IRES") c.supported.erase(O::Gifts);
+    if (c.game_code != "IRDS" && c.game_code != "IRES") {
+        c.supported.erase(O::Gifts);
+        // El sorteo en el momento es un gancho del runtime en el overlay 36 de las ediciones españolas.
+        c.supported.erase(O::WildDynamic);
+    }
     c.notes.push_back("Pokémon de regalo o estáticos: conservan sus especies.");
     c.notes.push_back("Level Caps: solo modo informativo; el bloqueo de EXP y el modo estricto no están implementados.");
     c.notes.push_back("Nuzlocke: solo modo manual; el launcher no aplica las reglas.");
@@ -539,6 +543,66 @@ int pick_similar(Rng& rng, const std::vector<const SpeciesEntry*>& pool, int bst
 
 bool within_progression(const SpeciesEntry& species, const SpeciesEntry& original, double max_ratio) {
     return species.stage <= original.stage && species.bst <= original.bst * max_ratio;
+}
+
+// Especies de las concentraciones (overlay 36, SWARM_DATA de las dos ediciones): no están en a/1/2/7.
+constexpr int kSwarmSpecies[] = {22, 79, 83, 84, 97, 122, 162, 166, 168, 177, 185, 187, 195, 204, 277, 284, 311, 312,
+                                 313, 314, 317, 332, 450};
+
+// Candidatos de un encuentro dinámico para la especie original del hueco, con las mismas reglas que el modo fijo:
+// limitar por etapa, progresión (etapa y potencia del hueco, al menos el 75 % o el 90 % con «similar») y potencia
+// similar (±10 %, ampliando hasta tener tres). Orden estable por id.
+std::vector<int> dynamic_candidates(const Pools& pools, const SpeciesEntry& original, const RandomConfig& cfg) {
+    std::vector<const SpeciesEntry*> base;
+    for (auto* p : pools.species)
+        if (!cfg[O::WildRestricted] || (p->stage == original.stage && p->evolves == original.evolves)) base.push_back(p);
+    const bool similar = cfg[O::Wild] == 1;
+    std::vector<int> out;
+    if (cfg[O::Progressive]) {
+        std::vector<int> eligible;
+        for (auto* p : base) {
+            if (!within_progression(*p, original, 1.1)) continue;
+            eligible.push_back(p->id);
+            if (p->bst >= original.bst * (similar ? 0.9 : 0.75)) out.push_back(p->id);
+        }
+        return out.empty() ? eligible : out;
+    }
+    if (similar) {
+        for (int widen = 0; widen < 20; ++widen) {
+            const double lo = original.bst * (0.9 - widen * 0.05), hi = original.bst * (1.1 + widen * 0.05);
+            out.clear();
+            for (auto* p : base) if (p->bst >= lo && p->bst <= hi) out.push_back(p->id);
+            if (out.size() >= 3 || (widen > 6 && !out.empty())) return out;
+        }
+    }
+    out.clear();
+    for (auto* p : base) out.push_back(p->id);
+    return out;
+}
+
+// encuentros.bin, G5EN v1 (gen5-recomp src/nds/dynamic_encounters.rs): cabecera de 16 bytes con la clave de la
+// semilla, un desplazamiento por especie original y las listas, compartidas cuando coinciden.
+Bytes encounter_table(const std::vector<std::vector<int>>& lists, const std::map<int, std::size_t>& list_of,
+                      const std::string& key_hex) {
+    const int count = list_of.empty() ? 1 : list_of.rbegin()->first + 1;
+    Bytes out{'G', '5', 'E', 'N', 1, 0};
+    const auto put = [&](std::uint64_t value, int bytes) {
+        for (int i = 0; i < bytes; ++i) out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+    };
+    put(static_cast<std::uint64_t>(count), 2);
+    put(std::stoull(key_hex.substr(0, 16), nullptr, 16), 8);
+    const std::size_t offsets = out.size();
+    out.resize(offsets + 4 * static_cast<std::size_t>(count), 0);
+    std::vector<std::uint32_t> at(lists.size());
+    for (std::size_t i = 0; i < lists.size(); ++i) {
+        at[i] = static_cast<std::uint32_t>(out.size());
+        put(lists[i].size(), 2);
+        for (int species : lists[i]) put(static_cast<std::uint64_t>(species), 2);
+    }
+    for (const auto& [species, list] : list_of)
+        for (int i = 0; i < 4; ++i)
+            out[offsets + 4 * static_cast<std::size_t>(species) + i] = static_cast<std::uint8_t>(at[list] >> (8 * i));
+    return out;
 }
 
 int pick_progressive(Rng& rng, const std::vector<const SpeciesEntry*>& pool, const SpeciesEntry& original,
@@ -709,7 +773,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     std::set<std::size_t> story_changes;
 
     // --- Encuentros salvajes: una correspondencia por especie original, se conservan métodos y niveles ---
-    if (cfg[O::Wild]) {
+    if (cfg[O::Wild] && !cfg[O::WildDynamic]) {
         Rng rng(seed, "wild");
         std::map<int, int> map;
         int slots = 0;
@@ -748,6 +812,42 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
         }
         changed.insert(kWild);
         summary.push_back("Encuentros salvajes: " + std::to_string(slots) + " huecos y " + std::to_string(map.size()) + " especies sustituidas.");
+    }
+
+    // --- Encuentros dinámicos (estilo Añil): el runtime sortea cada encuentro en el momento entre los candidatos de la
+    // especie original del hueco. Aquí solo se calculan esas listas (caché de candidatos); los datos de la ROM no cambian.
+    if (cfg[O::Wild] && cfg[O::WildDynamic]) {
+        std::set<int> originals(std::begin(kSwarmSpecies), std::end(kSwarmSpecies));
+        int slots = 0;
+        for (const auto& f : d.wild.files)
+            for (std::size_t season = 0; season + 232 <= f.size(); season += 232)
+                for (std::size_t s = 0; s < 56; ++s)
+                    if (const int species = u16(f, season + 8 + s * 4) & 0x7FF; find_species(c, species)) {
+                        originals.insert(species);
+                        ++slots;
+                    }
+        std::vector<std::vector<int>> lists;
+        std::map<int, std::size_t> list_of;
+        std::size_t total = 0;
+        for (int species : originals) {
+            const auto* original = find_species(c, species);
+            if (!original) continue;
+            auto candidates = dynamic_candidates(pools, *original, cfg);
+            if (candidates.empty()) {
+                error = "No hay candidatos para los encuentros dinámicos de " + original->name + ". Revisa los filtros.";
+                return false;
+            }
+            const auto same = std::find(lists.begin(), lists.end(), candidates);
+            list_of[species] = static_cast<std::size_t>(same - lists.begin());
+            if (same == lists.end()) {
+                total += candidates.size();
+                lists.push_back(std::move(candidates));
+            }
+        }
+        out.encounters = encounter_table(lists, list_of, sha256_hex("wl-encuentros-dinamicos|" + cfg.edition + "|" + seed));
+        summary.push_back("Encuentros dinámicos: " + std::to_string(slots) + " huecos y " + std::to_string(list_of.size()) +
+                          " especies originales con " + std::to_string(lists.size()) + " listas de candidatos (" +
+                          std::to_string(total) + " entradas).");
     }
 
     // --- Iniciales (script 854; también los gráficos de la elección) ---
@@ -1336,6 +1436,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& c, const RandomConfig&
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
+    if (!out.encounters.empty()) {
+        m.set("encountersFormat", 1);
+        m.set("encountersSha256", sha256_hex(out.encounters.data(), out.encounters.size()));
+    }
     if (cfg.expansion) {
         int minimum_expansion = gen5_dex_capacity;
         // Dos bancos españoles con filas para las formas modernas necesitan su resolución en la ficha.

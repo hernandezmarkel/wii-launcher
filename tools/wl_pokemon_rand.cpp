@@ -1440,7 +1440,7 @@ int main(int argc, char** argv) {
         }
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() / 2;
         std::cout << "parche " << a.patch.size() << " bytes sha " << a.patch_sha256 << " en " << ms << " ms\n";
-        if (a.patch != b.patch || a.manifest != b.manifest) { std::cerr << "La generación no fue determinista.\n"; return 1; }
+        if (a.patch != b.patch || a.manifest != b.manifest || a.encounters != b.encounters) { std::cerr << "La generación no fue determinista.\n"; return 1; }
         std::cout << "determinista SI\n";
         for (const auto& line : a.summary) std::cout << "  " << line << '\n';
         Gen5Scan scan;
@@ -1469,6 +1469,9 @@ int main(int argc, char** argv) {
         if (argc >= 7) {
             std::ofstream(std::filesystem::u8path(argv[6]), std::ios::binary).write(reinterpret_cast<const char*>(a.patch.data()), static_cast<std::streamsize>(a.patch.size()));
             std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".json"), std::ios::binary) << a.manifest;
+            if (!a.encounters.empty())
+                std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".encuentros"), std::ios::binary)
+                    .write(reinterpret_cast<const char*>(a.encounters.data()), static_cast<std::streamsize>(a.encounters.size()));
         }
         return 0;
     }

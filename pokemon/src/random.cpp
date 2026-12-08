@@ -44,7 +44,8 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::LevelCap,C::Rules,"levelCap","Level Caps","El cap vigente y el siguiente hito los proporciona el motor.",0,2,0,"Informativo\0Bloqueo EXP\0Estricto\0"},
     {O::Nuzlocke,C::Rules,"nuzlocke","Seguimiento Nuzlocke","Los dupes por familia no consumen captura. Fallar el primer encuentro válido la consume.",0,2,0,"Manual\0Asistido\0Estricto\0"},
     {O::Progressive,C::Species,"progressive","Progresión de especies","Iniciales de primera etapa y potencia baja. Los Pokémon elegidos para un hueco se ajustan a su potencia y etapa originales.",0,1,0,nullptr},
-    {O::TrainerExtras,C::Trainers,"trainerExtras","Pokémon extra de entrenadores importantes","Añade miembros a rivales y jefes verificados hasta un máximo de seis.",0,5,0,nullptr}
+    {O::TrainerExtras,C::Trainers,"trainerExtras","Pokémon extra de entrenadores importantes","Añade miembros a rivales y jefes verificados hasta un máximo de seis.",0,5,0,nullptr},
+    {O::WildDynamic,C::Encounters,"wildDynamic","Encuentros dinámicos (estilo Añil)","Cada encuentro se sortea en el momento entre todas las especies elegibles, con los filtros y la progresión. Conserva niveles y formas de encuentro.",0,1,0,nullptr}
 }};
 
 RandomConfig::RandomConfig() {
@@ -73,6 +74,10 @@ void apply_preset(RandomConfig& config, std::string_view preset) {
 }
 
 namespace {
+// Opciones añadidas después de Beta 1: a cero no se escriben, así las configuraciones antiguas no cambian.
+bool optional_option(O option) {
+    return option == O::Progressive || option == O::TrainerExtras || option == O::WildDynamic;
+}
 bool token(std::string_view value, std::size_t max_size) {
     return value.size() <= max_size && std::all_of(value.begin(), value.end(), [](char ch) {
         return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
@@ -123,6 +128,8 @@ std::vector<std::string> validate(const RandomConfig& c, const std::vector<Speci
     if ((low && high && static_cast<std::int64_t>(low) + c[O::BstMinExclusive] > static_cast<std::int64_t>(high) - c[O::BstMaxExclusive]) ||
         (!low && c[O::BstMinExclusive]) || (!high && c[O::BstMaxExclusive]))
         errors.emplace_back("El intervalo BST es vacío o excluye un extremo sin fijar.");
+    if (c[O::WildDynamic] && !c[O::Wild])
+        errors.emplace_back("Los encuentros dinámicos necesitan que los encuentros salvajes no sean los originales.");
     for (const auto& [key, member] : lists)
         if (!valid_ids(c.*member)) errors.emplace_back(std::string("Lista de identificadores inválida: ") + key);
     for (int id : c.bst_exceptions)
@@ -157,7 +164,7 @@ std::string export_random(const RandomConfig& c, bool include_seed) {
     for (const auto& field : fields) {
         // Las configuraciones de Beta 1 carecen de estas claves. Si están a cero,
         // su ausencia conserva la representación de la configuración histórica.
-        if ((field.option == O::Progressive || field.option == O::TrainerExtras) && !c[field.option]) continue;
+        if (optional_option(field.option) && !c[field.option]) continue;
         options.set(field.key, c[field.option]);
     }
     json.set("options", std::move(options));
@@ -205,10 +212,13 @@ bool import_random(std::string_view data, RandomConfig& settings, std::string& e
     incoming.expansion = json["expansion"].boolean();
     incoming.generations = static_cast<std::uint16_t>(generations);
     const auto& options = json["options"];
-    if (!options.is_object() || options.size() != fields.size() - 2 + options.has("progressive") + options.has("trainerExtras"))
+    std::size_t optional = 0, present = 0;
+    for (const auto& field : fields)
+        if (optional_option(field.option)) { ++optional; present += options.has(field.key); }
+    if (!options.is_object() || options.size() != fields.size() - optional + present)
         return fail("Opciones incompletas o desconocidas.");
     for (const auto& field : fields) {
-        if ((field.option == O::Progressive || field.option == O::TrainerExtras) && !options.has(field.key)) continue;
+        if (optional_option(field.option) && !options.has(field.key)) continue;
         const auto value = options[field.key].num(-1);
         if (value < field.minimum || value > field.maximum) return fail("Opción desconocida o fuera de rango.");
         incoming[field.option] = static_cast<int>(value);

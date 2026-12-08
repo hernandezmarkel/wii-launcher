@@ -547,6 +547,7 @@ struct Shared {
     bool expanded_move_animations = false;
     bool expanded_ability_effects = false;
     bool direct_coliseum = false;
+    int dynamic_encounters = 0;  // versión de G5EN que admite el runtime (GEN5_ENCOUNTERS)
     std::string version;
 
     void emit(PortEvent e) {
@@ -751,6 +752,7 @@ int wide_item_table_capacity(const fs::path& path, int format) {
 void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch, runtime_has_coliseum;
+    int runtime_encounters = 0;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
     int runtime_items_format;
@@ -760,6 +762,7 @@ void do_play(Shared& s, PortRequest r) {
         cache = s.installs[r.edition];
         runtime_has_patch = s.rom_patch;
         runtime_has_coliseum = s.direct_coliseum;
+        runtime_encounters = s.dynamic_encounters;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
         runtime_items_format = s.items_format;
@@ -817,7 +820,7 @@ void do_play(Shared& s, PortRequest r) {
     const bool has_patch = fs::exists(patch_file, ec);
     const bool has_manifest = fs::exists(manifest_file, ec);
     const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
-    std::wstring patch, species_limit, icon_palettes, fairy, ability_map, items;
+    std::wstring patch, species_limit, icon_palettes, fairy, ability_map, items, encounters;
     if (requires_random || has_patch || has_manifest) {
         if (!runtime_has_patch) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation, "Este runtime de Gen5 no admite el parche de Randomlocke."});
@@ -908,6 +911,24 @@ void do_play(Shared& s, PortRequest r) {
             }
         }
         if (fs::is_regular_file(item_table, ec)) items = item_table.wstring();
+        // Encuentros dinámicos: la tabla de candidatos tiene que estar y coincidir; sin ella no se juega.
+        if (manifest.has("encountersSha256")) {
+            const auto encounter_table = random_dir / "encuentros.bin";
+            const auto expected_encounters = manifest["encountersSha256"].str();
+            if (manifest["encountersFormat"].num() != 1 || runtime_encounters < 1) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "Actualiza Gen5 para usar los encuentros dinámicos de esta Randomlocke. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+            if (expected_encounters.size() != 64 || expected_encounters != sha256_file(encounter_table)) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "La tabla de encuentros dinámicos falta o está dañada. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+            encounters = encounter_table.wstring();
+        }
         // "fairy": 1 = tabla de tipos con Hada; mayor que 1 = además el archivo de la paleta de los botones Hada.
         if (const auto f = manifest["fairy"]; f.is_bool() ? f.boolean() : f.num() >= 1) fairy = std::to_wstring(f.is_bool() ? 1 : static_cast<int>(f.num()));
     }
@@ -946,7 +967,8 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_ICON_PALETTES", icon_palettes},
         {L"GEN5_FAIRY", fairy},
         {L"GEN5_ABILITY_MAP", ability_map},
-        {L"GEN5_ITEMS", items}};
+        {L"GEN5_ITEMS", items},
+        {L"GEN5_ENCOUNTERS", encounters}};
     auto res = play(s.config.gen5, args, env, s.log(r.edition, r.coliseum ? "coliseo" : "run"),
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
@@ -967,6 +989,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->verified = true;
         s->version = j["version"].str();
         s->direct_coliseum = j["directColiseum"].boolean();
+        s->dynamic_encounters = static_cast<int>(j["dynamicEncounters"].num());
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         if (j["romPatch"].num() >= 2) {
@@ -1085,6 +1108,7 @@ public:
             c.inspect = c.install = c.update = c.cancel = c.play = c.settings = c.saves = true;
             c.random = s_->rom_patch;
             c.direct_coliseum = s_->direct_coliseum;
+            c.dynamic_encounters = s_->dynamic_encounters;
             c.expansion = c.random && expansion_file(edition.id).has_value();
             c.expanded_items = c.random && s_->items_format >= 4;
             c.items_format = c.random ? s_->items_format : 0;
