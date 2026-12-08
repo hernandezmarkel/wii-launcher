@@ -542,6 +542,7 @@ struct Shared {
     std::map<std::string, std::string> inspected;  // edición → SHA-256 de la última ROM inspeccionada
     bool verified = false;
     bool rom_patch = false;
+    int rom_patch_version = 0;  // «romPatch» del runtime: 3 admite rangos del ARM9 (lista de MT)
     std::int64_t expansion_capacity = 0;
     int items_format = 0;  // 1: legado, 2: mentas, 3: iconos de megapiedras, 4: IDs hasta 671, 5: hasta 1023
     bool expanded_move_animations = false;
@@ -753,6 +754,7 @@ void do_play(Shared& s, PortRequest r) {
     fs::path cache;
     bool runtime_has_patch, runtime_has_coliseum;
     int runtime_encounters = 0;
+    int runtime_rom_patch = 0;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
     int runtime_items_format;
@@ -763,6 +765,7 @@ void do_play(Shared& s, PortRequest r) {
         runtime_has_patch = s.rom_patch;
         runtime_has_coliseum = s.direct_coliseum;
         runtime_encounters = s.dynamic_encounters;
+        runtime_rom_patch = s.rom_patch_version;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
         runtime_items_format = s.items_format;
@@ -857,6 +860,12 @@ void do_play(Shared& s, PortRequest r) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation,
                 "Actualiza Gen5 y el port para usar los recursos de esta Randomlocke. Se necesita la capacidad " +
                 std::to_string(minimum_expansion) + ". La partida se conserva."});
+            finish(s, r.edition);
+            return;
+        }
+        if (manifest["romPatch"].num() > runtime_rom_patch) {
+            s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                "Actualiza Gen5 y el port para usar las MT de esta Randomlocke. La partida se conserva."});
             finish(s, r.edition);
             return;
         }
@@ -992,6 +1001,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->dynamic_encounters = static_cast<int>(j["dynamicEncounters"].num());
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
+        s->rom_patch_version = static_cast<int>(j["romPatch"].num());
         if (j["romPatch"].num() >= 2) {
             const auto expansion = j["expansion"].num();
             s->expansion_capacity = expansion;
@@ -1109,6 +1119,7 @@ public:
             c.random = s_->rom_patch;
             c.direct_coliseum = s_->direct_coliseum;
             c.dynamic_encounters = s_->dynamic_encounters;
+            c.rom_patch = c.random ? s_->rom_patch_version : 0;
             c.expansion = c.random && expansion_file(edition.id).has_value();
             c.expanded_items = c.random && s_->items_format >= 4;
             c.items_format = c.random ? s_->items_format : 0;

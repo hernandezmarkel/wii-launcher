@@ -57,13 +57,13 @@ Nueve pestañas: las ocho de ZX (Rasgos de los Pokémon; Iniciales, estáticos e
 | Salvajes | Restricción: potencia similar, atrápalos a todos, zonas por tipo | Implementado |
 | Salvajes | Por estación, sin legendarios, ratio de captura mínimo (1–5), objetos aleatorios, sin objetos malos, equilibrar la hierba que se mueve, porcentaje de nivel | Implementado |
 | MT y tutores | Compatibilidad con MT: aleatoria, prefiriendo el tipo, totalmente aleatoria, total; MO totales; coherencia con el nivel; seguir evoluciones | Implementado |
-| MT y tutores | Movimientos de las MT, conservar las de campo, buenos de daño, sin movimientos que rompen el juego | Sin soporte: la lista de MT está en el ARM9 |
+| MT y tutores | Movimientos de las MT, conservar las de campo, buenos de daño, sin movimientos que rompen el juego | Implementado: la lista del ARM9 va como rango del ARM9 del G5RP (gen5 con `romPatch` 3); la descripción de cada MT en la Bolsa pasa a ser la de su movimiento |
 | MT y tutores | Compatibilidad con tutores: totalmente aleatoria, total; seguir evoluciones | Implementado |
-| MT y tutores | Tutores prefiriendo el tipo, coherencia con el nivel, movimientos de los tutores y sus opciones | Sin soporte: las listas de tutores están en el overlay 36 |
+| MT y tutores | Tutores prefiriendo el tipo, coherencia con el nivel, movimientos de los tutores y sus opciones | Implementado: tabla de 60 entradas del overlay 36, que el parche sustituye sin comprimir; los tutores no repiten movimientos de MT ni MO |
 | Objetos | Suelo: aleatorios, barajar, distribución uniforme, sin objetos malos | Implementado |
 | Objetos | Tiendas: aleatorias, barajar, vetar fuertes, malos y normales, asegurar objetos de evolución y X | Implementado |
 | Objetos | Equilibrar precios | Sin soporte a propósito: los precios son decisión de Markel |
-| Objetos | Recogida aleatoria, sin objetos malos | Sin soporte: la tabla está en el overlay 166 |
+| Objetos | Recogida aleatoria, sin objetos malos | Implementado: 29 objetos (11 raros y 18 comunes) del overlay 166, sin comprimir en el parche |
 | Varios | Prohibir Huevo Suerte, sin Huevo Suerte de regalo, prohibir objetos para vender | Implementado |
 | Varios | Texto instantáneo, tabla de tipos moderna, Pokédex Nacional, correr sin deportivas, forzar modo difícil, sin música de PS bajos | Sin soporte: cambian el código del juego (necesitan un gancho del runtime) |
 

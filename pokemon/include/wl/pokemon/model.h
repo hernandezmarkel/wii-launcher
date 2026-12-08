@@ -34,6 +34,7 @@ struct Capabilities {
     int expansion_capacity = 0;
     bool direct_coliseum = false;
     int dynamic_encounters = 0;  // G5EN que admite el runtime (encuentros dinámicos)
+    int rom_patch = 0;           // versión de G5RP que admite el runtime (3: rangos del ARM9, para las MT)
 };
 enum class PortState {
     Unavailable, MissingRom, Inspecting, Incompatible, NotInstalled, Installing,

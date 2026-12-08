@@ -52,6 +52,10 @@ bool PokemonUi::View::option_available(Option option) const {
     if (option == Option::LevelCap || option == Option::Nuzlocke) return false;
     // Los encuentros dinámicos los sortea el runtime: hace falta un Gen5 que los admita.
     if (option == Option::WildDynamic && capabilities().dynamic_encounters < 1) return false;
+    // La lista de MT está en el ARM9: el parche necesita un Gen5 con rangos del ARM9 (romPatch 3).
+    if ((option == Option::TmMoves || option == Option::TmKeepField || option == Option::TmGoodDamaging ||
+         option == Option::TmNoGameBreaking) && capabilities().rom_patch < 3)
+        return false;
     return catalog->supported.count(option) != 0;
 }
 

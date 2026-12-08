@@ -52,12 +52,27 @@ inline constexpr int kLuckyEgg = 231;
 
 // Compatibilidad con MT y MO (101 bits) y con tutores.
 inline constexpr int kMachineBits = 101;
-int machine_move(int bit);  // movimiento que enseña el bit, 0 si no existe
+int machine_move(int bit);           // movimiento que enseña el bit, 0 si no existe (con las MT de la partida)
+int original_machine_move(int bit);  // el de la ROM original
 bool hm_bit(int bit);
+// Movimiento del bit de compatibilidad con tutores (palabra 0–4 desde el byte 0x38 de la ficha), 0 si no existe.
+int tutor_move(int word, int bit);
+// Mientras existe, machine_move y tutor_move devuelven los movimientos sorteados de la partida.
+class MachineMoves {
+public:
+    MachineMoves(const std::array<int, kMachineBits>& machines, const std::array<int, 60>& tutors);
+    ~MachineMoves();
+    MachineMoves(const MachineMoves&) = delete;
+    MachineMoves& operator=(const MachineMoves&) = delete;
+
+private:
+    const std::array<int, kMachineBits>* machines_;
+    const std::array<int, 60>* tutors_;
+};
 void tm_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& learnsets, const Narc& evolutions,
                       const RandomConfig& cfg, std::vector<std::string>& summary);
-void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& evolutions, const RandomConfig& cfg,
-                         std::vector<std::string>& summary);
+void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& learnsets, const Narc& evolutions,
+                         const RandomConfig& cfg, std::vector<std::string>& summary);
 // Mejores movimientos que conoce una especie a un nivel: por nivel, huevo y MT compatibles; hasta tres ofensivos de
 // tipos distintos y después lo mejor que quede.
 std::array<int, 4> best_moves(const Narc& learnsets, const Narc& eggs, const Narc& personal, const Gen5Catalog& c,

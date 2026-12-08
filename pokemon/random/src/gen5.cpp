@@ -1,5 +1,6 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/expansion.h"
+#include "gen5_code.h"
 #include "gen5_zx.h"
 #include "wl/pokemon/gen5.h"
 
@@ -573,17 +574,27 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
             c.notes.push_back("Intercambios: la tabla no tiene la forma esperada; se mantienen los originales.");
         }
     }
-    // Opciones de ZX que necesitan datos todavía no localizados en Blanco 2 / Negro 2 (tablas de MT, tutores y
-    // Recogida en el ARM9 o en overlays) o cambios del código del juego.
-    for (O o : {O::TmMoves, O::TmKeepField, O::TmGoodDamaging,
-                O::TmNoGameBreaking, O::Tutors, O::TutorSanity, O::TutorKeepField, O::TutorGoodDamaging,
-                O::TutorNoGameBreaking, O::Pickup, O::PickupBanBad, O::ShopBalancePrices, O::FastestText,
-                O::UpdateTypeChart, O::NationalDex, O::RunningShoes, O::ChallengeMode, O::NoLowHpMusic})
+    // Tablas del código (lista de MT en el ARM9, tutores en el overlay 36, Recogida en el 166): solo si están donde
+    // y como se esperan en esta ROM.
+    const auto tables = code::find_tables(rom);
+    if (!tables.tm_address) {
+        for (O o : {O::TmMoves, O::TmKeepField, O::TmGoodDamaging, O::TmNoGameBreaking}) c.supported.erase(o);
+        c.notes.push_back("MT: no se encontró su lista en el código; se mantienen los movimientos originales.");
+    }
+    if (!tables.tutor_at) {
+        for (O o : {O::Tutors, O::TutorKeepField, O::TutorGoodDamaging, O::TutorNoGameBreaking}) c.supported.erase(o);
+        c.notes.push_back("Tutores: no se encontró su tabla; se mantienen los movimientos originales.");
+    }
+    if (!tables.pickup_at) {
+        for (O o : {O::Pickup, O::PickupBanBad}) c.supported.erase(o);
+        c.notes.push_back("Recogida: no se encontró su tabla; se mantienen los objetos originales.");
+    }
+    // Opciones de ZX que cambian el código del juego, y «Equilibrar precios», que queda fuera a propósito.
+    for (O o : {O::ShopBalancePrices, O::FastestText, O::UpdateTypeChart, O::NationalDex, O::RunningShoes,
+                O::ChallengeMode, O::NoLowHpMusic})
         c.supported.erase(o);
-    // «Uniforme, historia principal» necesita saber qué combates son del postgame; «Tutores prefiriendo el tipo», la
-    // lista de movimientos de cada tutor.
+    // «Uniforme, historia principal» necesita saber qué combates son del postgame.
     c.unsupported_values[O::TrainerDifficulty] = {5};
-    c.unsupported_values[O::TutorCompatibility] = {1};
     if (c.game_code != "IRDS" && c.game_code != "IRES") {
         c.supported.erase(O::Gifts);
         // El sorteo en el momento es un gancho del runtime en el overlay 36 de las ediciones españolas.
@@ -1303,6 +1314,110 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         if (egg) { changed.insert(kEggs); summary.push_back("OHKO y Metrónomo retirados de movimientos huevo: " + std::to_string(egg) + "."); }
     }
 
+    // --- Movimientos de las MT y de los tutores, y objetos de Recogida (tablas del código) ---
+    std::array<int, zx::kMachineBits> machine_moves{};
+    for (int bit = 0; bit < zx::kMachineBits; ++bit) machine_moves[static_cast<std::size_t>(bit)] = zx::original_machine_move(bit);
+    auto tutor_moves = code::original_tutor_moves();
+    const bool code_tables = zx_mode && (cfg[O::TmMoves] || cfg[O::Tutors] || cfg[O::Pickup]);
+    const code::Tables tables = code_tables ? code::find_tables(rom) : code::Tables{};
+    code::Overlay tutor_overlay, pickup_overlay;
+    bool tms_changed = false;
+    if (code_tables) {
+        constexpr int kFieldMoves[] = {15, 19, 57, 70, 91, 100, 127, 135, 148, 208, 230, 291};
+        // Sorteo sin repetir: los huecos fijos conservan su movimiento; `good` es el porcentaje de buenos
+        // movimientos de daño.
+        const auto draw = [&](auto& slots, const std::vector<bool>& fixed, int good, bool no_breaking, bool keep_field,
+                              std::set<int> avoid, const char* stream) {
+            Rng rng(seed, stream);
+            for (std::size_t k = 0; k < slots.size(); ++k) if (fixed[k]) avoid.insert(slots[k]);
+            std::vector<int> any, damaging;
+            for (const auto& m : c.moves) {
+                if (m.id == kStruggle || blocked_in_run(c, m.id) || contains(cfg.move_exclude, m.id) || m.name.empty() ||
+                    m.name == "-" || m.name == "---" || avoid.count(m.id) || (no_breaking && zx::game_breaking_move(m.id)) ||
+                    (keep_field && among(kFieldMoves, m.id)))
+                    continue;
+                bool hm = false;
+                for (int bit = 92; bit <= 97; ++bit) hm |= m.id == zx::original_machine_move(bit);
+                if (hm) continue;
+                any.push_back(m.id);
+                if (zx::good_damaging(m)) damaging.push_back(m.id);
+            }
+            int drawn = 0;
+            for (std::size_t k = 0; k < slots.size(); ++k) {
+                if (fixed[k]) continue;
+                auto& from = good && !damaging.empty() && rng.chance(static_cast<std::uint32_t>(good), 100) ? damaging : any;
+                if (from.empty()) return -1;
+                const auto pick = static_cast<std::size_t>(rng.below(static_cast<std::uint32_t>(from.size())));
+                const int move = from[pick];
+                slots[k] = move;
+                any.erase(std::remove(any.begin(), any.end(), move), any.end());
+                damaging.erase(std::remove(damaging.begin(), damaging.end(), move), damaging.end());
+                ++drawn;
+            }
+            return drawn;
+        };
+        if (cfg[O::TmMoves]) {
+            if (!tables.tm_address) { error = "No se encontró la lista de MT en el ARM9 de esta ROM."; return false; }
+            std::vector<bool> fixed(machine_moves.size());
+            for (int bit = 0; bit < zx::kMachineBits; ++bit)
+                fixed[static_cast<std::size_t>(bit)] = zx::hm_bit(bit) ||
+                    (cfg[O::TmKeepField] && among(kFieldMoves, machine_moves[static_cast<std::size_t>(bit)]));
+            const int drawn = draw(machine_moves, fixed, cfg[O::TmGoodDamaging], cfg[O::TmNoGameBreaking] != 0,
+                                   cfg[O::TmKeepField] != 0, {}, "zx/tm-moves");
+            if (drawn < 0) { error = "No hay movimientos suficientes para las MT."; return false; }
+            tms_changed = true;
+            // En la Bolsa, cada MT describe su movimiento nuevo: la descripción del movimiento (banco 402) pasa a la
+            // del objeto (banco 63). El runtime ajusta por anchura las líneas que no caben.
+            constexpr std::size_t kItemDescriptions = 63, kMoveDescriptions = 402;
+            if (d.text.files.size() > kMoveDescriptions) {
+                auto descriptions = decode_gen5_raw(d.text.files[kItemDescriptions]);
+                const auto move_descriptions = decode_gen5_raw(d.text.files[kMoveDescriptions]);
+                for (int bit = 0; bit < zx::kMachineBits; ++bit) {
+                    if (fixed[static_cast<std::size_t>(bit)]) continue;
+                    const auto item = static_cast<std::size_t>(bit < 92 ? 328 + bit : 618 + (bit - 98));
+                    const auto move = static_cast<std::size_t>(machine_moves[static_cast<std::size_t>(bit)]);
+                    if (item < descriptions.size() && move < move_descriptions.size() && move_descriptions[move].size() > 1)
+                        descriptions[item] = move_descriptions[move];
+                }
+                d.text.files[kItemDescriptions] = encode_gen5_raw(descriptions, d.text.files[kItemDescriptions]);
+                text_changes.insert(kItemDescriptions);
+            }
+            summary.push_back("Movimientos de las MT: " + std::to_string(drawn) + " sorteados (MO intactas).");
+        }
+        if (cfg[O::Tutors]) {
+            if (!tables.tutor_at || !code::load_overlay(rom, code::kTutorOverlay, tutor_overlay)) {
+                error = "No se encontró la tabla de tutores en el overlay 36 de esta ROM.";
+                return false;
+            }
+            std::vector<bool> fixed(tutor_moves.size());
+            for (std::size_t k = 0; k < tutor_moves.size(); ++k)
+                fixed[k] = cfg[O::TutorKeepField] && among(kFieldMoves, tutor_moves[k]);
+            // No repiten las MT ni las MO de la partida.
+            const std::set<int> machines(machine_moves.begin(), machine_moves.end());
+            const int drawn = draw(tutor_moves, fixed, cfg[O::TutorGoodDamaging], cfg[O::TutorNoGameBreaking] != 0,
+                                   cfg[O::TutorKeepField] != 0, machines, "zx/tutor-moves");
+            if (drawn < 0) { error = "No hay movimientos suficientes para los tutores."; return false; }
+            for (std::size_t k = 0; k < tutor_moves.size(); ++k)
+                put32(tutor_overlay.image, *tables.tutor_at + k * code::kTutorEntrySize, static_cast<std::uint32_t>(tutor_moves[k]));
+            summary.push_back("Movimientos de los tutores: " + std::to_string(drawn) + " sorteados.");
+        }
+        if (cfg[O::Pickup]) {
+            if (!tables.pickup_at || !code::load_overlay(rom, code::kPickupOverlay, pickup_overlay)) {
+                error = "No se encontró la tabla de Recogida en el overlay 166 de esta ROM.";
+                return false;
+            }
+            std::vector<int> items;
+            for (int item : pools.items)
+                if (!(cfg[O::PickupBanBad] && zx::bad_item(item))) items.push_back(item);
+            if (items.empty()) { error = "Ningún objeto cumple los filtros de Recogida."; return false; }
+            Rng rng(seed, "zx/pickup");
+            for (std::size_t k = 0; k < code::kPickupCount; ++k)
+                put16(pickup_overlay.image, *tables.pickup_at + k * 2, static_cast<std::uint32_t>(rng.pick(items)));
+            summary.push_back("Objetos de Recogida sorteados" + std::string(cfg[O::PickupBanBad] ? ", sin objetos malos." : "."));
+        }
+    }
+    const zx::MachineMoves machine_scope(machine_moves, tutor_moves);
+
     // --- Compatibilidad con MT (las MO se conservan para no bloquear la historia) ---
     if (cfg[O::TmCompatibility] == 1) {
         Rng rng(seed, "tm");
@@ -1327,7 +1442,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     if (zx_mode) {
         const auto before = d.personal.build();
         zx::tm_compatibility(d.personal, c, d.learnsets, d.evolutions, cfg, summary);
-        zx::tutor_compatibility(d.personal, c, d.evolutions, cfg, summary);
+        zx::tutor_compatibility(d.personal, c, d.learnsets, d.evolutions, cfg, summary);
         if (d.personal.build() != before) changed.insert(kPersonal);
     }
 
@@ -2174,13 +2289,31 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         if (!changed.count(path)) continue;
         if (!patch.replace_file(*rom.file_id(path), narc->build(), error)) return false;
     }
-    for (const auto bank : story_changes)
-        if (!patch.replace_file_slice(*rom.file_id(kStory), d.story.source_offsets[bank],
-                                      d.story.files[bank], error)) return false;
     for (const auto bank : restore_truncated_move_names(d.text)) text_changes.insert(bank);
-    for (const auto bank : text_changes)
-        if (!patch.replace_file_slice(*rom.file_id(kText), d.text.source_offsets[bank], d.text.files[bank], error))
-            return false;
+    // Bancos de texto: en su sitio si conservan el tamaño; si alguno crece o mengua (motes, diálogos, descripciones),
+    // el archivo entero, para que la FAT del NARC y los bancos siguientes sigan bien.
+    const auto write_banks = [&](const char* path, const Narc& narc, const std::set<std::size_t>& banks) {
+        if (banks.empty()) return true;
+        Narc original;
+        if (!load_narc(rom, path, original, error)) return false;
+        const bool same_size = std::all_of(banks.begin(), banks.end(), [&](std::size_t bank) {
+            return bank < original.files.size() && original.files[bank].size() == narc.files[bank].size();
+        });
+        if (!same_size) return patch.replace_file(*rom.file_id(path), narc.build(), error);
+        for (const auto bank : banks)
+            if (!patch.replace_file_slice(*rom.file_id(path), narc.source_offsets[bank], narc.files[bank], error)) return false;
+        return true;
+    };
+    if (!write_banks(kStory, d.story, story_changes) || !write_banks(kText, d.text, text_changes)) return false;
+    // Tablas del código: lista de MT en el ARM9, tutores y Recogida en sus overlays.
+    if (tms_changed) {
+        Bytes table(zx::kMachineBits * 2);
+        for (int bit = 0; bit < zx::kMachineBits; ++bit)
+            put16(table, static_cast<std::size_t>(bit) * 2, static_cast<std::uint32_t>(machine_moves[static_cast<std::size_t>(bit)]));
+        patch.patch_arm9(*tables.tm_address, table);
+    }
+    for (auto* overlay : {&tutor_overlay, &pickup_overlay})
+        if (overlay->id >= 0 && !code::write_overlay(patch, rom, *overlay, overlay->image, error)) return false;
     out.patch = patch.serialize();
     out.patch_sha256 = sha256_hex(out.patch.data(), out.patch.size());
     using mods::Json;
@@ -2198,6 +2331,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     m.set("config", config_json);
     m.set("configSha256", sha256_hex(config_json));
     m.set("patchSha256", out.patch_sha256);
+    if (tms_changed) m.set("romPatch", 3);  // rangos del ARM9
     if (!out.encounters.empty()) {
         m.set("encountersFormat", 1);
         m.set("encountersSha256", sha256_hex(out.encounters.data(), out.encounters.size()));

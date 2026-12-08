@@ -1,5 +1,6 @@
 #include "gen5_zx.h"
 
+#include "gen5_code.h"
 #include "wl/pokemon/rand/expansion.h"
 
 #include <algorithm>
@@ -513,7 +514,35 @@ bool evolution_item(int id) {
 bool x_item(int id) { return in(id, 55, 62); }
 
 // Movimiento de cada bit de compatibilidad de Gen V, por el orden de los objetos: MT01–MT92, MO01–MO06, MT93–MT95.
+namespace {
+thread_local const std::array<int, kMachineBits>* g_machine_moves = nullptr;
+thread_local const std::array<int, 60>* g_tutor_moves = nullptr;
+}  // namespace
+
+MachineMoves::MachineMoves(const std::array<int, kMachineBits>& machines, const std::array<int, 60>& tutors)
+    : machines_(g_machine_moves), tutors_(g_tutor_moves) {
+    g_machine_moves = &machines;
+    g_tutor_moves = &tutors;
+}
+MachineMoves::~MachineMoves() {
+    g_machine_moves = machines_;
+    g_tutor_moves = tutors_;
+}
+
 int machine_move(int bit) {
+    if (g_machine_moves && bit >= 0 && bit < kMachineBits) return (*g_machine_moves)[static_cast<std::size_t>(bit)];
+    return original_machine_move(bit);
+}
+
+int tutor_move(int word, int bit) {
+    if (word == 0) return code::special_tutor_move(bit);
+    const int index = code::tutor_index(word, bit);
+    if (index < 0) return 0;
+    return g_tutor_moves ? (*g_tutor_moves)[static_cast<std::size_t>(index)]
+                         : code::original_tutor_moves()[static_cast<std::size_t>(index)];
+}
+
+int original_machine_move(int bit) {
     constexpr int tm[] = {468, 337, 473, 347, 46, 92, 258, 339, 474, 237, 241, 269, 58, 59, 63, 113, 182, 240, 477, 219,
         218, 76, 479, 85, 87, 89, 216, 91, 94, 247, 280, 104, 115, 482, 53, 188, 201, 126, 317, 332, 259, 263, 488, 156,
         213, 168, 490, 496, 497, 315, 502, 411, 412, 206, 503, 374, 451, 507, 510, 511, 261, 512, 373, 153, 421, 371, 514,
@@ -559,6 +588,19 @@ std::vector<std::pair<int, const SpeciesEntry*>> rows_by_stage(const Gen5Catalog
         if (const auto* s = species_of(c, f.species)) out.emplace_back(f.personal, s);
     std::stable_sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.second->stage < b.second->stage; });
     return out;
+}
+
+// Coherencia de tutores y nivel: quien aprende por nivel el movimiento de un tutor también es compatible con él.
+void tutor_sanity(Narc& personal, const Gen5Catalog& c, const Narc& learnsets, std::vector<std::string>& summary) {
+    for (const auto& [index, s] : rows_by_stage(c, personal)) {
+        Bytes* p = row(personal, index);
+        if (!p || p->size() < static_cast<std::size_t>(kTutorsAt + kTutorWords * 4)) continue;
+        const auto learned = level_set(learnsets, index);
+        for (int w = 0; w < kTutorWords; ++w)
+            for (int bit = 0; bit < code::tutor_bits(w); ++bit)
+                if (learned.count(tutor_move(w, bit))) set_bit(*p, kTutorsAt + w * 4, bit, true);
+    }
+    summary.push_back("Compatibilidad con tutores coherente con el nivel.");
 }
 
 }  // namespace
@@ -622,10 +664,13 @@ void tm_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& learnset
     summary.push_back(line + ".");
 }
 
-void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& evolutions, const RandomConfig& cfg,
-                         std::vector<std::string>& summary) {
+void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& learnsets, const Narc& evolutions,
+                         const RandomConfig& cfg, std::vector<std::string>& summary) {
     const int mode = cfg[O::TutorCompatibility];
-    if (!mode) return;
+    if (!mode) {
+        if (cfg[O::TutorSanity]) tutor_sanity(personal, c, learnsets, summary);
+        return;
+    }
     // Los bits que existen son los que tiene alguna especie: el resto no corresponde a ningún tutor.
     std::array<std::uint32_t, kTutorWords> mask{};
     for (const auto& p : personal.files)
@@ -636,11 +681,18 @@ void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& evolu
     for (const auto& [index, s] : rows) {
         Bytes* p = row(personal, index);
         if (!p) continue;
+        const int t0 = (*p)[kTypesAt], t1 = (*p)[kTypesAt + 1];
         for (int w = 0; w < kTutorWords; ++w) {
             std::uint32_t value = 0;
             for (int bit = 0; bit < 32; ++bit) {
                 if (!(mask[static_cast<std::size_t>(w)] >> bit & 1)) continue;
-                if (mode == 3 || (mode == 2 && rng.chance(1, 2))) value |= 1u << bit;
+                bool on = mode == 3 || (mode == 2 && rng.chance(1, 2));
+                if (mode == 1) {
+                    const auto* m = move_of(c, tutor_move(w, bit));
+                    const int type = m ? m->type : -1;
+                    on = rng.chance(type == t0 || type == t1 ? 90 : type == 0 ? 50 : 25, 100);
+                }
+                if (on) value |= 1u << bit;
             }
             put32(*p, static_cast<std::size_t>(kTutorsAt + w * 4), value);
         }
@@ -655,8 +707,10 @@ void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& evolu
             if (p && q) std::copy(q->begin() + kTutorsAt, q->begin() + kTutorsAt + kTutorWords * 4, p->begin() + kTutorsAt);
         }
     }
-    summary.push_back(std::string("Compatibilidad con tutores: ") + (mode == 3 ? "total" : "totalmente aleatoria") +
+    summary.push_back(std::string("Compatibilidad con tutores: ") +
+                      (mode == 3 ? "total" : mode == 1 ? "aleatoria prefiriendo el tipo" : "totalmente aleatoria") +
                       (cfg[O::TutorFollow] ? ", sigue las evoluciones." : "."));
+    if (cfg[O::TutorSanity]) tutor_sanity(personal, c, learnsets, summary);
 }
 
 std::array<int, 4> best_moves(const Narc& learnsets, const Narc& eggs, const Narc& personal, const Gen5Catalog& c,

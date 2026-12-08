@@ -479,7 +479,7 @@ RomPatch::RomPatch(const NdsRom& rom) : rom_(rom), ranges_(rom.overlay()), free_
     std::vector<std::pair<std::uint64_t, std::uint64_t>> dead;
     for (auto it = ranges_.begin(); it != ranges_.end();) {
         const std::uint64_t start = it->first, end = start + it->second.size();
-        const bool referenced = start < 0x8000 || it->second.empty() ||
+        const bool referenced = start < 0x8000 || (start & kArm9Range) || it->second.empty() ||
             std::any_of(used.begin(), used.end(), [&](const auto& u) { return u.first < end && u.second > start; });
         if (referenced || start % 0x200) { ++it; continue; }
         dead.push_back({start, (end + 0x1FF) & ~std::uint64_t{0x1FF}});
@@ -556,7 +556,13 @@ bool RomPatch::replace_file_slice(std::uint16_t id, std::size_t offset, const By
         error = "La sección parcheada queda fuera del archivo.";
         return false;
     }
-    const std::uint64_t at = start + offset;
+    return replace_bytes(start + offset, data, error);
+}
+
+void RomPatch::patch_arm9(std::uint32_t address, const Bytes& data) { ranges_[kArm9Range | address] = data; }
+
+bool RomPatch::replace_bytes(std::uint64_t at, const Bytes& data, std::string& error) {
+    if (data.empty() || at + data.size() > rom_.size()) { error = "Rango fuera de la ROM."; return false; }
     // Dentro de un rango ya existente (p. ej. un archivo que la expansión reubicó): se escribe en él.
     if (auto host = ranges_.upper_bound(at); host != ranges_.begin()) {
         --host;

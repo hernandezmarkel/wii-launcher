@@ -78,13 +78,18 @@ std::vector<std::uint16_t> to_gen5_chars(std::string_view text);  // UTF-8 → c
 // Compresión LZ de Nintendo (0x10 y 0x11): devuelve vacío si los datos no son válidos.
 Bytes lz_decompress(const Bytes& in);
 Bytes lz_compress(const Bytes& in);  // LZ10
-
 // Parche de lecturas del cartucho: reemplazos de archivos en su sitio o en el espacio libre de la ROM.
 class RomPatch {
 public:
     explicit RomPatch(const NdsRom& rom);
     bool replace_file(std::uint16_t id, const Bytes& data, std::string& error);
     bool replace_file_slice(std::uint16_t id, std::size_t offset, const Bytes& data, std::string& error);
+    // Bytes sueltos de la ROM fuera de NitroFS (p. ej. una entrada de la tabla de overlays).
+    bool replace_bytes(std::uint64_t at, const Bytes& data, std::string& error);
+    // Bytes del binario ARM9 en su dirección de RAM (gen5 con «romPatch» 3): tablas que el juego no lee del
+    // cartucho, como la lista de MT.
+    void patch_arm9(std::uint32_t address, const Bytes& data);
+    static constexpr std::uint64_t kArm9Range = std::uint64_t{1} << 63;
     Bytes serialize() const;
     std::size_t ranges() const { return ranges_.size(); }
     // El parche usa el espacio tras la región TWL: necesita gen5 con «romPatch» 2 (frontera en la cabecera).

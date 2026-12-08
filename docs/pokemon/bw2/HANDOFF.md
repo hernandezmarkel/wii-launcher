@@ -1366,3 +1366,19 @@ Markel probó la instalación automática de GCC (funciona) y pidió estáticos,
 Candidata: `build-pokemon/beta2-candidata-3/…candidata-3-Windows-x64.zip`, extraída en `Downloads` y abierta para Markel. El GCC de Mario Party 9 sigue apartado (`mingw.apartado-pruebas`); para compilar se renombra a `mingw` y se vuelve a apartar.
 
 Siguiente acción: pruebas de Markel. Sin probar en partida todavía: ningún estático ni intercambio.
+### 08/12/2026 · MT, tutores y Recogida (candidata 4)
+
+Markel vio que no dejaba crear la Randomlocke y que seguían opciones desactivadas.
+
+- Creación bloqueada: los encuentros dinámicos estaban activos junto a «Por zona», «Por hueco», «Atrápalos a todos» o «Zonas por tipo», que el generador rechaza. El creador ahora desactiva esos modos con la nota «no se combina con los encuentros dinámicos» y corrige solo una configuración que ya los tuviera (launcher `e6e7bec`).
+- Gen5 `dab816d`: `romPatch` 3. Un rango del G5RP con el bit 63 del desplazamiento lleva bytes del ARM9 en la dirección de RAM de sus 32 bits bajos; se aplican al binario al cargarlo. Los overlays no lo necesitan: el juego los carga por el cartucho.
+- Tablas del código (`pokemon/random/src/gen5_code.cpp`), localizadas en las dos ediciones españolas:
+  - Lista de MT: 101 u16 en el ARM9 (Negro 2 0x02090C54, Blanco 2 0x02090C80), MT01–MT92, MO01–MO06, MT93–MT95. Se sortean las MT (las MO nunca); la descripción de cada MT en la Bolsa (banco 63) pasa a ser la de su movimiento (banco 402).
+  - Tutores: overlay 36, 60 entradas de 12 bytes (movimiento, coste en PB, hueco) en cuatro grupos de 13, 15, 15 y 17. La palabra de compatibilidad 0x3C+4·i de la ficha corresponde al grupo {1, 3, 0, 2}[i], bit = posición en el grupo; la 0x38 son los tutores especiales (Voto ×3, definitivos ×3 y Cometa Draco).
+  - Recogida: overlay 166, 29 u16 (11 raros y 18 comunes).
+  - Los overlays van sin comprimir en el parche y su entrada de la tabla de overlays pierde la marca de compresión.
+- Nuevas opciones con soporte: movimientos de MT y de tutores con sus opciones, tutores prefiriendo el tipo, coherencia de tutores y nivel, Recogida y «sin objetos malos». El creador exige `romPatch` 3 para las MT y el manifest de la partida lo pide (`"romPatch": 3`).
+- Corregido: los bancos de texto que cambian de tamaño (motes y diálogos de intercambios, descripciones de MT) se escribían en su sitio y podían pisar el banco siguiente. Ahora, si alguno cambia de tamaño, se escribe el NARC entero.
+- Pruebas: regresión byte a byte de los tres presets de Beta 2 en las dos ediciones y `b2-custom.json` frente al generador anterior; generación con todas las opciones nuevas en las dos ediciones; overlays parcheados idénticos al original salvo las tablas; arranque de Blanco 2 con el parche hasta el mapa y el menú X, y lectura en RAM de la lista de MT sorteada.
+
+Siguen sin soporte: «uniforme, historia principal», los ajustes que cambian el código del juego (texto instantáneo, tabla de tipos moderna, Pokédex Nacional, correr sin deportivas, modo difícil, música de PS bajos) y «Equilibrar precios» (decisión de Markel).
