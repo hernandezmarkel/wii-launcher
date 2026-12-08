@@ -1,5 +1,12 @@
 # Candidata privada de Pokémon Gen5 Expansion
 
+## Beta 2, candidata 6 (08/12/2026)
+
+ZIP local `build-pokemon/beta2-candidata-6/Gen5-Expansion-1.0-beta.2-candidata-6-Windows-x64.zip` (SHA-256 `0442bada…8ff491` en `SHA256.txt`). Launcher `f0cd267`, Gen5 `77867b8` (`randomExtras: 1`). Hay que sustituir los dos ejecutables y pulsar **Actualizar port** en cada edición. Paquete de expansión corregido en `Descargas\Paquete-expansion-Gen5-139b` (Mapa, Bloc amigos y los otros objetos de la historia, fuera de las megapiedras).
+
+Novedades: cada Randomlocke nueva trae el Caramelo Infinito en Objetos clave y 60 huevos de especies distintas en las cajas 4 y 5 (objeto nativo, habilidad y tres movimientos aleatorios; 20 ciclos de eclosión como máximo). Verificado en partida en Blanco 2 con expansión: el caramelo sube de nivel dos veces seguidas sin gastarse, las cajas guardan los 60 huevos con objeto y el Bloc amigos vuelve a su nombre.
+
+Qué probar además: eclosionar un huevo y comprobar habilidad, objeto y movimientos; activar el paquete 139b sobre el activo.
 ## Beta 2, candidata 5 (08/12/2026)
 
 ZIP local `build-pokemon/beta2-candidata-5/Gen5-Expansion-1.0-beta.2-candidata-5-Windows-x64.zip` (SHA-256 `3933f38e…fd362` en `SHA256.txt`). Launcher `2bb6e32`, mismo Gen5 `dab816d` que la candidata 4: solo cambia `wii-launcher.exe` y no hace falta **Actualizar port** otra vez. Con las opciones de ZX, los objetos MO (420–425) quedan fuera de suelo, tiendas, premios, objetos de entrenador y Recogida; los presets de Beta 2 siguen idénticos. Reelegir el paquete de expansión activo ya no da error de migración, y los mensajes indican dónde activar la expansión.

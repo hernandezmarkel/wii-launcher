@@ -1,3 +1,12 @@
+# Handoff RANDOMIZER · extras — 08/12/2026
+Launcher `f0cd267`, runtime `77867b8` (`claude-markel/parche-rom`). Candidata 6 local en `build-pokemon/beta2-candidata-6`. Sin push, merge ni release.
+
+- Extras por partida: `extras.bin` (G5RX 1: cabecera de 16 bytes y 20 por huevo), `extrasFormat`/`extrasSha256` en el manifiesto, `GEN5_EXTRAS` en el runtime (`src/nds/extras.rs`, ganchos en `BagSave_SubItem` y `GameData_GetBag`). El regalo se da una vez, cuando falta el caramelo en objetos clave.
+- Huevos: objetos solo nativos (≤ 638): el juego borra al guardar los ampliados que no se pueden equipar.
+- `kStoryItemStones` incluye el Bloc amigos (437 → 497). Los objetos clave con uso en el campo (ItemMenu_Use* del overlay 142) quedan todos fuera de las piedras.
+- Pendiente: probar una eclosión real.
+
+---
 # Handoff EXPANSION — 25/11/2026 18:30
 Agente: Claude (Claude Code). Rama `claude-markel/pokemon-bw2-randomizer` en `Documents\GitHub\wii-launcher-pokemon`; runtime `gen5-recomp` `claude-markel/parche-rom` `8f69258` (recompilado: `0.1.0+8f69258e90`, `romPatch: 2`).
 Etapa EXPANSION / fase E1 / ticket EX-E1 / BLOCKED (decisión del usuario).
