@@ -512,4 +512,193 @@ bool evolution_item(int id) {
 }
 bool x_item(int id) { return in(id, 55, 62); }
 
+// Movimiento de cada bit de compatibilidad de Gen V, por el orden de los objetos: MT01–MT92, MO01–MO06, MT93–MT95.
+int machine_move(int bit) {
+    constexpr int tm[] = {468, 337, 473, 347, 46, 92, 258, 339, 474, 237, 241, 269, 58, 59, 63, 113, 182, 240, 477, 219,
+        218, 76, 479, 85, 87, 89, 216, 91, 94, 247, 280, 104, 115, 482, 53, 188, 201, 126, 317, 332, 259, 263, 488, 156,
+        213, 168, 490, 496, 497, 315, 502, 411, 412, 206, 503, 374, 451, 507, 510, 511, 261, 512, 373, 153, 421, 371, 514,
+        416, 397, 148, 444, 521, 86, 360, 14, 522, 244, 523, 524, 157, 404, 525, 526, 398, 138, 447, 207, 365, 369, 164,
+        430, 433, 528, 249, 555};
+    constexpr int hm[] = {15, 19, 57, 70, 127, 291};
+    if (bit < 0 || bit >= kMachineBits) return 0;
+    if (bit < 92) return tm[bit];
+    if (bit < 98) return hm[bit - 92];
+    return tm[bit - 6];
+}
+bool hm_bit(int bit) { return bit >= 92 && bit <= 97; }
+
+namespace {
+
+constexpr int kMachinesAt = 40, kTutorsAt = 56, kTutorWords = 5;
+
+bool get_bit(const Bytes& p, int at, int bit) { return p[static_cast<std::size_t>(at + bit / 8)] >> (bit % 8) & 1; }
+void set_bit(Bytes& p, int at, int bit, bool on) {
+    auto& b = p[static_cast<std::size_t>(at + bit / 8)];
+    b = static_cast<std::uint8_t>(on ? b | 1 << (bit % 8) : b & ~(1 << (bit % 8)));
+}
+
+const MoveEntry* move_of(const Gen5Catalog& c, int id) {
+    const auto found = std::lower_bound(c.moves.begin(), c.moves.end(), id, [](const MoveEntry& e, int n) { return e.id < n; });
+    return found != c.moves.end() && found->id == id ? &*found : nullptr;
+}
+
+std::set<int> level_set(const Narc& learnsets, int row) {
+    std::set<int> out;
+    if (row < 0 || static_cast<std::size_t>(row) >= learnsets.files.size()) return out;
+    const auto& e = learnsets.files[static_cast<std::size_t>(row)];
+    for (std::size_t at = 0; at + 4 <= e.size() && u16(e, at) != 0xFFFF; at += 4) out.insert(u16(e, at));
+    return out;
+}
+
+// Filas de datos (especies base y formas con fila propia) con su especie base, primero las de menos etapa.
+std::vector<std::pair<int, const SpeciesEntry*>> rows_by_stage(const Gen5Catalog& c, const Narc& personal) {
+    std::vector<std::pair<int, const SpeciesEntry*>> out;
+    for (const auto& s : c.species)
+        if (static_cast<std::size_t>(s.id) < personal.files.size()) out.emplace_back(s.id, &s);
+    for (const auto& f : c.forms)
+        if (const auto* s = species_of(c, f.species)) out.emplace_back(f.personal, s);
+    std::stable_sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.second->stage < b.second->stage; });
+    return out;
+}
+
+}  // namespace
+
+void tm_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& learnsets, const Narc& evolutions,
+                      const RandomConfig& cfg, std::vector<std::string>& summary) {
+    const int mode = cfg[O::TmCompatibility];
+    const bool zx_mode = mode >= 2;
+    if (!zx_mode && !cfg[O::TmFullHm] && !cfg[O::TmSanity] && !cfg[O::TmFollow]) return;
+    Rng rng(cfg.seed, "zx/tm-compatibility");
+    const auto rows = rows_by_stage(c, personal);
+    if (zx_mode) {
+        for (const auto& [index, s] : rows) {
+            Bytes* p = row(personal, index);
+            if (!p) continue;
+            const int t0 = (*p)[kTypesAt], t1 = (*p)[kTypesAt + 1];
+            for (int bit = 0; bit < kMachineBits; ++bit) {
+                if (hm_bit(bit) && mode != 4) continue;
+                bool on = true;
+                if (mode == 2) {
+                    const auto* m = move_of(c, machine_move(bit));
+                    const int type = m ? m->type : -1;
+                    const std::uint32_t chance = type == t0 || type == t1 ? 90 : type == 0 ? 50 : 25;
+                    on = rng.chance(chance, 100);
+                } else if (mode == 3) {
+                    on = rng.chance(1, 2);
+                }
+                set_bit(*p, kMachinesAt, bit, on);
+            }
+        }
+    }
+    if (cfg[O::TmFollow] && mode) {
+        const auto parent = parents(c, evolutions);
+        for (const auto& [index, s] : rows) {
+            if (index != s->id) continue;
+            const auto from = parent.find(s->id);
+            Bytes* p = row(personal, index);
+            const Bytes* q = from == parent.end() ? nullptr : row(personal, from->second);
+            if (!p || !q) continue;
+            for (int bit = 0; bit < kMachineBits; ++bit)
+                if (!hm_bit(bit) || mode == 4) set_bit(*p, kMachinesAt, bit, get_bit(*q, kMachinesAt, bit));
+        }
+    }
+    if (cfg[O::TmFullHm])
+        for (const auto& [index, s] : rows)
+            if (Bytes* p = row(personal, index)) for (int bit = 92; bit <= 97; ++bit) set_bit(*p, kMachinesAt, bit, true);
+    if (cfg[O::TmSanity])
+        for (const auto& [index, s] : rows) {
+            Bytes* p = row(personal, index);
+            if (!p) continue;
+            const auto learned = level_set(learnsets, index);
+            for (int bit = 0; bit < kMachineBits; ++bit)
+                if (learned.count(machine_move(bit))) set_bit(*p, kMachinesAt, bit, true);
+        }
+    static const char* names[] = {"", "aleatoria", "aleatoria prefiriendo el tipo", "totalmente aleatoria", "total"};
+    std::string line = "Compatibilidad con MT";
+    line += mode ? std::string(": ") + names[mode] : "";
+    if (cfg[O::TmFullHm]) line += ", todas las MO";
+    if (cfg[O::TmSanity]) line += ", coherente con el nivel";
+    if (cfg[O::TmFollow]) line += ", sigue las evoluciones";
+    summary.push_back(line + ".");
+}
+
+void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& evolutions, const RandomConfig& cfg,
+                         std::vector<std::string>& summary) {
+    const int mode = cfg[O::TutorCompatibility];
+    if (!mode) return;
+    // Los bits que existen son los que tiene alguna especie: el resto no corresponde a ningún tutor.
+    std::array<std::uint32_t, kTutorWords> mask{};
+    for (const auto& p : personal.files)
+        if (p.size() >= 76)
+            for (int w = 0; w < kTutorWords; ++w) mask[static_cast<std::size_t>(w)] |= static_cast<std::uint32_t>(u32(p, static_cast<std::size_t>(kTutorsAt + w * 4)));
+    Rng rng(cfg.seed, "zx/tutor-compatibility");
+    const auto rows = rows_by_stage(c, personal);
+    for (const auto& [index, s] : rows) {
+        Bytes* p = row(personal, index);
+        if (!p) continue;
+        for (int w = 0; w < kTutorWords; ++w) {
+            std::uint32_t value = 0;
+            for (int bit = 0; bit < 32; ++bit) {
+                if (!(mask[static_cast<std::size_t>(w)] >> bit & 1)) continue;
+                if (mode == 3 || (mode == 2 && rng.chance(1, 2))) value |= 1u << bit;
+            }
+            put32(*p, static_cast<std::size_t>(kTutorsAt + w * 4), value);
+        }
+    }
+    if (cfg[O::TutorFollow]) {
+        const auto parent = parents(c, evolutions);
+        for (const auto& [index, s] : rows) {
+            if (index != s->id) continue;
+            const auto from = parent.find(s->id);
+            Bytes* p = row(personal, index);
+            const Bytes* q = from == parent.end() ? nullptr : row(personal, from->second);
+            if (p && q) std::copy(q->begin() + kTutorsAt, q->begin() + kTutorsAt + kTutorWords * 4, p->begin() + kTutorsAt);
+        }
+    }
+    summary.push_back(std::string("Compatibilidad con tutores: ") + (mode == 3 ? "total" : "totalmente aleatoria") +
+                      (cfg[O::TutorFollow] ? ", sigue las evoluciones." : "."));
+}
+
+std::array<int, 4> best_moves(const Narc& learnsets, const Narc& eggs, const Narc& personal, const Gen5Catalog& c,
+                              int species, int level, const std::function<bool(int)>& allowed) {
+    std::set<int> known;
+    if (static_cast<std::size_t>(species) < learnsets.files.size()) {
+        const auto& e = learnsets.files[static_cast<std::size_t>(species)];
+        for (std::size_t at = 0; at + 4 <= e.size() && u16(e, at) != 0xFFFF; at += 4)
+            if (u16(e, at + 2) <= level) known.insert(u16(e, at));
+    }
+    if (static_cast<std::size_t>(species) < eggs.files.size()) {
+        const auto& e = eggs.files[static_cast<std::size_t>(species)];
+        if (e.size() >= 2)
+            for (std::size_t k = 0; k < u16(e, 0) && 2 + k * 2 + 2 <= e.size(); ++k) known.insert(u16(e, 2 + k * 2));
+    }
+    int t0 = -1, t1 = -1;
+    if (const Bytes* p = species >= 0 && static_cast<std::size_t>(species) < personal.files.size() &&
+            personal.files[static_cast<std::size_t>(species)].size() >= 76 ? &personal.files[static_cast<std::size_t>(species)] : nullptr) {
+        t0 = (*p)[kTypesAt];
+        t1 = (*p)[kTypesAt + 1];
+        for (int bit = 0; bit < kMachineBits; ++bit)
+            if (!hm_bit(bit) && get_bit(*p, kMachinesAt, bit)) known.insert(machine_move(bit));
+    }
+    struct Scored { int id, type; double score; bool damaging; };
+    std::vector<Scored> list;
+    for (int id : known) {
+        const auto* m = move_of(c, id);
+        if (!m || !allowed(id)) continue;
+        const double accuracy = m->accuracy <= 0 || m->accuracy > 100 ? 100 : m->accuracy;
+        const double stab = m->type == t0 || m->type == t1 ? 1.5 : 1.0;
+        list.push_back({id, m->type, m->power ? m->power * stab * accuracy / 100 : 0, m->power > 0});
+    }
+    std::stable_sort(list.begin(), list.end(), [](const Scored& a, const Scored& b) { return a.score > b.score; });
+    std::array<int, 4> out{};
+    std::size_t n = 0;
+    std::set<int> types;
+    // Hasta tres ofensivos de tipos distintos; después lo mejor que quede.
+    for (const auto& s : list)
+        if (n < 3 && s.damaging && types.insert(s.type).second) out[n++] = s.id;
+    for (const auto& s : list)
+        if (n < 4 && std::find(out.begin(), out.end(), s.id) == out.end()) out[n++] = s.id;
+    return out;
+}
+
 }  // namespace wl::pokemon::rand::zx

@@ -6,6 +6,8 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
 
+#include <array>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -47,5 +49,18 @@ bool evolution_item(int id);
 bool x_item(int id);
 bool big_maniac_item(int id);
 inline constexpr int kLuckyEgg = 231;
+
+// Compatibilidad con MT y MO (101 bits) y con tutores.
+inline constexpr int kMachineBits = 101;
+int machine_move(int bit);  // movimiento que enseña el bit, 0 si no existe
+bool hm_bit(int bit);
+void tm_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& learnsets, const Narc& evolutions,
+                      const RandomConfig& cfg, std::vector<std::string>& summary);
+void tutor_compatibility(Narc& personal, const Gen5Catalog& c, const Narc& evolutions, const RandomConfig& cfg,
+                         std::vector<std::string>& summary);
+// Mejores movimientos que conoce una especie a un nivel: por nivel, huevo y MT compatibles; hasta tres ofensivos de
+// tipos distintos y después lo mejor que quede.
+std::array<int, 4> best_moves(const Narc& learnsets, const Narc& eggs, const Narc& personal, const Gen5Catalog& c,
+                              int species, int level, const std::function<bool(int)>& allowed);
 
 }  // namespace wl::pokemon::rand::zx

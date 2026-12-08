@@ -5,6 +5,7 @@
 #include "wl/pokemon/rand/nds.h"
 
 #include <array>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -63,6 +64,7 @@ struct Gen5Catalog {
     std::vector<NamedId> abilities;
     std::vector<int> ohko_moves;       // por efecto, no solo por nombre
     std::set<Option> supported;        // opciones con efecto real en esta ROM
+    std::map<Option, std::set<int>> unsupported_values;  // modos concretos sin soporte de una opción admitida
     std::vector<std::string> notes;    // limitaciones detectadas (p. ej. desplazamientos no verificados)
 };
 

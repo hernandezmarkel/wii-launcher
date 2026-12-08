@@ -1461,7 +1461,9 @@ int main(int argc, char** argv) {
                 std::cout << "iniciales (orden de caja): " << a.starters[0] << ' ' << a.starters[1] << ' ' << a.starters[2] << '\n';
         }
         if (scan.ohko_learnset || scan.ohko_egg || scan.ohko_trainer || scan.ohko_facilities ||
-            scan.metronome_learnset || scan.metronome_egg || scan.metronome_trainer || scan.metronome_facilities ||
+            // «Solo Metrónomo» (ZX) lo pone a propósito en movimientos por nivel y de entrenador.
+            (config[wl::pokemon::Option::Moves] != 3 && (scan.metronome_learnset || scan.metronome_trainer)) ||
+            scan.metronome_egg || scan.metronome_facilities ||
             (config[wl::pokemon::Option::Abilities] && config[wl::pokemon::Option::WonderGuard] && scan.wonder_guard)) {
             std::cerr << "El parche conserva movimientos o habilidades vetados.\n";
             return 1;

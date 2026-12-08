@@ -7,6 +7,7 @@
 #include "wl/pokemon/rand/core.h"
 
 #include <algorithm>
+#include <climits>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -64,6 +65,11 @@ constexpr int kBosses[] = {0x9c, 0x2fc, 0x9d, 0x2fd, 0x9a, 0x2fe, 0x99, 0x2ff, 0
     0xa0, 0x303, 0x26, 0x304, 0x8f, 0x309, 0x28, 0x305, 0x91, 0x30a, 0x29, 0x307, 0x92, 0x30c, 0x27, 0x306, 0x90, 0x30b,
     0x155, 0x308, 0x218, 0x30d};
 constexpr int kRivalBattles[] = {0xa1, 0xa6, 0x24c, 0x170, 0x17a, 0x2bd, 0x31a, 0x2ac, 0x2b5, 0x2b8};
+// Clases de entrenador (generated/trainer_classes.txt de pokebw2): Alto Mando y campeón; líderes; importantes.
+constexpr int kLeagueClasses[] = {78, 79, 80, 81, 193};
+constexpr int kBossClasses[] = {78, 79, 80, 81, 112, 113, 114, 115, 116, 117, 118, 119, 193};
+constexpr int kImportantClasses[] = {38, 40, 89, 100, 101, 145, 186, 189, 190, 191, 192, 195, 197, 235};
+constexpr std::size_t kTrainerNames = 382, kTrainerClassNames = 383;
 constexpr int kLeaders[] = {0x9c, 0x9d, 0x9a, 0x99, 0x9e, 0x9b, 0x9f, 0xa0};  // primer combate de cada gimnasio
 
 bool contains(const std::vector<int>& v, int x) { return std::find(v.begin(), v.end(), x) != v.end(); }
@@ -488,6 +494,18 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
     }
     c.hash = sha256_hex(all).substr(0, 16);
     for (const auto& f : fields) c.supported.insert(f.option);
+    // Opciones de ZX que necesitan datos todavía no localizados en Blanco 2 / Negro 2 (scripts de estáticos,
+    // intercambios, tablas de MT, tutores y Recogida en el ARM9 o en overlays) o cambios del código del juego.
+    for (O o : {O::Statics, O::StaticLimitLegendaries, O::Static600, O::StaticLevels, O::Trades, O::TradeNicknames,
+                O::TradeOts, O::TradeIvs, O::TradeItems, O::TmMoves, O::TmKeepField, O::TmGoodDamaging,
+                O::TmNoGameBreaking, O::Tutors, O::TutorSanity, O::TutorKeepField, O::TutorGoodDamaging,
+                O::TutorNoGameBreaking, O::Pickup, O::PickupBanBad, O::ShopBalancePrices, O::FastestText,
+                O::UpdateTypeChart, O::NationalDex, O::RunningShoes, O::ChallengeMode, O::NoLowHpMusic})
+        c.supported.erase(o);
+    // «Uniforme, historia principal» necesita saber qué combates son del postgame; «Tutores prefiriendo el tipo», la
+    // lista de movimientos de cada tutor.
+    c.unsupported_values[O::TrainerDifficulty] = {5};
+    c.unsupported_values[O::TutorCompatibility] = {1};
     if (c.game_code != "IRDS" && c.game_code != "IRES") {
         c.supported.erase(O::Gifts);
         // El sorteo en el momento es un gancho del runtime en el overlay 36 de las ediciones españolas.
@@ -556,8 +574,10 @@ constexpr int kSwarmSpecies[] = {22, 79, 83, 84, 97, 122, 162, 166, 168, 177, 18
 std::vector<int> dynamic_candidates(const Pools& pools, const SpeciesEntry& original, const RandomConfig& cfg) {
     std::vector<const SpeciesEntry*> base;
     for (auto* p : pools.species)
-        if (!cfg[O::WildRestricted] || (p->stage == original.stage && p->evolves == original.evolves)) base.push_back(p);
-    const bool similar = cfg[O::Wild] == 1;
+        if ((!cfg[O::WildRestricted] || (p->stage == original.stage && p->evolves == original.evolves)) &&
+            !(cfg[O::WildNoLegendaries] && (p->legendary || p->mythical || p->ultra)))
+            base.push_back(p);
+    const bool similar = cfg[O::Wild] == 1 || cfg[O::WildRestriction] == 1;
     std::vector<int> out;
     if (cfg[O::Progressive]) {
         std::vector<int> eligible;
@@ -698,6 +718,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             error = std::string("Opción sin soporte en esta ROM: ") + f.name + ".";
             return false;
         }
+    for (const auto& [option, values] : c.unsupported_values)
+        if (values.count(cfg[option])) {
+            error = std::string("Modo sin soporte en Blanco 2 / Negro 2: ") + fields[static_cast<std::size_t>(option)].name + ".";
+            return false;
+        }
     if (cfg[O::LevelCap] != 0) { error = "Level Caps: solo está disponible el modo informativo."; return false; }
     if (cfg[O::Nuzlocke] != 0) { error = "Nuzlocke: solo está disponible el modo manual."; return false; }
     if (cfg.expansion && std::none_of(c.species.begin(), c.species.end(), [](const SpeciesEntry& s) { return s.id >= kExpansionFirstIndex; })) {
@@ -803,12 +828,105 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     }
     for (int i = 1; i < static_cast<int>(item_names.size()); ++i)
         if (eligible_item(i) && !item_names[static_cast<std::size_t>(i)].empty() && item_names[static_cast<std::size_t>(i)] != "???") pools.items.push_back(i);
+    if (zx_mode && (cfg[O::BanLuckyEgg] || cfg[O::BanBigManiac]))
+        pools.items.erase(std::remove_if(pools.items.begin(), pools.items.end(), [&](int id) {
+            return (cfg[O::BanLuckyEgg] && id == zx::kLuckyEgg) || (cfg[O::BanBigManiac] && zx::big_maniac_item(id));
+        }), pools.items.end());
+    if (zx_mode && pools.items.empty()) { error = "Ningún objeto cumple los filtros."; return false; }
+    // Especies salvajes y de entrenadores sin legendarios, si se pide.
+    const auto no_legendaries = [](const std::vector<const SpeciesEntry*>& from) {
+        std::vector<const SpeciesEntry*> out;
+        for (auto* p : from) if (!p->legendary && !p->mythical && !p->ultra) out.push_back(p);
+        return out;
+    };
     std::vector<std::string> summary = zx_summary;
     std::set<std::string> changed = zx_changed;
-    std::set<std::size_t> story_changes;
+    std::set<std::size_t> story_changes, text_changes;
 
-    // --- Encuentros salvajes: una correspondencia por especie original, se conservan métodos y niveles ---
-    if (cfg[O::Wild] && !cfg[O::WildDynamic]) {
+    // --- Encuentros salvajes con las opciones de ZX: correspondencia global, por zona o por hueco, restricciones,
+    // estaciones y niveles. Cada archivo de a/1/2/7 es una zona; cada bloque de 232 bytes, una estación. ---
+    if (zx_mode && cfg[O::Wild] && !cfg[O::WildDynamic]) {
+        Rng rng(seed, "zx/wild");
+        const auto base = cfg[O::WildNoLegendaries] ? no_legendaries(pools.species) : pools.species;
+        if (base.empty()) { error = "No hay especies salvajes que cumplan los filtros."; return false; }
+        const int mode = cfg[O::Wild], restriction = cfg[O::WildRestriction];
+        std::map<std::string, int> map;
+        std::vector<int> remaining;  // «Atrápalos a todos»: especies que aún no han salido
+        const auto candidates_for = [&](const SpeciesEntry& original, int type) {
+            std::vector<const SpeciesEntry*> out;
+            for (auto* p : base) {
+                if (cfg[O::WildRestricted] && !(p->stage == original.stage && p->evolves == original.evolves)) continue;
+                if (type >= 0 && p->types[0] != type && p->types[1] != type) continue;
+                out.push_back(p);
+            }
+            return out;
+        };
+        int slots = 0;
+        for (std::size_t file = 0; file < d.wild.files.size(); ++file) {
+            auto& f = d.wild.files[file];
+            const Bytes original_file = f;
+            const int area_type = restriction == 3 ? [&] { const auto* p = rng.pick(base); return p->types[rng.below(2)]; }() : -1;
+            for (std::size_t season = 0; season + 232 <= f.size(); season += 232) {
+                if (!cfg[O::WildTimeBased]) {
+                    // Sin estaciones, una estación igual a otra anterior repite su resultado.
+                    bool copied = false;
+                    for (std::size_t earlier = 0; earlier < season && !copied; earlier += 232)
+                        if (std::equal(original_file.begin() + static_cast<std::ptrdiff_t>(earlier),
+                                       original_file.begin() + static_cast<std::ptrdiff_t>(earlier + 232),
+                                       original_file.begin() + static_cast<std::ptrdiff_t>(season))) {
+                            std::copy(f.begin() + static_cast<std::ptrdiff_t>(earlier), f.begin() + static_cast<std::ptrdiff_t>(earlier + 232),
+                                      f.begin() + static_cast<std::ptrdiff_t>(season));
+                            copied = true;
+                        }
+                    if (copied) continue;
+                }
+                for (std::size_t s = 0; s < 56; ++s) {
+                    const std::size_t at = season + 8 + s * 4;
+                    const int species = u16(f, at) & 0x7FF;
+                    const auto* original = find_species(c, species);
+                    if (!original) continue;
+                    const bool shaking = s >= 24 && s < 36;
+                    const bool similar = mode == 1 || restriction == 1 || (cfg[O::WildShaking] && shaking);
+                    const std::string where = (cfg[O::WildTimeBased] ? std::to_string(season / 232) + "/" : std::string()) +
+                                              (cfg[O::WildShaking] && shaking ? "s/" : "");
+                    const std::string key = mode == 3 ? std::string() : mode == 4 ? std::to_string(file) + "/" + where + std::to_string(species)
+                                                                                   : where + std::to_string(species);
+                    auto it = key.empty() ? map.end() : map.find(key);
+                    int chosen = it == map.end() ? 0 : it->second;
+                    if (!chosen) {
+                        auto candidates = candidates_for(*original, area_type);
+                        if (candidates.empty()) candidates = candidates_for(*original, -1);
+                        if (candidates.empty()) {
+                            error = "No hay especies elegibles para una etapa de encuentro. Revisa los filtros o el límite por etapa.";
+                            return false;
+                        }
+                        if (restriction == 2) {
+                            if (remaining.empty()) for (auto* p : base) remaining.push_back(p->id);
+                            std::vector<const SpeciesEntry*> fresh;
+                            for (auto* p : candidates) if (std::binary_search(remaining.begin(), remaining.end(), p->id)) fresh.push_back(p);
+                            if (!fresh.empty()) candidates = std::move(fresh);
+                        }
+                        chosen = cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75) :
+                            similar ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
+                        if (!chosen) {
+                            error = "No hay candidatos para un encuentro progresivo. Revisa los filtros para " + original->name + ".";
+                            return false;
+                        }
+                        if (restriction == 2) {
+                            const auto gone = std::lower_bound(remaining.begin(), remaining.end(), chosen);
+                            if (gone != remaining.end() && *gone == chosen) remaining.erase(gone);
+                        }
+                        if (!key.empty()) map.emplace(key, chosen);
+                    }
+                    put16(f, at, static_cast<std::uint32_t>(chosen));
+                    ++slots;
+                }
+            }
+        }
+        changed.insert(kWild);
+        static const char* modes[] = {"", "correspondencia global (potencia similar)", "correspondencia global", "aleatorios por hueco", "correspondencia por zona"};
+        summary.push_back(std::string("Encuentros salvajes (") + modes[mode] + "): " + std::to_string(slots) + " huecos.");
+    } else if (cfg[O::Wild] && !cfg[O::WildDynamic]) {
         Rng rng(seed, "wild");
         std::map<int, int> map;
         int slots = 0;
@@ -885,6 +1003,19 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                           std::to_string(total) + " entradas).");
     }
 
+    // --- Niveles de los salvajes (ZX): también con encuentros dinámicos, que sortean solo la especie ---
+    if (cfg[O::WildLevels]) {
+        for (auto& f : d.wild.files)
+            for (std::size_t season = 0; season + 232 <= f.size(); season += 232)
+                for (std::size_t s = 0; s < 56; ++s)
+                    for (std::size_t k = 2; k < 4; ++k) {
+                        auto& level = f[season + 8 + s * 4 + k];
+                        if (level) level = static_cast<std::uint8_t>(std::clamp((level * (100 + cfg[O::WildLevels]) + 50) / 100, 1, 100));
+                    }
+        changed.insert(kWild);
+        summary.push_back("Niveles de los salvajes: " + std::string(cfg[O::WildLevels] > 0 ? "+" : "") + std::to_string(cfg[O::WildLevels]) + " %.");
+    }
+
     // --- Iniciales (script 854; también los gráficos de la elección) ---
     int starters[3];
     starters_verified(d, starters);
@@ -893,8 +1024,12 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         std::vector<const SpeciesEntry*> candidates;
         const bool progressive = cfg[O::Progressive] != 0;
         const bool configured = cfg[O::Starter] == 2 || beta2;
+        // «Básicos con dos evoluciones»: familias con alguna especie en la tercera etapa.
+        std::set<int> three_stages;
+        if (cfg[O::Starter] == 4) for (const auto& s : c.species) if (s.stage == 2) three_stages.insert(s.family);
         for (auto* p : pools.species) {
             if (progressive && p->stage != 0) continue;
+            if (cfg[O::Starter] == 4 && !(p->stage == 0 && three_stages.count(p->family))) continue;
             if (configured) {
                 if (cfg[O::StarterStage] == 1 && !(p->stage == 0 && p->evolves)) continue;
                 if (cfg[O::StarterStage] == 2 && !(p->stage == 0 && !p->evolves)) continue;
@@ -906,6 +1041,15 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             for (auto* p : candidates) if (p->bst <= 350) low.push_back(p);
             candidates = std::move(low);
         }
+        if (cfg[O::Starter] == 3) {
+            // Personalizados: las tres especies elegidas, sin filtros (como en ZX).
+            candidates.clear();
+            for (O o : {O::StarterCustom1, O::StarterCustom2, O::StarterCustom3}) {
+                const auto* s = find_species(c, cfg[o]);
+                if (!s) { error = "Un inicial personalizado no existe en esta edición."; return false; }
+                candidates.push_back(s);
+            }
+        }
         if (candidates.size() < 3) { error = "No hay tres iniciales distintos que cumplan los filtros."; return false; }
         // Se repite la elección (de forma determinista) si los nombres y tipos no caben en el selector.
         bool fits = false;
@@ -913,8 +1057,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             auto pool = candidates;
             for (int i = 0; i < 3; ++i) {
                 const auto* original = find_species(c, starters[i]);
-                const int chosen = configured && cfg[O::StarterPower] == 1 && original ?
-                    pick_similar(rng, pool, original->bst) : rng.pick(pool)->id;
+                const int chosen = cfg[O::Starter] == 3 ? pool.front()->id :
+                    configured && cfg[O::StarterPower] == 1 && original ? pick_similar(rng, pool, original->bst) : rng.pick(pool)->id;
                 pool.erase(std::find_if(pool.begin(), pool.end(),
                     [chosen](const SpeciesEntry* species) { return species->id == chosen; }));
                 out.starters[i] = chosen;
@@ -1083,7 +1227,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     }
 
     // --- Compatibilidad con MT (las MO se conservan para no bloquear la historia) ---
-    if (cfg[O::TmCompatibility]) {
+    if (cfg[O::TmCompatibility] == 1) {
         Rng rng(seed, "tm");
         for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
             auto& p = d.personal.files[i];
@@ -1103,6 +1247,12 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         changed.insert(kPersonal);
         summary.push_back("Compatibilidad con MT aleatoria (MO intactas).");
     }
+    if (zx_mode) {
+        const auto before = d.personal.build();
+        zx::tm_compatibility(d.personal, c, d.learnsets, d.evolutions, cfg, summary);
+        zx::tutor_compatibility(d.personal, c, d.evolutions, cfg, summary);
+        if (d.personal.build() != before) changed.insert(kPersonal);
+    }
 
     // --- Entrenadores ---
     std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)
@@ -1115,7 +1265,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         std::map<int, unsigned> rival_variants;
         if (out.starters[0]) {
             for (std::size_t i = 0; i < starter_families.size(); ++i) {
-                const auto* base = find_species(c, starters[i]);
+                // Familias de la ROM original: las evoluciones aleatorias de ZX no cambian a quién lleva el rival.
+                const auto* base = find_species(catalog, starters[i]);
                 if (!base) { error = "No se pudo verificar el inicial original del rival."; return false; }
                 starter_families[i] = base->family;
             }
@@ -1125,6 +1276,42 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         }
         std::set<int> eligible;
         for (const auto* species : pools.species) eligible.insert(species->id);
+        // Opciones de ZX: especies sin legendarios, Pokémon únicos de la Liga, objetos y Superguarda temprana.
+        const auto trainer_class = [&](std::size_t t) { return d.trainers.files[t].size() >= kTrainerRecordSize ? d.trainers.files[t][1] : -1; };
+        const auto trainer_pool = zx_mode && cfg[O::TrainerNoLegendaries] ? no_legendaries(pools.species) : pools.species;
+        if (zx_mode && trainer_pool.empty()) { error = "No hay especies para los entrenadores que cumplan los filtros."; return false; }
+        std::map<int, int> usage;
+        std::set<int> league_reserved;
+        std::map<std::size_t, std::vector<int>> league_forced;
+        if (zx_mode && cfg[O::LeagueUnique]) {
+            Rng league(seed, "zx/league-unique");
+            for (std::size_t t = 1; t < d.trainers.files.size(); ++t) {
+                if (!among(kLeagueClasses, trainer_class(t))) continue;
+                auto& list = league_forced[t];
+                for (int k = 0; k < cfg[O::LeagueUnique]; ++k) {
+                    std::vector<int> free;
+                    for (auto* p : trainer_pool) if (!league_reserved.count(p->id)) free.push_back(p->id);
+                    if (free.empty()) break;
+                    const int picked = league.pick(free);
+                    league_reserved.insert(picked);
+                    list.push_back(picked);
+                }
+            }
+        }
+        std::vector<int> trainer_items;
+        if (zx_mode)
+            for (int id : pools.items)
+                if ((!cfg[O::ItemsConsumable] || zx::consumable_item(id)) && (!cfg[O::ItemsSensible] || !zx::bad_item(id)))
+                    trainer_items.push_back(id);
+        const auto wonder_guard = [&](int species) {
+            if (species < 0 || static_cast<std::size_t>(species) >= d.personal.files.size()) return false;
+            const auto& p = d.personal.files[static_cast<std::size_t>(species)];
+            return p.size() >= kPersonalSize && (p[kAbilityAt] == kWonderGuard || p[kAbilityAt + 1] == kWonderGuard ||
+                                                 p[kAbilityAt + 2] == kWonderGuard);
+        };
+        int zx_items = 0, doubles = 0, evolved = 0;
+        std::vector<std::size_t> regular_trainers;
+        std::set<int> special_classes;
         for (std::size_t t = 1; t < d.trainers.files.size() && t < d.mons.files.size(); ++t) {
             auto& tr = d.trainers.files[t];
             auto& raw = d.mons.files[t];
@@ -1134,6 +1321,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                 return t >= static_cast<std::size_t>(first) && t < static_cast<std::size_t>(first + 3);
             });
             auto rival = rival_variants.find(static_cast<int>(t));
+            const int cls = tr[1];
+            const bool boss_class = boss || among(kBossClasses, cls);
+            const bool important = !boss_class && (rival_battle || among(kImportantClasses, cls));
+            if (boss_class || important) special_classes.insert(cls);
+            else regular_trainers.push_back(t);
             const bool has_items = tr[0] & 2, has_moves = tr[0] & 1;
             const std::size_t stride = 8 + (has_items ? 2 : 0) + (has_moves ? 8 : 0);
             const int count = tr[3];
@@ -1147,6 +1339,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                 if (has_moves) for (int j = 0; j < 4; ++j) m.moves[static_cast<std::size_t>(j)] = u16(raw, at + 8 + (has_items ? 2 : 0) + static_cast<std::size_t>(j) * 2);
                 team.push_back(std::move(m));
             }
+            if (zx_mode && cfg[O::TrainerLevels])
+                for (auto& m : team)
+                    put16(m.base, 2, static_cast<std::uint32_t>(std::clamp((u16(m.base, 2) * (100 + cfg[O::TrainerLevels]) + 50) / 100, 1, 100)));
             if (among(kLeaders, static_cast<int>(t))) {
                 int top = 0;
                 for (const auto& m : team) top = std::max(top, static_cast<int>(u16(m.base, 2)));
@@ -1169,17 +1364,58 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             });
             const Bytes extra_template = ace == team.end() ? Bytes{} : ace->base;
             const bool high = difficulty == 2 && !(boss && cfg[O::TrainerBosses]);
-            const auto choose = [&](Rng& rolls, const SpeciesEntry* original) {
+            // «Por tipo»: un tipo por entrenador (con «gimnasios y Alto Mando», solo los jefes).
+            int theme = -1;
+            if (zx_mode && (difficulty == 6 || (difficulty == 7 && boss_class))) {
+                Rng themes(seed, "zx/trainer-type/" + std::to_string(t));
+                if (cfg[O::TrainerTypeWeight]) {
+                    const auto* p = themes.pick(trainer_pool);
+                    theme = p->types[themes.below(2)];
+                } else {
+                    theme = themes.pick(zx::type_ids(cfg));
+                }
+            }
+            const auto choose = [&](Rng& rolls, const SpeciesEntry* original, int level = 0) {
                 const int bst = original ? original->bst : 400;
                 const double lo = high ? 1.1 : 0.9, hi = high ? 1.3 : 1.1;
+                if (zx_mode) {
+                    const auto build = [&](int type) {
+                        std::vector<const SpeciesEntry*> out;
+                        for (auto* p : trainer_pool) {
+                            if (league_reserved.count(p->id)) continue;
+                            if (type >= 0 && p->types[0] != type && p->types[1] != type) continue;
+                            if (cfg[O::TrainerNoEarlyWonderGuard] && level < 20 && wonder_guard(p->id)) continue;
+                            out.push_back(p);
+                        }
+                        return out;
+                    };
+                    auto candidates = build(theme);
+                    if (candidates.empty()) candidates = build(-1);
+                    if (candidates.empty()) return 0;
+                    if (cfg[O::Progressive] && original) return pick_progressive(rolls, candidates, *original, true, lo, hi);
+                    if (difficulty <= 2) return pick_similar(rolls, candidates, bst, lo, hi);
+                    if (difficulty == 4) {
+                        // Distribución uniforme: siempre entre las especies menos usadas hasta ahora.
+                        int least = INT_MAX;
+                        for (auto* p : candidates) least = std::min(least, usage[p->id]);
+                        std::vector<const SpeciesEntry*> rare;
+                        for (auto* p : candidates) if (usage[p->id] == least) rare.push_back(p);
+                        const int chosen = cfg[O::TrainerSimilar] ? pick_similar(rolls, rare, bst) : rolls.pick(rare)->id;
+                        ++usage[chosen];
+                        return chosen;
+                    }
+                    if (cfg[O::TrainerSimilar]) return pick_similar(rolls, candidates, bst);
+                    return rolls.pick(candidates)->id;
+                }
                 if (cfg[O::Progressive] && original) return pick_progressive(rolls, pools.species, *original, true, lo, hi);
                 return pick_similar(rolls, pools.species, bst, lo, hi);
             };
             for (auto& m : team) {
                 const auto* original = find_species(c, u16(m.base, 4));
+                const auto* rom_original = find_species(catalog, u16(m.base, 4));
                 auto starter = starter_families.end();
-                if (original && rival != rival_variants.end())
-                    starter = std::find(starter_families.begin(), starter_families.end(), original->family);
+                if (rom_original && rival != rival_variants.end())
+                    starter = std::find(starter_families.begin(), starter_families.end(), rom_original->family);
                 const bool rival_starter = starter != starter_families.end();
                 if (rival_starter || randomize) {
                     int chosen;
@@ -1189,14 +1425,18 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                         rival->second = 1u << variant;
                         chosen = out.starters[variant];
                         ++rival_mons;
+                    } else if (const auto lf = league_forced.find(t); lf != league_forced.end() &&
+                               static_cast<std::size_t>(&m - team.data()) + lf->second.size() >= team.size()) {
+                        // Los últimos Pokémon de cada miembro de la Liga son los suyos únicos.
+                        chosen = lf->second[team.size() - 1 - static_cast<std::size_t>(&m - team.data())];
                     } else {
-                        chosen = choose(rng, original);
+                        chosen = choose(rng, original, u16(m.base, 2));
                         if (!chosen || (cfg[O::Progressive] && !original)) {
                             error = "No hay candidatos progresivos para el entrenador " + std::to_string(t) + ". Revisa los filtros.";
                             return false;
                         }
                     }
-                    const int stages = rival_starter ? original->stage : cfg[O::TrainerEvolution] ? 3 : 0;
+                    const int stages = rival_starter ? rom_original->stage : cfg[O::TrainerEvolution] ? 3 : 0;
                     if (stages) {
                         // Evoluciona por nivel mientras el nivel del entrenador lo permita.
                         const int level = u16(m.base, 2);
@@ -1210,6 +1450,21 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                             if (!rival_starter && cfg[O::Progressive] && original &&
                                 !within_progression(*find_species(c, next), *original, high ? 1.3 : 1.1)) break;
                             chosen = next;
+                        }
+                    }
+                    if (zx_mode && cfg[O::TrainerFullyEvolved] && !rival_starter && u16(m.base, 2) >= cfg[O::TrainerFullyEvolved]) {
+                        Rng evo(seed, "zx/fully-evolved/" + std::to_string(t) + "/" + std::to_string(&m - team.data()));
+                        for (int step = 0; step < 3; ++step) {
+                            if (chosen >= static_cast<int>(d.evolutions.files.size())) break;
+                            const auto& e = d.evolutions.files[static_cast<std::size_t>(chosen)];
+                            std::vector<int> targets;
+                            for (int k = 0; k < 7 && k * 6 + 6 <= static_cast<int>(e.size()); ++k) {
+                                const int target = u16(e, static_cast<std::size_t>(k) * 6 + 4);
+                                if (u16(e, static_cast<std::size_t>(k) * 6) && eligible.count(target) && !contains(targets, target)) targets.push_back(target);
+                            }
+                            if (targets.empty()) break;
+                            chosen = evo.pick(targets);
+                            ++evolved;
                         }
                     }
                     put16(m.base, 4, static_cast<std::uint32_t>(chosen));
@@ -1230,12 +1485,15 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     ++blocked;
                 }
             }
-            if (cfg[O::TrainerExtras] && (boss || rival_battle) && !extra_template.empty()) {
+            int extra_count = cfg[O::TrainerExtras] && (boss || rival_battle) ? cfg[O::TrainerExtras] : 0;
+            if (zx_mode)
+                extra_count = std::max(extra_count, boss_class ? cfg[O::ExtrasBoss] : important ? cfg[O::ExtrasImportant] : cfg[O::ExtrasRegular]);
+            if (extra_count && !extra_template.empty()) {
                 const auto* original = find_species(c, u16(extra_template, 4));
                 Rng rolls(seed, "trainer-extras/" + std::to_string(t));
-                const auto target = std::min<std::size_t>(6, team.size() + cfg[O::TrainerExtras]);
+                const auto target = std::min<std::size_t>(6, team.size() + static_cast<std::size_t>(extra_count));
                 while (team.size() < target) {
-                    const int chosen = choose(rolls, original);
+                    const int chosen = choose(rolls, original, u16(extra_template, 2));
                     if (!chosen || (cfg[O::Progressive] && !original)) {
                         error = "No hay especies elegibles para los miembros extra del entrenador " + std::to_string(t) + ".";
                         return false;
@@ -1253,14 +1511,34 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     ++extras;
                 }
             }
+            // Objetos por clase de entrenador (ZX).
+            const bool give_items = zx_mode && !trainer_items.empty() &&
+                ((boss_class && cfg[O::ItemsBoss]) || (important && cfg[O::ItemsImportant]) || (!boss_class && !important && cfg[O::ItemsRegular]));
+            if (give_items) {
+                Rng held(seed, "zx/trainer-held/" + std::to_string(t));
+                const auto top = std::max_element(team.begin(), team.end(), [](const Mon& a, const Mon& b) { return u16(a.base, 2) < u16(b.base, 2); });
+                for (auto& m : team)
+                    if (!cfg[O::ItemsHighest] || &m == &*top) { m.item = held.pick(trainer_items); ++zx_items; }
+            }
+            const bool with_items = has_items || give_items;
+            // Mejores movimientos (nivel, huevo y MT) o solo Metrónomo (ZX).
+            const bool metronome = zx_mode && cfg[O::Moves] == 3, better = zx_mode && cfg[O::BetterMovesets] && !metronome;
+            for (auto& m : team) {
+                if (metronome) m.moves = {kMetronome, 0, 0, 0};
+                else if (better)
+                    m.moves = zx::best_moves(d.learnsets, d.eggs, d.personal, c, u16(m.base, 4), u16(m.base, 2), [&](int id) {
+                        return !blocked_in_run(c, id) && !contains(cfg.move_exclude, id);
+                    });
+            }
+            if (zx_mode && cfg[O::DoubleBattles] && tr[2] == 0 && team.size() >= 2) { tr[2] = 1; ++doubles; }
             // Con especies nuevas, los movimientos fijos ya no corresponden: se usan los del nivel (sin OHKO).
-            const bool keep_moves = has_moves && !randomize;
-            tr[0] = static_cast<std::uint8_t>((tr[0] & ~1) | (keep_moves ? 1 : 0));
+            const bool keep_moves = metronome || better || (has_moves && !randomize);
+            tr[0] = static_cast<std::uint8_t>((tr[0] & ~3) | (keep_moves ? 1 : 0) | (with_items ? 2 : 0));
             tr[3] = static_cast<std::uint8_t>(team.size());
             Bytes rebuilt;
             for (const auto& m : team) {
                 rebuilt.insert(rebuilt.end(), m.base.begin(), m.base.end());
-                if (has_items) { rebuilt.push_back(m.item & 0xFF); rebuilt.push_back(m.item >> 8); }
+                if (with_items) { rebuilt.push_back(m.item & 0xFF); rebuilt.push_back(m.item >> 8); }
                 if (keep_moves) for (int move : m.moves) { rebuilt.push_back(move & 0xFF); rebuilt.push_back(move >> 8); }
             }
             raw = std::move(rebuilt);
@@ -1275,7 +1553,36 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             }
             summary.push_back("Variantes del inicial del rival enlazadas: " + std::to_string(rival_mons) + ".");
         }
-        if (mons || blocked || extras || (beta2 && cfg[O::TrainerSize]) || cfg[O::Held]) {
+        if (zx_mode && (cfg[O::TrainerNames] || cfg[O::TrainerClassNames])) {
+            // Nombres barajados entre entrenadores normales; nombres de clase entre clases normales.
+            const auto shuffle_bank = [&](std::size_t bank, const std::vector<std::size_t>& rows, const char* stream) {
+                if (bank >= d.text.files.size()) return false;
+                auto strings = decode_gen5_raw(d.text.files[bank]);
+                std::vector<std::size_t> valid;
+                for (auto r : rows) if (r < strings.size() && strings[r].size() > 1) valid.push_back(r);
+                std::vector<std::vector<std::uint16_t>> values;
+                for (auto r : valid) values.push_back(strings[r]);
+                Rng names(seed, stream);
+                names.shuffle(values);
+                for (std::size_t k = 0; k < valid.size(); ++k) strings[valid[k]] = values[k];
+                d.text.files[bank] = encode_gen5_raw(strings, d.text.files[bank]);
+                text_changes.insert(bank);
+                return true;
+            };
+            if (cfg[O::TrainerNames] && shuffle_bank(kTrainerNames, regular_trainers, "zx/trainer-names"))
+                summary.push_back("Nombres de entrenador barajados: " + std::to_string(regular_trainers.size()) + ".");
+            if (cfg[O::TrainerClassNames]) {
+                std::set<std::size_t> classes;
+                for (auto t : regular_trainers) if (const int k = trainer_class(t); k > 1 && !special_classes.count(k)) classes.insert(static_cast<std::size_t>(k));
+                if (shuffle_bank(kTrainerClassNames, std::vector<std::size_t>(classes.begin(), classes.end()), "zx/trainer-class-names"))
+                    summary.push_back("Nombres de clase barajados: " + std::to_string(classes.size()) + ".");
+            }
+        }
+        if (zx_items) summary.push_back("Objetos para entrenadores: " + std::to_string(zx_items) + ".");
+        if (doubles) summary.push_back("Combates dobles: " + std::to_string(doubles) + " entrenadores.");
+        if (evolved) summary.push_back("Evoluciones completas por nivel: " + std::to_string(evolved) + ".");
+        if (zx_mode && cfg[O::BetterMovesets]) summary.push_back("Entrenadores con sus mejores movimientos.");
+        if (mons || blocked || extras || (beta2 && cfg[O::TrainerSize]) || cfg[O::Held] || zx_mode) {
             changed.insert(kTrainers);
             changed.insert(kTrainerMons);
         }
@@ -1317,7 +1624,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     // --- Objetos ---
     {
         Rng rng(seed, "items");
-        std::vector<ItemRef> tms;
+        std::vector<ItemRef> tms, ground_refs, lucky;
         const auto item_at = [&](const ItemRef& r) -> int {
             return u16(d.scripts.files[r.file], r.at);
         };
@@ -1331,7 +1638,36 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                 auto& s = d.scripts.files[static_cast<std::size_t>(r.file)];
                 const int item = u16(s, static_cast<std::size_t>(r.at));
                 if (is_tm_item(item)) { tms.push_back(r); continue; }
+                if (zx_mode && cfg[O::NoFreeLuckyEgg] && item == zx::kLuckyEgg) lucky.push_back(r);
+                if (zx_mode) { if (cfg[O::Ground] && eligible_item(item)) ground_refs.push_back(r); continue; }
                 if (cfg[O::Ground] && eligible_item(item)) { put16(s, static_cast<std::size_t>(r.at), static_cast<std::uint32_t>(rng.pick(pools.items))); ++ground; }
+            }
+            if (!ground_refs.empty()) {
+                // ZX: aleatorios, barajar los existentes o distribución uniforme; sin objetos malos si se pide.
+                std::vector<int> pool;
+                for (int id : pools.items) if (!cfg[O::GroundBanBad] || !zx::bad_item(id)) pool.push_back(id);
+                if (pool.empty()) { error = "Ningún objeto del suelo cumple los filtros."; return false; }
+                Rng field(seed, "zx/ground");
+                std::vector<int> values;
+                if (cfg[O::Ground] == 2) {
+                    for (const auto& r : ground_refs) values.push_back(item_at(r));
+                    field.shuffle(values);
+                }
+                std::map<int, int> used;
+                for (std::size_t k = 0; k < ground_refs.size(); ++k) {
+                    int chosen;
+                    if (cfg[O::Ground] == 2) chosen = values[k];
+                    else if (cfg[O::Ground] == 3) {
+                        int least = INT_MAX;
+                        for (int id : pool) least = std::min(least, used[id]);
+                        std::vector<int> rare;
+                        for (int id : pool) if (used[id] == least) rare.push_back(id);
+                        chosen = field.pick(rare);
+                        ++used[chosen];
+                    } else chosen = field.pick(pool);
+                    write_item(ground_refs[k], chosen);
+                    ++ground;
+                }
             }
             if (cfg[O::Tms] && !tms.empty()) {
                 // Las MT del suelo se reparten entre las mismas posiciones: ninguna se pierde; las MO no se mueven.
@@ -1426,6 +1762,30 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                 summary.push_back("MT en premios y en el suelo: " + std::to_string(tms.size()) + " entregas barajadas.");
             }
         }
+        if (zx_mode && cfg[O::NoFreeLuckyEgg]) {
+            // El Huevo Suerte del suelo y de los regalos pasa a ser otro objeto.
+            for (const auto& r : gift_items(d)) if (item_at(r) == zx::kLuckyEgg) lucky.push_back(r);
+            Rng egg(seed, "zx/no-free-lucky-egg");
+            std::vector<int> pool;
+            for (int id : pools.items) if (id != zx::kLuckyEgg) pool.push_back(id);
+            for (const auto& r : lucky) if (item_at(r) == zx::kLuckyEgg && !pool.empty()) write_item(r, egg.pick(pool));
+            if (!lucky.empty()) { changed.insert(kScripts); summary.push_back("Huevo Suerte de regalo sustituido: " + std::to_string(lucky.size()) + "."); }
+        }
+        if (zx_mode && cfg[O::WildItems] && !cfg[O::Held]) {
+            // Objetos de los salvajes: común (50 %), raro (5 %) y de la hierba oscura, al azar.
+            Rng wild_items(seed, "zx/wild-items");
+            std::vector<int> pool;
+            for (int id : pools.items) if (!cfg[O::WildBanBadItems] || !zx::bad_item(id)) pool.push_back(id);
+            for (std::size_t i = 1; i < d.personal.files.size() && !pool.empty(); ++i) {
+                auto& p = d.personal.files[i];
+                if (p.size() != kPersonalSize) continue;
+                for (int k = 0; k < 3; ++k)
+                    put16(p, kHeldAt + static_cast<std::size_t>(k) * 2,
+                          static_cast<std::uint32_t>(wild_items.chance(1, k == 1 ? 20 : 2) ? wild_items.pick(pool) : 0));
+            }
+            changed.insert(kPersonal);
+            summary.push_back("Objetos de los salvajes aleatorios.");
+        }
         if (cfg[O::Held]) {
             for (std::size_t i = 1; i < d.personal.files.size(); ++i) {
                 auto& p = d.personal.files[i];
@@ -1465,8 +1825,29 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     shop_items.erase(std::remove_if(shop_items.begin(), shop_items.end(), free), shop_items.end());
                 }
             }
+            if (zx_mode) {
+                shop_items.erase(std::remove_if(shop_items.begin(), shop_items.end(), [&](int id) {
+                    return (cfg[O::ShopBanOp] && zx::overpowered_item(id)) || (cfg[O::ShopBanBad] && zx::bad_item(id)) ||
+                           (cfg[O::ShopBanRegular] && zx::regular_shop_item(id));
+                }), shop_items.end());
+                if (shop_items.empty()) { error = "Ningún objeto de tienda cumple los filtros."; return false; }
+            }
             int count = 0;
-            for (std::size_t s = 0; s < d.shops.files.size(); ++s) {
+            std::vector<std::pair<std::size_t, std::size_t>> slots;  // tienda y posición de cada artículo sorteable
+            for (std::size_t s = 0; s < d.shops.files.size(); ++s)
+                if (!among(kProtectedShops, static_cast<int>(s)))
+                    for (std::size_t at = 0; at + 2 <= d.shops.files[s].size(); at += 2)
+                        if (eligible_item(u16(d.shops.files[s], at))) slots.emplace_back(s, at);
+            if (zx_mode && cfg[O::Shops] == 2) {
+                // Barajar: los mismos artículos, en otras tiendas.
+                Rng shuffle(seed, "zx/shops");
+                std::vector<int> values;
+                for (const auto& [s, at] : slots) values.push_back(u16(d.shops.files[s], at));
+                shuffle.shuffle(values);
+                for (std::size_t k = 0; k < slots.size(); ++k) put16(d.shops.files[slots[k].first], slots[k].second, static_cast<std::uint32_t>(values[k]));
+                count = static_cast<int>(slots.size());
+            }
+            for (std::size_t s = 0; s < d.shops.files.size() && !(zx_mode && cfg[O::Shops] == 2); ++s) {
                 if (among(kProtectedShops, static_cast<int>(s))) continue;
                 auto& f = d.shops.files[s];
                 std::set<int> taken;
@@ -1479,6 +1860,27 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     put16(f, at, static_cast<std::uint32_t>(chosen));
                     ++count;
                 }
+            }
+            if (zx_mode && (cfg[O::ShopEvolution] || cfg[O::ShopXItems]) && !slots.empty()) {
+                // Asegurar objetos de evolución y objetos X: los que falten ocupan artículos al azar.
+                Rng ensure(seed, "zx/shops-ensure");
+                std::set<int> present;
+                for (const auto& [s, at] : slots) present.insert(u16(d.shops.files[s], at));
+                std::vector<int> missing;
+                for (int id : pools.items)
+                    if (((cfg[O::ShopEvolution] && zx::evolution_item(id)) || (cfg[O::ShopXItems] && zx::x_item(id))) && !present.count(id))
+                        missing.push_back(id);
+                auto free = slots;
+                ensure.shuffle(free);
+                std::size_t next = 0;
+                for (int id : missing) {
+                    while (next < free.size() && [&] { const int v = u16(d.shops.files[free[next].first], free[next].second);
+                                                       return (zx::evolution_item(v) && cfg[O::ShopEvolution]) || (zx::x_item(v) && cfg[O::ShopXItems]); }()) ++next;
+                    if (next >= free.size()) break;
+                    put16(d.shops.files[free[next].first], free[next].second, static_cast<std::uint32_t>(id));
+                    ++next;
+                }
+                summary.push_back("Tiendas: " + std::to_string(missing.size()) + " objetos de evolución o X asegurados.");
             }
             changed.insert(kShops);
             summary.push_back("Tiendas: " + std::to_string(count) + " artículos (tiendas de MT y básicas intactas).");
@@ -1499,7 +1901,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     for (const auto bank : story_changes)
         if (!patch.replace_file_slice(*rom.file_id(kStory), d.story.source_offsets[bank],
                                       d.story.files[bank], error)) return false;
-    for (const auto bank : restore_truncated_move_names(d.text))
+    for (const auto bank : restore_truncated_move_names(d.text)) text_changes.insert(bank);
+    for (const auto bank : text_changes)
         if (!patch.replace_file_slice(*rom.file_id(kText), d.text.source_offsets[bank], d.text.files[bank], error))
             return false;
     out.patch = patch.serialize();
