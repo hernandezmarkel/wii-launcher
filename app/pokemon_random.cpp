@@ -193,7 +193,8 @@ void PokemonUi::View::random_option(Option option) {
             ImGui::EndDisabled();
             if (!possible) {
                 ImGui::SameLine();
-                caption("sin soporte en Blanco 2 / Negro 2");
+                const char* why = value_conflict(option, index);
+                caption(why ? why : "sin soporte en Blanco 2 / Negro 2");
             }
         }
         ImGui::Unindent(px(14));
@@ -221,6 +222,8 @@ void PokemonUi::View::random_option(Option option) {
     if (changed) {
         random.preset = "custom";
         random.algorithm.clear();
+        // Activar una opción puede dejar otra en un modo incompatible (p. ej. encuentros dinámicos y «Por zona»).
+        sanitize_random();
     }
     if (!usable)
         caption(option == Option::LevelCap ? "Solo informativo: el bloqueo de EXP y el modo estricto aún no funcionan." :
@@ -277,6 +280,9 @@ const char* PokemonUi::View::random_dependency(Option option) const {
 }
 
 void PokemonUi::View::random_advanced_page() {
+    // Una configuración guardada antes de esta regla puede traer un modo de salvajes incompatible: se corrige solo.
+    if (value_conflict(Option::Wild, random[Option::Wild]) || value_conflict(Option::WildRestriction, random[Option::WildRestriction]))
+        sanitize_random();
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x, px(340)));
     ImGui::InputTextWithHint("##buscar-regla", "Buscar ajustes, p. ej. Superguarda", random_search.data(), random_search.size());
     const std::string_view filter = random_search.data();

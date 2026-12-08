@@ -55,7 +55,16 @@ bool PokemonUi::View::option_available(Option option) const {
     return catalog->supported.count(option) != 0;
 }
 
+const char* PokemonUi::View::value_conflict(Option option, int value) const {
+    // Los encuentros dinámicos sortean cada salvaje en el momento: no hay tabla fija que repartir por hueco o zona.
+    if (random[Option::WildDynamic] &&
+        ((option == Option::Wild && value >= 3) || (option == Option::WildRestriction && value >= 2)))
+        return "no se combina con los encuentros dinámicos";
+    return nullptr;
+}
+
 bool PokemonUi::View::value_available(Option option, int value) const {
+    if (value_conflict(option, value)) return false;
     if (mock_active() || !catalog) return true;
     const auto found = catalog->unsupported_values.find(option);
     return found == catalog->unsupported_values.end() || !found->second.count(value);

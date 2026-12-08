@@ -130,6 +130,7 @@ struct PokemonUi::View {
     void tick_random();
     bool option_available(pokemon::Option option) const;
     bool value_available(pokemon::Option option, int value) const;
+    const char* value_conflict(pokemon::Option option, int value) const;  // motivo si otra opción lo impide
     void sanitize_random();
 
     pokemon::DualSession dual;
