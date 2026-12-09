@@ -2511,12 +2511,14 @@ int main(int argc, char** argv) {
             if (!legacy_retire_started) {
                 legacy_retire_started = true;
                 std::thread([] {
+                    std::string last;  // el mismo motivo de espera solo se anota una vez
                     for (int attempt = 0; attempt < 60; ++attempt) {
                         std::error_code e;
                         if (!fs::exists(upd::self_executable().parent_path() / upd::kLegacyExe, e)) return;
                         std::string done = upd::retire_legacy_executable();
                         if (!done.empty()) {
-                            upd::log(done);
+                            if (done != last) upd::log(done);
+                            last = done;
                             if (done.rfind("retirado", 0) == 0 || done.rfind("conservado", 0) == 0) return;
                         }
                         std::this_thread::sleep_for(std::chrono::seconds(2));

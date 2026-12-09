@@ -11,7 +11,7 @@ Necesita builds con -DWL_UPDATER_TESTING=ON y la misma clave pública de pruebas
   -Roaming  copia de %APPDATA%\WiiLauncher para usar como datos (se copia otra vez; el original no se toca)
 Uso:
   powershell -ExecutionPolicy Bypass -File tests\e2e\transicion-erronka.ps1 -OldExe ... -NewExe ... -NewerExe ... `
-      -Release ... -Key ... -Work ... -Python ... -Fonts ... [-Roaming ...] [-Local ...]
+      -Release ... -Key ... -Work ... -Python ... -Fonts ... [-Roaming ...] [-PokemonCache ... -Rand ... -GamesRoot %LOCALAPPDATA%]
 Resultados en <Work>\resultados.md.
 #>
 param(
@@ -24,7 +24,9 @@ param(
     [Parameter(Mandatory)] [string]$Python,
     [Parameter(Mandatory)] [string]$Fonts,
     [string]$Roaming = "",
-    [string]$Local = "",
+    [string]$PokemonCache = "",
+    [string]$Rand = "",
+    [string]$GamesRoot = "",
     [string[]]$Only = @()
 )
 $ErrorActionPreference = "Stop"
@@ -57,7 +59,7 @@ function Read-Shared($path) {
     } catch [IO.IOException] { return "" }
 }
 
-function New-Case($name, $exe) {
+function New-Case($name, $exe, [switch]$WithInstall) {
     $root = Join-Path $Work $name
     if (Test-Path $root) { Remove-Item -Recurse -Force $root }
     $inst = Join-Path $root "instalacion"
@@ -68,7 +70,41 @@ function New-Case($name, $exe) {
     Set-Content "$inst\pokemon\gen5\gen5.exe" "gen5 antiguo de la Beta 2 (de prueba)" -Encoding ascii
     if ($Roaming) { Copy-Item -Recurse $Roaming "$root\roaming\WiiLauncher" }
     else { New-Item -ItemType Directory -Force "$root\roaming\WiiLauncher\pokemon\saves" | Out-Null; Set-Content "$root\roaming\WiiLauncher\pokemon\saves\slots.json" '{"prueba":1}' }
-    if ($Local) { Copy-Item -Recurse "$Local\*" "$root\local\WiiLauncher\" }
+    if ($WithInstall -and $PokemonCache) {
+        # Copia de una instalación de Pokémon (y la expansión) con su registro .install apuntando a la copia.
+        $cache = "$root\local\WiiLauncher\pokemon\cache"
+        New-Item -ItemType Directory -Force $cache | Out-Null
+        foreach ($rec in Get-ChildItem "$PokemonCache\*.install") {
+            $src = (Get-Content $rec.FullName -Raw).Trim()
+            $edition = $rec.BaseName
+            $dst = "$cache\$edition\$(Split-Path $src -Leaf)"
+            New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+            & robocopy $src $dst /E /NFL /NDL /NJH /NJS /NP | Out-Null
+            [IO.File]::WriteAllText("$cache\$($rec.Name)", $dst)
+        }
+        if (Test-Path "$PokemonCache\expansion") { & robocopy "$PokemonCache\expansion" "$cache\expansion" /E /NFL /NDL /NJH /NJS /NP | Out-Null }
+    }
+    if ($WithInstall -and $GamesRoot) {
+        # Ports de wii_recomp (Wii Party, MP9…): solo lo que mira la detección (ejecutable, revisión y boot.bin del disco).
+        foreach ($m in Get-ChildItem "$repo\manifests\*.toml") {
+            $t = Get-Content $m.FullName -Raw
+            if ($t -notmatch '(?m)^install_folder = "([^"]+)"') { continue }
+            $folder = $Matches[1]
+            if ($t -notmatch '(?m)^executable = "([^"]+)"') { continue }
+            $exeRel = $Matches[1] -replace '/', '\'
+            $src = Join-Path $GamesRoot $folder
+            if (-not (Test-Path "$src\$exeRel")) { continue }
+            $dst = "$root\local\$folder"
+            New-Item -ItemType Directory -Force (Split-Path "$dst\$exeRel") | Out-Null
+            Copy-Item "$src\$exeRel" "$dst\$exeRel"
+            if (Test-Path "$src\.launcher-revision") { Copy-Item "$src\.launcher-revision" "$dst\" }
+            foreach ($boot in Get-ChildItem "$src\games\*\extracted\sys\boot.bin" -ErrorAction SilentlyContinue) {
+                $rel = $boot.FullName.Substring($src.Length)
+                New-Item -ItemType Directory -Force (Split-Path "$dst$rel") | Out-Null
+                Copy-Item $boot.FullName "$dst$rel"
+            }
+        }
+    }
     [IO.File]::WriteAllText("$root\local\WiiLauncher\prefs.ini", "online_name=Tester`nupdate.channel=beta`n")
     $shell = New-Object -ComObject WScript.Shell
     $lnk = $shell.CreateShortcut("$root\accesos\Wii Launcher.lnk")
@@ -111,7 +147,7 @@ function Stop-Case($c) {
     } | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 
-function Run-Case($c, $exeName, $feedUrl, [scriptblock]$until, [hashtable]$extraEnv = @{}, [int]$timeout = 120) {
+function Run-Case($c, $exeName, $feedUrl, [scriptblock]$until, [hashtable]$extraEnv = @{}, [int]$timeout = 120, [string]$snap = "", [string[]]$extraArgs = @()) {
     $env:WL_LOCALAPPDATA = $c.Local
     $env:WL_APPDATA = $c.Roaming
     $env:WL_UPDATE_FEED = $feedUrl
@@ -119,7 +155,7 @@ function Run-Case($c, $exeName, $feedUrl, [scriptblock]$until, [hashtable]$extra
     $env:WL_SHORTCUT_DIRS = $c.Links
     foreach ($k in $extraEnv.Keys) { Set-Item "Env:\$k" $extraEnv[$k] }
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    Start-Process (Join-Path $c.Inst $exeName) -ArgumentList "--auto-update" | Out-Null
+    Start-Process (Join-Path $c.Inst $exeName) -ArgumentList (@("--auto-update") + $extraArgs) | Out-Null
     $ok = $false
     while ($sw.Elapsed.TotalSeconds -lt $timeout) {
         Start-Sleep -Milliseconds 500
@@ -127,6 +163,14 @@ function Run-Case($c, $exeName, $feedUrl, [scriptblock]$until, [hashtable]$extra
     }
     $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
     Start-Sleep -Seconds 2
+    if ($snap) {
+        Start-Sleep -Seconds 6
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+        $g = [Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+        $bmp.Save($snap); $g.Dispose(); $bmp.Dispose()
+    }
     Stop-Case $c
     foreach ($k in $extraEnv.Keys) { Remove-Item "Env:\$k" -ErrorAction SilentlyContinue }
     Remove-Item Env:\WL_UPDATE_FEED, Env:\WL_LOCALAPPDATA, Env:\WL_APPDATA, Env:\WL_SHORTCUT_DIRS -ErrorAction SilentlyContinue
@@ -144,9 +188,9 @@ $feed2 = New-Feed "beta.2.2" "1.1.0-beta.2.2" $NewerExe
 $srv2 = Start-Feed $feed2
 try {
     if (Want "TR-01") {
-        $c = New-Case "tr01" $OldExe
+        $c = New-Case "tr01" $OldExe -WithInstall
         $roamBefore = Tree-Hashes $c.Roaming
-        $localPokemon = Tree-Hashes "$($c.Local)\WiiLauncher\pokemon"
+        $localPokemon = Tree-Hashes "$($c.Local)\WiiLauncher\pokemon\cache"
         $r = Run-Case $c "wii-launcher.exe" $srv.Url {
             ((Journal $c) -match "state = done") -and -not (Test-Path "$($c.Inst)\wii-launcher.exe")
         }
@@ -162,7 +206,7 @@ try {
         Record "TR-04" "Copia de seguridad de la Beta 2 conservada" ((Test-Path $backup) -and (Hash $backup) -eq $hOld) "backup: $(Test-Path $backup)"
         $roamAfter = Tree-Hashes $c.Roaming
         Record "TR-05" "Partidas y datos de %APPDATA%\WiiLauncher idénticos (SHA-256 de cada archivo)" (Same-Tree $roamBefore $roamAfter) "$($roamBefore.Count) archivos antes, $($roamAfter.Count) después"
-        Record "TR-06" "Instalaciones y expansión de %LOCALAPPDATA%\WiiLauncher\pokemon idénticas" (Same-Tree $localPokemon (Tree-Hashes "$($c.Local)\WiiLauncher\pokemon")) "$($localPokemon.Count) archivos"
+        Record "TR-06" "Instalaciones y expansión de %LOCALAPPDATA%\WiiLauncher\pokemon idénticas" (Same-Tree $localPokemon (Tree-Hashes "$($c.Local)\WiiLauncher\pokemon\cache")) "$($localPokemon.Count) archivos"
         $prefs = Get-Content "$($c.Local)\WiiLauncher\prefs.ini" -Raw
         Record "TR-07" "Preferencias conservadas" ($prefs -match "online_name=Tester") "prefs.ini con online_name"
         Record "TR-08" "El gen5.exe suelto de la Beta 2 no se usa ni se borra" ((Get-Content "$($c.Inst)\pokemon\gen5\gen5.exe" -Raw) -match "de prueba") "pokemon\gen5\gen5.exe intacto"
@@ -170,9 +214,18 @@ try {
         Record "TR-09" "Registro del puente y de la retirada" ($log -match "puente: erronka-ports.exe colocado" -and $log -match "retirado wii-launcher.exe") (($log -split "`n" | Where-Object { $_ -match "puente|retirad" }) -join " | ").Trim()
 
         if (Want "TR-10") {
-            $before = ([regex]::Matches((Log-Text $c), "comprobaci")).Count
-            $r2 = Run-Case $c "erronka-ports.exe" $srv.Url { ([regex]::Matches((Log-Text $c), "comprobaci")).Count -gt $before } -timeout 40
-            Record "TR-10" "Reabrir Erronka Ports con el mismo feed: al día, sin bucle" ($r2.Ok -and -not (Test-Path "$($c.Inst)\wii-launcher.exe") -and (Hash "$($c.Inst)\erronka-ports.exe") -eq $hNew) "sin reinstalar; wii-launcher.exe no reaparece"
+            # Con el feed al día el launcher solo pide releases.json (e instaladores.txt): no descarga nada.
+            $hits = { ([regex]::Matches((Read-Shared "$feed\server.log"), "releases\.json")).Count }
+            $before = & $hits
+            $journalBefore = Journal $c
+            $r2 = Run-Case $c "erronka-ports.exe" $srv.Url { (& $hits) -gt $before } -timeout 40 -snap "$Work\tr10-erronka.png"
+            $quiet = (Journal $c) -eq $journalBefore
+            Record "TR-10" "Reabrir Erronka Ports con el mismo feed: al día, sin bucle" ($r2.Ok -and $quiet -and -not (Test-Path "$($c.Inst)\wii-launcher.exe") -and (Hash "$($c.Inst)\erronka-ports.exe") -eq $hNew) "consulta el feed: $($r2.Ok); diario sin cambios: $quiet; wii-launcher.exe no reaparece"
+        }
+        if ((Want "TR-13") -and $GamesRoot) {
+            $ports = @(Get-ChildItem "$($c.Local)" -Directory | Where-Object { $_.Name -ne "WiiLauncher" } | ForEach-Object Name)
+            $r4 = Run-Case $c "erronka-ports.exe" $srv.Url { $true } -timeout 5 -snap "$Work\tr13-pokemon.png" -extraArgs @("--pokemon")
+            Record "TR-13" "Ports existentes detectados tras la transición (ver capturas tr10 y tr13)" ($ports.Count -gt 0) "copias mínimas de: $($ports -join ', '); Pokémon con su instalación copiada"
         }
         if (Want "TR-11") {
             $r3 = Run-Case $c "erronka-ports.exe" $srv2.Url { ((Journal $c) -match "to = 1.1.0-beta.2.2") -and ((Journal $c) -match "state = done") }
@@ -180,15 +233,47 @@ try {
             Record "TR-11" "Erronka 1.1.0-beta.2.1 -> 1.1.0-beta.2.2 con el updater nuevo" ($r3.Ok -and (Hash "$($c.Inst)\erronka-ports.exe") -eq $hNewer -and $j3 -match "exe = erronka-ports.exe" -and -not (Test-Path "$($c.Inst)\wii-launcher.exe")) "done en $($r3.Secs) s; exe nuevo en su sitio; sin wii-launcher.exe"
             Record "TR-12" "Partidas idénticas tras dos actualizaciones" (Same-Tree $roamBefore (Tree-Hashes $c.Roaming)) "$($roamBefore.Count) archivos"
         }
+        if ((Want "TR-40") -and $Rand) {
+            # Tras la transición, las Randomlockes v10 siguen en su sitio y la migración de «Mejores movimientos»
+            # (el mismo prepare_random_run que llama erronka-ports.exe antes de jugar) las encuentra y migra.
+            $runs = @(Get-ChildItem "$($c.Roaming)\WiiLauncher\pokemon\saves" -Recurse -Filter run.json | Where-Object { $_.Directory.Name -eq "random" })
+            $isPending = { param($t) $t -match '"algorithm": "wl-rand-gen5-10"' -and $t -match 'betterMovesets.":1' -and $t -notmatch 'moves.":3' -and $t -notmatch '"trainerMovesMigration"' }
+            $pending = @($runs | Where-Object { & $isPending (Get-Content $_.FullName -Raw) })
+            $notes = @()
+            $allOk = $pending.Count -gt 0
+            foreach ($run in $runs) {
+                $expect = & $isPending (Get-Content $run.FullName -Raw)
+                $patchBefore = Hash (Join-Path $run.Directory.FullName "run.g5rp")
+                $dir = $run.Directory.FullName
+                $edition = $run.Directory.Parent.Parent.Name
+                $rom = @(Get-ChildItem "$($c.Local)\WiiLauncher\pokemon\cache\$edition" -Recurse -Filter rom.nds -ErrorAction SilentlyContinue)[0]
+                if (-not $rom -and $PokemonCache) { $rom = @(Get-ChildItem "$PokemonCache\$edition" -Recurse -Filter rom.nds)[0] }
+                $save = Join-Path $run.Directory.Parent.FullName "save.bin"
+                $saveBefore = if (Test-Path $save) { Hash $save } else { "" }
+                $out = (& $Rand prepare-run $dir $rom.FullName 2>&1 | Out-String).Trim()
+                $code = $LASTEXITCODE
+                $json = Get-Content $run.FullName -Raw
+                $migrated = if ($expect) { $json -match '"trainerMovesMigration": 1' } else { (Hash (Join-Path $dir "run.g5rp")) -eq $patchBefore -and $json -notmatch '"trainerMovesMigration"' }
+                $saveSame = (-not $saveBefore) -or ((Hash $save) -eq $saveBefore)
+                $again = (& $Rand prepare-run $dir $rom.FullName 2>&1 | Out-String).Trim()
+                $idem = (Get-Content $run.FullName -Raw) -eq $json
+                $allOk = $allOk -and $code -eq 0 -and $migrated -and $saveSame -and $idem
+                $notes += "$edition/$($run.Directory.Parent.Name): $(if ($expect) { 'pendiente, migrada' } else { 'no aplica, sin tocar' })=$migrated guardado idéntico=$saveSame segunda vez sin cambios=$idem ($($out -replace '\s+', ' '))"
+            }
+            Record "TR-40" "Migración de «Mejores movimientos» encontrada y aplicada tras la transición" $allOk "$($pending.Count) de $($runs.Count) Randomlockes pendientes. $($notes -join ' || ')"
+        }
     }
 
     if (Want "TR-20") {
         $c = New-Case "tr20" $OldExe
         $roamBefore = Tree-Hashes $c.Roaming
-        $r = Run-Case $c "wii-launcher.exe" $srv.Url { (Journal $c) -match "state = rolled_back" } -extraEnv @{ WL_UPDATER_FAULT = "no-health" } -timeout 150
+        $r = Run-Case $c "wii-launcher.exe" $srv.Url { ((Journal $c) -match "state = rolled_back") -and ((Log-Text $c) -match "rollback completo[\s\S]*comprobaci") } -extraEnv @{ WL_UPDATER_FAULT = "no-health" } -timeout 150
+        Start-Sleep -Seconds 1
+        $launches = ([regex]::Matches((Log-Text $c), "aplicador lanzado")).Count
         $restored = (Hash "$($c.Inst)\wii-launcher.exe") -eq $hOld
         $noErronka = -not (Test-Path "$($c.Inst)\erronka-ports.exe")
         Record "TR-20" "Erronka no arranca: el updater de la Beta 2 vuelve atrás" ($r.Ok -and $restored -and $noErronka) "rolled_back en $($r.Secs) s; Beta 2 restaurada: $restored; sin erronka-ports.exe: $noErronka"
+        Record "TR-23" "Tras la vuelta atrás, la Beta 2 reabierta avisa y no reintenta sola (sin bucle)" ($launches -eq 1) "aplicador lanzado $launches vez/veces; la Beta 2 solo reinstala si el usuario pulsa Instalar"
         Record "TR-21" "Partidas idénticas tras la vuelta atrás" (Same-Tree $roamBefore (Tree-Hashes $c.Roaming)) "$($roamBefore.Count) archivos"
         Record "TR-22" "Acceso directo sigue apuntando a wii-launcher.exe" ((Link-Target $c) -ieq "$($c.Inst)\wii-launcher.exe") "destino: $(Link-Target $c)"
     }
