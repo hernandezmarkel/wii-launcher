@@ -6,6 +6,10 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.2.2] - 2026-12-09
+
+- Corregido el cierre o cuelgue del juego al evolucionar un Pokémon y elegir no aprender el movimiento nuevo (tanto «Conservar movimientos antiguos» como «Olvidar» y luego cancelar). Requiere «Actualizar port».
+
 ## [1.1.0-beta.2.1] - 2026-12-09
 
 - WiiLauncher pasa a llamarse Erronka Ports. Ahora hay un solo programa, erronka-ports.exe: el runtime de Pokémon va dentro y ya no hace falta gen5.exe. Tus partidas, instalaciones, ajustes y mods siguen donde estaban, y los accesos directos se actualizan solos.
