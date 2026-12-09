@@ -9,8 +9,11 @@
 #include "wl/pokemon/rand/expansion_delta.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <chrono>
 #include <fstream>
 #include <iterator>
+#include <thread>
 
 namespace wl::pokemon::rand {
 namespace fs = std::filesystem;
@@ -255,8 +258,38 @@ PackageResult install_expansion_package(const ExpansionPackage& package, const f
         }
     const std::vector<std::pair<const PackageFile*, const char*>> files = {
         {recipe, nullptr}, {&package.items, ".objetos"}, {&package.abilities, ".habilidades"}, {&package.palettes, ".paletas"}};
-    std::uint64_t total = 0, done = 0;
+    std::uint64_t total = 0, done = 0, pending = 0;
     for (const auto& [file, _] : files) total += file->size;
+
+    // Espacio antes de empezar: lo que falta por descargar, la expansión reconstruida en la carpeta temporal y
+    // su copia como generación nueva (con las tablas), más un margen. Nada se descarga si no cabe.
+    for (const auto& [file, _] : files) {
+        const auto ready = work / file->sha256;
+        const auto part = work / (file->sha256 + ".part");
+        std::error_code sec;
+        if (fs::exists(ready, sec) && fs::file_size(ready, sec) == file->size) continue;
+        const std::uint64_t have = fs::exists(part, sec) ? fs::file_size(part, sec) : 0;
+        pending += have < file->size ? file->size - have : 0;
+    }
+    {
+        const std::uint64_t aux = package.items.size + package.abilities.size + package.palettes.size;
+        const std::uint64_t needed = pending + 2 * (package.output_size + aux) + (64ull << 20);
+        const auto room = [&](const fs::path& where) {
+            std::error_code sec;
+            auto info = fs::space(where, sec);
+            return sec ? UINT64_MAX : static_cast<std::uint64_t>(info.available);
+        };
+        std::error_code aec;
+        const auto active_dir = active.parent_path();
+        fs::create_directories(active_dir, aec);
+        const std::uint64_t free_bytes = std::min(room(work), room(active_dir));
+        if (free_bytes < needed) {
+            const auto mb = [](std::uint64_t b) { return std::to_string((b + (1u << 20) - 1) >> 20) + " MB"; };
+            r.error = "No hay espacio suficiente en el disco para la expansión: hacen falta " + mb(needed) + " libres y hay " +
+                      mb(free_bytes) + ". Libera espacio y vuelve a intentarlo; lo ya descargado se conserva.";
+            return r;
+        }
+    }
 
     for (const auto& [file, _] : files) {
         const auto ready = work / file->sha256;
@@ -265,29 +298,51 @@ PackageResult install_expansion_package(const ExpansionPackage& package, const f
             continue;
         }
         const auto part = work / (file->sha256 + ".part");
-        std::uint64_t offset = fs::exists(part, ec) ? fs::file_size(part, ec) : 0;
-        if (ec || offset > file->size) {
-            fs::remove(part, ec);
-            offset = 0;
-        }
         const auto before = done;
-        if (!download(file->url, part, offset, [&](std::uint64_t got, std::uint64_t) {
-                if (report) report({PackagePhase::Download, before + got, total});
-                return !cancel.load();
-            }, r.error)) {
-            r.cancelled = cancel.load();
-            if (r.cancelled) r.error = "Descarga cancelada. Se continuará donde se quedó.";
+        // Hasta tres intentos por archivo (red caída, servidor ocupado o archivo dañado), reanudando lo descargado.
+        bool verified = false;
+        std::string last_error;
+        for (int attempt = 1; attempt <= 3 && !verified; ++attempt) {
+            if (attempt > 1) {
+                for (int waited = 0; waited < attempt * 20 && !cancel.load(); ++waited)  // 4 s y 6 s, cancelable
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+            if (cancel.load()) break;
+            std::uint64_t offset = fs::exists(part, ec) ? fs::file_size(part, ec) : 0;
+            if (ec || offset > file->size) {
+                fs::remove(part, ec);
+                offset = 0;
+            }
+            std::string error;
+            if (!download(file->url, part, offset, [&](std::uint64_t got, std::uint64_t) {
+                    if (report) report({PackagePhase::Download, before + got, total});
+                    return !cancel.load();
+                }, error)) {
+                if (cancel.load()) break;
+                last_error = error.empty() ? "la descarga se cortó" : error;
+                continue;
+            }
+            if (report) report({PackagePhase::Verify, before + file->size, total});
+            if (fs::file_size(part, ec) != file->size || file_sha256(part) != file->sha256) {
+                fs::remove(part, ec);  // dañado: el siguiente intento empieza de cero
+                last_error = "un archivo del paquete no coincide con su huella SHA-256 (descarga dañada)";
+                continue;
+            }
+            verified = true;
+        }
+        if (cancel.load()) {
+            r.cancelled = true;
+            r.error = "Descarga cancelada. Se continuará donde se quedó.";
             return r;
         }
-        if (report) report({PackagePhase::Verify, before + file->size, total});
-        if (fs::file_size(part, ec) != file->size || file_sha256(part) != file->sha256) {
-            fs::remove(part, ec);
-            r.error = "Un archivo del paquete no coincide con su huella SHA-256. Vuelve a intentarlo.";
+        if (!verified) {
+            r.error = "No se pudo descargar la expansión tras 3 intentos: " + last_error +
+                      ". Comprueba la conexión y vuelve a intentarlo; lo ya descargado se conserva.";
             return r;
         }
         fs::rename(part, ready, ec);
         if (ec) {
-            r.error = "No se pudo guardar la descarga.";
+            r.error = "No se pudo guardar la descarga en la carpeta temporal (¿antivirus o disco lleno?).";
             return r;
         }
         done += file->size;

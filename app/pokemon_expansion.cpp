@@ -91,6 +91,9 @@ void PokemonUi::View::refresh_expansion(bool install) {
     const auto edition = std::string(game().id);
     const int capacity = capabilities().expansion_capacity;
     const auto url = index_url(prefs->get("pokemon.expansionIndex"));
+    // Preferencia del jugador: instalar solas las actualizaciones recomendadas u obligatorias (nunca la primera
+    // instalación ni las opcionales, que siempre las decide él).
+    const bool auto_updates = prefs->get("pokemon.expansionAuto") == "1";
     {
         std::lock_guard lock(expansion_job->mutex);
         if (expansion_job->running || expansion_job->checking) return;
@@ -100,7 +103,7 @@ void PokemonUi::View::refresh_expansion(bool install) {
         expansion_job->message = "Comprobando los paquetes de expansión…";
     }
     expansion_job->cancel = false;
-    std::thread([job = expansion_job, edition, rom = *rom, active = *active, capacity, url, install] {
+    std::thread([job = expansion_job, edition, rom = *rom, active = *active, capacity, url, install, auto_updates] {
         std::string text, signature, error;
         rand::ExpansionIndex index;
         const bool ok = fetch_text(url, text, error) && fetch_text(url + ".sig", signature, error) &&
@@ -133,7 +136,15 @@ void PokemonUi::View::refresh_expansion(bool install) {
         const bool installable = offer && status.state != rand::ExpansionState::Incompatible &&
                                  status.state != rand::ExpansionState::NoPackage &&
                                  (status.state != rand::ExpansionState::UpToDate || install);
-        if (!install || !installable) {
+        const bool automatic = !install && auto_updates && installable &&
+                               (status.state == rand::ExpansionState::UpdateAvailable || status.state == rand::ExpansionState::Obsolete) &&
+                               offer->kind != rand::PackageKind::Optional;
+        if (automatic) {
+            std::lock_guard lock(job->mutex);
+            job->message = "Instalando la actualización " + std::string(rand::package_kind_text(offer->kind)) +
+                           " de la expansión (preferencia «Instalar solas las actualizaciones»).";
+        }
+        if ((!install && !automatic) || !installable) {
             if (install) {
                 std::lock_guard lock(job->mutex);
                 job->error = !ok || !installable;
@@ -245,6 +256,9 @@ void PokemonUi::View::expansion_card() {
         if (can && button(action, state != rand::ExpansionState::UpToDate)) ImGui::OpenPopup("Instalar expansión");
         if (can) ImGui::SameLine();
         if (button("Buscar actualizaciones", false, !running && !checking)) refresh_expansion(false);
+        bool auto_updates = prefs->get("pokemon.expansionAuto") == "1";
+        if (ImGui::Checkbox("Instalar solas las actualizaciones recomendadas u obligatorias", &auto_updates))
+            prefs->set("pokemon.expansionAuto", auto_updates ? "1" : "0");
         ImGui::SetNextWindowSize(ImVec2(px(460), 0), ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Instalar expansión", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             const auto size = offer ? offer->recipe.size + offer->items.size + offer->abilities.size + offer->palettes.size : 0;

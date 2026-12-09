@@ -10,6 +10,7 @@
 #include <shobjidl.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
 #include <thread>
 #include <vector>
@@ -215,23 +216,34 @@ std::string retire_legacy_executable() {
     const std::string state = journal_state(updates_dir() / "journal.txt");
     if (state == "applying" || state == "applied") return "pendiente: el diario de actualización no ha terminado";
 
-    LinkScan scan;
+    LinkScan scan, shared;
     const HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    const fs::path appdata = known_folder(FOLDERID_RoamingAppData);
-    retarget_links(known_folder(FOLDERID_Desktop), false, legacy, self, scan);
-    retarget_links(known_folder(FOLDERID_Programs), true, legacy, self, scan);
-    retarget_links(known_folder(FOLDERID_StartMenu), false, legacy, self, scan);
-    if (!appdata.empty()) {
-        const fs::path pinned = appdata / "Microsoft" / "Internet Explorer" / "Quick Launch" / "User Pinned";
-        retarget_links(pinned / "TaskBar", false, legacy, self, scan);
-        retarget_links(pinned / "StartMenu", false, legacy, self, scan);
-        retarget_links(appdata / "Microsoft" / "Internet Explorer" / "Quick Launch", false, legacy, self, scan);
+    // Builds de pruebas: solo las carpetas de WL_SHORTCUT_DIRS (separadas por ;), nunca las del usuario.
+    const char* test_dirs = testing_build() ? std::getenv("WL_SHORTCUT_DIRS") : nullptr;
+    if (test_dirs) {
+        std::string list = test_dirs;
+        for (size_t start = 0; start <= list.size();) {
+            size_t end = list.find(';', start);
+            if (end == std::string::npos) end = list.size();
+            if (end > start) retarget_links(fs::u8path(list.substr(start, end - start)), true, legacy, self, scan);
+            start = end + 1;
+        }
     }
-    // Accesos directos del escritorio público: no se pueden cambiar sin permisos; si alguno apunta al exe antiguo,
-    // se conserva para no dejarlo roto.
-    LinkScan shared;
-    const fs::path public_desktop = known_folder(FOLDERID_PublicDesktop);
-    retarget_links(public_desktop, false, legacy, self, shared);
+    const fs::path appdata = test_dirs ? fs::path{} : known_folder(FOLDERID_RoamingAppData);
+    if (!test_dirs) {
+        retarget_links(known_folder(FOLDERID_Desktop), false, legacy, self, scan);
+        retarget_links(known_folder(FOLDERID_Programs), true, legacy, self, scan);
+        retarget_links(known_folder(FOLDERID_StartMenu), false, legacy, self, scan);
+        if (!appdata.empty()) {
+            const fs::path pinned = appdata / "Microsoft" / "Internet Explorer" / "Quick Launch" / "User Pinned";
+            retarget_links(pinned / "TaskBar", false, legacy, self, scan);
+            retarget_links(pinned / "StartMenu", false, legacy, self, scan);
+            retarget_links(appdata / "Microsoft" / "Internet Explorer" / "Quick Launch", false, legacy, self, scan);
+        }
+        // Accesos directos del escritorio público: no se pueden cambiar sin permisos; si alguno apunta al exe antiguo,
+        // se conserva para no dejarlo roto.
+        retarget_links(known_folder(FOLDERID_PublicDesktop), false, legacy, self, shared);
+    }
     if (SUCCEEDED(co)) CoUninitialize();
     const std::string links = std::to_string(scan.updated + shared.updated) + " accesos directos redirigidos";
     if (scan.failed || shared.failed)
