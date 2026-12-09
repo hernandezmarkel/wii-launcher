@@ -15,9 +15,11 @@ WiiLauncher pasa a ser **Erronka Ports**: un solo `erronka-ports.exe` con Gen5 e
 - **Pruebas:** CTest 6/6 en `build-erronka`; transición en copias aisladas 19/19 ([resultados](resultados-transicion-erronka.md), `tests/e2e/transicion-erronka.ps1`).
 - **Builds:** `build-erronka` (producción, Gen5 enlazado), `build-erronka-pruebas` (`WL_UPDATER_TESTING`, clave de prueba del scratchpad). `build-hotfix` es el del candidato anterior.
 
+**Publicada el 09/12/2026 con autorización de Markel:** [v1.1.0-beta.2.1](https://github.com/hernandezmarkel/wii-launcher/releases/tag/v1.1.0-beta.2.1), prerelease con la etiqueta en la base pública `ac4aa3f` (los commits de desarrollo siguen en local, como en las betas de Gen5). `update.txt` e `instaladores.txt` firmados con la clave de producción y verificados; descarga pública HTTP 200 con la misma huella del exe. Lleva también `ErronkaPorts-1.1.0-beta.2.1-completo.zip` (con los instaladores de `instaladores-2026-11-19-b5`). Solo la ven los launchers con «Recibir versiones beta» marcado: el canal estable rechaza las betas (comportamiento de siempre).
+
 Decisiones pendientes de Markel:
 
-1. Publicar `v1.1.0-beta.2.1` (el updater de la Beta 2 solo ve etiquetas `v…`). Antes, firmar `update.txt` con la clave de producción. **El workflow de release no compila Gen5**: un exe hecho en CI sería sin Gen5 enlazado. Hasta adaptar el workflow (clonar gen5-recomp y compilar la staticlib), la Release debe subir el exe compilado en local.
+1. (Hecho) Publicar `v1.1.0-beta.2.1` (el updater de la Beta 2 solo ve etiquetas `v…`). Antes, firmar `update.txt` con la clave de producción. **El workflow de release no compila Gen5**: un exe hecho en CI sería sin Gen5 enlazado. Hasta adaptar el workflow (clonar gen5-recomp y compilar la staticlib), la Release debe subir el exe compilado en local.
 2. Publicar o no las recetas de la expansión: inventario y propuesta de separar datos propios y gráficos generados en local en [INSTALACION_AUTOMATICA_EXPANSION](INSTALACION_AUTOMATICA_EXPANSION.md#inventario-de-procedencia-139b-negro-2-09122026).
 3. Cambiar o no el nombre del repositorio de GitHub (no se ha tocado; `kAppId` sigue siendo `wii-launcher`).
 
