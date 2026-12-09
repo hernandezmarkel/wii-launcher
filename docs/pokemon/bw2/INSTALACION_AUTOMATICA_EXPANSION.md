@@ -1,6 +1,6 @@
 # Instalación automática de la expansión Gen5
 
-Beta 2 Hotfix 1, 09/12/2026. Código: `pokemon/random/src/expansion_delta.cpp`, `pokemon/random/src/expansion_package.cpp`, `app/pokemon_expansion.cpp`. Commits `2c95289` y `ab3e53a` del launcher.
+Beta 2 Hotfix 1, 09/12/2026. Código: `pokemon/random/src/expansion_delta.cpp`, `pokemon/random/src/expansion_package.cpp`, `app/pokemon_expansion.cpp`. Commits `2c95289`, `ab3e53a` y `ec945a0` (Erronka Ports) del launcher.
 
 **Estado:** implementado, compilado y comprobado con copias desde la herramienta. La interfaz está compilada y el launcher arranca, pero su flujo no se ha probado de punta a punta: no hay ningún índice publicado. **No se ha subido ni publicado nada.**
 
@@ -12,6 +12,8 @@ Beta 2 Hotfix 1, 09/12/2026. Código: `pokemon/random/src/expansion_delta.cpp`, 
   - los botones **Instalar expansión**, **Actualizar expansión** o **Reparar expansión**, y **Buscar actualizaciones**;
   - una confirmación con el tamaño de la descarga;
   - el progreso por fases (descarga, huella, reconstrucción y activación) y un botón para cancelar.
+- **Instalar solas las actualizaciones recomendadas u obligatorias** (casilla, preferencia `pokemon.expansionAuto`, apagada por defecto). Con ella marcada, al consultar el índice se instalan esas actualizaciones sin preguntar. La primera instalación y las opcionales siempre las decide el jugador. Sin marcar, se avisa y se espera al botón.
+- **Instalación original o con expansión.** La casilla de la instalación permite elegir el juego original; la expansión se puede instalar después desde esta tarjeta.
 - **Opciones avanzadas de la expansión** (plegable). Aquí sigue la activación manual de un `.g5rp` y la importación de recursos de Boundless desde la ROM del jugador.
 - **Creador de Randomlockes.** Si la expansión no está instalada, el botón **Instalar la expansión** lleva a Instalación y lanza la consulta.
 
@@ -57,6 +59,29 @@ Las tablas auxiliares (`.objetos`, `.habilidades`, `.paletas`) son pequeñas y p
 
 1. no publicar los paquetes y mantener la activación manual con un paquete que el jugador prepare;
 2. publicar solo lo propio y que el gráfico salga de la ROM de Boundless del jugador, como ya hace «Seleccionar ROM de Boundless». Esto no sería automático del todo.
+
+### Inventario de procedencia (139b, Negro 2, 09/12/2026)
+
+Medido con `inventario.py` (scratchpad `inv/`): se aplica el parche a la ROM base y se compara cada miembro nuevo o cambiado de los NARC con la ROM base y con la ROM de Boundless Black 2 v1.0.4.
+
+| Origen | Miembros | MB | Qué es |
+|---|---|---|---|
+| Cartucho (ya en la ROM del jugador) | 5 388 | 0,38 | Se copia de la ROM; no es material de la receta |
+| Boundless, byte a byte | 9 515 | 3,98 | Sobre todo `a/0/0/4` (3,18 MB) y `a/0/0/7` (0,62 MB) |
+| Otros | 5 332 | 20,98 | `a/0/0/4` 19,79 MB: sprites animados reempaquetados desde Boundless (no coinciden byte a byte porque se reempaquetan los planos), sprites de PokeAPI/Smogon convertidos y Alcremie de Añil. El resto (1,2 MB) son textos, datos, iconos y tablas |
+
+Clasificación de los gráficos:
+
+| Grupo | Contenido | Licencia | ¿Redistribuible? |
+|---|---|---|---|
+| Propio | Iconos de megapiedras, tablas `.objetos` / `.habilidades` / `.paletas`, textos y datos de movimientos y habilidades | Del proyecto | Sí |
+| Boundless | Sprites animados de las especies nuevas y formas, megas de Leyendas Z-A | Atribuidos en sus créditos a Caruban, Lucidious89, Smogon y otros; sin licencia de redistribución publicada | **No confirmado** |
+| Comunidad Smogon (vía PokeAPI/sprites) | Sprites estáticos 650–1025 | `NOASSERTION`; el proyecto X/Y pide uso no comercial con atribución | **No confirmado** |
+| Juegos oficiales | Diseños de especies, gritos (vía PokéAPI en Boundless) | Nintendo / Game Freak / The Pokémon Company | No |
+| Otros proyectos | Alcremie y Confites (Añil); icono Hada (smogon/sprites, pide consultar) | Sin permiso | No |
+| Con permiso expreso | Ninguno | | |
+
+**Separación posible.** La receta se puede partir en una parte de datos propia (unos 1,2 MB) que sí podría publicarse, y una parte gráfica que el launcher genera en el equipo del jugador a partir de su ROM de Boundless (ya existe «Seleccionar ROM de Boundless» y `pokemon-animar-expansion.ps1`) y de las descargas locales de PokeAPI (como ya hace el generador). Los sprites animados no empeoran: salen de la misma fuente. El coste es que el jugador necesita su copia de Boundless para la parte gráfica. No está implementado: depende de la decisión de Markel y no bloquea el hotfix. **No se ha publicado ninguna receta ni se ha usado alojamiento privado.**
 
 ## Formatos
 
@@ -107,19 +132,21 @@ El índice es `expansion-index.json` y su firma va en `expansion-index.json.sig`
 
 1. Se comprueba que el CRC32 de la ROM es el del paquete.
 2. Si el SHA-256 de la expansión activa coincide con una entrada `diferenciales`, se usa la receta diferencial con la expansión instalada como base.
-3. Se descargan la receta y las tres tablas a `%LOCALAPPDATA%\WiiLauncher\pokemon\descargas-expansion\<id>`:
+3. Antes de descargar nada se comprueba el espacio libre: lo que falta por bajar, dos veces la salida y las tablas (carpeta temporal y generación nueva) y 64 MB de margen. Si no cabe, el error dice cuántos MB hacen falta y cuántos hay; lo ya descargado se conserva.
+4. Se descargan la receta y las tres tablas a `%LOCALAPPDATA%\WiiLauncher\pokemon\descargas-expansion\<id>`:
+   - hasta tres intentos por archivo, con esperas de 4 y 6 s cancelables; un archivo dañado se borra y el siguiente intento empieza de cero;
    - la descarga es reanudable (`.part` y la cabecera Range);
    - se comprueban el tamaño y el SHA-256 de cada archivo;
    - lo que ya está descargado y verificado no se vuelve a bajar.
-4. Se reconstruye la expansión en memoria y se comprueban el tamaño y el SHA-256 de la salida.
-5. Se prepara la carpeta temporal `preparado/` con los cuatro archivos y se vuelve a comprobar la huella.
-6. Se activa con `activate_expansion_items(rom, activa, preparado, replace=true)`:
+5. Se reconstruye la expansión en memoria y se comprueban el tamaño y el SHA-256 de la salida.
+6. Se prepara la carpeta temporal `preparado/` con los cuatro archivos y se vuelve a comprobar la huella.
+7. Se activa con `activate_expansion_items(rom, activa, preparado, replace=true)`:
    - comprueba la edición, las colisiones de objetos de la historia y que el paquete esté completo;
    - lo publica como **generación nueva** (`boundless-<huella>`) y cambia la referencia `boundless.activa` con un renombrado;
    - las generaciones anteriores y los archivos de la raíz se conservan.
-7. Se comprueba la expansión activa y se escribe `paquete-automatico.json` (id, serie, versión y huellas). Después se borra la carpeta de descargas.
+8. Se comprueba la expansión activa y se escribe `paquete-automatico.json` (id, serie, versión y huellas). Después se borra la carpeta de descargas.
 
-Si se cancela o algo falla antes del paso 6, la expansión anterior sigue activa.
+Si se cancela o algo falla antes del paso 7, la expansión anterior sigue activa.
 
 ## Estados y tipos de actualización
 
@@ -161,6 +188,8 @@ Las pruebas se hicieron en `build-hotfix/qa-expansion`, con la herramienta `wl_p
 | Descarga interrumpida (10 MB en `.part`) | Reanudada e instalada |
 
 ## Pendiente
+
+Hecho en Erronka Ports (commit `ec945a0`): comprobación previa de espacio, reintentos limitados con espera cancelable y la preferencia de actualización automática. Compilado y con CTest en verde; el flujo de la interfaz con un índice servido sigue sin probarse de punta a punta.
 
 - Decisión de Markel sobre si se publican las recetas y dónde ([Licencias](#licencias-qué-se-distribuye-y-qué-no)).
 - Probar la interfaz con un índice servido desde una build de prueba (`WL_UPDATER_TESTING`), con cancelación y reintento.

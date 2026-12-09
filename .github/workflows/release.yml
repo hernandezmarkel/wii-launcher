@@ -97,8 +97,8 @@ jobs:
           name: release-sin-firmar
           path: |
             dist/assets/
-            dist/WiiLauncher-*-actualizacion.zip
-            dist/WiiPorts-*.zip
+            dist/ErronkaPorts-*-actualizacion.zip
+            dist/ErronkaPorts-*-completo.zip
             dist/notas.txt
             dist/wl_release.exe
             dist/updater-build.txt
@@ -135,7 +135,7 @@ jobs:
           ./dist/wl_release.exe verify dist/assets/update.txt dist/assets/update.txt.sig "$pub" 0.0.0 beta
           ./dist/wl_release.exe verify-installers dist/assets/instaladores.txt dist/assets/instaladores.txt.sig "$pub" "${TAG#v}"
           (cd dist/assets && sha256sum * > ../SHA256SUMS.txt)
-          (cd dist && sha256sum WiiLauncher-*-actualizacion.zip WiiPorts-*.zip >> SHA256SUMS.txt)
+          (cd dist && sha256sum ErronkaPorts-*-actualizacion.zip ErronkaPorts-*-completo.zip >> SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 
       - name: Attestation de procedencia (qué workflow y commit produjeron cada archivo)
@@ -143,8 +143,8 @@ jobs:
         with:
           subject-path: |
             dist/assets/*
-            dist/WiiLauncher-*-actualizacion.zip
-            dist/WiiPorts-*.zip
+            dist/ErronkaPorts-*-actualizacion.zip
+            dist/ErronkaPorts-*-completo.zip
 
       - name: Crear la release como borrador
         shell: bash
@@ -155,5 +155,5 @@ jobs:
           flags=(--draft --verify-tag --title "Launcher $TAG" --notes-file dist/notas.txt)
           case "$TAG" in *-beta.*) flags+=(--prerelease) ;; esac  # una beta nunca es «latest»: stable no la ve
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${flags[@]}" \
-            dist/assets/* dist/WiiLauncher-*-actualizacion.zip dist/WiiPorts-*.zip dist/SHA256SUMS.txt
+            dist/assets/* dist/ErronkaPorts-*-actualizacion.zip dist/ErronkaPorts-*-completo.zip dist/SHA256SUMS.txt
           echo "Borrador creado. Revísalo y publícalo a mano: solo entonces lo verán los launchers." >> "$GITHUB_STEP_SUMMARY"

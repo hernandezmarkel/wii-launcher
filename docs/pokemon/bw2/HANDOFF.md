@@ -1,3 +1,29 @@
+# Handoff · Erronka Ports (Beta 2 Hotfix 1) — 09/12/2026
+WiiLauncher pasa a ser **Erronka Ports**: un solo `erronka-ports.exe` con Gen5 enlazado dentro; el juego corre en otro proceso del mismo exe (`--runtime gen5`). Datos sin mover (`%LOCALAPPDATA%` y `%APPDATA%\WiiLauncher`). Arquitectura completa: [ARQUITECTURA_ERRONKA_PORTS](../../ARQUITECTURA_ERRONKA_PORTS.md). **Sin push, merge, etiqueta ni release.**
+
+| Repositorio | Commit | Cambio |
+|---|---|---|
+| Gen5 (`claude-markel/parche-rom`) | `6ab34cf` | CLI como biblioteca: `gen5_main` y `self_command` para enlazarlo en el launcher |
+| Gen5 | `82fee6f` | Menú de Esc en español: «¿Quieres salir del juego?», «Volver al juego» (seleccionado) y «Salir del juego» |
+| Gen5 | `ffd4f44` | gcc con `CREATE_NO_WINDOW` (desde un exe GUI fallaba sin mensaje) |
+| Launcher (`claude-markel/pokemon-bw2-randomizer`) | `1ccfebd` | `erronka-ports.exe`, metadatos de Windows, updater con `installed_file`, puente desde `wii-launcher.exe` |
+| Launcher | `ec945a0` | Expansión: espacio previo, tres intentos, preferencia de actualización automática; prueba de transición |
+| Launcher | `6ce13f2` | El motivo de espera de la retirada se anota una vez; prueba con ports, migración y vuelta atrás |
+| Launcher | (siguiente) | Documentación, CHANGELOG 1.1.0-beta.2.1, empaquetado `ErronkaPorts-*` |
+
+- **Candidato nuevo:** `build-pokemon/erronka-ports-beta2-hotfix1/Erronka-Ports-1.1.0-beta.2.1-Gen5-Expansion-Beta-2-Hotfix-1-Windows-x64.zip` (SHA en `SHA256.txt` de la carpeta). Contiene `erronka-ports.exe` (Gen5 `0.1.0+ffd4f44d12`, capacidad 140, clave de producción), manifiestos, fuentes, licencias, `versiones.json` y `LEEME-BETA.md`. `assets/` tiene el `update.txt` **sin firmar** para la Release. El candidato anterior (`build-pokemon/beta2-hotfix1`) se conserva.
+- **Pruebas:** CTest 6/6 en `build-erronka`; transición en copias aisladas 19/19 ([resultados](resultados-transicion-erronka.md), `tests/e2e/transicion-erronka.ps1`).
+- **Builds:** `build-erronka` (producción, Gen5 enlazado), `build-erronka-pruebas` (`WL_UPDATER_TESTING`, clave de prueba del scratchpad). `build-hotfix` es el del candidato anterior.
+
+Decisiones pendientes de Markel:
+
+1. Publicar `v1.1.0-beta.2.1` (el updater de la Beta 2 solo ve etiquetas `v…`). Antes, firmar `update.txt` con la clave de producción. **El workflow de release no compila Gen5**: un exe hecho en CI sería sin Gen5 enlazado. Hasta adaptar el workflow (clonar gen5-recomp y compilar la staticlib), la Release debe subir el exe compilado en local.
+2. Publicar o no las recetas de la expansión: inventario y propuesta de separar datos propios y gráficos generados en local en [INSTALACION_AUTOMATICA_EXPANSION](INSTALACION_AUTOMATICA_EXPANSION.md#inventario-de-procedencia-139b-negro-2-09122026).
+3. Cambiar o no el nombre del repositorio de GitHub (no se ha tocado; `kAppId` sigue siendo `wii-launcher`).
+
+**Aplazado (no tocar en este hotfix):** auditorías de movimientos, habilidades y combate, y especies nuevas. Se mantienen las correcciones ya hechas (Robasombra, Bastión Final, Trampa Venenosa, Fertilizante, Defensa Floral, Aura Magnética, Piñón Auxiliar) y la migración de «Mejores movimientos».
+
+---
 # Handoff · Beta 2 Hotfix 1 — 09/12/2026
 Launcher `ab3e53a` (`claude-markel/pokemon-bw2-randomizer`, 1.1.0-beta.2.1) y runtime `3a0cd82` (`claude-markel/parche-rom`, capacidad 140). Candidato local en `build-pokemon/beta2-hotfix1`. **Sin push, merge, etiqueta ni release.** Publicar la Beta 2 no autoriza publicar este hotfix.
 

@@ -245,3 +245,14 @@ Los encuentros dinámicos no se combinan con los modos de ZX que reparten especi
 - **Los paquetes con colisiones de objetos de la historia se rechazan** al generar y al activar (139 y anteriores).
 - **El hotfix lleva la versión 1.1.0-beta.2.1.** Es mayor que beta.2 y menor que beta.3 para el updater. Su nombre es «Gen5 Expansion 1.0 Beta 2 Hotfix 1».
 - **Robasombra en Gen V.** No hay «atraviesa Sustituto»: el robo se hace, pero el daño lo recibe el sustituto. Las bajadas del objetivo no se roban.
+
+## 09/12/2026 · Erronka Ports
+
+- **Un solo ejecutable con Gen5 enlazado y el juego en otro proceso** (opción A de cuatro; ver [arquitectura](../../ARQUITECTURA_ERRONKA_PORTS.md#integración-de-gen5-opciones-estudiadas)). Un fallo del juego no cierra el launcher. El `game.dll` de cada instalación sigue siendo un componente interno: se compila con la ROM del jugador y no se puede distribuir.
+- **Los datos no se mueven.** Las carpetas siguen llamándose `WiiLauncher`; cambiar el nombre visible no justifica mover partidas, ROM ni instalaciones.
+- **El repositorio y `kAppId` no cambian** sin que Markel lo decida.
+- **La ruta `wii-launcher.exe` del manifiesto significa «el ejecutable principal».** El updater de la Beta 2 solo acepta esa ruta y rechaza las desconocidas; el nuevo la escribe como `erronka-ports.exe`. Así una sola Release sirve a la Beta 2 y a Erronka Ports.
+- **Puente en vez de paso manual.** El binario nuevo, si se ejecuta como `wii-launcher.exe`, coloca `erronka-ports.exe` y espera su señal de salud; Erronka Ports redirige los accesos directos y retira el exe antiguo. Si un acceso directo no se puede cambiar, `wii-launcher.exe` se queda como puente.
+- **Nombre visible:** «Erronka Ports — Gen5 Expansion Beta 2 Hotfix 1» para este candidato; la versión del updater sigue siendo 1.1.0-beta.2.1.
+- **Licencias en `LICENCIAS.txt`.** Con Gen5 dentro del exe hay que acompañarlo de las licencias de Rust; el updater solo transporta `LICENCIAS.txt`, así que lleva los textos completos.
+- **Movimientos aplazados.** No se hacen auditorías nuevas de movimientos, habilidades o combate ni especies nuevas en este hotfix.

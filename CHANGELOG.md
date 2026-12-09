@@ -6,6 +6,16 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.2.1] - 2026-12-09
+
+- WiiLauncher pasa a llamarse Erronka Ports. Ahora hay un solo programa, erronka-ports.exe: el runtime de Pokémon va dentro y ya no hace falta gen5.exe. Tus partidas, instalaciones, ajustes y mods siguen donde estaban, y los accesos directos se actualizan solos.
+- Si el juego se cierra por un error, el launcher sigue abierto, lo explica y guarda un informe. En Instalación puedes exportarlo a Descargas sin tus rutas personales.
+- Esc en Pokémon abre «¿Quieres salir del juego?» con «Volver al juego» seleccionado, en vez de cerrar de golpe.
+- Robasombra, Bastión Final, Trampa Venenosa, Fertilizante, Defensa Floral, Aura Magnética y Piñón Auxiliar usan el sistema de cambios de características del propio juego.
+- «Mejores movimientos» es más moderado. Tus Randomlockes con esa opción se actualizan una vez al jugar: solo cambian los movimientos de los entrenadores, con copia de seguridad y sin tocar el guardado.
+- «Reparar el Mapa» (opcional) para las Randomlockes antiguas en las que la niña da la Floettita.
+- La expansión hasta Gen IX se instala, actualiza y repara desde Instalación, comprobando antes el espacio libre y reintentando las descargas cortadas. Puedes dejar que se instalen solas las actualizaciones recomendadas.
+- Los movimientos de tipo Hada vuelven a tener su recuadro rosa en combate.
 - El launcher puede instalar GCC por su cuenta: un botón descarga el compilador de nuwen.net, comprueba su huella, muestra el progreso y permite cancelar y continuar después. No necesita administrador ni cambia el PATH.
 - Los nombres de movimiento que no caben se juntan un poco en vez de cortarse, en todas las pantallas. Requiere «Actualizar port».
 

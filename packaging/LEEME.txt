@@ -1,9 +1,11 @@
-WII PORTS - paquete para jugar en clase
-=======================================
+ERRONKA PORTS - paquete para jugar en clase
+===========================================
 
 Qué hay
 -------
-- wii-launcher.exe: un solo launcher para Mario Party 9, Wii Party y Mario Kart Wii (beta).
+- erronka-ports.exe: un solo launcher para Mario Party 9, Wii Party, Mario Kart Wii (beta) y
+  Pokémon Blanco 2 / Negro 2 (beta). Antes se llamaba WiiLauncher (wii-launcher.exe); tus datos
+  siguen en las mismas carpetas (%LOCALAPPDATA%\WiiLauncher y %APPDATA%\WiiLauncher).
 - instaladores\: los instaladores de cada juego. Ninguno trae el juego: lo compilan en tu PC a partir
   de TU PROPIA copia del disco.
 - servidor-mkw\: servidor de Mario Kart Wii para la LAN. Solo lo usa el anfitrión.
@@ -14,7 +16,7 @@ Primeros pasos
 --------------
 1. Descomprime TODA la carpeta en tu disco, por ejemplo en el Escritorio. No la abras desde el zip
    ni desde el USB.
-2. Abre wii-launcher.exe.
+2. Abre erronka-ports.exe.
 3. Elige un juego y pulsa "Instalar o actualizar". Se abre su instalador: elige tu disco y espera.
    La primera vez tarda entre 25 y 35 minutos por juego. Cuando acabe, pulsa "Volver a comprobar".
 4. Pulsa "Jugar".
@@ -42,14 +44,11 @@ Mario Kart Wii (BETA, puede fallar)
 
 Pokémon Blanco 2 y Negro 2 (beta)
 --------------------------------
-- Si ya tienes Gen5 139, abre Pokémon desde el launcher actualizado y usa tu partida habitual.
-- En una instalación nueva, extrae el paquete del runtime Gen5 139 en la misma carpeta que
-  wii-launcher.exe. El archivo debe quedar en pokemon/gen5/gen5.exe.
-- Necesitas Windows x64, MinGW-w64 con GCC y tu propia ROM española. Abre Pokémon, selecciona
-  tu edición y elige Instalar o Actualizar port. Si GCC no está en PATH y el launcher no lo
-  detecta, puedes indicar la ruta a gcc.exe mediante WL_GEN5_CC.
-- Para jugar con la expansión completa, activa desde Instalación el G5RP local de tu edición.
-  Conserva junto a él los archivos .objetos, .habilidades y .paletas.
+- El runtime Gen5 va dentro de erronka-ports.exe: ya no hace falta pokemon/gen5/gen5.exe.
+- Necesitas Windows x64 y tu propia ROM española. Abre Pokémon, selecciona tu edición y elige
+  Instalar o Actualizar port. El launcher instala GCC si no lo encuentra (o usa el de Mario Party 9).
+- Expansión hasta Gen IX: en Instalación puedes instalarla, actualizarla o dejar el juego original.
+  La activación a mano de un .g5rp está en "Opciones avanzadas de la expansión".
 - Si falla una compilación, consulta pokemon-*-build.log en %LOCALAPPDATA%/WiiLauncher/pokemon/logs.
 
 Si algo falla

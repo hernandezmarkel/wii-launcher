@@ -2518,3 +2518,20 @@ Sin probar jugando:
 - la tarjeta de expansión con un índice servido.
 
 Están en [QA_BETA_2_HOTFIX](QA_BETA_2_HOTFIX.md).
+
+## Transición a Erronka Ports
+
+09/12/2026. `tests/e2e/transicion-erronka.ps1`, sobre copias aisladas (`WL_LOCALAPPDATA`, `WL_APPDATA` y `WL_SHORTCUT_DIRS` apuntan a una carpeta de trabajo; los originales solo se leen) y un feed local en 127.0.0.1. **19 de 19** ([resultados](resultados-transicion-erronka.md)).
+
+| Requisito | Casos |
+|---|---|
+| Actualización desde la Beta 2 | TR-01 (updater de la Beta 2 → Erronka, salud en ~7 s), TR-02 (retira `wii-launcher.exe`), TR-03 (acceso directo redirigido), TR-04 (copia de la Beta 2 en `.wl-backup`), TR-09 (registro) |
+| Partidas con el mismo hash | TR-05, TR-12, TR-21: SHA-256 de cada archivo de la copia de `%APPDATA%\WiiLauncher` antes y después |
+| Configuraciones | TR-07 (`prefs.ini`) |
+| Instalaciones | TR-06 (2 929 archivos de la instalación de Negro 2 y la expansión, idénticos), TR-08 (el `gen5.exe` suelto no se toca) |
+| Ports existentes | TR-13 y capturas: Wii Party y MP9 «Listo para jugar»; las partidas Pokémon aparecen en Partidas |
+| Actualización fallida | TR-20 (Erronka no da salud → vuelta atrás a la Beta 2 en 60 s, sin `erronka-ports.exe`), TR-22 (acceso directo intacto), TR-23 (sin bucle: el aplicador se lanzó una vez) |
+| Sin bucle ni rebaja | TR-10 (reabrir: consulta el feed y no reinstala), TR-11 (Erronka → 1.1.0-beta.2.2 con el updater nuevo), TR-30 (un `wii-launcher.exe` viejo no sustituye un `erronka-ports.exe` más nuevo) |
+| Migración de «Mejores movimientos» | TR-40: en la copia de las partidas reales, 1 de 3 Randomlockes pendiente; migrada (7 407 movimientos en 1 896 Pokémon), guardado idéntico, segunda vez sin cambios; las otras dos no se tocan |
+
+CTest de `build-erronka` (Gen5 enlazado): 6/6. `erronka-ports.exe --runtime gen5 version --json`: `0.1.0+ffd4f44d12`, expansión 140.

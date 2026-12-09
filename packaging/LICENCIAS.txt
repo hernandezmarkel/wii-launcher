@@ -1,4 +1,6 @@
-Licencias de wii-launcher.exe
+Licencias de erronka-ports.exe
+- Gen5 Recomp (runtime de Pokémon, enlazado dentro del exe): MIT o Apache-2.0. Sus dependencias
+  de Rust y sus licencias: licencias\Gen5-Rust.txt.
 - SDL 3.4.16: zlib. https://github.com/libsdl-org/SDL
 - Dear ImGui 1.92.9b: MIT. https://github.com/ocornut/imgui
 - Fuente Inter 4.1: SIL Open Font License 1.1. https://github.com/rsms/inter

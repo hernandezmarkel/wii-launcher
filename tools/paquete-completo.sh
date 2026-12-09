@@ -6,12 +6,12 @@
 # Uso: paquete-completo.sh <salida-de-empaquetar.sh> <instaladores.zip>
 set -euo pipefail
 out="$1"; inst_zip="$2"
-ver=$(ls -d "$out"/WiiLauncher-*/ | head -1 | sed 's#.*/WiiLauncher-\(.*\)/#\1#')
+ver=$(ls -d "$out"/ErronkaPorts-*/ | head -1 | sed 's#.*/ErronkaPorts-\(.*\)/#\1#')
 want=$(sed -n 's/^sha256=//p' packaging/instaladores.lock)
 echo "$want  $inst_zip" | sha256sum -c -
-full="$out/WiiPorts-$ver"
+full="$out/ErronkaPorts-$ver-completo"
 rm -rf "$full"
-cp -r "$out/WiiLauncher-$ver" "$full"
+cp -r "$out/ErronkaPorts-$ver" "$full"
 unzip -q "$inst_zip" -d "$full"
 # Nada privado ni datos del juego (el servidor los crea en el primer arranque).
 for bad in servidor-mkw/pgdata servidor-mkw/pgpass.local servidor-mkw/pg.log servidor-mkw/run servidor-mkw/wfc-server/config.xml; do
@@ -24,9 +24,9 @@ fi
 case "$ver" in *-*) channel=beta ;; *) channel=stable ;; esac
 "$out/wl_release.exe" pack-installers "$full" "$out/assets" "$ver" "$channel"
 if command -v zip > /dev/null; then
-    (cd "$out" && rm -f "WiiPorts-$ver.zip" && zip -qr -9 "WiiPorts-$ver.zip" "WiiPorts-$ver")
+    (cd "$out" && rm -f "ErronkaPorts-$ver-completo.zip" && zip -qr -9 "ErronkaPorts-$ver-completo.zip" "ErronkaPorts-$ver-completo")
 else
-    (cd "$out" && rm -f "WiiPorts-$ver.zip" && powershell.exe -NoProfile -Command "Compress-Archive -Path 'WiiPorts-$ver' -DestinationPath 'WiiPorts-$ver.zip'")
+    (cd "$out" && rm -f "ErronkaPorts-$ver-completo.zip" && powershell.exe -NoProfile -Command "Compress-Archive -Path 'ErronkaPorts-$ver-completo' -DestinationPath 'ErronkaPorts-$ver-completo.zip'")
 fi
 rm -rf "$full"
-echo "paquete completo: $out/WiiPorts-$ver.zip ($(wc -c < "$out/WiiPorts-$ver.zip") bytes)"
+echo "paquete completo: $out/ErronkaPorts-$ver-completo.zip ($(wc -c < "$out/ErronkaPorts-$ver-completo.zip") bytes)"

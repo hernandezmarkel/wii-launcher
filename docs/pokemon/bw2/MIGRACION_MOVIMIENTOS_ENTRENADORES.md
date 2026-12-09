@@ -102,3 +102,14 @@ Probado en la copia `t/m` de la Randomlocke B2 `random-1796741503`:
 - el guardado queda idéntico;
 - la segunda vez no cambia nada;
 - `prepare-run` funciona después.
+
+## Compatibilidad con Erronka Ports (09/12/2026)
+
+La migración no cambia. Erronka Ports sigue leyendo las partidas de `%APPDATA%\WiiLauncher\pokemon\saves` y llama al mismo `prepare_random_run` antes de jugar (`Gen5Config::prepare_random`, `app/pokemon_library.cpp`), con el runtime enlazado o con un `gen5.exe` externo.
+
+Comprobado en la prueba de transición (TR-40, [resultados](resultados-transicion-erronka.md)) sobre una copia de las partidas reales, después de actualizar de la Beta 2 a Erronka Ports con el updater antiguo:
+
+- de las tres Randomlockes, la única pendiente (`wl-rand-gen5-10` con «Mejores movimientos») se encontró y migró: 7 407 movimientos en 1 896 Pokémon, igual que en las pruebas del hotfix;
+- el guardado tiene el mismo SHA-256 antes y después;
+- la segunda apertura no cambia nada;
+- las otras dos (sin la opción) no se tocan: mismo `run.g5rp` y sin marca de migración.

@@ -539,3 +539,31 @@ wl_pokemon_rand expansion-delta|expansion-undelta <rom> <entrada> <salida>
 ```
 
 La firma real del índice se hace con la misma clave que `wl_release sign`, en la publicación y nunca desde aquí.
+
+## Erronka Ports
+
+Un solo `erronka-ports.exe` con Gen5 enlazado ([arquitectura](../../ARQUITECTURA_ERRONKA_PORTS.md)). Herramientas: MinGW 20.0 de `%LOCALAPPDATA%\WiiLauncher\toolchains\mingw-20.0\MinGW` (g++ 15.2), CMake y Ninja de MP9, Rust de `%LOCALAPPDATA%\Gen5Toolchain`.
+
+```bash
+source "$SCRATCH/env.sh"; export CARGO_HOME="$LOCALAPPDATA/Gen5Toolchain/cargo"   # CMake busca ahí libwindows.0.52.0.a
+(cd ../gen5-recomp && cargo rustc --release --locked --lib --crate-type staticlib --target-dir target/embed)
+cmake -S . -B build-erronka -G Ninja -DCMAKE_BUILD_TYPE=Release -DWL_VERSION_SUFFIX=beta.2.1 \
+      -DWL_GEN5_STATICLIB=C:/Users/herna/Documents/GitHub/gen5-recomp/target/embed/release/libgen5.a   # + las rutas de SDL3, Inter y zlib habituales
+cmake --build build-erronka && ctest --test-dir build-erronka
+build-erronka/erronka-ports.exe --runtime gen5 version --json   # 0.1.0+ffd4f44d12, expansion 140
+```
+
+Sin `WL_GEN5_STATICLIB` sale un `erronka-ports.exe` que usa un `gen5.exe` externo (`WL_GEN5_EXE` o `pokemon/gen5/gen5.exe`): solo para desarrollo.
+
+Empaquetado: `bash tools/empaquetar.sh build-erronka <salida>` → `ErronkaPorts-<versión>/`, `ErronkaPorts-<versión>-actualizacion.zip` y `assets/` con `update.txt` sin firmar. Si existe `build-erronka/licencias/`, la copia y añade los textos a `LICENCIAS.txt` (el updater solo transporta ese archivo). `wl_release pack` empaqueta `erronka-ports.exe` con la ruta de manifiesto `wii-launcher.exe` (la que entiende el updater de la Beta 2).
+
+Prueba de la transición (builds con `-DWL_UPDATER_TESTING=ON -DWL_UPDATE_PUBKEY=<clave de prueba>`; la Beta 2 desde un worktree en `f0cd267`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tests\e2e\transicion-erronka.ps1 -OldExe <beta2>\wii-launcher.exe `
+  -NewExe <erronka 2.1> -NewerExe <erronka 2.2 (WL_VERSION_OVERRIDE)> -Release <build>\wl_release.exe -Key <clave de prueba> `
+  -Work <carpeta> -Python <python.exe> -Fonts <carpeta Inter> -Roaming $env:APPDATA\WiiLauncher `
+  -PokemonCache $env:LOCALAPPDATA\WiiLauncher\pokemon\cache -Rand <build>\wl_pokemon_rand.exe -GamesRoot $env:LOCALAPPDATA
+```
+
+Todo se copia a `<carpeta>`; los originales solo se leen.

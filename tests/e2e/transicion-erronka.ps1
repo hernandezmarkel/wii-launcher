@@ -1,4 +1,4 @@
-<#
+﻿<#
 Transición de WiiLauncher (Beta 2) a Erronka Ports sobre copias aisladas, con un feed local (127.0.0.1).
 No toca GitHub ni los datos reales: WL_LOCALAPPDATA y WL_APPDATA apuntan a carpetas de -Work, y los
 accesos directos de prueba van en WL_SHORTCUT_DIRS (solo builds de pruebas).
