@@ -8,8 +8,8 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [1.1.0-beta.2.3] - 2026-12-10
 
-- Corregida la pantalla negra antes de subir al barco tras la segunda medalla (y en otros momentos) cuando la partida empezaba con el C-Gear encendido: el port no tiene inalámbrico, así que la partida empieza siempre con el C-Gear apagado. Requiere «Actualizar port». Evita encender el C-Gear durante la partida hasta la próxima versión.
-- Coliseo directo: mientras espera al otro jugador, la ventana lo indica en vez de quedarse en negro, y si no conecta el launcher explica qué comprobar (IP, puerto y cortafuegos).
+- Corregida la pantalla negra antes del barco tras la segunda medalla con el C-Gear encendido: la partida empieza siempre con él apagado. Requiere «Actualizar port». No enciendas el C-Gear durante la partida.
+- Coliseo directo: la ventana avisa mientras espera al otro jugador y, si no conecta, el launcher dice qué comprobar (IP, puerto y cortafuegos).
 
 ## [1.1.0-beta.2.2] - 2026-12-09
 
