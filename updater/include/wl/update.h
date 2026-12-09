@@ -45,7 +45,17 @@ constexpr uint64_t kMaxManifestBytes = 64 * 1024;
 constexpr uint64_t kMaxFileBytes = 64ull * 1024 * 1024;
 constexpr uint64_t kMaxTotalBytes = 128ull * 1024 * 1024;
 constexpr const char* kPlatform = "windows-x86_64";
-constexpr const char* kAppId = "wii-launcher";
+constexpr const char* kAppId = "wii-launcher";  // id del feed: se conserva para que el updater de la Beta 2 lo acepte
+// Ejecutable de la aplicación (Erronka Ports) y el nombre que tenía hasta la Beta 2. En el manifiesto (formato 1,
+// el que entiende la Beta 2) la ruta `wii-launcher.exe` designa SIEMPRE el ejecutable principal: el updater antiguo
+// lo escribe con ese nombre y el puente lo convierte en erronka-ports.exe; el updater nuevo lo escribe directamente
+// como erronka-ports.exe (ver docs/pokemon/bw2/ARQUITECTURA_ERRONKA_PORTS.md).
+constexpr const char* kAppExe = "erronka-ports.exe";
+constexpr const char* kLegacyExe = "wii-launcher.exe";
+constexpr const char* kAppName = "Erronka Ports";
+fs::path self_executable();  // ruta del exe en ejecución
+// Ruta en la instalación de un archivo del manifiesto: la entrada `wii-launcher.exe` va a `entry_exe`.
+fs::path installed_file(const fs::path& install_dir, const std::string& manifest_path, const std::string& entry_exe = kAppExe);
 
 struct UpdateFile {
     std::string sha256;  // 64 hex en minúsculas
@@ -202,12 +212,13 @@ private:
 };
 
 bool folder_writable(const fs::path& dir);
-int other_launcher_instances(const fs::path& exe, unsigned long ignore_pid);  // misma ruta de exe
+int other_launcher_instances(const fs::path& exe, unsigned long ignore_pid);  // misma ruta de exe (cualquier nombre)
 
 struct ApplyArgs {
     fs::path staging, target, journal;
     unsigned long wait_pid = 0;
     int health_timeout_ms = 60000;
+    std::string exe = kAppExe;  // ejecutable principal de la instalación (--exe); el aplicador de la Beta 2 no lo pasa
 };
 // Proceso aplicador (copia del exe actual). Devuelve el código de salida.
 int run_apply(const ApplyArgs& args);
@@ -217,6 +228,18 @@ std::string recover_interrupted_update();
 void report_health(const fs::path& journal);
 // Lanza el aplicador y devuelve true si arrancó (el launcher debe cerrarse a continuación).
 bool start_apply(const fs::path& staging, const fs::path& install_dir, std::string& error);
+
+// ------------------------------------------------------------------ transición desde WiiLauncher (puente)
+
+// Este binario se ejecuta con el nombre antiguo (wii-launcher.exe): lo ha colocado el updater de la Beta 2 o
+// el usuario abre el exe de siempre. Coloca erronka-ports.exe (solo si falta, o si `authoritative`: recién
+// instalado por el updater), lo arranca con `args` y, con `journal`, espera a que informe de salud antes de
+// devolver (el aplicador antiguo vigila este proceso). Devuelve el código de salida para main().
+int run_legacy_bridge(const std::vector<std::wstring>& args, const fs::path& journal, bool authoritative);
+// Desde erronka-ports.exe: si junto a él queda wii-launcher.exe y nadie lo usa ni hay una actualización en curso,
+// redirige los accesos directos del usuario (Escritorio, menú Inicio, barra de tareas) y lo retira. Si algo no se
+// puede redirigir, no lo borra. Devuelve un resumen para el registro (vacío si no había nada que hacer).
+std::string retire_legacy_executable();
 
 // ------------------------------------------------------------------ registro (UpdateTelemetry, solo local)
 

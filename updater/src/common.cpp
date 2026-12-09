@@ -16,6 +16,18 @@
 
 namespace wl::upd {
 
+fs::path self_executable() {
+    std::wstring buf(32768, L'\0');
+    DWORD n = GetModuleFileNameW(nullptr, buf.data(), (DWORD)buf.size());
+    buf.resize(n);
+    return fs::path(buf);
+}
+
+fs::path installed_file(const fs::path& install_dir, const std::string& manifest_path, const std::string& entry_exe) {
+    if (manifest_path == kLegacyExe && !entry_exe.empty()) return install_dir / fs::u8path(entry_exe);
+    return install_dir / fs::u8path(manifest_path);
+}
+
 // ------------------------------------------------------------------ versión
 
 namespace {

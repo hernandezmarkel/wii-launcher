@@ -338,6 +338,14 @@ HANDLE open_log(const fs::path& log, SECURITY_ATTRIBUTES& sa) {
     return h;
 }
 
+// Orden completa para el runtime: los argumentos que lo seleccionan en el ejecutable (Gen5 enlazado en
+// erronka-ports.exe arranca como `erronka-ports.exe --runtime gen5 ...`) y después los de gen5.
+std::vector<std::wstring> runtime_args(const Gen5Config& config, const std::vector<std::wstring>& args) {
+    std::vector<std::wstring> all = config.gen5_args;
+    all.insert(all.end(), args.begin(), args.end());
+    return all;
+}
+
 // Ejecuta sin shell, con argumentos Unicode, stdout por tubería (JSONL), stderr a un log local y stdin
 // por tubería para `cancel`. Con `job`, el árbol entero muere si se mata o se cierra el launcher.
 RunResult run(const fs::path& exe, const std::vector<std::wstring>& args,
@@ -570,7 +578,7 @@ std::vector<std::wstring> with_cc(std::vector<std::wstring> args, const fs::path
 std::optional<std::string> capture(Shared& s, const std::vector<std::wstring>& args, const fs::path& log, int timeout_ms, DWORD* exit = nullptr) {
     std::string last;
     auto control = std::make_shared<Control>();
-    auto r = run(s.config.gen5, args, {}, log, timeout_ms, true, [&](std::string_view line) { last = line; }, control);
+    auto r = run(s.config.gen5, runtime_args(s.config, args), {}, log, timeout_ms, true, [&](std::string_view line) { last = line; }, control);
     if (exit) *exit = r.exit;
     if (!r.started || r.timed_out || r.overflow || r.exit != 0 || last.empty()) return std::nullopt;
     return last;
@@ -688,7 +696,7 @@ void do_build(Shared& s, PortRequest r, std::shared_ptr<Control> control) {
     }
     Gen5Line terminal;
     const auto log = s.log(r.edition, "build");
-    auto res = run(s.config.gen5, args, {}, log, 0, true, [&](std::string_view text) {
+    auto res = run(s.config.gen5, runtime_args(s.config, args), {}, log, 0, true, [&](std::string_view text) {
         auto line = parse_gen5_line(text);
         if (line.kind == Gen5Line::Kind::Step) s.emit({EventKind::Phase, r.edition, r.operation, line.message});
         else if (line.kind == Gen5Line::Kind::Progress) s.emit({EventKind::Progress, r.edition, r.operation, line.message, line.progress});
@@ -1044,7 +1052,7 @@ void do_play(Shared& s, PortRequest r) {
         std::error_code rotate;
         if (fs::exists(run_log, rotate)) fs::rename(run_log, previous, rotate);
     }
-    auto res = play(s.config.gen5, args, env, run_log,
+    auto res = play(s.config.gen5, runtime_args(s.config, args), env, run_log,
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});

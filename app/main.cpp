@@ -452,7 +452,7 @@ void sidebar(App& app, float height) {
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
     ImGui::BeginChild("##sidebar", ImVec2(px(280), height), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar);
     ImGui::SetCursorPos(ImVec2(px(24), px(26)));
-    text(g_semibold, 20, P.text, "Wii Ports");
+    text(g_semibold, 20, P.text, upd::kAppName);
     ImGui::SetCursorPosX(px(24));
     text(g_regular, 13, P.faint, "Biblioteca");
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + px(14));
@@ -2122,8 +2122,21 @@ void room_page(App& app, float width) {
 
 // ---------------------------------------------------------------- arranque
 
+#ifdef WL_EMBED_GEN5
+// Runtime Gen5 Recomp enlazado como biblioteca estática (gen5-recomp, src/cli). Ver ARQUITECTURA_ERRONKA_PORTS.md.
+extern "C" int gen5_main(int argc, const char* const* argv, int self_argc, const char* const* self_argv);
+#endif
+
 int main(int argc, char** argv) {
     auto t_start = Clock::now();
+#ifdef WL_EMBED_GEN5
+    // Modo runtime: el juego corre en un proceso aparte de este mismo ejecutable. Si se cuelga o se cierra con
+    // error, el launcher sigue abierto. Nada de SDL ni de la interfaz en este proceso.
+    if (argc > 2 && !std::strcmp(argv[1], "--runtime") && !std::strcmp(argv[2], "gen5")) {
+        const char* self[] = {"--runtime", "gen5"};
+        return gen5_main(argc - 3, argv + 3, 2, self);
+    }
+#endif
     std::string manifests = WL_MANIFEST_DIR;
     std::string screenshot;
     int select = -1;
@@ -2140,11 +2153,23 @@ int main(int argc, char** argv) {
             else if (k == "--target") a.target = fs::u8path(v);
             else if (k == "--journal") a.journal = fs::u8path(v);
             else if (k == "--wait-pid") a.wait_pid = std::strtoul(v.c_str(), nullptr, 10);
+            else if (k == "--exe") a.exe = v;
         }
         if (upd::testing_build())
             if (const char* t = SDL_getenv("WL_UPDATER_HEALTH_MS")) a.health_timeout_ms = std::atoi(t);
         if (a.staging.empty() || a.target.empty() || a.journal.empty()) return 2;
         return upd::run_apply(a);
+    }
+    // Transición desde WiiLauncher: con el nombre antiguo, este binario solo hace de puente hacia erronka-ports.exe.
+    if (_wcsicmp(upd::self_executable().filename().wstring().c_str(), L"wii-launcher.exe") == 0) {
+        std::vector<std::wstring> forward;
+        fs::path journal;
+        for (int i = 1; i < argc; ++i) {
+            forward.push_back(fs::u8path(argv[i]).wstring());
+            if (!std::strcmp(argv[i], "--post-update") && i + 1 < argc) journal = fs::u8path(argv[i + 1]);
+        }
+        const int bridged = upd::run_legacy_bridge(forward, journal, !journal.empty());
+        if (bridged >= 0) return bridged;  // < 0: no se pudo colocar erronka-ports.exe; sigue con el nombre antiguo
     }
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--post-update") && i + 1 < argc) post_update_journal = argv[++i];
@@ -2177,7 +2202,7 @@ int main(int argc, char** argv) {
         std::string recovered = upd::recover_interrupted_update();
         if (!recovered.empty() && !g_base.empty()) {
             LaunchSpec again;
-            again.executable = g_base / "wii-launcher.exe";
+            again.executable = upd::self_executable();
             again.working_dir = g_base;
             again.args = {"--update-failed", "recuperado"};
             if (spawn(again).ok) return 0;
@@ -2198,7 +2223,7 @@ int main(int argc, char** argv) {
         logical_height = 580;
     }
 #endif
-    SDL_Window* window = SDL_CreateWindow("Wii Ports", (int)(logical_width * scale), (int)(logical_height * scale),
+    SDL_Window* window = SDL_CreateWindow(upd::kAppName, (int)(logical_width * scale), (int)(logical_height * scale),
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
     if (!window || !renderer) {
@@ -2304,6 +2329,7 @@ int main(int argc, char** argv) {
     if (!post_update_journal.empty()) app.updates->check_now();  // hilo aparte: no retrasa la ventana
     if (auto_update) app.updates->check_now();
     bool first_frame = true;
+    bool legacy_retire_started = false;
     int frames = 0;
     bool quit = false;
     int redraw = 2;
@@ -2481,6 +2507,22 @@ int main(int argc, char** argv) {
             std::ofstream(local_app_data() / "WiiLauncher" / "metricas.txt", std::ios::app) << "primer_fotograma_ms=" << ms << "\n";
             // Versión recién instalada: avisa al aplicador de que arranca bien (si no, deshace la actualización).
             if (!post_update_journal.empty()) upd::report_health(fs::u8path(post_update_journal));
+            // Tras el primer fotograma: retira wii-launcher.exe si quedó de la transición (en segundo plano).
+            if (!legacy_retire_started) {
+                legacy_retire_started = true;
+                std::thread([] {
+                    for (int attempt = 0; attempt < 60; ++attempt) {
+                        std::error_code e;
+                        if (!fs::exists(upd::self_executable().parent_path() / upd::kLegacyExe, e)) return;
+                        std::string done = upd::retire_legacy_executable();
+                        if (!done.empty()) {
+                            upd::log(done);
+                            if (done.rfind("retirado", 0) == 0 || done.rfind("conservado", 0) == 0) return;
+                        }
+                        std::this_thread::sleep_for(std::chrono::seconds(2));
+                    }
+                }).detach();
+            }
         }
         // Mientras alguna comprobación sigue en marcha, otro fotograma cuando termine (wake()).
     }

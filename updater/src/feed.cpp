@@ -187,7 +187,7 @@ bool download_update(HttpClient& http, const FeedConfig& feed, const CheckResult
     std::vector<const UpdateFile*> todo;
     uint64_t total = 0;
     for (const auto& f : check.manifest.files) {
-        fs::path installed = install_dir / fs::u8path(f.path);
+        fs::path installed = installed_file(install_dir, f.path, self_executable().filename().u8string());
         fs::path staged = staging / "files" / fs::u8path(staged_name(f));
         if (fs::is_regular_file(staged, e) && fs::file_size(staged, e) == f.size && sha256_file_hex(staged) == f.sha256) continue;  // ya bajado
         if (fs::is_regular_file(installed, e) && fs::file_size(installed, e) == f.size && sha256_file_hex(installed) == f.sha256) continue;  // no cambió

@@ -90,8 +90,16 @@ std::optional<Gen5Config> gen5_config() {
     roots.push_back(local / "runtime");
     Gen5Config c;
     std::error_code ec;
-    if (const char* exe = std::getenv("WL_GEN5_EXE")) c.gen5 = fs::u8path(exe);
+    if (const char* exe = std::getenv("WL_GEN5_EXE")) c.gen5 = fs::u8path(exe);  // desarrollo: un gen5.exe aparte
+#ifdef WL_EMBED_GEN5
+    // Erronka Ports lleva Gen5 enlazado: el juego es este mismo ejecutable en otro proceso (--runtime gen5).
+    else {
+        c.gen5 = upd::self_executable();
+        c.gen5_args = {L"--runtime", L"gen5"};
+    }
+#else
     else for (const auto& r : roots) if (fs::is_regular_file(r / "gen5.exe", ec)) { c.gen5 = r / "gen5.exe"; break; }
+#endif
     if (c.gen5.empty() || !fs::is_regular_file(c.gen5, ec)) return std::nullopt;
     if (const char* cc = std::getenv("WL_GEN5_CC")) c.cc = fs::u8path(cc);
     else for (const auto& r : roots) if (fs::is_regular_file(r / "mingw" / "bin" / "gcc.exe", ec)) { c.cc = r / "mingw" / "bin" / "gcc.exe"; break; }
@@ -166,7 +174,7 @@ std::filesystem::path export_error_report(const Gen5Config& config, const std::s
         if (entry.path().extension() == ".txt") crashes.push_back(entry.path());
     std::sort(crashes.begin(), crashes.end());  // Nombre con fecha y hora: el último es el más reciente.
     if (crashes.size() > 3) crashes.erase(crashes.begin(), crashes.end() - 3);
-    std::string text = "Informe de errores de Pokémon (Wii Launcher " + upd::current_version() + ")\nEdición: " + edition + "\n";
+    std::string text = "Informe de errores de Pokémon (Erronka Ports " + upd::current_version() + ")\nEdición: " + edition + "\n";
     for (const auto& c : crashes) text += "\n===== " + c.filename().string() + " =====\n" + tail_of(c, 256 * 1024);
     bool any = !crashes.empty();
     for (const char* name : {"-run.log", "-run.prev.log", "-coliseo.log"}) {

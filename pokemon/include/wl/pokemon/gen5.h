@@ -10,11 +10,12 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace wl::pokemon {
 
 struct Gen5Config {
-    std::filesystem::path gen5;        // gen5.exe
+    std::filesystem::path gen5;        // ejecutable del runtime: el propio launcher (Gen5 enlazado) o un gen5.exe de desarrollo
     std::filesystem::path cc;          // gcc de MinGW-w64; vacío = el del PATH
     std::filesystem::path data_dir;    // cachés derivadas (instalaciones); nunca guardados
     std::filesystem::path state_root;  // <state_root>/<edición>/<perfil>/save.bin y firmware.bin
@@ -25,6 +26,8 @@ struct Gen5Config {
     std::function<bool(const std::filesystem::path& random_dir, const std::filesystem::path& rom, std::string& message)> prepare_random;
     // Texto key=value para los informes de crash del juego (versión del launcher y de la expansión).
     std::string crash_context;
+    // Argumentos que seleccionan el runtime en ese ejecutable (p. ej. {L"--runtime", L"gen5"}); vacío con gen5.exe.
+    std::vector<std::wstring> gen5_args;
 };
 
 // ---- Traducción del protocolo, sin procesos (probada en wl_pokemon_tests) ----

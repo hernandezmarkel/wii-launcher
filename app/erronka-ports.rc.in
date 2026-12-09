@@ -1,0 +1,30 @@
+// Metadatos de Windows de erronka-ports.exe (Propiedades > Detalles). Generado por CMake.
+#include <winver.h>
+
+1 VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "0C0A04B0"
+        BEGIN
+            VALUE "FileDescription", "Erronka Ports"
+            VALUE "FileVersion", "@WL_VERSION_FULL@"
+            VALUE "InternalName", "erronka-ports"
+            VALUE "OriginalFilename", "erronka-ports.exe"
+            VALUE "ProductName", "Erronka Ports"
+            VALUE "ProductVersion", "@WL_VERSION_FULL@"
+            VALUE "Comments", "Launcher de los ports de Mario Party 9, Wii Party, Pokemon Blanco 2 y Negro 2. Gen5 @WL_GEN5_DESCRIPTION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0C0A, 1200
+    END
+END

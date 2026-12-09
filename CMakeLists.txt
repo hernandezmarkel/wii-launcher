@@ -59,9 +59,10 @@ add_library(wl_updater STATIC
     updater/src/http_win.cpp
     updater/src/feed.cpp
     updater/src/apply.cpp
-    updater/src/installers.cpp)
+    updater/src/installers.cpp
+    updater/src/legacy.cpp)
 target_include_directories(wl_updater PUBLIC updater/include PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(wl_updater PUBLIC wl_core winhttp bcrypt)
+target_link_libraries(wl_updater PUBLIC wl_core winhttp bcrypt ole32 uuid shell32)
 target_compile_options(wl_updater PRIVATE -Wall -Wextra)
 target_compile_definitions(wl_updater PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
 
@@ -198,7 +199,28 @@ target_link_libraries(wii_launcher PRIVATE wl_core wl_updater wl_mods wl_imgui w
         target_compile_definitions(wii_launcher PRIVATE WL_POKEMON_DEV)
     endif()
     target_compile_options(wii_launcher PRIVATE -Wall -Wextra)
-    set_target_properties(wii_launcher PROPERTIES OUTPUT_NAME "wii-launcher")
+    # Erronka Ports: un solo ejecutable para el usuario (docs/pokemon/bw2/ARQUITECTURA_ERRONKA_PORTS.md).
+    set_target_properties(wii_launcher PROPERTIES OUTPUT_NAME "erronka-ports")
+
+    # Runtime Gen5 Recomp enlazado: libgen5.a de `cargo rustc --release --lib --crate-type staticlib` en gen5-recomp
+    # (tools/compilar-gen5-embebido.ps1). El juego corre como `erronka-ports.exe --runtime gen5 ...` en otro proceso.
+    set(WL_GEN5_STATICLIB "" CACHE FILEPATH "libgen5.a de gen5-recomp; vacío = sin Gen5 enlazado (solo WL_GEN5_EXE)")
+    set(WL_GEN5_WINDOWS_LIBDIR "" CACHE PATH "Carpeta con libwindows.0.52.0.a (crate windows_x86_64_gnu del registro de Cargo)")
+    set(WL_GEN5_DESCRIPTION "sin enlazar" CACHE STRING "Versión y capacidad de Gen5 para los metadatos de Windows")
+    if(WL_GEN5_STATICLIB)
+        if(NOT WL_GEN5_WINDOWS_LIBDIR)
+            file(GLOB WL_GEN5_WINDOWS_CANDIDATES "$ENV{CARGO_HOME}/registry/src/*/windows_x86_64_gnu-0.52.*/lib")
+            list(GET WL_GEN5_WINDOWS_CANDIDATES 0 WL_GEN5_WINDOWS_LIBDIR)
+        endif()
+        target_link_directories(wii_launcher PRIVATE "${WL_GEN5_WINDOWS_LIBDIR}")
+        # Lista de `--print native-static-libs` de gen5 (wgpu, cpal, gilrs, winit).
+        target_link_libraries(wii_launcher PRIVATE "${WL_GEN5_STATICLIB}" opengl32 windows.0.52.0 kernel32 ntdll userenv ws2_32 dbghelp synchronization)
+        target_compile_definitions(wii_launcher PRIVATE WL_EMBED_GEN5)
+        set_property(TARGET wii_launcher APPEND PROPERTY LINK_DEPENDS "${WL_GEN5_STATICLIB}")
+    endif()
+    enable_language(RC)
+    configure_file(app/erronka-ports.rc.in ${CMAKE_CURRENT_BINARY_DIR}/generated/erronka-ports.rc @ONLY)
+    target_sources(wii_launcher PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/erronka-ports.rc)
     if(MINGW)
         target_link_options(wii_launcher PRIVATE -static -static-libgcc -static-libstdc++)
     endif()

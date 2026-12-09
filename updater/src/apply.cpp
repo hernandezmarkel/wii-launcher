@@ -25,8 +25,6 @@ namespace wl::upd {
 
 namespace {
 
-constexpr const char* kExe = "wii-launcher.exe";
-
 std::wstring widen(const std::string& s) {
     if (s.empty()) return {};
     int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
@@ -79,7 +77,7 @@ bool fault(const char* name) {
 }
 
 struct Journal {
-    std::string from, to, state;
+    std::string from, to, state, exe;  // exe: vacío en diarios de la Beta 2 (rutas literales)
     fs::path target, backup;
     std::vector<std::string> moved, placed;
     bool health = false;
@@ -99,6 +97,7 @@ Journal read_journal(const fs::path& file) {
         else if (k == "target") j.target = fs::u8path(v);
         else if (k == "backup") j.backup = fs::u8path(v);
         else if (k == "state") j.state = v;
+        else if (k == "exe") j.exe = v;
         else if (k == "moved") j.moved.push_back(v);
         else if (k == "placed") j.placed.push_back(v);
         else if (k == "health" && v == "ok") j.health = true;
@@ -130,15 +129,19 @@ bool rollback(const fs::path& journal_file, const Journal& j) {
     std::error_code e;
     fs::path discard = j.backup.parent_path() / ("descartado-" + j.to);
     for (auto it = j.placed.rbegin(); it != j.placed.rend(); ++it) {
-        fs::path cur = j.target / fs::u8path(*it);
+        fs::path cur = installed_file(j.target, *it, j.exe);
         if (fs::exists(cur, e) && !move_replace(cur, discard / fs::u8path(*it))) ok = false;
     }
     for (const auto& rel : j.moved) {
         fs::path saved = j.backup / fs::u8path(rel);
-        if (fs::exists(saved, e) && !move_replace(saved, j.target / fs::u8path(rel))) ok = false;
+        if (fs::exists(saved, e) && !move_replace(saved, installed_file(j.target, rel, j.exe))) ok = false;
     }
     // Restos de copias a medias.
-    for (const auto& rel : j.placed) fs::remove(j.target / fs::u8path(rel + ".wl-new"), e);
+    for (const auto& rel : j.placed) {
+        fs::path partial = installed_file(j.target, rel, j.exe);
+        partial += ".wl-new";
+        fs::remove(partial, e);
+    }
     journal_add(journal_file, "state", ok ? "rolled_back" : "rollback_incompleto");
     log(ok ? "rollback completo" : "rollback incompleto: revisar .wl-backup a mano");
     return ok;
@@ -193,7 +196,7 @@ int other_launcher_instances(const fs::path& exe, unsigned long ignore_pid) {
     pe.dwSize = sizeof pe;
     for (BOOL more = Process32FirstW(snap, &pe); more; more = Process32NextW(snap, &pe)) {
         if (pe.th32ProcessID == GetCurrentProcessId() || pe.th32ProcessID == ignore_pid) continue;
-        if (_wcsicmp(pe.szExeFile, L"wii-launcher.exe") != 0) continue;
+        if (_wcsicmp(pe.szExeFile, exe.filename().wstring().c_str()) != 0) continue;
         HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
         if (!p) {
             ++count;  // no se puede comprobar la ruta: mejor suponer que es esta copia
@@ -223,7 +226,7 @@ int run_apply(const ApplyArgs& a) {
         log("aplicador: otra instalación en curso");
         return 3;
     }
-    fs::path old_exe = a.target / kExe;
+    fs::path old_exe = a.target / fs::u8path(a.exe);
     auto relaunch_old = [&](const char* why) {
         HANDLE h = launch(old_exe, {L"--update-failed", widen(why)});
         if (h) CloseHandle(h);
@@ -272,7 +275,7 @@ int run_apply(const ApplyArgs& a) {
         if (fs::is_regular_file(staged, e)) {
             place.push_back(&f);
             needed += f.size;
-        } else if (sha256_file_hex(a.target / fs::u8path(f.path)) != f.sha256) {
+        } else if (sha256_file_hex(installed_file(a.target, f.path, a.exe)) != f.sha256) {
             log("aplicador: falta " + f.path + " en staging");
             relaunch_old("incompleta");
             return 8;
@@ -299,12 +302,13 @@ int run_apply(const ApplyArgs& a) {
     journal_add(a.journal, "to", m.version);
     journal_add(a.journal, "target", a.target.u8string());
     journal_add(a.journal, "backup", backup.u8string());
+    journal_add(a.journal, "exe", a.exe);
     journal_add(a.journal, "state", "applying");
 
     bool ok = true;
     int placed_count = 0;
     for (const UpdateFile* f : place) {
-        fs::path dst = a.target / fs::u8path(f->path);
+        fs::path dst = installed_file(a.target, f->path, a.exe);
         fs::path tmp = dst;
         tmp += ".wl-new";
         fs::create_directories(dst.parent_path(), e);
@@ -409,7 +413,8 @@ bool start_apply(const fs::path& staging, const fs::path& install_dir, std::stri
         return false;
     }
     std::vector<std::wstring> args = {L"--apply-update", staging.wstring(), L"--target", install_dir.wstring(),
-                                      L"--journal", (updates_dir() / "journal.txt").wstring(), L"--wait-pid", std::to_wstring(GetCurrentProcessId())};
+                                      L"--journal", (updates_dir() / "journal.txt").wstring(), L"--wait-pid", std::to_wstring(GetCurrentProcessId()),
+                                      L"--exe", self_exe().filename().wstring()};
     HANDLE h = launch(applier, args);
     if (!h) {
         error = "No se pudo iniciar el instalador de la actualización (¿antivirus?).";

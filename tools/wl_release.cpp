@@ -94,7 +94,14 @@ int main(int argc, char** argv) {
         for (const auto& entry : fs::recursive_directory_iterator(src, e)) {
             if (!entry.is_regular_file()) continue;
             std::string rel = fs::relative(entry.path(), src, e).generic_u8string();
-            if (!allowed_update_path(rel)) {
+            // El ejecutable de Erronka Ports va en el manifiesto con la ruta de entrada de siempre (wii-launcher.exe):
+            // así lo instala también el updater de la Beta 2, y el nuevo lo escribe como erronka-ports.exe.
+            if (rel == kLegacyExe) {
+                std::cerr << "omitido: el paquete lleva erronka-ports.exe, no wii-launcher.exe\n";
+                continue;
+            }
+            const std::string listed = rel == kAppExe ? std::string(kLegacyExe) : rel;
+            if (!allowed_update_path(listed)) {
                 std::cerr << "omitido (no es del launcher): " << rel << "\n";
                 continue;
             }
@@ -104,7 +111,7 @@ int main(int argc, char** argv) {
                 std::cerr << "no se pudo copiar " << rel << "\n";
                 return 1;
             }
-            m << "file = " << sha256_file_hex(entry.path()) << " " << fs::file_size(entry.path()) << " " << asset << " " << rel << "\n";
+            m << "file = " << sha256_file_hex(entry.path()) << " " << fs::file_size(entry.path()) << " " << asset << " " << listed << "\n";
             ++files;
         }
         std::string text = m.str();
