@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3] - 2026-12-09
+
+- Nuevo editor de partidas «PKHeX» dentro de Pokémon, sin abrir otro programa: equipo, cajas del PC, cada Pokémon (especie, forma, habilidad, objeto, naturaleza y menta, IV/EV, movimientos, origen…), bolsa, entrenador, Pokédex y copias de seguridad. Funciona con partidas originales y Randomlockes, también las de la expansión, usando los datos propios de cada partida.
+- Pulsa «Editar con PKHeX» en la ficha de una partida de Blanco 2 o Negro 2. Abrirla no cambia nada: los cambios se guardan solo al pulsar «Guardar», con el juego cerrado y una copia de seguridad previa que puedes restaurar desde el propio editor.
+
 ## [1.1.0-beta.2.1] - 2026-12-09
 
 - WiiLauncher pasa a llamarse Erronka Ports. Ahora hay un solo programa, erronka-ports.exe: el runtime de Pokémon va dentro y ya no hace falta gen5.exe. Tus partidas, instalaciones, ajustes y mods siguen donde estaban, y los accesos directos se actualizan solos.

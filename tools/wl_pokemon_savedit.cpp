@@ -10,6 +10,8 @@
 #include <iostream>
 #include <map>
 
+#include <windows.h>
+
 using namespace wl::pokemon::savedit;
 namespace fs = std::filesystem;
 
@@ -311,6 +313,16 @@ int selftest(const fs::path& source, const std::shared_ptr<Catalog>& c, const fs
 }  // namespace
 
 int main(int argc, char** argv) {
+    // QA de la detección del juego: una copia llamada gen5.exe lanzada como «gen5.exe run --qa-hold» simula el juego
+    // abierto durante 20 s; «wl_pokemon_savedit running» dice si el editor lo detecta.
+    for (int i = 1; i < argc; ++i)
+        if (!std::strcmp(argv[i], "--qa-hold")) { Sleep(20000); return 0; }
+    if (argc == 2 && !std::strcmp(argv[1], "running")) {
+        std::string detail;
+        const bool on = game_process_running(&detail);
+        std::printf("%s %s\n", on ? "ABIERTO" : "CERRADO", detail.c_str());
+        return on ? 0 : 1;
+    }
     if (argc < 3) {
         std::cerr << "Uso: wl_pokemon_savedit info|selftest <save.bin> --rom <rom.nds> --edition <id> [--random <dir>] [--work <dir>]\n";
         return 2;

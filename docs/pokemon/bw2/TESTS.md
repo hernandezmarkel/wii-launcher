@@ -2535,3 +2535,10 @@ Están en [QA_BETA_2_HOTFIX](QA_BETA_2_HOTFIX.md).
 | Migración de «Mejores movimientos» | TR-40: en la copia de las partidas reales, 1 de 3 Randomlockes pendiente; migrada (7 407 movimientos en 1 896 Pokémon), guardado idéntico, segunda vez sin cambios; las otras dos no se tocan |
 
 CTest de `build-erronka` (Gen5 enlazado): 6/6. `erronka-ports.exe --runtime gen5 version --json`: `0.1.0+ffd4f44d12`, expansión 140.
+
+## Editor de partidas «PKHeX» (09/12/2026)
+
+`wl_pokemon_savedit selftest` en copias de las cuatro partidas de este PC (Negro 2 expandida, Negro 2 sin empezar,
+Blanco 2 Randomlocke antigua y Blanco 2 original): 124 comprobaciones correctas, 0 fallos y los originales con el mismo
+SHA-256. Detección del juego abierto con procesos simulados (`gen5.exe run`, `erronka-ports.exe --runtime gen5 run`).
+CTest 6/6. Detalle y matriz de las 16 comprobaciones en [QA_EDITOR_PARTIDAS](QA_EDITOR_PARTIDAS.md).

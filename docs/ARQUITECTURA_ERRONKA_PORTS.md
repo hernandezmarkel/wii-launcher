@@ -72,6 +72,11 @@ Un port nuevo necesita: un manifiesto en `manifests/` (`install_folder`, `execut
 
 **Dependencias compartidas.** GCC se busca en este orden: `WL_GEN5_CC`, una `mingw\bin\gcc.exe` junto al runtime, el GCC que instala el launcher (`toolchains\mingw-<versión>`, una carpeta por versión, así conviven varias), el de MP9 (`MarioParty9Online\build\deps\toolchain\mingw`) y MSYS2. No se descarga un segundo GCC si ya hay uno válido.
 
+**Editor de partidas «PKHeX».** Va dentro del mismo exe (`wl_pokemon_savedit`, `app/pokemon_pkhex.cpp`): no hay
+`PKHeX.exe` ni .NET. Lee el catálogo de cada partida desde la ROM de la caché y la carpeta `random/` de la partida, y
+deja sus copias en `saves\<edición>\<partida>\copias-pkhex`. Antes de escribir comprueba que no haya un proceso
+`--runtime gen5 … run`. Ver [INTEGRACION_PKHEX](pokemon/bw2/INTEGRACION_PKHEX.md).
+
 ## Updater
 
 Igual que en la Beta 2 (manifiesto formato 1, firma Ed25519 con la clave de producción, aplicador con diario y señal de salud):

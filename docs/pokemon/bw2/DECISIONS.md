@@ -256,3 +256,12 @@ Los encuentros dinámicos no se combinan con los modos de ZX que reparten especi
 - **Nombre visible:** «Erronka Ports — Gen5 Expansion Beta 2 Hotfix 1» para este candidato; la versión del updater sigue siendo 1.1.0-beta.2.1.
 - **Licencias en `LICENCIAS.txt`.** Con Gen5 dentro del exe hay que acompañarlo de las licencias de Rust; el updater solo transporta `LICENCIAS.txt`, así que lleva los textos completos.
 - **Movimientos aplazados.** No se hacen auditorías nuevas de movimientos, habilidades o combate ni especies nuevas en este hotfix.
+
+## D11. Editor de partidas propio en lugar de PKHeX
+
+Erronka Ports integra un editor de partidas de Blanco 2 / Negro 2 escrito en C++ (`pokemon/savedit`) en vez de lanzar
+`PKHeX.exe` o incrustar PKHeX.Core. PKHeX (GPL-3.0, `26.12.02`/`2a98ea6`) solo se leyó como referencia del formato; no se
+copia ni se enlaza código. Así no hace falta .NET ni un segundo programa y la licencia de Erronka Ports no cambia.
+El editor usa el catálogo de cada partida (ROM de la instalación + parche y tablas de la Randomlocke), escribe solo al
+guardar, con copia previa, juego cerrado y sustitución atómica, y conserva byte a byte todo lo que no se edita.
+Detalle en [INTEGRACION_PKHEX](INTEGRACION_PKHEX.md).

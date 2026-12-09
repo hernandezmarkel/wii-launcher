@@ -1,3 +1,13 @@
+# Handoff · Editor de partidas «PKHeX» (1.1.0-beta.3 local) — 09/12/2026
+Rama local **`claude-markel/editor-partidas`** del launcher (sale de `claude-markel/pokemon-bw2-randomizer`, HEAD anterior `e0e05bd`); runtime Gen5 sin cambios (`ffd4f44`, capacidad 140). **Sin push, merge, etiqueta ni release.**
+
+- **Qué hay:** sección «PKHeX» en Pokémon y botón «Editar con PKHeX» en cada partida activa de B2/N2. Editor nativo en C++ (`pokemon/savedit`, `app/pokemon_pkhex.cpp`), sin código de PKHeX (solo referencia, `26.12.02`/`2a98ea6`, GPL-3.0). Detalle: [INTEGRACION_PKHEX](INTEGRACION_PKHEX.md), formato: [FORMATO_GUARDADO_EXPANDIDO](FORMATO_GUARDADO_EXPANDIDO.md), pruebas: [QA_EDITOR_PARTIDAS](QA_EDITOR_PARTIDAS.md).
+- **Pruebas:** `wl_pokemon_savedit selftest` en copias de las 4 partidas de este PC (B2 y W2): 124 OK, 0 fallos, originales con el mismo SHA-256. Detección del juego con procesos simulados. CTest 6/6 en `build-erronka-pruebas` y `build-erronka`. Capturas de las 8 pestañas.
+- **Candidata local:** `build-pokemon/erronka-ports-beta3-pkhex/` (`1.1.0-beta.3`, Gen5 `0.1.0+ffd4f44d12`). La anterior (`build-pokemon/erronka-ports-beta2-hotfix1`) se conserva. `update.txt` sin firmar.
+- **Para seguir:** beta testing de Markel; editor de cintas, nombres de lugares/juegos, bits nativos de formas/variocolor/idiomas de la Pokédex, nombres en inglés para Showdown, sprites. Probar una Randomlocke `wl-rand-gen5-11` con huevos.
+- **Decisión de Markel pendiente:** publicar (o no) esta beta; cómo se llama la versión (se usó `1.1.0-beta.3`).
+
+---
 # Handoff · Erronka Ports (Beta 2 Hotfix 1) — 09/12/2026
 WiiLauncher pasa a ser **Erronka Ports**: un solo `erronka-ports.exe` con Gen5 enlazado dentro; el juego corre en otro proceso del mismo exe (`--runtime gen5`). Datos sin mover (`%LOCALAPPDATA%` y `%APPDATA%\WiiLauncher`). Arquitectura completa: [ARQUITECTURA_ERRONKA_PORTS](../../ARQUITECTURA_ERRONKA_PORTS.md). **Sin push, merge, etiqueta ni release.**
 

@@ -567,3 +567,17 @@ powershell -ExecutionPolicy Bypass -File tests\e2e\transicion-erronka.ps1 -OldEx
 ```
 
 Todo se copia a `<carpeta>`; los originales solo se leen.
+
+## Editor de partidas «PKHeX»
+
+La biblioteca `wl_pokemon_savedit` (`pokemon/savedit`) se enlaza en `erronka-ports.exe`; no añade dependencias (usa
+`bcrypt` y `ntdll`, ya presentes en Windows). Herramienta de QA: objetivo `wl_pokemon_savedit_tool` → `wl_pokemon_savedit.exe`
+(`info`, `selftest`, `running`; ver [QA_EDITOR_PARTIDAS](QA_EDITOR_PARTIDAS.md)).
+
+Candidata 1.1.0-beta.3 (en PowerShell, el sufijo entre comillas: si no, `beta.3` se parte en `beta`):
+
+```powershell
+cmake -S . -B build-erronka '-DWL_VERSION_SUFFIX=beta.3'
+cmake --build build-erronka; ctest --test-dir build-erronka
+bash tools/empaquetar.sh build-erronka build-pokemon/erronka-ports-beta3-pkhex
+```
