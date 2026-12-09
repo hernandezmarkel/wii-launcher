@@ -1,4 +1,6 @@
 #include "pokemon_view.h"
+#include <SDL3/SDL.h>
+#include <cstdlib>
 
 #include <algorithm>
 #include <cmath>
@@ -248,6 +250,10 @@ void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) 
     init_library();
     init_profile();
     init_dual();
+    // QA de capturas del editor: WL_PKHEX_QA=<save.bin> abre ese guardado (solo lectura) y WL_PKHEX_TAB la pestaña.
+    if (const char* qa = SDL_getenv("WL_PKHEX_QA")) {
+        pkhex_qa(qa, SDL_getenv("WL_PKHEX_TAB") ? std::atoi(SDL_getenv("WL_PKHEX_TAB")) : 0);
+    }
 }
 
 void PokemonUi::View::draw() {
@@ -276,6 +282,7 @@ void PokemonUi::View::draw() {
                 case Screen::Random: random_page(); break;
                 case Screen::Dual: dual_page(); break;
                 case Screen::Profile: profile_page(); break;
+                case Screen::Editor: pkhex_page(); break;
                 default: home(); break;
             }
         }
@@ -300,6 +307,8 @@ void PokemonUi::View::header() {
     nav("Apariencia", Screen::Appearance);
     ImGui::SameLine();
     nav("Partidas", Screen::Saves);
+    ImGui::SameLine();
+    nav("PKHeX", Screen::Editor);
     ImGui::SameLine();
     nav("Perfil", Screen::Profile);
     ImGui::Separator();

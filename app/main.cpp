@@ -2491,7 +2491,9 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(renderer, 16, 18, 24, 255);
         SDL_RenderClear(renderer);
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
-        if (!screenshot.empty() && ++frames == 4) {
+        // WL_SCREENSHOT_FRAMES: más fotogramas antes de capturar (pantallas que cargan en segundo plano).
+        static const int shot_frame = SDL_getenv("WL_SCREENSHOT_FRAMES") ? std::max(4, std::atoi(SDL_getenv("WL_SCREENSHOT_FRAMES"))) : 4;
+        if (!screenshot.empty() && ++frames == shot_frame) {
             if (SDL_Surface* shot = SDL_RenderReadPixels(renderer, nullptr)) {
                 SDL_SaveBMP(shot, screenshot.c_str());
                 SDL_DestroySurface(shot);

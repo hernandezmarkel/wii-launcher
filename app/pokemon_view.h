@@ -8,6 +8,8 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/slots.h"
 
+namespace wl::pokemon::savedit { struct SlotRef; }
+
 #include <atomic>
 #include <cfloat>
 #include <functional>
@@ -53,7 +55,7 @@ struct ExpansionJob {
 };
 
 struct PokemonUi::View {
-    enum class Screen { Home, Library, Edition, Appearance, Saves, NewGame, Random, Dual, Profile };
+    enum class Screen { Home, Library, Edition, Appearance, Saves, NewGame, Random, Dual, Profile, Editor };
     struct Colors {
         ImU32 bg, surface, raised, edge, ink, muted, accent, accent_ink, selection, danger;
         ImU32 sky = 0, hills = 0, trees = 0, water = 0, light = 0;
@@ -274,6 +276,37 @@ struct PokemonUi::View {
     void tick_sound() const;
     Colors palette() const;
     static bool matches(std::string_view text, std::string_view query);
+
+    // Editor de partidas «PKHeX» (pokemon_pkhex.cpp): implementación propia en pokemon/savedit.
+    struct Pkhex;
+    std::shared_ptr<Pkhex> pkhex;
+    Pkhex& pk();
+    static void pkhex_build_options(Pkhex& k);
+    static void pkhex_dialog_done(void* data, const char* const* files, int filter);
+    void open_pkhex(const pokemon::SaveSlot& slot);
+    void pkhex_load(const std::string& label, const std::string& edition, const std::filesystem::path& save,
+                    const std::filesystem::path& random_dir, const std::string& slot);
+    bool pkhex_game_running(std::string& detail);
+    void pkhex_dialog(int purpose, bool save_dialog, const char* name, const char* pattern, const char* suggested);
+    void pkhex_tick();
+    void pkhex_select(pokemon::savedit::SlotRef ref);
+    void pkhex_note(const std::string& text, bool error);
+    void pkhex_open_tab(int tab);
+    std::string pkhex_slot_label(pokemon::savedit::SlotRef ref) const;
+    void pkhex_drag(pokemon::savedit::SlotRef ref, bool filled);
+    void pkhex_slot_actions(pokemon::savedit::SlotRef ref);
+    void pkhex_page();
+    void pkhex_qa(const char* save, int tab);
+    void pkhex_chooser();
+    void pkhex_toolbar();
+    void pkhex_party();
+    void pkhex_boxes();
+    void pkhex_editor();
+    void pkhex_bag();
+    void pkhex_trainer();
+    void pkhex_dex();
+    void pkhex_tools();
+    void pkhex_backups();
 
     std::unique_ptr<pokemon::PortAdapter> port;  // proveedor real (Gen5 Recomp); nulo si no hay runtime
 #ifdef WL_POKEMON_DEV
