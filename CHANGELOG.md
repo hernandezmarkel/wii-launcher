@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.2.3] - 2026-12-10
+
+- Corregida la pantalla negra antes de subir al barco tras la segunda medalla (y en otros momentos) cuando la partida empezaba con el C-Gear encendido: el port no tiene inalámbrico, así que la partida empieza siempre con el C-Gear apagado. Requiere «Actualizar port». Evita encender el C-Gear durante la partida hasta la próxima versión.
+- Coliseo directo: mientras espera al otro jugador, la ventana lo indica en vez de quedarse en negro, y si no conecta el launcher explica qué comprobar (IP, puerto y cortafuegos).
+
 ## [1.1.0-beta.2.2] - 2026-12-09
 
 - Corregido el cierre o cuelgue del juego al evolucionar un Pokémon y elegir no aprender el movimiento nuevo (tanto «Conservar movimientos antiguos» como «Olvidar» y luego cancelar). Requiere «Actualizar port».
