@@ -16,6 +16,7 @@ struct AccountView {
     bool signed_in = false;
     bool warning = false;
     bool save_locked = false;
+    bool confirm_email = false;  // el último registro o inicio de sesión espera la confirmación del correo
     bool identity_ready = false;
     std::string local_owner;
     std::string alias;
@@ -37,6 +38,7 @@ public:
     void sign_in(std::string email, std::string password, bool register_account);
     void sign_out();
     void request_recovery(std::string email);
+    void resend_confirmation(std::string email);
     void reset_password(std::string email, std::string code, std::string password);
     void set_alias(std::string alias);
     void sync_mod_catalog(std::string game_id, fs::path install_root, bool upload);

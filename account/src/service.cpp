@@ -155,6 +155,10 @@ void AccountService::renew() {
 }
 
 void AccountService::accept(AuthResult result) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        view_.confirm_email = result.state == AuthState::ConfirmEmail;
+    }
     if (!result.ok()) {
         feedback(result.message, result.state != AuthState::ConfirmEmail);
         return;
@@ -201,6 +205,13 @@ void AccountService::sign_out() {
 void AccountService::request_recovery(std::string email) {
     post([this, email = std::move(email)] {
         const auto result = client_.request_recovery(email);
+        feedback(result.message, !result.ok());
+    });
+}
+
+void AccountService::resend_confirmation(std::string email) {
+    post([this, email = std::move(email)] {
+        const auto result = client_.resend_confirmation(email);
         feedback(result.message, !result.ok());
     });
 }

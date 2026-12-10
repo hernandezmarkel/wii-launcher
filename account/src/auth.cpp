@@ -96,6 +96,20 @@ AuthResult rejected(const upd::HttpResponse& res, bool refreshing = false) {
         return failure(AuthState::InvalidSession, "Tu sesión caducó. Vuelve a iniciar sesión.");
     if (code == "weak_password")
         return failure(AuthState::Rejected, "Elige una contraseña más larga y segura.");
+    if (code == "invalid_credentials" || code == "invalid_grant")
+        return failure(AuthState::Rejected, "Correo o contraseña incorrectos.");
+    if (code == "user_already_exists" || code == "email_exists")
+        return failure(AuthState::Rejected, "Ya existe una cuenta con ese correo. Inicia sesión o recupera el acceso.");
+    if (code == "otp_expired" || code == "flow_state_expired")
+        return failure(AuthState::Rejected, "El código o el enlace ha caducado o ya se usó. Pide otro.");
+    if (code == "over_email_send_rate_limit" || code == "over_request_rate_limit")
+        return failure(AuthState::Offline, "Se han enviado demasiados correos. Espera un rato y vuelve a intentarlo.");
+    if (code == "signup_disabled")
+        return failure(AuthState::Rejected, "El registro de cuentas nuevas está cerrado ahora mismo.");
+    if (code == "email_address_invalid" || code == "validation_failed")
+        return failure(AuthState::Rejected, "Ese correo no es válido.");
+    if (code == "same_password")
+        return failure(AuthState::Rejected, "La nueva contraseña debe ser distinta de la anterior.");
     return failure(AuthState::Rejected, "El servicio rechazó la solicitud. Revisa los datos y vuelve a intentarlo.");
 }
 
@@ -167,10 +181,20 @@ bool valid_alias(const std::string& alias) {
 
 bool Config::valid() const { return valid_origin(origin) && public_api_key(public_key); }
 
+// Proyecto de cuentas: el que se compiló en el launcher (URL y clave PUBLICABLE, públicas por diseño; nunca una clave
+// secreta) o, para pruebas, WL_SUPABASE_URL y WL_SUPABASE_PUBLISHABLE_KEY.
+#ifndef WL_SUPABASE_URL_BUILTIN
+#define WL_SUPABASE_URL_BUILTIN ""
+#endif
+#ifndef WL_SUPABASE_KEY_BUILTIN
+#define WL_SUPABASE_KEY_BUILTIN ""
+#endif
 Config Config::from_environment() {
     const auto url = std::getenv("WL_SUPABASE_URL");
     const auto key = std::getenv("WL_SUPABASE_PUBLISHABLE_KEY");
-    return {url ? url : "", key ? key : ""};
+    if (url && *url && key && *key) return {url, key};
+    Config builtin{WL_SUPABASE_URL_BUILTIN, WL_SUPABASE_KEY_BUILTIN};
+    return builtin.valid() ? builtin : Config{};
 }
 
 AuthClient::AuthClient(upd::HttpClient& http, Config config)
@@ -226,22 +250,67 @@ AuthResult AuthClient::request_recovery(const std::string& email) {
     Json data = Json::object();
     data.set("email", email);
     const auto response = send("POST", "/auth/v1/recover", data.dump());
-    return success(response) ? AuthResult{AuthState::Ok, {}, "Si la cuenta existe, recibirás el código de recuperación."}
+    return success(response) ? AuthResult{AuthState::Ok, {}, "Si la cuenta existe, recibirás un correo para recuperar el acceso."}
                              : rejected(response);
 }
 
-AuthResult AuthClient::reset_password(const std::string& email, const std::string& code, const std::string& password) {
+AuthResult AuthClient::resend_confirmation(const std::string& email) {
     if (!configured()) return unconfigured();
-    if (!email_input(email) || code.size() != 6 || code.find_first_not_of("0123456789") != code.npos ||
-        password.size() < 8 || password.size() > 1024)
-        return failure(AuthState::Rejected, "Revisa el correo, el código de seis dígitos y la nueva contraseña.");
+    if (!email_input(email)) return failure(AuthState::Rejected, "Introduce un correo válido.");
     Json data = Json::object();
+    data.set("type", "signup");
     data.set("email", email);
-    data.set("token", code);
-    data.set("type", "recovery");
-    const auto recovery = session_result(send("POST", "/auth/v1/verify", data.dump()));
+    const auto response = send("POST", "/auth/v1/resend", data.dump());
+    return success(response) ? AuthResult{AuthState::Ok, {}, "Correo de confirmación reenviado. Abre el enlace y vuelve a iniciar sesión."}
+                             : rejected(response);
+}
+
+namespace {
+// Valor de un parámetro en un enlace (?a=1&b=2 o #a=1&b=2).
+std::string link_param(const std::string& link, const std::string& name) {
+    for (std::size_t at = 0; (at = link.find(name + "=", at)) != std::string::npos; at += name.size()) {
+        if (at > 0 && link[at - 1] != '?' && link[at - 1] != '&' && link[at - 1] != '#') continue;
+        const auto begin = at + name.size() + 1;
+        const auto end = link.find_first_of("&#", begin);
+        return link.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+    }
+    return {};
+}
+}  // namespace
+
+// El correo de recuperación trae un enlace (plantilla por defecto de Supabase) o, con una plantilla propia, un código
+// de seis dígitos. Se acepta cualquiera: el código, el enlace del correo o la dirección a la que lleva el enlace.
+AuthResult AuthClient::reset_password(const std::string& email, const std::string& code_or_link, const std::string& password) {
+    if (!configured()) return unconfigured();
+    std::string code = code_or_link;
+    code.erase(std::remove_if(code.begin(), code.end(), [](char c) { return c == ' ' || c == '\r' || c == '\n' || c == '\t'; }), code.end());
+    for (std::size_t at; (at = code.find("&amp;")) != std::string::npos;) code.replace(at, 5, "&");  // copiado del HTML
+    if (password.size() < 8 || password.size() > 1024)
+        return failure(AuthState::Rejected, "La nueva contraseña necesita al menos ocho caracteres.");
+    AuthResult recovery;
+    const bool digits = code.size() == 6 && code.find_first_not_of("0123456789") == code.npos;
+    if (digits) {
+        if (!email_input(email)) return failure(AuthState::Rejected, "Escribe el correo de la cuenta.");
+        Json data = Json::object();
+        data.set("email", email);
+        data.set("token", code);
+        data.set("type", "recovery");
+        recovery = session_result(send("POST", "/auth/v1/verify", data.dump()));
+    } else if (const auto access = link_param(code, "access_token"); !access.empty() && link_param(code, "type") == "recovery") {
+        // Dirección a la que llevó el enlace: ya trae la sesión de recuperación.
+        if (!wire_token(access)) return failure(AuthState::Rejected, "El enlace no es válido.");
+        recovery = {AuthState::Ok, {{}, access, {}, clock::system_clock::now() + clock::minutes(5)}, {}};
+    } else if (const auto hash = link_param(code, "token"); !hash.empty() && link_param(code, "type") == "recovery") {
+        if (!wire_token(hash)) return failure(AuthState::Rejected, "El enlace no es válido.");
+        Json data = Json::object();
+        data.set("token_hash", hash);
+        data.set("type", "recovery");
+        recovery = session_result(send("POST", "/auth/v1/verify", data.dump()));
+    } else {
+        return failure(AuthState::Rejected, "Pega el código de seis dígitos o el enlace completo del correo de recuperación.");
+    }
     if (!recovery.ok()) return recovery;
-    data = Json::object();
+    Json data = Json::object();
     data.set("password", password);
     const auto response = send("PUT", "/auth/v1/user", data.dump(), recovery.session.access_token);
     sign_out(recovery.session.access_token);

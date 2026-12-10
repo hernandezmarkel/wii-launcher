@@ -216,7 +216,7 @@ struct App {
     std::unique_ptr<account::AccountService> accounts;
     char account_email[255] = {};
     char account_password[256] = {};
-    char account_code[7] = {};
+    char account_code[2048] = {};  // código de seis dígitos o enlace del correo de recuperación
     char account_alias[25] = {};
     bool account_recovery = false;
     fs::path account_confirm_enable;
@@ -849,6 +849,9 @@ void account_page(App& app, float width) {
             app.account_confirm_restore.clear();
             app.account_save_revision.clear();
         }
+        ImGui::SetCursorPosX(px(22));
+        text(g_regular, 13, P.dim, "Tus partidas de Pokémon se sincronizan desde Pokémon → Partidas → Copias y nube. Al cerrar "
+             "sesión no se borra nada de este PC; cada cuenta solo ve y sincroniza sus propias partidas.", width - px(44));
         if (!app.games.empty()) {
             auto& game = *app.games[app.selected];
             InstallStatus status;
@@ -931,7 +934,9 @@ void account_page(App& app, float width) {
             if (button("Enviar código", Btn::Secondary, app.account_email[0], px(150))) app.accounts->request_recovery(app.account_email);
             ImGui::SetCursorPosX(px(22));
             ImGui::SetNextItemWidth(px(290));
-            ImGui::InputTextWithHint("##code", "Código de seis dígitos", app.account_code, sizeof app.account_code, ImGuiInputTextFlags_CharsDecimal);
+            ImGui::InputTextWithHint("##code", "Código o enlace del correo", app.account_code, sizeof app.account_code);
+            ImGui::SetCursorPosX(px(22));
+            text(g_regular, 12.5f, P.dim, "Copia el enlace del correo de recuperación (clic derecho → copiar enlace) y pégalo aquí.", width - px(44));
         }
         ImGui::SetCursorPosX(px(22));
         ImGui::SetNextItemWidth(px(290));
@@ -940,7 +945,7 @@ void account_page(App& app, float width) {
         ImGui::SetCursorPosX(px(22));
         const bool filled = app.account_email[0] && app.account_password[0];
         if (app.account_recovery) {
-            if (button("Cambiar contraseña", Btn::Primary, filled && std::strlen(app.account_code) == 6, px(180))) {
+            if (button("Cambiar contraseña", Btn::Primary, app.account_password[0] && std::strlen(app.account_code) >= 6, px(180))) {
                 app.accounts->reset_password(app.account_email, app.account_code, app.account_password);
                 SecureZeroMemory(app.account_code, sizeof app.account_code);
                 SecureZeroMemory(app.account_password, sizeof app.account_password);
@@ -952,6 +957,11 @@ void account_page(App& app, float width) {
             if (sign_in || sign_up) {
                 app.accounts->sign_in(app.account_email, app.account_password, sign_up);
                 SecureZeroMemory(app.account_password, sizeof app.account_password);
+            }
+            if (view.confirm_email) {
+                ImGui::SetCursorPosX(px(22));
+                if (button("Reenviar correo de confirmación", Btn::Ghost, app.account_email[0], px(260)))
+                    app.accounts->resend_confirmation(app.account_email);
             }
         }
         ImGui::SetCursorPosX(px(22));

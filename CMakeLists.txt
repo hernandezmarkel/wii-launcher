@@ -108,6 +108,17 @@ target_include_directories(wl_account PUBLIC account/include)
 target_link_libraries(wl_account PUBLIC wl_mods crypt32)
 target_compile_options(wl_account PRIVATE -Wall -Wextra)
 target_compile_definitions(wl_account PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+# Proyecto de cuentas integrado en el launcher: solo la URL y la clave PUBLICABLE (sb_publishable_… o anon), que son
+# públicas por diseño y van protegidas por RLS. Nunca una clave secreta ni service_role: Config::valid() las rechaza.
+set(WL_SUPABASE_URL "" CACHE STRING "URL del proyecto Supabase de cuentas (https://<ref>.supabase.co)")
+set(WL_SUPABASE_PUBLISHABLE_KEY "" CACHE STRING "Clave publicable del proyecto de cuentas")
+if(WL_SUPABASE_PUBLISHABLE_KEY MATCHES "secret|service_role")
+    message(FATAL_ERROR "WL_SUPABASE_PUBLISHABLE_KEY debe ser la clave publicable, nunca una secreta.")
+endif()
+if(WL_SUPABASE_URL AND WL_SUPABASE_PUBLISHABLE_KEY)
+    target_compile_definitions(wl_account PRIVATE WL_SUPABASE_URL_BUILTIN="${WL_SUPABASE_URL}"
+                                                  WL_SUPABASE_KEY_BUILTIN="${WL_SUPABASE_PUBLISHABLE_KEY}")
+endif()
 
 add_library(wl_pokemon STATIC pokemon/src/model.cpp pokemon/src/random.cpp pokemon/src/gen5.cpp pokemon/src/slots.cpp pokemon/src/toolchain.cpp pokemon/src/zx_import.cpp)
 target_include_directories(wl_pokemon PUBLIC pokemon/include)

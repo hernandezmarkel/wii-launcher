@@ -49,7 +49,9 @@ public:
     AuthResult refresh(const std::string& refresh_token);
     AuthResult sign_out(const std::string& access_token);
     AuthResult request_recovery(const std::string& email);
-    AuthResult reset_password(const std::string& email, const std::string& code, const std::string& new_password);
+    AuthResult resend_confirmation(const std::string& email);
+    // `code_or_link`: código de seis dígitos o enlace del correo de recuperación.
+    AuthResult reset_password(const std::string& email, const std::string& code_or_link, const std::string& new_password);
     ProfileResult profile(const Session& session);
     ProfileResult set_alias(const Session& session, const std::string& alias);
     bool configured() const { return configured_; }

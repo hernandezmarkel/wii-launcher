@@ -362,19 +362,26 @@ void live_recovery(upd::HttpClient& http, AuthClient& auth, const std::string& e
                 if (body.empty()) body = full["Text"].str();
                 const auto offset = body.find(anchor);
                 if (offset != body.npos) code = body.substr(offset + anchor.size(), 6);
+                // Plantilla por defecto de Supabase (la del plan gratuito sin SMTP propio): un enlace, no un código.
+                const auto link = body.find("/auth/v1/verify?token=");
+                if (code.empty() && link != body.npos) {
+                    const auto start = body.rfind('"', link) + 1;
+                    code = body.substr(start, body.find('"', link) - start);
+                }
             }
         }
         if (code.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(120));
     }
-    CHECK(code.size() == 6 && code.find_first_not_of("0123456789") == code.npos);
-    if (code.size() != 6) return;
+    CHECK(code.size() >= 6);
+    if (code.size() < 6) return;
+    CHECK(!auth.reset_password(email, "https://ejemplo.invalid/?token=abc&type=signup", "FixtureRecuperada52!ConCorreo").ok());
     const std::string updated = "FixtureRecuperada52!ConCorreo";
     CHECK(auth.reset_password(email, code, updated).ok());
     CHECK(!auth.sign_in(email, kPassword).ok());
     const auto recovered = auth.sign_in(email, updated);
     CHECK(recovered.ok());
     if (recovered.ok()) CHECK(auth.sign_out(recovered.session.access_token).ok());
-    if (!failures) std::cout << "Recuperación real por código SMTP local verificada.\n";
+    if (!failures) std::cout << "Recuperación real por correo (código o enlace) verificada en el SMTP local.\n";
 }
 
 
