@@ -6,10 +6,19 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+- Cuenta de Erronka Ports para tus partidas de Pokémon: en Partidas → «Copias y nube» vincula tus partidas de Blanco 2 y Negro 2 (también las Randomlockes que ya tienes) y continúalas en otro PC. Se sincronizan solas al guardar y al cerrar el juego; sin cuenta se juega igual.
+- Si una partida avanzó en dos PC, el launcher guarda las dos versiones y te deja elegir con cuál seguir. Antes de vincular o sustituir una partida hace una copia completa en este PC.
+- Recuperar la contraseña funciona pegando el enlace del correo, y puedes reenviar el correo de confirmación.
+
 ## [1.1.0-beta.3] - 2026-12-10
 
 - Nuevo editor de partidas «PKHeX» dentro de Pokémon: equipo, cajas, cada Pokémon, bolsa, entrenador, Pokédex y copias de seguridad. Sirve para partidas originales y Randomlockes, también con la expansión.
 - Pulsa «Editar con PKHeX» en la ficha de una partida de Blanco 2 o Negro 2. Abrirla no cambia nada: se guarda solo al pulsar «Guardar», con el juego cerrado y una copia de seguridad previa.
+
+## [1.1.0-beta.2.4] - 2026-12-10
+
+- Las descripciones de los movimientos y habilidades nuevos ya caben enteras en sus ventanas. Las Randomlockes que ya tienes se corrigen solas al abrirlas (con copia previa; el guardado no se toca).
+- Activar a mano el paquete de expansión 139b desde una expansión anterior a la 139 ya no da «La migración requiere dos paquetes…»: se activa el paquete entero.
 
 ## [1.1.0-beta.2.3] - 2026-12-10
 
