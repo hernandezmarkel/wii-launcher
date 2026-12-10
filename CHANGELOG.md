@@ -6,9 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
-- Cuenta de Erronka Ports para tus partidas de Pokémon: en Partidas → «Copias y nube» vincula tus partidas de Blanco 2 y Negro 2 (también las Randomlockes que ya tienes) y continúalas en otro PC. Se sincronizan solas al guardar y al cerrar el juego; sin cuenta se juega igual.
-- Si una partida avanzó en dos PC, el launcher guarda las dos versiones y te deja elegir con cuál seguir. Antes de vincular o sustituir una partida hace una copia completa en este PC.
-- Recuperar la contraseña funciona pegando el enlace del correo, y puedes reenviar el correo de confirmación.
+## [1.1.0-beta.3.1] - 2026-12-10
+
+- Cuenta de Erronka Ports para tus partidas de Pokémon: en Partidas → «Copias y nube» vincula tus partidas de Blanco 2 y Negro 2 y continúalas en otro PC. Se sincronizan solas al guardar y al cerrar el juego.
+- Si una partida avanzó en dos PC, se guardan las dos versiones y eliges con cuál seguir. Antes de vincular o sustituir una partida se hace una copia completa.
+- Nuevo editor «PKHeX» para partidas de Blanco 2 y Negro 2: botón «Editar con PKHeX» en la ficha de la partida. Guarda solo al pulsar «Guardar», con copia previa.
 
 ## [1.1.0-beta.3] - 2026-12-10
 
