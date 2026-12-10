@@ -23,3 +23,8 @@ docker exec -d supabase_inbucket_wiiports_account_local /bin/busybox nc -lk -p 8
 ```
 
 Lee `supabase status -o json` del proyecto local dentro de una variable y pasa únicamente `API_URL` y `PUBLISHABLE_KEY` al entorno de la prueba. Evita imprimir el JSON completo porque también contiene claves del servidor de desarrollo.
+
+## Pokémon (10/12/2026)
+
+La nube de partidas de Blanco 2 / Negro 2 está descrita en [POKEMON_NUBE.md](POKEMON_NUBE.md): diseño, migración
+`20261210000100`, pruebas, instrucciones para dos PC y lo que falta (proyecto Supabase real y correo).
