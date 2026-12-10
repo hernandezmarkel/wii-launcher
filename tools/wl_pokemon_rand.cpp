@@ -14,6 +14,7 @@
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/rand/run_migration.h"
+#include "wl/pokemon/rand/run_recipe.h"
 #include "wl/mods/json.h"
 #include <zlib.h>
 
@@ -920,6 +921,39 @@ int main(int argc, char** argv) {
         if (!wl::upd::ecdsa_sign(read_text(std::filesystem::u8path(argv[3])), text, sig)) { std::cerr << "no se pudo firmar\n"; return 1; }
         std::ofstream(std::filesystem::u8path(std::string(argv[2]) + ".sig"), std::ios::binary) << sig;
         std::cout << "firmado\n";
+        return 0;
+    }
+    // run-recipe <run.g5rp> <salida.g5rr> <rom> [<parche base>...]: receta G5RR de una Randomlocke (cuentas en la
+    // nube) y cuánto ocupa comprimida. Solo diagnóstico: no toca la partida.
+    if (cmd == "run-recipe" && argc >= 5) {
+        std::vector<RecipeBase> bases;
+        std::string error;
+        for (int k = 4; k < argc; ++k) {
+            RecipeBase base;
+            if (!describe_recipe_base(std::filesystem::u8path(argv[k]), k == 4 ? RecipeBaseKind::Rom : RecipeBaseKind::Patch,
+                                      base, error)) {
+                std::cerr << error << "\n";
+                return 1;
+            }
+            bases.push_back(base);
+        }
+        const auto text = read_text(std::filesystem::u8path(argv[2]));
+        const Bytes target(text.begin(), text.end());
+        Bytes recipe;
+        RecipeStats stats;
+        const auto start = std::chrono::steady_clock::now();
+        if (!encode_run_recipe(bases, target, recipe, stats, error)) {
+            std::cerr << error << "\n";
+            return 1;
+        }
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+        uLongf packed = compressBound(static_cast<uLong>(recipe.size()));
+        Bytes z(packed);
+        compress2(z.data(), &packed, recipe.data(), static_cast<uLong>(recipe.size()), 9);
+        std::ofstream(std::filesystem::u8path(argv[3]), std::ios::binary)
+            .write(reinterpret_cast<const char*>(recipe.data()), static_cast<std::streamsize>(recipe.size()));
+        std::cout << "salida " << stats.output << " copiados " << stats.copied << " (" << stats.copies << " copias) añadidos "
+                  << stats.added << " (" << stats.adds << ") receta " << recipe.size() << " zlib " << packed << " ms " << ms << "\n";
         return 0;
     }
     // expansion-package <rom> <expansion.g5rp> <carpeta salida> [<expansion.g5rp anterior>]: receta y tablas con su

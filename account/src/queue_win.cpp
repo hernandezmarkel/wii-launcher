@@ -62,9 +62,8 @@ bool bounded_hex(const std::string& text, size_t length) {
 bool valid(const SaveRevision& rev, const SaveBundle& bundle) {
     return valid_user_id(rev.revision_id) && valid_user_id(rev.device_id) &&
            (rev.parent_id.empty() || valid_user_id(rev.parent_id)) && rev.parent_id != rev.revision_id &&
-           (rev.game_id == "mp9" || rev.game_id == "wiiparty") && bounded_hex(rev.slot_id, 8) &&
-           rev.compatibility.size() > 7 && rev.compatibility.size() <= 87 &&
-           rev.compatibility.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:._-") == rev.compatibility.npos &&
+           valid_save_coordinates(rev.game_id, rev.slot_id) && valid_compatibility(rev.compatibility) &&
+           (rev.data_sha256.empty() || bounded_hex(rev.data_sha256, 64)) &&
            !bundle.bytes.empty() && bundle.bytes.size() <= kMaxSaveBytes && rev.byte_size == bundle.bytes.size() &&
            bounded_hex(rev.sha256, 64) && bundle.sha256 == rev.sha256 && upd::sha256_hex(bundle.bytes) == rev.sha256;
 }
@@ -93,6 +92,7 @@ bool persist(const fs::path& path, const std::string& owner, const Pending& save
     header.set("slot", r.slot_id);
     header.set("compatibility", r.compatibility);
     header.set("sha256", r.sha256);
+    if (!r.data_sha256.empty()) header.set("data", r.data_sha256);
     header.set("size", static_cast<uint64_t>(r.byte_size));
     header.set("attempts", saved.attempts);
     header.set("retry_at", saved.retry_at);
@@ -140,7 +140,7 @@ bool read(const fs::path& file, const std::string& owner, Pending& saved, std::s
     if (!stream.read(body.bytes.data(), static_cast<std::streamsize>(size)) || stream.peek() != EOF)
         return failure(error, "La copia pendiente está incompleta.");
     SaveRevision rev{id, json["parent"].str(), json["device"].str(), json["game"].str(), json["slot"].str(),
-                     json["compatibility"].str(), body.sha256, static_cast<size_t>(size)};
+                     json["compatibility"].str(), body.sha256, static_cast<size_t>(size), json["data"].str()};
     if (!valid(rev, body)) return failure(error, "La copia pendiente tiene una huella incorrecta.");
     saved = {std::move(rev), std::move(body), retries, when, terminal};
     return true;
@@ -168,7 +168,8 @@ bool SaveQueue::enqueue(const SaveRevision& revision, const SaveBundle& bundle, 
         if (!read(it->path(), owner_, existing, error)) return false;
         const auto& old = existing.revision;
         if (old.game_id == revision.game_id && old.slot_id == revision.slot_id &&
-            old.parent_id == revision.parent_id && old.sha256 == revision.sha256 && old.compatibility == revision.compatibility)
+            old.parent_id == revision.parent_id && old.sha256 == revision.sha256 && old.compatibility == revision.compatibility &&
+            old.data_sha256 == revision.data_sha256)
             return true;
     }
     if (ec || count >= kMaxQueued) return failure(error, "La cola local de guardados está llena o no se puede leer.");
@@ -209,7 +210,8 @@ QueueResult SaveQueue::process_next(CloudClient& cloud, const Session& session, 
         const auto& r = saved.revision;
         const SaveTarget target{{}, r.game_id, r.slot_id, r.compatibility};
         auto state = cloud.head(session, target).state;
-        if (state == SaveState::Missing || state == SaveState::Ok) state = cloud.push(session, r, saved.bundle).state;
+        if (state == SaveState::Missing || state == SaveState::Ok)
+            state = (r.game_id == "pokemon" ? cloud.push_v2(session, r, saved.bundle) : cloud.push(session, r, saved.bundle)).state;
 
         const auto id = r.revision_id;
         if (state == SaveState::Ok) {
