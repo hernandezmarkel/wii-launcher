@@ -328,6 +328,16 @@ void PokemonCloud::tick() {
             continue;
         }
         newest = std::max(newest, l->last_sync);
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            auto& st = view_.slots[s.id];
+            st.slot_id = s.id;
+            st.game_uuid = l->game_uuid;
+            st.last_sync = l->last_sync;
+            st.last_revision = l->baseline_revision;
+            if (st.state == LinkState::Unlinked || st.state == LinkState::OtherAccount)
+                st.state = l->conflict_head.empty() ? LinkState::Synced : LinkState::Conflict;
+        }
         const auto folder = folder_of(s);
         auto& w = watches_[l->folder_key];
         const auto save = mtime(folder / "save.bin"), run = mtime(folder / "random" / "run.json");
@@ -746,7 +756,7 @@ void PokemonCloud::link(const std::string& slot_id) {
             }
         }
         feedback(same ? "Partida vinculada y comprobada: la copia de la nube rehace exactamente esta partida. Copia previa en " +
-                            backup.u8string()
+                            fs::path(backup).make_preferred().u8string()
                       : "Partida vinculada, pero la comprobación de la copia falló (" + message + "). Tu partida local no se ha tocado.",
                  !same);
         refresh_games();

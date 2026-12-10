@@ -247,14 +247,31 @@ void PokemonUi::View::saves_cloud_real() {
 
     // Partidas de este PC.
     section("Partidas de este PC");
-    bool any = false;
+    // Primero las vinculadas, después las que tienen guardado y al final las que aún no se han guardado nunca.
+    std::vector<std::pair<int, const SaveSlot*>> order;
     for (const auto& slot : slots) {
         if (!cloud_edition(slot.edition) || slot.state == SlotState::Trash) continue;
-        any = true;
+        const auto it = v.slots.find(slot.id);
+        const bool linked = it != v.slots.end() && it->second.state != LinkState::Unlinked && it->second.state != LinkState::OtherAccount;
+        std::error_code ec;
+        const bool saved = fs::exists(store.folder(slot) / "save.bin", ec);
+        order.push_back({linked ? 0 : saved ? 1 : 2, &slot});
+    }
+    std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const bool any = !order.empty();
+    for (const auto& [rank, slot_ptr] : order) {
+        const auto& slot = *slot_ptr;
         const auto it = v.slots.find(slot.id);
         const auto st = it == v.slots.end() ? cloud::SlotStatus{} : it->second;
         ImGui::PushID(slot.id.c_str());
-        body((slot.name + " · " + edition_name(slot.edition)).c_str(), false);
+        const std::string edition = edition_name(slot.edition);
+        body((slot.name.find(edition) == std::string::npos ? slot.name + " · " + edition : slot.name).c_str(), false);
+        if (rank == 2) {
+            caption("Aún sin guardado: guarda una vez en el juego para poder vincularla.");
+            ImGui::Separator();
+            ImGui::PopID();
+            continue;
+        }
         std::string line = state_text(st.state);
         if (st.last_sync) line += " · " + local_time(st.last_sync);
         status(line.c_str(), st.state == LinkState::Conflict || st.state == LinkState::Error);
@@ -312,7 +329,8 @@ void PokemonUi::View::saves_cloud_real() {
     else if (v.games.empty()) body("Aún no has subido ninguna partida.");
     for (const auto& game : v.games) {
         ImGui::PushID(game.game_uuid.c_str());
-        body((game.name + " · " + edition_name(game.edition)).c_str(), false);
+        const std::string game_edition = edition_name(game.edition);
+        body((game.name.find(game_edition) == std::string::npos ? game.name + " · " + game_edition : game.name).c_str(), false);
         caption(("Último avance subido: " + server_time(game.updated_at) +
                  (game.local_slot.empty() ? " · No está en este PC" : " · También en este PC")).c_str());
         if (game.local_slot.empty() && button("Descargar a este PC", true, !v.busy && !playing.count(game.edition)))

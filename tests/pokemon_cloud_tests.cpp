@@ -16,6 +16,7 @@
 #include "wl/pokemon/savedit/sav5.h"
 #include "wl/pokemon/slots.h"
 #include "wl/mods/json.h"
+#include "wl/mods/safe_path.h"
 #include "wl/update.h"
 
 #include <chrono>
@@ -586,9 +587,41 @@ int live() {
     return failures ? 1 : 0;
 }
 
+// Prepara una instalación aislada para revisar la interfaz: cuenta sintética con sesión guardada y las partidas
+// de la lista vinculadas. Solo contra el Supabase local y solo en carpetas temporales.
+int demo(const fs::path& saves, const fs::path& accounts_dir, const std::string& email) {
+    const auto cfg = account::Config::from_environment();
+    if (cfg.origin.rfind("http://127.0.0.1:", 0) != 0 || !mods::is_within(fs::temp_directory_path(), saves) ||
+        !mods::is_within(fs::temp_directory_path(), accounts_dir))
+        return 2;
+    auto http = upd::make_winhttp_client();
+    account::AuthClient(*http, cfg).sign_up(email, kPassword);
+    account::AccountService accounts(cfg, accounts_dir, {});
+    settled(accounts);
+    accounts.sign_in(email, kPassword, false);
+    if (!settled(accounts) || !accounts.view().signed_in) return 1;
+    accounts.set_alias("Markel");
+    settled(accounts);
+    PokemonCloud cloud(accounts, environment(saves), {});
+    SlotStore store;
+    store.root = saves;
+    std::string error;
+    if (!store.load(error)) return 1;
+    cloud.set_slots(store.slots);
+    wait_until([&] { return cloud.view().signed_in; }, 30);
+    for (const auto& s : store.slots) {
+        if (s.mode != Mode::Randomlocke || !fs::exists(store.folder(s) / "save.bin")) continue;
+        cloud.link(s.id);
+        idle(cloud, 600);
+        std::cout << s.id << ": " << cloud.view().message << '\n';
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--live") return live();
+    if (argc == 5 && std::string(argv[1]) == "--demo") return demo(fs::u8path(argv[2]), fs::u8path(argv[3]), argv[4]);
     return local();
 }

@@ -225,6 +225,11 @@ void PokemonUi::View::init_library() {
                 slots = store.slots;
                 real_slots = true;
                 if (!slots.empty()) last_slot = slots.front().id;
+                // Capturas y pruebas: abrir directamente «Partidas → Copias y nube».
+                if (const char* start = std::getenv("WL_POKEMON_START"); start && std::string(start) == "copias") {
+                    screen = Screen::Saves;
+                    save_filter = 4;
+                }
             } else {
                 notice = "No se pudo leer la lista de partidas: " + error;
             }
