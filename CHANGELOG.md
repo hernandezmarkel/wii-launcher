@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.2.4] - 2026-12-10
+
+- Las descripciones de los movimientos y habilidades nuevos ya caben enteras en sus ventanas. Las Randomlockes que ya tienes se corrigen solas al abrirlas (con copia previa; el guardado no se toca).
+- Activar a mano el paquete de expansión 139b desde una expansión anterior a la 139 ya no da «La migración requiere dos paquetes…»: se activa el paquete entero.
+
 ## [1.1.0-beta.2.3] - 2026-12-10
 
 - Corregida la pantalla negra antes del barco tras la segunda medalla con el C-Gear encendido: la partida empieza siempre con él apagado. Requiere «Actualizar port». No enciendas el C-Gear durante la partida.
