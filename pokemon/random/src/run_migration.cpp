@@ -66,6 +66,93 @@ void recover_story_repair(const fs::path& dir, const mods::Json& manifest) {
     }
 }
 
+// Reparte las descripciones de movimientos y habilidades nuevos en run.g5rp (rand::fit_descriptions). Si algo falla,
+// la partida sigue igual y se vuelve a intentar en la siguiente apertura.
+void fit_run_descriptions(const fs::path& dir, const fs::path& rom, mods::Json& manifest, rand::Bytes& text) {
+    std::error_code ec;
+    const auto patch_file = dir / "run.g5rp", json_file = dir / "run.json";
+    const auto new_patch = dir / "run.g5rp.nuevo", new_json = dir / "run.json.nuevo";
+    const auto skip = [&](const std::string& why) { log_line(dir, "descripciones no ajustadas: " + why); };
+    rand::Bytes before;
+    std::string error;
+    if (!read_all(patch_file, before)) return skip("no se pudo leer el parche.");
+    const auto before_sha = rand::sha256_hex(before.data(), before.size());
+    if (before_sha != manifest["patchSha256"].str()) return;  // el lanzador avisa del parche dañado
+    rand::NdsRom installed;
+    if (!installed.open(rom, error) || !installed.apply_patch(before, error)) return skip(error);
+    const auto text_id = installed.file_id("a/0/0/2");
+    rand::Bytes raw;
+    rand::Narc narc;
+    if (!text_id || !installed.read_file(*text_id, raw) || !narc.parse(raw)) return skip("no se pudieron leer los textos.");
+    const auto original_files = narc.files;
+    const int changed = rand::fit_descriptions(narc.files);
+    // Solo cambia el manifiesto en memoria si se escribió en el disco.
+    const auto write_manifest = [&](mods::Json updated) {
+        updated.set("descriptionsFit", 1);
+        const auto json = updated.pretty();
+        if (!write_all(new_json, json.data(), json.size())) { fs::remove(new_json, ec); return false; }
+        fs::rename(new_json, json_file, ec);
+        if (ec) { fs::remove(new_json, ec); return false; }
+        manifest = std::move(updated);
+        text.assign(json.begin(), json.end());
+        return true;
+    };
+    if (changed == 0) {
+        if (write_manifest(manifest)) log_line(dir, "descripciones: ya cabían, sin cambios.");
+        return;
+    }
+    for (std::size_t i = 0; i < narc.files.size(); ++i)
+        if (i != 375 && i != 402 && narc.files[i] != original_files[i]) return skip("cambió otro banco de textos.");
+    rand::RomPatch output(installed);
+    if (!output.replace_file(*text_id, narc.build(), error)) return skip(error);
+    const auto patch = output.serialize();
+
+    // Verificación: con el parche nuevo solo cambia a/0/0/2 y el código queda igual.
+    rand::NdsRom fitted;
+    if (!fitted.open(rom, error) || !fitted.apply_patch(patch, error)) return skip(error);
+    if (fitted.file_count() != installed.file_count()) return skip("cambió el número de archivos.");
+    for (std::size_t id = 0; id < installed.file_count(); ++id) {
+        rand::Bytes x, y;
+        installed.read_file(static_cast<std::uint16_t>(id), x);
+        fitted.read_file(static_cast<std::uint16_t>(id), y);
+        if (id == *text_id) {
+            rand::Narc check;
+            if (!check.parse(y) || check.files != narc.files) return skip("los textos nuevos no se verificaron.");
+        } else if (x != y) {
+            return skip("la verificación encontró otro archivo distinto (" + std::to_string(id) + ").");
+        }
+    }
+    for (const auto& [at, data] : installed.overlay())
+        if (at & rand::RomPatch::kArm9Range) {
+            const auto it = fitted.overlay().find(at);
+            if (it == fitted.overlay().end() || it->second != data) return skip("cambió un rango de código.");
+        }
+
+    const auto backup = dir / "respaldo-descripciones";
+    if (!fs::exists(backup / "run.json", ec)) {
+        fs::create_directories(backup, ec);
+        if (ec || !write_all(backup / "run.g5rp", before.data(), before.size()) ||
+            sha_file(backup / "run.g5rp") != before_sha || !write_all(backup / "run.json", text.data(), text.size()))
+            return skip("no se pudo crear la copia de seguridad.");
+    }
+    const auto after_sha = rand::sha256_hex(patch.data(), patch.size());
+    if (!write_all(new_patch, patch.data(), patch.size()) || sha_file(new_patch) != after_sha) {
+        fs::remove(new_patch, ec);
+        return skip("no se pudo escribir el parche nuevo.");
+    }
+    auto updated = manifest;
+    updated.set("descriptionsOriginalPatchSha256", before_sha);
+    updated.set("patchSha256", after_sha);
+    // run.json primero: si se corta antes del segundo renombrado, la recuperación de arriba lo termina.
+    if (!write_manifest(std::move(updated))) {
+        fs::remove(new_patch, ec);
+        return skip("no se pudo activar la versión nueva.");
+    }
+    fs::rename(new_patch, patch_file, ec);
+    log_line(dir, "descripciones ajustadas (" + std::to_string(changed) + "): " + before_sha + " -> " + after_sha +
+                      (ec ? ". Renombrado pendiente." : "."));
+}
+
 }  // namespace
 
 std::string story_items_problem(const fs::path& dir) {
@@ -226,6 +313,10 @@ bool prepare_random_run(const fs::path& dir, const fs::path& rom, std::string& m
         }
         error.clear();
     }
+
+    // Descripciones cortadas: los textos de movimientos y habilidades nuevos se partían por letras y no cabían en
+    // sus ventanas. Solo se reescriben dos bancos de a/0/0/2 (375 y 402); guardado y datos de la partida intactos.
+    if (!manifest.has("descriptionsFit")) fit_run_descriptions(dir, rom, manifest, text);
 
     pokemon::RandomConfig config;
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return true;

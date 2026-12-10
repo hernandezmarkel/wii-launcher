@@ -273,6 +273,11 @@ std::string story_item_collision_message(const Bytes& items_table);
 bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original, const Bytes& current_items,
                                 Bytes& patch, Bytes& items, std::string& error);
 
+// Descripciones de movimientos (3 líneas de 232 px) y habilidades nuevas (2 líneas de 143 px) repartidas por la
+// anchura real de la fuente; las que no caben usan una versión corta. Trabaja sobre los archivos de a/0/0/2 y
+// devuelve cuántas cambió. `unfit` recibe las que siguen sin caber (no se tocan).
+int fit_descriptions(std::vector<Bytes>& text_files, std::vector<std::string>* unfit = nullptr);
+
 // 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.
 int expansion_ability_format(const Bytes& table);
 

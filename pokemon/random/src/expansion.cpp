@@ -2715,6 +2715,7 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
         text.files.at(375) = encode_gen5_raw(short_bank, text.files.at(375));
         text.files.at(396) = encode_gen5_raw(info_bank, text.files.at(396));
     }
+    fit_descriptions(text.files);
     // Gen IX: el granizo pasa a ser nieve (el runtime, capacidad 35, quita el daño y sube la Defensa de los de tipo
     // Hielo). Los textos de combate solo cambian si coinciden con los originales en español.
     for (const std::size_t file : {std::size_t{17}, std::size_t{19}}) {
@@ -3243,6 +3244,135 @@ bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original,
         return false;
     patch = output.serialize();
     return true;
+}
+
+namespace {
+
+struct ShortDescription {
+    char kind;  // 'm' movimiento (número nacional), 'a' habilidad
+    int id;
+    const char* text;
+};
+constexpr ShortDescription kShortDescriptions[] = {
+#include "descripciones_cortas.inc"
+};
+
+// Avance de la fuente principal (a/0/2/3, archivo 0) de U+0020 a U+00FF; 0 = sin glifo.
+constexpr std::uint8_t kGlyphWidth[224] = {
+    4, 5, 6, 6, 7, 6, 6, 5, 5, 5, 6, 6, 5, 5, 5, 6, 6, 5, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 6, 5, 6,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 6, 5, 6, 6,
+    5, 6, 6, 6, 6, 6, 5, 6, 6, 3, 6, 6, 4, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 7, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 4, 0, 0, 0, 0, 0, 6, 8, 0, 6, 6, 0, 0, 0, 0, 5, 11, 0, 0, 5, 0, 9, 0, 0, 0, 6, 6, 0, 0, 0, 6,
+    6, 6, 6, 6, 6, 6, 10, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 11, 7, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 6, 6, 6, 6, 10, 6, 6, 6, 6, 6, 4, 4, 4, 4, 6, 6, 6, 6, 6, 6, 6, 11, 6, 6, 6, 6, 6, 6, 6, 6};
+
+int glyph_width(std::uint16_t c) {
+    if (c >= 0x20 && c < 0x100 && kGlyphWidth[c - 0x20]) return kGlyphWidth[c - 0x20];
+    return c == 0x2026 ? 12 : 6;
+}
+
+// Reparte las palabras (separadas por espacios o saltos) en líneas de como mucho `max_width` píxeles.
+std::vector<TextChars> wrap_pixels(const TextChars& text, int max_width) {
+    std::vector<TextChars> lines;
+    TextChars line, word;
+    const auto width = [](const TextChars& s) { int w = 0; for (auto c : s) w += glyph_width(c); return w; };
+    const auto flush_word = [&] {
+        if (word.empty()) return;
+        TextChars joined = line;
+        if (!joined.empty()) joined.push_back(u' ');
+        joined.insert(joined.end(), word.begin(), word.end());
+        if (!line.empty() && width(joined) > max_width) {
+            lines.push_back(line);
+            line = word;
+        } else {
+            line = joined;
+        }
+        word.clear();
+    };
+    for (auto c : text) {
+        if (c == 0xFFFF) break;
+        if (c == u' ' || c == 0xFFFE || c == u'\n') flush_word();
+        else word.push_back(c);
+    }
+    flush_word();
+    if (!line.empty()) lines.push_back(line);
+    return lines;
+}
+
+TextChars join_lines(const std::vector<TextChars>& lines) {
+    TextChars out;
+    for (std::size_t i = 0; i < lines.size(); ++i) {
+        if (i) out.push_back(0xFFFE);
+        out.insert(out.end(), lines[i].begin(), lines[i].end());
+    }
+    out.push_back(0xFFFF);
+    return out;
+}
+
+const char* short_description(char kind, int id) {
+    for (const auto& d : kShortDescriptions)
+        if (d.kind == kind && d.id == id) return d.text;
+    return nullptr;
+}
+
+bool placeholder(const TextChars& s) {
+    const auto plain = plain_name(s);
+    return plain.empty() || plain == TextChars{u'-'};
+}
+
+}  // namespace
+
+int fit_descriptions(std::vector<Bytes>& files, std::vector<std::string>* unfit) {
+    constexpr std::size_t kAbilityShort = 375, kAbilityInfo = 396;
+    constexpr int kMoveWidth = 232, kMoveLines = 3, kAbilityWidth = 143, kAbilityLines = 2;
+    int changed = 0;
+    if (files.size() > kMoveDescriptions) {
+        auto bank = decode_gen5_raw(files[kMoveDescriptions]);
+        bool touched = false;
+        for (std::size_t index = kExpansionFirstMoveIndex; index < bank.size(); ++index) {
+            if (placeholder(bank[index])) continue;
+            const int number = static_cast<int>(index) - kExpansionFirstMoveIndex + kExpansionFirstMoveNumber;
+            const char* replacement = short_description('m', number);
+            const auto lines = wrap_pixels(replacement ? to_gen5_chars(replacement) : bank[index], kMoveWidth);
+            if (lines.empty() || static_cast<int>(lines.size()) > kMoveLines) {
+                if (unfit) unfit->push_back("movimiento " + std::to_string(number));
+                continue;
+            }
+            auto fitted = join_lines(lines);
+            if (fitted != bank[index]) { bank[index] = std::move(fitted); touched = true; ++changed; }
+        }
+        if (touched) files[kMoveDescriptions] = encode_gen5_raw(bank, files[kMoveDescriptions]);
+    }
+    if (files.size() > kAbilityInfo) {
+        auto bank = decode_gen5_raw(files[kAbilityShort]);
+        const auto info = decode_gen5_raw(files[kAbilityInfo]);
+        bool touched = false;
+        for (std::size_t id = kGen5Abilities + 1; id < bank.size(); ++id) {
+            if (placeholder(bank[id]) || static_cast<int>(id) == kDragonsMaw) continue;
+            TextChars source = bank[id];
+            if (const char* replacement = short_description('a', static_cast<int>(id))) {
+                source = to_gen5_chars(replacement);
+            } else if (id < info.size() && !placeholder(info[id])) {
+                // El texto completo está en la ficha («Nombre: descripción»); el corto pudo quedar cortado.
+                const auto& full = info[id];
+                for (std::size_t at = 0; at + 1 < full.size(); ++at)
+                    if (full[at] == u':' && (full[at + 1] == u' ' || full[at + 1] == 0xFFFE)) {
+                        source.assign(full.begin() + static_cast<std::ptrdiff_t>(at + 2), full.end());
+                        break;
+                    }
+            }
+            const auto lines = wrap_pixels(source, kAbilityWidth);
+            if (lines.empty() || static_cast<int>(lines.size()) > kAbilityLines) {
+                if (unfit) unfit->push_back("habilidad " + std::to_string(id));
+                continue;
+            }
+            auto fitted = join_lines(lines);
+            if (fitted != bank[id]) { bank[id] = std::move(fitted); touched = true; ++changed; }
+        }
+        if (touched) files[kAbilityShort] = encode_gen5_raw(bank, files[kAbilityShort]);
+    }
+    return changed;
 }
 
 }  // namespace wl::pokemon::rand
