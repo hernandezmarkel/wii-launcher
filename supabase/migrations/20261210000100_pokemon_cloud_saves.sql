@@ -64,9 +64,20 @@ create trigger account_pokemon_games_touch before update on public.account_pokem
 create policy account_pokemon_games_select_own on public.account_pokemon_games
     for select to authenticated using ((select auth.uid()) = user_id);
 create policy account_pokemon_games_insert_own on public.account_pokemon_games
-    for insert to authenticated with check (
-        (select auth.uid()) = user_id
-        and (select count(*) from public.account_pokemon_games as g where g.user_id = (select auth.uid())) < 200);
+    for insert to authenticated with check ((select auth.uid()) = user_id);
+-- Límite de 200 partidas por cuenta. Va en un disparador: una subconsulta a la propia tabla dentro de la política
+-- provoca recursión infinita de RLS (42P17).
+create function public.account_pokemon_games_limit() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+    if (select count(*) from public.account_pokemon_games as g where g.user_id = new.user_id) >= 200 then
+        raise exception 'account_pokemon_games: límite de partidas alcanzado' using errcode = 'check_violation';
+    end if;
+    return new;
+end;
+$$;
+create trigger account_pokemon_games_limit before insert on public.account_pokemon_games
+    for each row execute function public.account_pokemon_games_limit();
 create policy account_pokemon_games_update_own on public.account_pokemon_games
     for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 

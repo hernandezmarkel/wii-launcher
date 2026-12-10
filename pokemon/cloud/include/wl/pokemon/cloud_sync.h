@@ -153,6 +153,7 @@ private:
     std::deque<std::function<void()>> jobs_;
     bool stop_ = false;
     CloudView view_;
+    std::string view_user_;  // cuenta a la que corresponde view_
     std::vector<SaveSlot> slots_;
     std::set<std::string> running_;
     std::vector<SaveSlot> new_slots_;

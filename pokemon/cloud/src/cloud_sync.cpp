@@ -77,8 +77,15 @@ PokemonCloud::~PokemonCloud() {
 }
 
 CloudView PokemonCloud::view() const {
+    const auto current = accounts_.session().user_id;
     std::lock_guard<std::mutex> lock(mutex_);
-    return view_;
+    if (current == view_user_) return view_;
+    // La cuenta acaba de cambiar y el hilo aún no lo ha procesado: nada de la cuenta anterior se muestra.
+    CloudView fresh;
+    fresh.configured = view_.configured;
+    fresh.busy = true;
+    fresh.activity = current.empty() ? "" : "Cargando tus partidas…";
+    return fresh;
 }
 
 void PokemonCloud::post(std::function<void()> job) {
@@ -272,6 +279,7 @@ void PokemonCloud::on_session(const account::Session& session) {
     next_retry_ = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        view_user_ = user_;
         view_.signed_in = !user_.empty();
         view_.slots.clear();
         view_.games.clear();
@@ -969,12 +977,12 @@ bool PokemonCloud::restore(const std::string& game_uuid, const std::string& revi
         slots_.push_back(target);
         new_slots_.push_back(target);
     }
-    // Copia local tal como la ve ahora este PC (misma ficha): si coincide con la descargada no habrá subida extra.
+    // Línea base = la copia tal como la empaqueta este PC (puede diferir de la descargada solo en la ficha, p. ej. el
+    // nombre de la carpeta). Así «sin cambios aquí» se reconoce después aunque la carpeta local tenga otro nombre.
     Ficha local;
     std::string local_bundle, why;
     link.baseline_sha = bundle.sha256;
-    if (snapshot(target, link, local, local_bundle, why) && sha256(local_bundle) != bundle.sha256)
-        link.baseline_sha = bundle.sha256;  // la diferencia (p. ej. el nombre de la carpeta) se subirá como revisión nueva
+    if (snapshot(target, link, local, local_bundle, why)) link.baseline_sha = sha256(local_bundle);
     save_links();
     auto& w = watches_[link.folder_key];
     w.save = mtime(folder / "save.bin");

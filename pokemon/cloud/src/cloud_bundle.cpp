@@ -350,7 +350,11 @@ void recover_swaps(const fs::path& state_root) {
             if (!backup.empty() && fs::exists(backup, e2)) move_dir(backup, folder);
             else if (fs::exists(staged, e2)) move_dir(staged, folder);
         }
-        if (fs::exists(folder, e2)) fs::remove(journal, e2);
+        if (fs::exists(folder, e2)) {
+            // Una copia preparada que no llegó a activarse ya no sirve: la buena sigue en la nube.
+            if (j["staged"].str().rfind(".nube-", 0) == 0 && fs::exists(staged, e2)) fs::remove_all(staged, e2);
+            fs::remove(journal, e2);
+        }
     }
 }
 
