@@ -6,6 +6,10 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.2] - 2026-12-10
+
+- Al recuperar de la nube una Randomlocke creada con otra versión de la expansión, el launcher la descarga solo y la rehace con tu ROM. Ya no hace falta copiarla a mano desde el otro PC.
+
 ## [1.1.0-beta.3.1] - 2026-12-10
 
 - Cuenta de Erronka Ports para tus partidas de Pokémon: en Partidas → «Copias y nube» vincula tus partidas de Blanco 2 y Negro 2 y continúalas en otro PC. Se sincronizan solas al guardar y al cerrar el juego.
