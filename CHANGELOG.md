@@ -8,7 +8,7 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [1.1.0-beta.3.3] - 2026-12-10
 
-- Coliseo privado entre dos Randomlockes distintas: cada Pokémon combate con sus propios datos. Si los dos equipos comparten especie o movimiento con datos distintos, mandan los del anfitrión.
+- Coliseo privado entre dos Randomlockes distintas: cada Pokémon combate con sus propios datos, también los tipos si la especie se repite. Solo un movimiento repetido con datos distintos usa los del anfitrión.
 - Los dos jugadores necesitan esta versión y la misma expansión.
 - Tras actualizar, pulsa «Actualizar port» en Negro 2 y Blanco 2 (unos minutos).
 
