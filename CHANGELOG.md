@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.3] - 2026-12-10
+
+- Coliseo privado entre dos Randomlockes distintas: cada Pokémon combate con sus propios datos (tipos, estadísticas, movimientos). Si los dos equipos tienen la misma especie o el mismo movimiento con datos distintos, se usan los del anfitrión. Los dos jugadores necesitan esta versión y la misma expansión.
+- Tras actualizar, pulsa «Actualizar port» en Negro 2 y Blanco 2 (unos minutos).
+
 ## [1.1.0-beta.3.2] - 2026-12-10
 
 - Al recuperar de la nube una Randomlocke creada con otra versión de la expansión, el launcher la descarga solo y la rehace con tu ROM. Ya no hace falta copiarla a mano desde el otro PC.
