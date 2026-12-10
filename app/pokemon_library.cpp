@@ -228,6 +228,7 @@ void PokemonUi::View::init_library() {
             } else {
                 notice = "No se pudo leer la lista de partidas: " + error;
             }
+            cache_root = config->data_dir;
             port = make_gen5_adapter(std::move(*config));
         }
 #ifdef WL_POKEMON_DEV
@@ -264,6 +265,7 @@ Capabilities PokemonUi::View::capabilities() const {
 }
 void PokemonUi::View::tick_library() {
     tick_random();
+    if (!mock_active()) cloud_tick();
     std::optional<FileSelection> found;
     {
         std::lock_guard lock(picker->mutex);
@@ -328,6 +330,7 @@ void PokemonUi::View::tick_library() {
                                                        event.message.find("«Reparar el Mapa»") != std::string::npos))
                     notice = event.message;
                 if (event.kind == EventKind::Exited && event.message.rfind("El juego ", 0) == 0) notice = event.message;
+                if (event.kind == EventKind::Exited) cloud_exited(event.edition);
             }
         }
     }
@@ -800,12 +803,7 @@ void PokemonUi::View::saves() {
     section(slot.name.c_str(), slot_states[static_cast<int>(slot.state)]);
     if (slot.state == SlotState::Active) {
         const auto index = static_cast<std::size_t>(edition - editions.data());
-        if (button("Continuar partida", true, installs[index].state == PortState::Ready && !installs[index].operation)) {
-            edition_index = index;
-            notice.clear();
-            if (submit(PortAction::Play, real_slots ? slot_folder(slot) : slot.id, slot.mode == Mode::Randomlocke))
-                last_slot = slot.id;
-        }
+        continue_button(slot, index);
         if (real_slots && !mock_active() && slot.mode != Mode::Dualocke && port
             && port->capabilities(*edition).direct_coliseum) {
             const auto& install = installs[index];
@@ -898,6 +896,8 @@ void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) 
         notice.clear();
         if (submit(PortAction::Play, slot_folder(slot), slot.mode == Mode::Randomlocke, std::move(config))) {
             last_slot = slot.id;
+            playing[slot.edition] = slot.id;
+            if (cloud) cloud->set_running(slot.id, true);
             ImGui::CloseCurrentPopup();
         }
     }
@@ -907,6 +907,11 @@ void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) 
 }
 
 void PokemonUi::View::saves_cloud() {
+    if (!mock_active()) {
+        saves_cloud_real();
+        if (!notice.empty()) status(notice.c_str());
+        return;
+    }
     section("Copias y sincronización");
     body("El guardado local se sincronizará al guardar y al cerrar. Los archivos en uso requieren una copia consistente.");
     if (!mock_active()) {

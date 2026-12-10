@@ -10,6 +10,7 @@ struct ImFont;
 namespace wl {
 
 class Prefs;
+namespace account { class AccountService; }
 
 class PokemonUi {
 public:
@@ -20,6 +21,9 @@ public:
     void draw(ImFont* normal, ImFont* strong, float scale);
     void drop(const char* file);
     bool busy() const;
+    // Cuenta de Erronka Ports para la nube de partidas (nulo = sin cuenta). shutdown_cloud antes de destruirla.
+    void set_accounts(account::AccountService* accounts);
+    void shutdown_cloud();
 
 private:
     struct View;

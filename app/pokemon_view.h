@@ -7,6 +7,7 @@
 #include "wl/pokemon/rand/expansion_package.h"
 #include "wl/pokemon/rand/gen5.h"
 #include "wl/pokemon/slots.h"
+#include "wl/pokemon/cloud_sync.h"
 
 namespace wl::pokemon::savedit { struct SlotRef; }
 
@@ -266,6 +267,26 @@ struct PokemonUi::View {
     pokemon::Capabilities capabilities() const;
     pokemon::RandomConfig seed_config() const;
     pokemon::PortAdapter* adapter();
+    // Nube de partidas (pokemon_cloud.cpp): cuenta de Erronka Ports, vínculos, sincronización y conflictos.
+    struct CloudRoms {
+        std::mutex mutex;
+        std::map<std::string, std::pair<std::filesystem::path, std::string>> by_edition;  // ROM e identidad
+    };
+    account::AccountService* accounts = nullptr;
+    std::unique_ptr<pokemon::cloud::PokemonCloud> cloud;
+    std::shared_ptr<CloudRoms> cloud_roms = std::make_shared<CloudRoms>();
+    std::filesystem::path cache_root;
+    std::string cloud_slots_sig, pending_play, gate_failed, cloud_confirm, cloud_unlink, cloud_pick_uuid, cloud_pick_rev;
+    std::map<std::string, std::string> playing;  // edición → partida abierta
+    double cloud_next_roms = 0;
+    void start_cloud();
+    void cloud_tick();
+    void cloud_refresh_roms();
+    void cloud_exited(const std::string& edition);
+    bool cloud_gates(const pokemon::SaveSlot& slot) const;
+    void play_slot(const pokemon::SaveSlot& slot);
+    void continue_button(const pokemon::SaveSlot& slot, std::size_t index);
+    void saves_cloud_real();
     bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false,
                 std::optional<pokemon::ColiseumOptions> coliseum = {});
     void toggle_favorite();

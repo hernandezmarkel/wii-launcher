@@ -2318,6 +2318,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 400 && (app.mods->snapshot().busy || !app.mods->snapshot().ready); ++i) SDL_Delay(5);
     }
     app.pokemon.init(app.prefs, window, pokemon_preview);
+    app.pokemon.set_accounts(app.accounts.get());
     if (open_pokemon && app.page != Page::Room) {
         app.page = Page::Pokemon;
         app.pokemon.open();
@@ -2531,6 +2532,7 @@ int main(int argc, char** argv) {
         // Mientras alguna comprobación sigue en marcha, otro fotograma cuando termine (wake()).
     }
     if (app.room) app.room->leave();
+    app.pokemon.shutdown_cloud();
     app.accounts.reset();
     ImGui_ImplSDLRenderer3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
