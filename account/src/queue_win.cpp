@@ -254,4 +254,32 @@ bool SaveQueue::acknowledge(const std::string& revision_id, std::string& error) 
     return (fs::remove(path, ec) && !ec) || failure(error, "No se pudo confirmar el avance de la cola local.");
 }
 
+bool SaveQueue::discard_terminal(std::string& error) {
+    error.clear();
+    if (directory_.empty()) return failure(error, "La cola no es válida.");
+    std::error_code ec;
+    if (!fs::exists(directory_, ec)) return !ec;
+    const QueueLock lock(directory_);
+    if (!lock) return failure(error, "Ya hay una operación de sincronización en curso.");
+    for (fs::directory_iterator it(directory_, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->path().extension() != ".pending") continue;
+        Pending saved;
+        if (!read(it->path(), owner_, saved, error)) return false;
+        if (saved.terminal == "conflict" || saved.terminal == "rejected") {
+            std::error_code rm;
+            fs::remove(it->path(), rm);
+            if (rm) return failure(error, "No se pudo retirar una copia pendiente.");
+        }
+    }
+    return !ec || failure(error, "No se pudo leer la cola de guardados.");
+}
+
+bool SaveQueue::has_pending() const {
+    std::error_code ec;
+    if (directory_.empty() || !fs::exists(directory_, ec)) return false;
+    for (fs::directory_iterator it(directory_, ec), end; !ec && it != end; it.increment(ec))
+        if (it->path().extension() == ".pending") return true;
+    return false;
+}
+
 }  // namespace wl::account

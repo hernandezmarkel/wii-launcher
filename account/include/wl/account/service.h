@@ -29,6 +29,10 @@ public:
     AccountService(Config config, const fs::path& data_root, std::function<void()> wake);
     ~AccountService();
     AccountView view() const;
+    // Copia de la sesión activa para otros servicios (p. ej. la nube de Pokémon). Sin token si no hay sesión.
+    Session session() const;
+    const Config& config() const { return config_; }
+    const fs::path& data_root() const { return data_root_; }
 
     void sign_in(std::string email, std::string password, bool register_account);
     void sign_out();
@@ -58,6 +62,9 @@ private:
     void retry_save_uploads();
     void defer_save_upload(const SaveLocation& location);
 
+    void publish_session();
+
+    const Config config_;
     std::unique_ptr<upd::HttpClient> http_;
     AuthClient client_;
     CloudClient cloud_;
@@ -67,6 +74,7 @@ private:
     mutable std::mutex mutex_;
     std::condition_variable changed_;
     AccountView view_;
+    Session shared_session_;
     std::function<void()> job_;
     bool stop_ = false;
 

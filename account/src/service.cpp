@@ -9,7 +9,7 @@
 namespace wl::account {
 
 AccountService::AccountService(Config config, const fs::path& data_root, std::function<void()> wake)
-    : http_(upd::make_winhttp_client()), client_(*http_, config), cloud_(*http_, config),
+    : config_(config), http_(upd::make_winhttp_client()), client_(*http_, config), cloud_(*http_, config),
       data_root_(data_root / upd::sha256_hex(config.origin).substr(0, 24)),
       vault_(data_root_ / "session.dat", config.origin), wake_(std::move(wake)) {
     view_.configured = client_.configured();
@@ -34,6 +34,16 @@ AccountService::~AccountService() {
 AccountView AccountService::view() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return view_;
+}
+
+Session AccountService::session() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return shared_session_;
+}
+
+void AccountService::publish_session() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    shared_session_ = session_;
 }
 
 bool AccountService::post(std::function<void()> job, bool lock_save) {
@@ -90,6 +100,7 @@ void AccountService::account(bool signed_in, std::string alias) {
     }
     view_.signed_in = signed_in;
     view_.local_owner = signed_in ? session_.user_id : std::string{};
+    shared_session_ = signed_in ? session_ : Session{};
     view_.alias = std::move(alias);
 }
 
