@@ -1057,8 +1057,21 @@ void do_play(Shared& s, PortRequest r) {
     if (!res.started) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});
     } else {
-        s.emit({EventKind::Exited, r.edition, r.operation,
-                res.exit == 0 ? "Partida cerrada." : unexpected_exit_text(res.exit)});
+        std::string text = res.exit == 0 ? "Partida cerrada." : unexpected_exit_text(res.exit);
+        if (res.exit != 0 && r.coliseum) {
+            // El Coliseo directo espera al otro jugador antes de abrir el juego: si no llega, dilo claro.
+            std::ifstream f(run_log, std::ios::binary);
+            const std::string log(std::istreambuf_iterator<char>(f), {});
+            if (log.find("no Coliseum peer answered") != std::string::npos)
+                text = r.coliseum->host_address
+                    ? "No se pudo conectar con el anfitrión del Coliseo. Comprueba que ya lo haya abierto, "
+                      "la IP y el puerto, y que su cortafuegos permita Erronka Ports."
+                    : "Nadie se unió al Coliseo en 60 segundos. Comprueba que el otro jugador use tu IP y "
+                      "el mismo puerto, y que el cortafuegos de Windows permita Erronka Ports.";
+            else if (log.find("private battle link:") != std::string::npos)
+                text = "Se perdió la conexión del Coliseo con el otro jugador. Tu partida guardada está a salvo.";
+        }
+        s.emit({EventKind::Exited, r.edition, r.operation, text});
     }
     finish(s, r.edition);
 }

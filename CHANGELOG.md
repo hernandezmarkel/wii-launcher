@@ -6,10 +6,19 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
-## [1.1.0-beta.3] - 2026-12-09
+## [1.1.0-beta.3] - 2026-12-10
 
-- Nuevo editor de partidas «PKHeX» dentro de Pokémon, sin abrir otro programa: equipo, cajas del PC, cada Pokémon (especie, forma, habilidad, objeto, naturaleza y menta, IV/EV, movimientos, origen…), bolsa, entrenador, Pokédex y copias de seguridad. Funciona con partidas originales y Randomlockes, también las de la expansión, usando los datos propios de cada partida.
-- Pulsa «Editar con PKHeX» en la ficha de una partida de Blanco 2 o Negro 2. Abrirla no cambia nada: los cambios se guardan solo al pulsar «Guardar», con el juego cerrado y una copia de seguridad previa que puedes restaurar desde el propio editor.
+- Nuevo editor de partidas «PKHeX» dentro de Pokémon: equipo, cajas, cada Pokémon, bolsa, entrenador, Pokédex y copias de seguridad. Sirve para partidas originales y Randomlockes, también con la expansión.
+- Pulsa «Editar con PKHeX» en la ficha de una partida de Blanco 2 o Negro 2. Abrirla no cambia nada: se guarda solo al pulsar «Guardar», con el juego cerrado y una copia de seguridad previa.
+
+## [1.1.0-beta.2.3] - 2026-12-10
+
+- Corregida la pantalla negra antes del barco tras la segunda medalla con el C-Gear encendido: la partida empieza siempre con él apagado. Requiere «Actualizar port». No enciendas el C-Gear durante la partida.
+- Coliseo directo: la ventana avisa mientras espera al otro jugador y, si no conecta, el launcher dice qué comprobar (IP, puerto y cortafuegos).
+
+## [1.1.0-beta.2.2] - 2026-12-09
+
+- Corregido el cierre o cuelgue del juego al evolucionar un Pokémon y elegir no aprender el movimiento nuevo (tanto «Conservar movimientos antiguos» como «Olvidar» y luego cancelar). Requiere «Actualizar port».
 
 ## [1.1.0-beta.2.1] - 2026-12-09
 
