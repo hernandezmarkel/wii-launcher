@@ -4,12 +4,17 @@
 #include "pokemon_view.h"
 
 #include "wl/account/service.h"
+#include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/run_recipe.h"
+#include "wl/update.h"
 
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdio>
 #include <ctime>
+#include <fstream>
+#include <iterator>
 #include <utility>
 
 namespace wl {
@@ -32,6 +37,80 @@ std::string slots_signature(const std::vector<SaveSlot>& slots) {
              std::to_string(x.icon) + '|' + std::to_string(x.color) + '|' + (x.expansion ? "1" : "0") + '|' +
              std::to_string(x.config_json.size()) + '\n';
     return s;
+}
+
+// Recetas G5RR de los paquetes de expansión: se rehacen con la ROM del jugador (no llevan datos del cartucho).
+constexpr const char* kExpansionRecipes = "https://github.com/hernandezmarkel/wii-launcher/releases/download/gen5-expansion-recetas/";
+
+std::optional<fs::path> fetch_expansion(const fs::path& cache_root, const std::string& edition, const fs::path& rom,
+                                        const std::string& sha256, std::uint64_t size, std::string& message) {
+    namespace rand = pokemon::rand;
+    if (sha256.size() != 64 || sha256.find_first_not_of("0123456789abcdef") != std::string::npos) {
+        message = "Huella de expansión no válida.";
+        return std::nullopt;
+    }
+    std::error_code ec;
+    const auto dir = cache_root / "expansion-nube" / edition;
+    fs::create_directories(dir, ec);
+    const auto target = dir / (sha256 + ".g5rp");
+    if (fs::file_size(target, ec) == size && !ec) {
+        rand::RecipeBase have;
+        std::string error;
+        if (rand::describe_recipe_base(target, rand::RecipeBaseKind::Patch, have, error) && have.sha256 == sha256) return target;
+    }
+    const auto part = dir / (sha256 + ".g5rr.part");
+    auto http = upd::make_winhttp_client();
+    upd::HttpRequest req;
+    req.url = std::string(kExpansionRecipes) + sha256 + ".g5rr";
+    req.to_file = part;
+    req.max_bytes = 256ull * 1024 * 1024;
+    const auto r = upd::fetch(*http, req);
+    if (r.status != 200) {
+        fs::remove(part, ec);
+        message = r.status == 404
+                      ? "La expansión con la que se creó la partida (" + sha256.substr(0, 12) +
+                            ") no está publicada. Cópiala desde el PC donde se creó."
+                      : "No se pudo descargar la expansión de la partida" + (r.error.empty() ? std::string(".") : ": " + r.error);
+        return std::nullopt;
+    }
+    rand::Bytes recipe;
+    {
+        std::ifstream in(part, std::ios::binary);
+        recipe.assign(std::istreambuf_iterator<char>(in), {});
+    }
+    fs::remove(part, ec);
+    rand::RecipeHeader header;
+    if (!rand::read_run_recipe_header(recipe, header, message)) return std::nullopt;
+    if (header.output_sha256 != sha256 || header.output_size != size) {
+        message = "La expansión descargada no es la que pide la partida.";
+        return std::nullopt;
+    }
+    rand::RecipeBase base;
+    if (!rand::describe_recipe_base(rom, rand::RecipeBaseKind::Rom, base, message)) return std::nullopt;
+    std::vector<rand::RecipeBase> matched;
+    if (!rand::match_recipe_bases(header, {base}, matched, message)) return std::nullopt;
+    rand::Bytes output;
+    if (!rand::apply_run_recipe(matched, recipe, output, message)) return std::nullopt;
+    if (rand::sha256_hex(output.data(), output.size()) != sha256) {
+        message = "La expansión rehecha no coincide con su huella. No se usa.";
+        return std::nullopt;
+    }
+    const auto tmp = dir / (sha256 + ".g5rp.tmp");
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out.write(reinterpret_cast<const char*>(output.data()), static_cast<std::streamsize>(output.size())) || !out.flush()) {
+            fs::remove(tmp, ec);
+            message = "No se pudo guardar la expansión descargada.";
+            return std::nullopt;
+        }
+    }
+    fs::rename(tmp, target, ec);
+    if (ec) {
+        fs::remove(tmp, ec);
+        message = "No se pudo guardar la expansión descargada.";
+        return std::nullopt;
+    }
+    return target;
 }
 
 bool cloud_edition(const std::string& edition) { return edition == "pokemon-black-2" || edition == "pokemon-white-2"; }
@@ -103,6 +182,10 @@ void PokemonUi::View::start_cloud() {
     };
     const auto cache = cache_root;
     env.patches = [cache](const std::string& edition) { return cloud::find_patch_bases(cache, edition); };
+    env.fetch_expansion = [cache](const std::string& edition, const fs::path& rom, const std::string& sha256,
+                                  std::uint64_t size, std::string& message) {
+        return fetch_expansion(cache, edition, rom, sha256, size, message);
+    };
     cloud = std::make_unique<cloud::PokemonCloud>(*accounts, std::move(env), [] { wake_cloud(); });
     cloud_slots_sig = slots_signature(slots);
     cloud->set_slots(slots);

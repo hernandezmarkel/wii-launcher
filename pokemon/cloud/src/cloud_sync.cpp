@@ -883,7 +883,36 @@ bool PokemonCloud::rebuild_patch(const std::string& edition, const Ficha& ficha,
         candidates.push_back(base);
     }
     std::vector<rand::RecipeBase> matched;
-    if (!rand::match_recipe_bases(header, candidates, matched, message)) return false;
+    if (!rand::match_recipe_bases(header, candidates, matched, message) && env_.fetch_expansion) {
+        // Falta la expansión con la que se creó: se descarga su receta publicada y se rehace con la ROM local.
+        bool fetched = false;
+        for (const auto& want : header.bases) {
+            if (want.kind != rand::RecipeBaseKind::Patch ||
+                std::any_of(candidates.begin(), candidates.end(), [&](const rand::RecipeBase& c) {
+                    return c.kind == want.kind && c.sha256 == want.sha256 && c.size == want.size;
+                }))
+                continue;
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                view_.activity = "Descargando la expansión con la que se creó la partida…";
+            }
+            if (wake_) wake_();
+            std::string why;
+            const auto path = env_.fetch_expansion(edition, *rom, want.sha256, want.size, why);
+            if (!path) {
+                message = why.empty() ? message : why;
+                return false;
+            }
+            base_cache_[path->u8string()] = {want.sha256, want.size ^ static_cast<std::uint64_t>(mtime(*path).time_since_epoch().count())};
+            candidates.push_back({*path, rand::RecipeBaseKind::Patch, want.sha256, want.size});
+            fetched = true;
+        }
+        if (fetched && !rand::match_recipe_bases(header, candidates, matched, message)) return false;
+        if (!fetched) return false;
+        message.clear();
+    } else if (matched.size() != header.bases.size()) {
+        return false;
+    }
     rand::Bytes out;
     if (!rand::apply_run_recipe(matched, recipe, out, message)) return false;
     if (rand::sha256_hex(out.data(), out.size()) != ficha.patch_sha256) {

@@ -67,6 +67,11 @@ struct Environment {
     std::function<std::string(const std::string& edition)> rom_identity;
     // Parches G5RP locales que pueden servir de base a una receta (expansión, Boundless, copias).
     std::function<std::vector<std::filesystem::path>(const std::string& edition)> patches;
+    // Descarga y rehace con la ROM local el paquete de expansión con esa huella (SHA-256 del .g5rp) si está
+    // publicado. Devuelve la ruta del .g5rp verificado o vacío con el motivo en `message`.
+    std::function<std::optional<std::filesystem::path>(const std::string& edition, const std::filesystem::path& rom,
+                                                       const std::string& sha256, std::uint64_t size, std::string& message)>
+        fetch_expansion;
 };
 
 class PokemonCloud {
