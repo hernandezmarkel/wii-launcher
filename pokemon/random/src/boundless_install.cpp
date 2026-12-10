@@ -175,7 +175,9 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
     std::error_code ec;
     const bool has_active = fs::exists(active, ec);
     if (ec) return "No se pudo consultar la expansión activa.";
-    if (!has_active || replace) {
+    // Paquete completo de esta edición: se activa entero. Las Randomlockes ya creadas llevan su propio parche y la
+    // expansión activa solo se usa al crear partidas nuevas, así que sustituirla no cambia ninguna partida.
+    const auto replace_whole = [&]() -> std::string {
         Gen5Catalog catalog;
         std::vector<int> item_ids;
         if (proposed.overlay().empty() || !load_gen5_catalog(proposed, catalog, error) ||
@@ -186,7 +188,8 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
             return error.empty() ? "El archivo no es un paquete de expansión completo de esta edición. Elige el expansion.g5rp de la "
                                    "misma edición (Blanco 2 o Negro 2), no el parche de una partida." : error;
         return publish_generation(directory, active, patch, icons, items, abilities);
-    }
+    };
+    if (!has_active || replace) return replace_whole();
     if (versioned && active.parent_path().filename().u8string() == generation_id(patch, icons, items, abilities))
         return publish_generation(directory, active, patch, icons, items, abilities);
 
@@ -223,11 +226,14 @@ std::string activate_expansion_items(const fs::path& rom_path, const fs::path& a
         std::all_of(icons.begin() + old_icons.size(), icons.end() - (kAlcremieFormCount - 1),
                     [](auto value) { return value == 0; }) &&
         std::all_of(icons.end() - (kAlcremieFormCount - 1), icons.end(), [](auto value) { return value < 3; });
-    if ((icons != old_icons && !alcremie) || abilities != old_abilities)
-        return "El paquete de objetos requiere los mismos recursos de Pokémon y habilidades que la expansión activa.";
-    if (!installed.apply_patch(old_patch, error) ||
-        !migrate_expansion_items(installed, old_items, proposed, items, merged, merged_items, error, alcremie))
-        return error;
+    // Si el paquete no es una ampliación directa de la activa (por ejemplo, una expansión anterior a la 139 con
+    // megapiedras en los números del Mapa), no se puede migrar objeto a objeto: se activa el paquete entero.
+    if ((icons != old_icons && !alcremie) || abilities != old_abilities) return replace_whole();
+    if (!installed.apply_patch(old_patch, error)) return error;
+    if (!migrate_expansion_items(installed, old_items, proposed, items, merged, merged_items, error, alcremie)) {
+        error.clear();
+        return replace_whole();
+    }
     return publish_generation(directory, active, merged, icons, merged_items, abilities);
 }
 
