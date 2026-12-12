@@ -15,6 +15,44 @@ namespace fs = std::filesystem;
 
 #define CHECK(expr) do { if (!(expr)) { std::cerr << __FILE__ << ":" << __LINE__ << ": " << #expr << '\n'; std::exit(1); } } while (false)
 
+// BUG-07: los registros de las últimas partidas se conservan rotando, con límite de número y de tamaño.
+static void run_log_rotation() {
+    const auto dir = fs::temp_directory_path() / ("wl-rotacion-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const auto log = dir / "pokemon-black-2-run.log";
+    const auto read = [](const fs::path& p) {
+        std::ifstream in(p, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    CHECK(previous_run_log(log, 1).filename() == "pokemon-black-2-run.prev.log");
+    CHECK(previous_run_log(log, 3).filename() == "pokemon-black-2-run.prev-3.log");
+    // Siete partidas seguidas: queda la actual y las cinco anteriores, de la más reciente a la más antigua.
+    for (int session = 1; session <= 7; ++session) {
+        CHECK(rotate_run_logs(log));
+        std::ofstream(log, std::ios::binary) << "partida " << session << '\n';
+    }
+    CHECK(read(log) == "partida 7\n");
+    for (std::size_t k = 1; k <= gen5_previous_logs_kept; ++k)
+        CHECK(read(previous_run_log(log, k)) == "partida " + std::to_string(7 - k) + "\n");
+    CHECK(!fs::exists(previous_run_log(log, gen5_previous_logs_kept + 1)));
+    // El cierre de la partida 5 sigue ahí aunque se haya abierto el juego dos veces después.
+    CHECK(read(previous_run_log(log, 2)) == "partida 5\n");
+    // Un registro enorme se queda en su final, sin partir líneas.
+    {
+        std::ofstream big(log, std::ios::binary | std::ios::trunc);
+        for (int i = 0; i < 2000; ++i) big << "linea " << i << '\n';
+        big << "cierre inesperado 0xC0000005\n";
+    }
+    CHECK(rotate_run_logs(log, gen5_previous_logs_kept, 1024));
+    const auto cut = read(previous_run_log(log, 1));
+    CHECK(cut.size() <= 1024 + 80);
+    CHECK(cut.rfind("[registro recortado", 0) == 0);
+    CHECK(cut.find("cierre inesperado 0xC0000005\n") != std::string::npos);
+    CHECK(cut.find("\nlinea 1999\n") != std::string::npos && cut.find("linea 0\n") == std::string::npos);
+    CHECK(!fs::exists(log));
+    fs::remove_all(dir);
+}
+
 static void item_table_capabilities() {
     std::string table(16 + 1024 * 8, '\0');
     table.replace(0, 5, "G5IT\x04");
@@ -673,6 +711,7 @@ int main(int argc, char** argv) {
     if (argc == 8 && std::string(argv[1]) == "--real") return real(argv + 2);
     protocol();
     item_table_capabilities();
+    run_log_rotation();
     if (argc > 1) adapter_flow(fs::u8path(argv[1]));
     std::cout << "Proveedor Gen5: protocolo, snapshot, inspección, instalación, cancelación, update y perfiles.\n";
 }

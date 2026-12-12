@@ -276,6 +276,63 @@ std::string profile_folder(std::string_view id) {
     return out.empty() ? "principal" : out;
 }
 
+std::filesystem::path previous_run_log(const std::filesystem::path& log, std::size_t k) {
+    auto out = log;
+    out.replace_extension(k <= 1 ? ".prev.log" : ".prev-" + std::to_string(k) + ".log");
+    return out;
+}
+
+namespace {
+// Deja en `path` solo sus últimos `max_bytes`, empezando tras el primer salto de línea para no partir una línea.
+bool keep_tail(const fs::path& path, std::uintmax_t max_bytes) {
+    std::error_code ec;
+    const auto size = fs::file_size(path, ec);
+    if (ec) return false;
+    if (size <= max_bytes) return true;
+    std::string tail(static_cast<std::size_t>(max_bytes), '\0');
+    {
+        std::ifstream in(path, std::ios::binary);
+        in.seekg(static_cast<std::streamoff>(size - max_bytes));
+        if (!in.read(tail.data(), static_cast<std::streamsize>(tail.size()))) return false;
+    }
+    if (const auto newline = tail.find('\n'); newline != std::string::npos && newline + 1 < tail.size())
+        tail.erase(0, newline + 1);
+    auto tmp = path;
+    tmp += ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out << "[registro recortado: solo el final, " << tail.size() << " de " << size << " bytes]\n" << tail;
+        if (!out.flush()) return false;
+    }
+    fs::rename(tmp, path, ec);
+    return !ec;
+}
+}  // namespace
+
+bool rotate_run_logs(const std::filesystem::path& log, std::size_t keep, std::uintmax_t max_bytes) {
+    std::error_code ec;
+    bool ok = true;
+    if (keep == 0) {
+        fs::remove(log, ec);
+        return !ec;
+    }
+    // El más antiguo sobra; los demás bajan un puesto (.prev-4 → .prev-5 … .prev → .prev-2) y el actual pasa a .prev.
+    fs::remove(previous_run_log(log, keep), ec);
+    ok &= !ec;
+    for (std::size_t k = keep; k-- > 1;) {
+        const auto from = previous_run_log(log, k);
+        if (!fs::exists(from, ec)) continue;
+        fs::rename(from, previous_run_log(log, k + 1), ec);
+        ok &= !ec;
+    }
+    if (fs::exists(log, ec)) {
+        const auto previous = previous_run_log(log, 1);
+        fs::rename(log, previous, ec);
+        ok &= !ec && keep_tail(previous, max_bytes);
+    }
+    return ok;
+}
+
 #ifdef _WIN32
 namespace {
 
@@ -1043,15 +1100,10 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_EXTRAS", extras},
         {L"GEN5_CRASH_DIR", (s.config.log_dir / "crash").wstring()},
         {L"GEN5_CRASH_CONTEXT", crash_context(s, r, !patch.empty())}};
-    // El registro de la partida anterior se conserva como .prev.log: un cierre inesperado no se pierde
-    // al volver a abrir el juego para comprobarlo.
+    // Se conservan los registros de las últimas partidas (rotate_run_logs): antes solo quedaba la anterior y
+    // un cierre se perdía si el jugador abría el juego dos veces para comprobarlo (BUG-07).
     const auto run_log = s.log(r.edition, r.coliseum ? "coliseo" : "run");
-    {
-        auto previous = run_log;
-        previous.replace_extension(".prev.log");
-        std::error_code rotate;
-        if (fs::exists(run_log, rotate)) fs::rename(run_log, previous, rotate);
-    }
+    rotate_run_logs(run_log);
     auto res = play(s.config.gen5, runtime_args(s.config, args), env, run_log,
                     [&] { s.emit({EventKind::Started, r.edition, r.operation, "Jugando."}); });
     if (!res.started) {

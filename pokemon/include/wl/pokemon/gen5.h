@@ -4,6 +4,7 @@
 // hilo y proceso; la UI solo recibe PortEvent por drain(). Nunca expone rutas ni stderr en los eventos.
 #include "wl/pokemon/model.h"
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -58,6 +59,18 @@ std::optional<std::string> merge_gen5_settings(std::string_view current, const D
 
 // Perfil → nombre de carpeta seguro (sin separadores ni puntos iniciales). Vacío → "principal".
 std::string profile_folder(std::string_view profile_id);
+
+// Registros de partida (<edición>-run.log, <edición>-coliseo.log). Antes de cada partida el actual pasa a
+// .prev.log y los anteriores a .prev-2.log … .prev-N.log: un cierre inesperado no se pierde aunque el jugador
+// abra el juego varias veces para comprobarlo. Cada registro anterior se queda en sus últimos
+// gen5_previous_log_bytes (el final es lo que explica un cierre), así la carpeta no crece sin límite.
+inline constexpr std::size_t gen5_previous_logs_kept = 5;
+inline constexpr std::uintmax_t gen5_previous_log_bytes = 8u * 1024 * 1024;
+// k = 1 → «x-run.prev.log» (nombre de siempre); k ≥ 2 → «x-run.prev-k.log».
+std::filesystem::path previous_run_log(const std::filesystem::path& log, std::size_t k);
+// Rota los registros anteriores de `log`. Devuelve false si algún paso falló (la partida se abre igual).
+bool rotate_run_logs(const std::filesystem::path& log, std::size_t keep = gen5_previous_logs_kept,
+                     std::uintmax_t max_bytes = gen5_previous_log_bytes);
 
 // La referencia se sustituye en una sola operación. Las partidas antiguas
 // siguen cargando los archivos que copiaron al crearse.

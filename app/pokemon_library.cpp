@@ -177,11 +177,17 @@ std::filesystem::path export_error_report(const Gen5Config& config, const std::s
     std::string text = "Informe de errores de Pokémon (Erronka Ports " + upd::current_version() + ")\nEdición: " + edition + "\n";
     for (const auto& c : crashes) text += "\n===== " + c.filename().string() + " =====\n" + tail_of(c, 256 * 1024);
     bool any = !crashes.empty();
-    for (const char* name : {"-run.log", "-run.prev.log", "-coliseo.log"}) {
-        const auto log = config.log_dir / (edition + name);
+    // La última partida y las anteriores que conserva rotate_run_logs, de la más reciente a la más antigua.
+    std::vector<fs::path> logs;
+    for (const char* kind : {"-run.log", "-coliseo.log"}) {
+        const auto log = config.log_dir / (edition + kind);
+        logs.push_back(log);
+        for (std::size_t k = 1; k <= gen5_previous_logs_kept; ++k) logs.push_back(previous_run_log(log, k));
+    }
+    for (const auto& log : logs) {
         if (!fs::exists(log, ec)) continue;
         any = true;
-        text += "\n===== " + edition + name + " (final) =====\n" + tail_of(log, 64 * 1024);
+        text += "\n===== " + log.filename().string() + " (final) =====\n" + tail_of(log, 64 * 1024);
     }
     if (!any) {
         error = "No hay informes de errores ni registros de partida de esta edición.";
