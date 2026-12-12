@@ -11,6 +11,7 @@
 #include <climits>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <optional>
@@ -1067,6 +1068,33 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         }
         changed.insert(kWild);
         summary.push_back("Encuentros salvajes: " + std::to_string(slots) + " huecos y " + std::to_string(map.size()) + " especies sustituidas.");
+    }
+
+    // --- Grutas Ocultas (BUG-03): solo con WL_RAND_GROTTOS=1 hasta comprobar el formato de a/2/7/3 con una ROM real
+    // y en el juego. Flujo propio: el resto de la semilla no cambia, active o no. Especies de Gen V, como el juego. ---
+    Narc grottos;
+    if (cfg[O::Wild] && !cfg[O::WildDynamic] && std::getenv("WL_RAND_GROTTOS") &&
+        std::string_view(std::getenv("WL_RAND_GROTTOS")) == "1" && rom.file_id(kHiddenGrottos)) {
+        if (!load_narc(rom, kHiddenGrottos, grottos, error)) return false;
+        std::vector<const SpeciesEntry*> candidates;
+        for (auto* p : pools.species) if (p->id >= 1 && p->id <= kOriginalSpecies) candidates.push_back(p);
+        if (candidates.empty()) { error = "No hay especies de Gen V para las Grutas Ocultas."; return false; }
+        Rng rng(seed, kGrottoStream);
+        std::map<int, int> map;  // misma especie original → misma sustituta, como «correspondencia global»
+        const auto choose = [&](int species) {
+            if (const auto it = map.find(species); it != map.end()) return it->second;
+            const auto* original = find_species(c, species);
+            const int chosen = original && cfg[O::Wild] == 1 ? pick_similar(rng, candidates, original->bst)
+                                                            : rng.pick(candidates)->id;
+            map.emplace(species, chosen);
+            return chosen;
+        };
+        int skipped = 0;
+        const int version = cfg.edition == "pokemon-white-2" ? 1 : 0;
+        const int slots = randomize_hidden_grottos(grottos, version, kOriginalSpecies, choose, skipped);
+        if (slots > 0) changed.insert(kHiddenGrottos);
+        summary.push_back("Grutas Ocultas: " + std::to_string(slots) + " huecos" +
+                          (skipped ? ", " + std::to_string(skipped) + " grutas sin tocar (formato inesperado)" : std::string()) + ".");
     }
 
     // --- Encuentros dinámicos (estilo Añil): el runtime sortea cada encuentro en el momento entre los candidatos de la
@@ -2400,6 +2428,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     if (trades_changed) { narcs.emplace(kTrades, &trades); changed.insert(kTrades); }
     narcs.emplace(kItemData, &item_rows);
     narcs.emplace(kBattlePockets, &battle_pockets);
+    narcs.emplace(kHiddenGrottos, &grottos);
     for (const auto& [path, narc] : narcs) {
         if (!changed.count(path)) continue;
         if (!patch.replace_file(*rom.file_id(path), narc->build(), error)) return false;
@@ -2502,6 +2531,40 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     out.manifest = m.pretty();
     out.summary = std::move(summary);
     return true;
+}
+
+int randomize_hidden_grottos(Narc& grottos, int version, int max_species, const std::function<int(int)>& choose,
+                             int& skipped) {
+    skipped = 0;
+    if (version < 0 || version > 1) {
+        skipped = static_cast<int>(grottos.files.size());
+        return 0;
+    }
+    const std::size_t block = static_cast<std::size_t>(version) * kGrottoVersionBlock;
+    const auto slot_at = [&](std::size_t rarity, std::size_t group) { return block + rarity * kGrottoRaritySlot + group * 2; };
+    int changed = 0;
+    for (auto& file : grottos.files) {
+        // Se comprueba la gruta entera antes de escribir nada en ella.
+        bool valid = file.size() >= block + kGrottoVersionBlock;
+        for (std::size_t r = 0; valid && r < kGrottoRarities; ++r)
+            for (std::size_t g = 0; valid && g < kGrottoGroups; ++g) {
+                const int species = u16(file, slot_at(r, g));
+                valid = species >= 1 && species <= max_species;
+            }
+        if (!valid) {
+            ++skipped;
+            continue;
+        }
+        for (std::size_t r = 0; r < kGrottoRarities; ++r)
+            for (std::size_t g = 0; g < kGrottoGroups; ++g) {
+                const auto at = slot_at(r, g);
+                const int chosen = choose(u16(file, at));
+                if (chosen < 1 || chosen > max_species) continue;
+                put16(file, at, static_cast<std::uint32_t>(chosen));
+                ++changed;
+            }
+    }
+    return changed;
 }
 
 namespace {

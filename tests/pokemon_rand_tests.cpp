@@ -1,3 +1,4 @@
+#include "wl/pokemon/rand/gen5.h"
 // Pruebas sintéticas del núcleo del randomizador y de las partidas reales (sin ROM).
 #include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/core.h"
@@ -5,6 +6,7 @@
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/slots.h"
 
+#include <map>
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -244,6 +246,69 @@ static void ability_descriptions() {
     CHECK(unknown.missing && unknown.short_text == "Sin descripción." && unknown.info_text.rfind("Futura: ", 0) == 0);
 }
 
+// BUG-03: Grutas Ocultas con flujo aleatorio propio. Datos sintéticos (sin ROM): dos grutas con el formato esperado
+// y una corta, que no se toca.
+static Bytes synthetic_grotto(int first_species) {
+    Bytes file(2 * kGrottoVersionBlock + 4, 0xEE);  // relleno que no debe cambiar
+    for (std::size_t version = 0; version < 2; ++version)
+        for (std::size_t r = 0; r < kGrottoRarities; ++r)
+            for (std::size_t g = 0; g < kGrottoGroups; ++g)
+                put16(file, version * kGrottoVersionBlock + r * kGrottoRaritySlot + g * 2,
+                      static_cast<std::uint32_t>(first_species + static_cast<int>(version * 100 + r * 4 + g)));
+    return file;
+}
+
+static void hidden_grottos() {
+    Narc original;
+    original.files = {synthetic_grotto(10), synthetic_grotto(200), Bytes(40, 0x01)};
+    const auto run = [&](const std::string& seed, int version, Narc& out, int& skipped) {
+        out = original;
+        Rng rng(seed, kGrottoStream);
+        std::map<int, int> map;
+        return randomize_hidden_grottos(out, version, 649, [&](int species) {
+            auto it = map.find(species);
+            if (it == map.end()) it = map.emplace(species, 1 + static_cast<int>(rng.below(649))).first;
+            return it->second;
+        }, skipped);
+    };
+    Narc a, b, c;
+    int skipped = 0;
+    CHECK(run("semilla", 1, a, skipped) == 24 && skipped == 1);  // 2 grutas x 3 rarezas x 4 grupos; la corta, fuera
+    run("semilla", 1, b, skipped);
+    CHECK(a.files == b.files);                                   // determinista
+    run("otra", 1, c, skipped);
+    CHECK(a.files != c.files);
+    CHECK(a.files[2] == original.files[2]);                      // formato inesperado: intacta
+    for (std::size_t f = 0; f < 2; ++f) {
+        // Solo cambian las especies de Blanco 2 (bloque 1); Negro 2 y el relleno quedan igual.
+        for (std::size_t at = 0; at < original.files[f].size(); ++at) {
+            const bool species_byte = at >= kGrottoVersionBlock && at < 2 * kGrottoVersionBlock &&
+                                      (at - kGrottoVersionBlock) % kGrottoRaritySlot < kGrottoGroups * 2;
+            if (!species_byte) CHECK(a.files[f][at] == original.files[f][at]);
+        }
+        for (std::size_t r = 0; r < kGrottoRarities; ++r)
+            for (std::size_t g = 0; g < kGrottoGroups; ++g) {
+                const int species = u16(a.files[f], kGrottoVersionBlock + r * kGrottoRaritySlot + g * 2);
+                CHECK(species >= 1 && species <= 649);
+            }
+    }
+    // Una especie fuera de rango (formato distinto al esperado) deja esa gruta sin tocar.
+    Narc odd;
+    odd.files = {synthetic_grotto(10)};
+    put16(odd.files[0], 6, 0x7FF);
+    int odd_skipped = 0;
+    CHECK(randomize_hidden_grottos(odd, 0, 649, [](int) { return 25; }, odd_skipped) == 0 && odd_skipped == 1);
+    CHECK(randomize_hidden_grottos(odd, 2, 649, [](int) { return 25; }, odd_skipped) == 0);
+    // Flujo propio: sortear las grutas no mueve el flujo de los encuentros normales («wild»).
+    Rng untouched("semilla", "wild"), after("semilla", "wild");
+    run("semilla", 1, c, skipped);
+    for (int i = 0; i < 64; ++i) CHECK(untouched.next() == after.next());
+    Rng grotto_stream("semilla", kGrottoStream), wild_stream("semilla", "wild");
+    bool differs = false;
+    for (int i = 0; i < 8; ++i) differs |= grotto_stream.next() != wild_stream.next();
+    CHECK(differs);
+}
+
 static void expansion_items() {
     Bytes table(16 + 8 * 1024, 0);
     table[0] = 'G'; table[1] = '5'; table[2] = 'I'; table[3] = 'T'; table[4] = 1;
@@ -422,6 +487,7 @@ int main() {
     expansion_sprite_bounds();
     expansion_items();
     ability_descriptions();
+    hidden_grottos();
     slots();
     std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
 }

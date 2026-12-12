@@ -141,4 +141,21 @@ bool migrate_trainer_moves(const std::filesystem::path& base_rom, const Bytes& r
 bool verify_trainer_moves_migration(const std::filesystem::path& base_rom, const Bytes& before, const Bytes& after,
                                     std::string& report, std::string& error);
 
+// Grutas Ocultas de Negro 2 / Blanco 2 (BUG-03). Tabla propia, fuera de a/1/2/7: por eso el randomizador no las
+// tocaba. Ruta y formato según recuerdo del Universal Pokémon Randomizer ZX («Hidden Hollows»), SIN VERIFICAR con una ROM:
+// un archivo por gruta, un bloque de 78 bytes por edición (0 = Negro 2, 1 = Blanco 2) con tres rarezas de 26 bytes,
+// y en cada rareza las especies de los cuatro grupos como u16 al principio. Solo se cambian esas especies; los
+// bytes de forma, nivel y sexo no se tocan (pendiente: confirmar con la ROM que una forma distinta de 0 no pasa a
+// la especie nueva).
+inline constexpr const char* kHiddenGrottos = "a/2/7/3";
+inline constexpr std::size_t kGrottoVersionBlock = 78, kGrottoRaritySlot = 26, kGrottoRarities = 3, kGrottoGroups = 4;
+// Flujo aleatorio propio («grottos»): sortearlas no consume números de ningún otro flujo, así que el resto de
+// encuentros de una semilla no cambia.
+inline constexpr const char* kGrottoStream = "grottos";
+// Cambia las especies del bloque de `version` en cada gruta con `choose(original)`. Una gruta cuyo bloque no tenga
+// el tamaño o alguna especie fuera de 1..`max_species` no se toca y se cuenta en `skipped` (protege de un formato
+// distinto al esperado). Devuelve los huecos cambiados.
+int randomize_hidden_grottos(Narc& grottos, int version, int max_species, const std::function<int(int)>& choose,
+                             int& skipped);
+
 }  // namespace wl::pokemon::rand
