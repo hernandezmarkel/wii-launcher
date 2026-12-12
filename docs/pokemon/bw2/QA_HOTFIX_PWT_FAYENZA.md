@@ -75,3 +75,9 @@ Si Kai trabaja en otro PC, puede aplicar el parche local exportado con `git form
 - `tools/empaquetar.sh` generó el ZIP local y el manifiesto beta. Las 10 entradas de `update.txt` coinciden en tamaño, SHA-256 y contenido con el ZIP. El ZIP de actualización pesa 10.707.090 bytes y su SHA-256 es `b0b661d979646a59e194d58bbeb51af2f620d95d096891ea15d2ea2277710dd0`.
 - `wl_release verify` aceptó el manifiesto publicado de la beta.3.3 con la misma clave pública que usa la candidata. El manifiesto de la candidata queda pendiente de firma de publicación. La carpeta local de entrega está en `qa/candidata`, junto a ambos worktrees.
 - Se ejecutó `gen5 update` sobre copias de las cachés españolas. Pasaron a `ready` con `0.1.0+39ba835657`. El ejecutable extraído del ZIP llegó al cuadro del torneo con las dos cachés actualizadas y los mismos archivos de Randomlocke. Queda pendiente comprobar las partidas concretas de los testers cuando instalen el hotfix.
+
+### Publicación
+
+La [prerelease 1.1.0-beta.3.4](https://github.com/hernandezmarkel/wii-launcher/releases/tag/v1.1.0-beta.3.4) quedó publicada el 12/12/2026 a las 22:21 (Madrid). Se firmaron `update.txt` e `instaladores.txt` con la clave anclada del updater. Los dos instaladores son los mismos que en la beta.3.3. GitHub confirmó tamaño y SHA-256 de los 18 archivos y se comprobaron de nuevo las dos firmas y la huella del ZIP desde las URL públicas.
+
+La etiqueta apunta a `ac4aa3ffa9a2a7266441e780626e5aa032d2ae07`, el mismo commit de referencia público que la beta.3.3. Las revisiones efectivas del paquete son el launcher `e3d3fb3e5d86a629d0ac6dd6a68eb784a5cea584` y Gen5 `39ba835657babbeff2e03a34547ac59b742ca46e` de los worktrees locales. El ejecutable usa las fuentes del launcher de `f1187fdd9a81477dd68195e31fc6afe790e501af`; el commit del hotfix añade las notas y el QA. Las ramas de trabajo se conservan en local. El ZIP de actualización se puede usar sobre una instalación anterior.

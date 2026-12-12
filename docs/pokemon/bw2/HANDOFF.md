@@ -1,11 +1,11 @@
 # Handoff · Hotfix del Torneo Fayenza — 12/12/2026
 
-Ramas locales `codex/hotfix-pwt-crash` en launcher y runtime. Última beta publicada `1.1.0-beta.3.3`. Candidata local `1.1.0-beta.3.4`, Gen5 `39ba835657babbeff2e03a34547ac59b742ca46e`, capacidad 140. [Informe para Kai y reproducción](QA_HOTFIX_PWT_FAYENZA.md).
+Ramas locales `codex/hotfix-pwt-crash` en launcher y runtime. La [beta.3.4](https://github.com/hernandezmarkel/wii-launcher/releases/tag/v1.1.0-beta.3.4) está publicada con Gen5 `39ba835657babbeff2e03a34547ac59b742ca46e`, capacidad 140. [Informe para Kai y reproducción](QA_HOTFIX_PWT_FAYENZA.md).
 
 - El despachador de Gen5 confundía los overlays del torneo al coincidir su dirección y sus primeras instrucciones. El cambio está en `src/nds/machine.rs`.
 - En Negro 2 y Blanco 2 españoles se comprobó la inscripción, las tres rondas, la salida, el evento posterior de Equipo Plasma, el guardado y la recarga. Las pruebas usaron copias aisladas, una mega permanente y una forma con ID ampliado.
 - Los perfiles de Randomlocke conservan sus semillas y archivos. Al actualizar a la beta.3.4 el launcher pide **Actualizar port**, según su comprobación habitual de versión.
-- Siguiente paso de publicación pendiente de autorización. Validar la candidata con un tester desde su guardado anterior al torneo y tramitar la firma y publicación por el flujo de Erronka Ports.
+- Verificadas las firmas de los manifiestos y la descarga pública del ZIP. Siguiente comprobación de campo: confirmar el progreso desde las partidas de los testers anteriores al torneo.
 
 # Handoff · Editor de partidas «PKHeX» (1.1.0-beta.3 local) — 09/12/2026
 Rama local **`claude-markel/editor-partidas`** del launcher (sale de `claude-markel/pokemon-bw2-randomizer`, HEAD anterior `e0e05bd`); runtime Gen5 sin cambios (`ffd4f44`, capacidad 140). **Sin push, merge, etiqueta ni release.**
