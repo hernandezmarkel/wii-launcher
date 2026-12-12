@@ -927,6 +927,55 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
 
 }  // namespace
 
+AbilityTexts ability_texts(int id, const std::string& name, const std::string& official);
+
+++ b/pokemon/random/src/expansion.cpp
+AbilityTexts ability_texts(int id, const std::string& name, const std::string& official) {
+    // Habilidades sin texto en español en PokeAPI de6760be. Cada texto dice lo que hace hoy el runtime según
+    // INVENTARIO_HABILIDADES.md (no lo que hará): Megasolar solo cambia el daño de Fuego y Agua, Salpicante usa el
+    // manejador de Cuerpo Llama e Impulso Anguila aún no sube características al debilitar. La corta cabe en
+    // dos líneas de 22.
+    struct Own { int id; const char* short_text; const char* info; };
+    static const Own kOwn[] = {
+        {308, "Sus golpes de contacto superan la Protección.",
+         "Sus movimientos de contacto atraviesan Protección, pero solo hacen un cuarto del daño."},
+        {309, "Hace Dragón sus golpes Normal y los potencia.",
+         "Sus movimientos de tipo Normal pasan a ser de tipo Dragón y su potencia aumenta un poco."},
+        {310, "Como con sol: su Fuego sube y su Agua baja.",
+         "Sus ataques de tipo Fuego hacen más daño y los de tipo Agua, menos, como bajo un sol intenso. "
+         "No cambia el clima."},
+        {311, "Puede quemar al que lo toque con un ataque.",
+         "Si un movimiento de contacto lo golpea, puede quemar al atacante."},
+        {312, "Flota: no le afectan los ataques de Tierra.",
+         "Flota sobre el suelo, así que los movimientos de tipo Tierra no le afectan."},
+        {313, "Sus ataques de Fuego son más potentes.", "Aumenta mucho la potencia de sus movimientos de tipo Fuego."},
+        {314, "Mitad de daño de los ataques de contacto.",
+         "Reduce a la mitad el daño de los movimientos de contacto que recibe."},
+    };
+    AbilityTexts out;
+    std::string info = official;
+    if (id == kDragonsMaw) {
+        out.short_text = "Potencia ataques\nde tipo Dragón.";
+    } else if (!official.empty()) {
+        // Descripción corta: dos líneas de 22 caracteres como mucho.
+        out.short_text = wrap_text(official, 22);
+        if (std::count(out.short_text.begin(), out.short_text.end(), '\n') > 1)
+            out.short_text = out.short_text.substr(0, out.short_text.find('\n', out.short_text.find('\n') + 1));
+    } else if (const auto own = std::find_if(std::begin(kOwn), std::end(kOwn), [&](const Own& o) { return o.id == id; });
+               own != std::end(kOwn)) {
+        out.short_text = wrap_text(own->short_text, 22);
+        info = own->info;
+        out.own_text = true;
+    } else {
+        // Sin texto: se dice, en vez de dejar el hueco en blanco, y el generador lo avisa.
+        out.short_text = "Sin descripción.";
+        info = "Todavía no hay descripción de esta habilidad.";
+        out.missing = true;
+    }
+    out.info_text = wrap_text(name + ": " + info, 32);
+    return out;
+}
+
 bool expansion_item_ids(const Bytes& table, std::vector<int>& ids) {
     ids.clear();
     if (table.size() != kItemTableHeader + kItemTableEntry * kItemTableCount ||
@@ -2704,12 +2753,13 @@ bool build_expansion(const NdsRom& rom, const ExpansionSources& sources, int fir
             std::string name = ability_es[id];
             if (!own_wide_ability(id) && utf8_length(name) > 14) name = utf8_prefix(name, 14);
             names_bank.at(i) = to_gen5_chars(name);
-            const std::string desc = ability_text.count(id) ? ability_text[id].second : std::string();
-            // Descripción corta: dos líneas de 22 caracteres como mucho.
-            std::string wrapped = id == kDragonsMaw ? "Potencia ataques\nde tipo Dragón." : wrap_text(desc, 22);
-            if (std::count(wrapped.begin(), wrapped.end(), '\n') > 1) wrapped = wrapped.substr(0, wrapped.find('\n', wrapped.find('\n') + 1));
-            short_bank.at(i) = to_gen5_chars(wrapped);
-            info_bank.at(i) = to_gen5_chars(wrap_text(name + ": " + desc, 32));
+            // BUG-05: con nombre pero sin texto en español, la corta salía «-» y la informativa solo «Nombre: ».
+            std::string desc = ability_text.count(id) ? ability_text[id].second : std::string();
+            if (desc.find_first_not_of(" \t\r\n\f") == std::string::npos) desc.clear();
+            const auto texts = ability_texts(id, name, desc);
+            if (texts.missing) out.warnings.push_back("habilidad " + std::to_string(id) + " (" + name + "): sin descripción en español");
+            short_bank.at(i) = to_gen5_chars(texts.short_text);
+            info_bank.at(i) = to_gen5_chars(texts.info_text);
         }
         text.files.at(374) = encode_gen5_raw(names_bank, text.files.at(374));
         text.files.at(375) = encode_gen5_raw(short_bank, text.files.at(375));

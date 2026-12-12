@@ -278,6 +278,16 @@ bool relocate_story_item_stones(const NdsRom& installed, const NdsRom& original,
 // devuelve cuántas cambió. `unfit` recibe las que siguen sin caber (no se tocan).
 int fit_descriptions(std::vector<Bytes>& text_files, std::vector<std::string>* unfit = nullptr);
 
+// Textos de una habilidad moderna: descripción corta (banco 375, dos líneas de 22 caracteres) e informativa
+// (banco 396, «Nombre: texto» en líneas de 32). `official` es el texto en español más reciente de PokeAPI.
+// Si está vacío (PokeAPI de6760be no trae texto en español de 308–314), se usa el texto propio que describe
+// lo que hace el runtime (INVENTARIO_HABILIDADES.md); si tampoco hay, `missing` es true y el llamador avisa.
+struct AbilityTexts {
+    std::string short_text, info_text;
+    bool own_text = false, missing = false;
+};
+AbilityTexts ability_texts(int id, const std::string& name, const std::string& official);
+
 // 1: mapa heredado; 2: G5AB v2; 0: ausente; -1: inválido.
 int expansion_ability_format(const Bytes& table);
 

@@ -207,6 +207,43 @@ static void expansion_sprite_bounds() {
     CHECK(u32(back, 44) == 0 && gfx.files[donor + 8] == geometry);
 }
 
+static std::size_t chars_of(const std::string& text) {
+    return static_cast<std::size_t>(std::count_if(text.begin(), text.end(), [](unsigned char ch) {
+        return (ch & 0xC0) != 0x80;
+    }));
+}
+
+// BUG-05: ninguna habilidad con nombre se queda sin descripción. 308–314 no tienen texto en español en PokeAPI
+// de6760be (comprobado con ability_flavor_text.csv); antes la corta salía «-» y la informativa «Nombre: ».
+static bool two_short_lines(const std::string& text) {
+    const auto first = text.find('\n');
+    const auto a = text.substr(0, first);
+    const auto b = first == std::string::npos ? std::string() : text.substr(first + 1);
+    return !a.empty() && chars_of(a) <= 22 && b.find('\n') == std::string::npos && chars_of(b) <= 22;
+}
+
+static void ability_descriptions() {
+    const std::pair<int, const char*> without_text[] = {{308, "Turbotaladro"}, {309, "Piel Dragontina"}, {310, "Megasolar"},
+                                                        {311, "Salpicante"}, {312, "Impulso Anguila"}, {313, "Crin de Fuego"},
+                                                        {314, "Aura Protectora"}};
+    for (const auto& [id, name] : without_text) {
+        const auto t = ability_texts(id, name, "");
+        CHECK(t.own_text && !t.missing);
+        CHECK(two_short_lines(t.short_text) && t.short_text != "-");
+        CHECK(t.info_text.rfind(std::string(name) + ":", 0) == 0 && chars_of(t.info_text) > chars_of(name) + 10);
+    }
+    // Lo que no está implementado no se promete: Impulso Anguila no habla de subir características.
+    CHECK(ability_texts(312, "Impulso Anguila", "").info_text.find("aument") == std::string::npos);
+    // Con texto oficial no cambia nada respecto a antes (incluido el corte de la corta a dos líneas, pendiente:
+    // 134 habilidades lo sufren con PokeAPI de6760be).
+    const auto official = ability_texts(200, "Acero Templado", "Potencia los movimientos de tipo Acero.");
+    CHECK(!official.own_text && !official.missing && official.short_text == "Potencia los\nmovimientos de tipo");
+    CHECK(official.info_text == "Acero Templado: Potencia los\nmovimientos de tipo Acero.");
+    // Una habilidad nueva sin texto ni ficha propia se marca para avisar, nunca queda en blanco.
+    const auto unknown = ability_texts(299, "Futura", "");
+    CHECK(unknown.missing && unknown.short_text == "Sin descripción." && unknown.info_text.rfind("Futura: ", 0) == 0);
+}
+
 static void expansion_items() {
     Bytes table(16 + 8 * 1024, 0);
     table[0] = 'G'; table[1] = '5'; table[2] = 'I'; table[3] = 'T'; table[4] = 1;
@@ -384,6 +421,7 @@ int main() {
     rom_padding_between_relocated_files();
     expansion_sprite_bounds();
     expansion_items();
+    ability_descriptions();
     slots();
     std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
 }
