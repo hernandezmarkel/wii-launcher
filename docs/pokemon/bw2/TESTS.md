@@ -1,5 +1,9 @@
 # QA de la interfaz Pokémon V3
 
+## Hotfix PWT Fayenza · 12/12/2026
+
+La beta.3.3 reprodujo el cierre del PWT en las ediciones españolas. Gen5 `39ba835657` completó las tres rondas, el regreso al vestíbulo, el evento posterior y guardar/recargar en las dos ediciones. Se comprobaron los dos bancos de guardado y los hashes de los archivos fuente. Rust dio 259 aprobadas con 6 ignoradas. CTest aprobó 7 de 7 suites. [Escenarios, trazas y comandos](QA_HOTFIX_PWT_FAYENZA.md).
+
 Ejecución local del 24/11/2026 en Windows x64, Intel Iris Xe, MinGW 15.2 y SDL3 3.4.16. Código `12b99f9`. Matrices de referencia [UI01–UI10](plan/WORKFLOW_SOL_INTERFAZ.md) y [U11–U24](plan/MATRIZ_QA_UI.md). Los resultados se limitan al modelo, aplicación y escenarios declarados para cada caso.
 
 ## Evidencia y comandos

@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.4] - 2026-12-12
+
+- Corregido el cierre al entrar en la arena del Torneo Fayenza en Pokémon Negro 2 y Blanco 2.
+- Puedes continuar tu Randomlocke con la misma partida y la misma semilla.
+- Tras actualizar el launcher, pulsa «Actualizar port» en las ediciones que utilices.
+
 ## [1.1.0-beta.3.3] - 2026-12-10
 
 - Coliseo privado entre dos Randomlockes distintas: cada Pokémon combate con sus propios datos, también los tipos si la especie se repite. Solo un movimiento repetido con datos distintos usa los del anfitrión.

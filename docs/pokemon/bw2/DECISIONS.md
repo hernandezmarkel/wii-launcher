@@ -1,5 +1,9 @@
 # Decisiones
 
+## Hotfix del Torneo Fayenza · 12/12/2026
+
+Resolver la ambigüedad en el despachador de overlays de Gen5 con las firmas que ya identifican cada módulo en RAM. Cuando la RAM no distingue un candidato único, interpretar las instrucciones del módulo cargado. La prueba con la ROM sin expansión mostró el mismo cierre, por lo que el arreglo se aplica al runtime sin migrar semillas, recursos ni guardados. [Evidencia](QA_HOTFIX_PWT_FAYENZA.md).
+
 ## D01. Módulo independiente en el launcher
 
 Separar los modelos de Pokémon de los manifiestos e instaladores Wii. Reutilizar SDL, ImGui, preferencias y el parser JSON existente. La biblioteca del módulo ofrecerá tipos consumibles sin SDL por el adapter y las pruebas.

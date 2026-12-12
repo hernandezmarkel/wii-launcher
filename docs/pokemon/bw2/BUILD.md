@@ -1,5 +1,11 @@
 # Compilación local
 
+## Hotfix PWT Fayenza · beta.3.4
+
+Preparar Gen5 en `39ba835657babbeff2e03a34547ac59b742ca46e` y enlazar su biblioteca siguiendo [Erronka Ports](#erronka-ports). Fijar `GEN5_COMMIT` a los diez primeros caracteres del commit si se compila desde un worktree. Configurar el launcher con `'-DWL_VERSION_SUFFIX=beta.3.4'` y `-DWL_UPDATER_TESTING=OFF`. El comando `erronka-ports.exe --runtime gen5 version --json` debe anunciar `0.1.0+39ba835657` y capacidad 140.
+
+Usar **Actualizar port** tras instalar el launcher. La corrección reside en el runtime. Se conservan las recetas, recursos y archivos de las Randomlockes existentes. Para repetir la comprobación, usar una copia independiente de la caché con la estructura `<directorio>/<edición>/<CRC32>` y ejecutar `gen5 update <caché> --cc=<gcc> --json`. Los checks y el paquete local están descritos en el [informe del hotfix](QA_HOTFIX_PWT_FAYENZA.md).
+
 Desde la raíz del worktree, el entorno existente activa MinGW 15.2, CMake 4.4.3, Ninja y zlib. El override de SDL3 apunta a una copia local del mismo tag fijado por el launcher.
 
 ```powershell
