@@ -1,5 +1,9 @@
 # Compilación local
 
+## BUG-06 · beta.3.5
+
+Enlazar Gen5 `f76dcd3bfc5a7dd83e2700fa5b0e7ccbe425b8a0` siguiendo [Erronka Ports](#erronka-ports), con `GEN5_COMMIT=f76dcd3bfc` al construir desde un worktree y `'-DWL_VERSION_SUFFIX=beta.3.5'` en CMake. El runtime conserva capacidad 140. La instalación requiere **Actualizar port** para regenerar el C de ov287. El [informe de QA](QA_HOTFIX_MEGA_ABILITY.md) documenta la candidata y los checks de compatibilidad.
+
 ## Hotfix PWT Fayenza · beta.3.4
 
 Preparar Gen5 en `39ba835657babbeff2e03a34547ac59b742ca46e` y enlazar su biblioteca siguiendo [Erronka Ports](#erronka-ports). Fijar `GEN5_COMMIT` a los diez primeros caracteres del commit si se compila desde un worktree. Configurar el launcher con `'-DWL_VERSION_SUFFIX=beta.3.4'` y `-DWL_UPDATER_TESTING=OFF`. El comando `erronka-ports.exe --runtime gen5 version --json` debe anunciar `0.1.0+39ba835657` y capacidad 140.

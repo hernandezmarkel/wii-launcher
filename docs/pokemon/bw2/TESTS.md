@@ -1,5 +1,9 @@
 # QA de la interfaz Pokémon V3
 
+## BUG-06 · Habilidad de combate · 13/12/2026
+
+La beta.3.4 mostraba Mar Llamas en ambas ediciones tras el cambio a Herbívoro en el motor. Gen5 `f76dcd3bfc` verifica nombre, descripción y multiplicador, incluida la habilidad 263 de 16 bits. Las copias aisladas confirman restauración de la forma y la habilidad de origen, persistencia de la mega permanente, habilidades copiadas o sustituidas y la conservación de la identidad al aplicar Bilis. Rust dio 259 aprobadas con 6 ignoradas. CTest aprobó 7 de 7 suites. [Cobertura por edición y escenarios](QA_HOTFIX_MEGA_ABILITY.md).
+
 ## Hotfix PWT Fayenza · 12/12/2026
 
 La beta.3.3 reprodujo el cierre del PWT en las ediciones españolas. Gen5 `39ba835657` completó las tres rondas, el regreso al vestíbulo, el evento posterior y guardar/recargar en las dos ediciones. Se comprobaron los dos bancos de guardado y los hashes de los archivos fuente. Rust dio 259 aprobadas con 6 ignoradas. CTest aprobó 7 de 7 suites. [Escenarios, trazas y comandos](QA_HOTFIX_PWT_FAYENZA.md).

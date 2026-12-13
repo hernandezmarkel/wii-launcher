@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.5] - 2026-12-13
+
+- La ficha de combate muestra la habilidad que tiene el Pokémon tras megaevolucionar, con su nombre y descripción.
+- Tras actualizar el launcher, pulsa «Actualizar port». Puedes seguir en la misma partida y con la misma semilla.
+
 ## [1.1.0-beta.3.4] - 2026-12-12
 
 - Corregido el cierre al entrar en la arena del Torneo Fayenza en Pokémon Negro 2 y Blanco 2.
