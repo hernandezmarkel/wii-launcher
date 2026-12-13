@@ -170,6 +170,16 @@ static int real_main(int argc, char** argv) {
 #endif
         std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings << "\n"
             << (patch ? patch : "") << "\n" << (items ? items : "") << "\n" << stderr_readable;
+        // Coliseo rechazado (BUG-02): «salida\nmotivo» simula la línea en español del runtime real.
+        if (std::ifstream refusal(fs::u8path(argv[2]) / "coliseo-rechazo"); refusal && (!host.empty() || !guest.empty())) {
+            int code = 0;
+            std::string reason;
+            refusal >> code;
+            refusal.ignore(1);
+            std::getline(refusal, reason);
+            std::fprintf(stderr, "gen5: coliseo incompatible: %s\r\ngen5: private battle link: battle refused\n", reason.c_str());
+            return code;
+        }
         return 0;
     }
     return 1;

@@ -829,6 +829,18 @@ std::string unexpected_exit_text(long long code) {
            "). Tu última partida guardada está a salvo. Usa «Exportar informe de errores» para enviarlo al equipo.";
 }
 
+// Motivo en español que el runtime escribe cuando el Coliseo no puede emparejar las dos partidas (Gen5 BUG-02:
+// línea «gen5: coliseo incompatible: …»). Vacío si no hay. Se queda con la última línea de la sesión.
+std::string coliseum_refusal(const std::string& log) {
+    static constexpr std::string_view kMarker = "gen5: coliseo incompatible: ";
+    const auto at = log.rfind(kMarker);
+    if (at == std::string::npos) return {};
+    const auto from = at + kMarker.size();
+    auto reason = log.substr(from, log.find('\n', from) == std::string::npos ? std::string::npos : log.find('\n', from) - from);
+    while (!reason.empty() && (reason.back() == '\r' || reason.back() == ' ')) reason.pop_back();
+    return reason;
+}
+
 // Contexto para los informes de crash: versiones, edición, modo y partida. Sin rutas ni datos del jugador.
 std::wstring crash_context(Shared& s, const PortRequest& r, bool random) {
     std::string text = s.config.crash_context;
@@ -1113,10 +1125,17 @@ void do_play(Shared& s, PortRequest r) {
         s.emit({EventKind::Failed, r.edition, r.operation, res.error});
     } else {
         std::string text = res.exit == 0 ? "Partida cerrada." : unexpected_exit_text(res.exit);
-        if (res.exit != 0 && r.coliseum) {
-            // El Coliseo directo espera al otro jugador antes de abrir el juego: si no llega, dilo claro.
+        std::string log;
+        if (r.coliseum) {
             std::ifstream f(run_log, std::ios::binary);
-            const std::string log(std::istreambuf_iterator<char>(f), {});
+            log.assign(std::istreambuf_iterator<char>(f), {});
+        }
+        // BUG-02: si el runtime no pudo emparejar las dos partidas, explica por qué en español (versión del port,
+        // formato o datos de la expansión). En el campo el juego sigue abierto, así que vale también con salida 0.
+        if (const auto refused = coliseum_refusal(log); !refused.empty()) {
+            text = "El Coliseo no pudo empezar: " + refused;
+        } else if (res.exit != 0 && r.coliseum) {
+            // El Coliseo directo espera al otro jugador antes de abrir el juego: si no llega, dilo claro.
             if (log.find("no Coliseum peer answered") != std::string::npos)
                 text = r.coliseum->host_address
                     ? "No se pudo conectar con el anfitrión del Coliseo. Comprueba que ya lo haya abierto, "

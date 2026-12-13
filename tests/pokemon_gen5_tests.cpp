@@ -396,6 +396,16 @@ static void adapter_flow(const fs::path& exe) {
         CHECK(h.white.message.find("65535") != std::string::npos);
         CHECK(launch(ColiseumOptions{std::string("equipo-ajeno"), 48123, false}) == guest_log);
         CHECK(h.white.message.find("dirección") != std::string::npos);
+        // BUG-02: el motivo en español del runtime se enseña tal cual, tanto si el juego sale con error (saludo)
+        // como si el jugador lo cierra después de que el campo rechazara el combate (salida 0).
+        for (const int code : {1, 0}) {
+            std::ofstream(cache / "coliseo-rechazo") << code << "\nla especie nº 1000 no existe en la partida del anfitrión.";
+            launch(ColiseumOptions{{}, 48123, false});
+            CHECK(h.white.message == "El Coliseo no pudo empezar: la especie nº 1000 no existe en la partida del anfitrión.");
+        }
+        fs::remove(cache / "coliseo-rechazo");
+        launch(ColiseumOptions{{}, 48123, false});
+        CHECK(h.white.message == "Partida cerrada.");
         std::ofstream(cache / "code") << "IRDO";
 
         // Partida aleatoria: el parche solo se pasa si el manifest corresponde a la instalación y al hash.
