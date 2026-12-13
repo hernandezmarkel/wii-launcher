@@ -2,6 +2,7 @@
 // Adaptador del randomizador para la familia Gen V de DS (Blanco 2 / Negro 2). Lee los datos de la ROM
 // local, construye el catálogo real de la instalación y genera el parche G5RP de una partida.
 #include "wl/pokemon/model.h"
+#include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/nds.h"
 
 #include <array>
@@ -157,5 +158,17 @@ inline constexpr const char* kGrottoStream = "grottos";
 // distinto al esperado). Devuelve los huecos cambiados.
 int randomize_hidden_grottos(Narc& grottos, int version, int max_species, const std::function<int(int)>& choose,
                              int& skipped);
+// Las grutas solo se sortean con encuentros salvajes fijos (no dinámicos) y WL_RAND_GROTTOS=1. Sin la variable,
+// randomize_gen5 no carga a/2/7/3 ni crea el flujo «grottos»: la semilla sale igual que antes.
+bool hidden_grottos_enabled(const RandomConfig& cfg);
+// Sustituta de una especie de gruta con las reglas de los salvajes que tienen sentido para una especie suelta:
+// solo Gen V (1..649), sin legendarios, singulares ni ultraentes con «WildNoLegendaries», misma etapa y evolución
+// con «WildRestricted», progresión con el mismo suelo que los salvajes (75 %, o 90 % con «similar») y potencia
+// similar en los modos «similar». `pool` son las especies permitidas (exclusiones y generaciones ya aplicadas).
+// Devuelve 0 si no hay especie original o ninguna candidata cumple: el llamador deja la original.
+// Pendiente (necesita la ROM): formas, megas salvajes y niveles de las grutas no se tocan; si una forma guardada
+// distinta de 0 pasa a la especie nueva está sin comprobar.
+int choose_grotto_species(Rng& rng, const std::vector<const SpeciesEntry*>& pool, const SpeciesEntry* original,
+                          const RandomConfig& cfg);
 
 }  // namespace wl::pokemon::rand

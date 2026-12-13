@@ -299,14 +299,102 @@ static void hidden_grottos() {
     int odd_skipped = 0;
     CHECK(randomize_hidden_grottos(odd, 0, 649, [](int) { return 25; }, odd_skipped) == 0 && odd_skipped == 1);
     CHECK(randomize_hidden_grottos(odd, 2, 649, [](int) { return 25; }, odd_skipped) == 0);
-    // Flujo propio: sortear las grutas no mueve el flujo de los encuentros normales («wild»).
-    Rng untouched("semilla", "wild"), after("semilla", "wild");
+    // Flujo propio: los números del flujo «wild» son los mismos aunque entre medias se sorteen las grutas con su
+    // flujo. Referencia: «wild» sacado solo; después, «wild» intercalado con una pasada entera de las grutas.
+    std::vector<std::uint64_t> reference;
+    {
+        Rng alone("semilla", "wild");
+        for (int i = 0; i < 64; ++i) reference.push_back(alone.next());
+    }
+    Rng wild("semilla", "wild");
+    for (int i = 0; i < 32; ++i) CHECK(wild.next() == reference[static_cast<std::size_t>(i)]);
     run("semilla", 1, c, skipped);
-    for (int i = 0; i < 64; ++i) CHECK(untouched.next() == after.next());
+    run("otra", 0, c, skipped);
+    for (int i = 32; i < 64; ++i) CHECK(wild.next() == reference[static_cast<std::size_t>(i)]);
     Rng grotto_stream("semilla", kGrottoStream), wild_stream("semilla", "wild");
     bool differs = false;
     for (int i = 0; i < 8; ++i) differs |= grotto_stream.next() != wild_stream.next();
     CHECK(differs);
+}
+
+static void set_grotto_flag(const char* value) {
+#ifdef _WIN32
+    _putenv_s("WL_RAND_GROTTOS", value ? value : "");
+#else
+    if (value) setenv("WL_RAND_GROTTOS", value, 1); else unsetenv("WL_RAND_GROTTOS");
+#endif
+}
+
+// Sin WL_RAND_GROTTOS=1 las grutas no se sortean: randomize_gen5 no carga a/2/7/3 ni crea su flujo.
+static void hidden_grottos_flag() {
+    const char* saved = std::getenv("WL_RAND_GROTTOS");
+    const std::string restore = saved ? saved : "";
+    RandomConfig cfg;
+    cfg[Option::Wild] = 2;
+    set_grotto_flag(nullptr);
+    CHECK(!hidden_grottos_enabled(cfg));
+    set_grotto_flag("0");
+    CHECK(!hidden_grottos_enabled(cfg));
+    set_grotto_flag("1");
+    CHECK(hidden_grottos_enabled(cfg));
+    cfg[Option::WildDynamic] = 1;                // encuentros dinámicos: no hay tabla fija que sortear
+    CHECK(!hidden_grottos_enabled(cfg));
+    cfg[Option::WildDynamic] = 0;
+    cfg[Option::Wild] = 0;                       // sin encuentros salvajes aleatorios, tampoco grutas
+    CHECK(!hidden_grottos_enabled(cfg));
+    set_grotto_flag(saved ? restore.c_str() : nullptr);
+}
+
+// Las grutas aplican los filtros de los salvajes (SOLUCIONES §6.2): legendarios, etapa, progresión y potencia.
+static void hidden_grottos_rules() {
+    std::vector<SpeciesEntry> table;
+    const auto add = [&](int id, int bst, int stage, bool evolves, bool legendary = false, bool mythical = false) {
+        SpeciesEntry s;
+        s.id = id; s.bst = bst; s.stage = stage; s.evolves = evolves; s.legendary = legendary; s.mythical = mythical;
+        table.push_back(s);
+    };
+    add(10, 300, 0, true);    // básico que evoluciona
+    add(11, 320, 0, true);
+    add(12, 500, 1, true);    // etapa 1
+    add(13, 600, 2, false);   // final
+    add(14, 580, 0, false, true);   // legendario
+    add(15, 600, 0, false, false, true);  // singular
+    add(700, 310, 0, true);   // fuera de Gen V: nunca en una gruta
+    std::vector<const SpeciesEntry*> pool;
+    for (const auto& s : table) pool.push_back(&s);
+    const SpeciesEntry& basic = table[0];
+    const auto draws = [&](const RandomConfig& cfg, const SpeciesEntry* original) {
+        Rng rng("semilla", kGrottoStream);
+        std::set<int> seen;
+        for (int i = 0; i < 400; ++i) seen.insert(choose_grotto_species(rng, pool, original, cfg));
+        return seen;
+    };
+    RandomConfig cfg;
+    cfg[Option::Wild] = 2;
+    auto seen = draws(cfg, &basic);
+    CHECK(!seen.count(700) && !seen.count(0));
+    CHECK(seen.count(14) && seen.count(15));     // sin filtros, los legendarios pueden salir
+    cfg[Option::WildNoLegendaries] = 1;
+    seen = draws(cfg, &basic);
+    CHECK(!seen.count(14) && !seen.count(15) && !seen.count(700));
+    CHECK(seen == (std::set<int>{10, 11, 12, 13}));
+    cfg[Option::WildRestricted] = 1;             // misma etapa y misma evolución que el original
+    seen = draws(cfg, &basic);
+    CHECK(seen == (std::set<int>{10, 11}));
+    cfg[Option::WildRestricted] = 0;
+    cfg[Option::Progressive] = 1;                // etapa ≤ original y potencia ≤ 110 % del original
+    seen = draws(cfg, &table[1]);
+    for (int id : seen) CHECK(id == 10 || id == 11);
+    // Ninguna candidata (todas filtradas) o especie desconocida: 0, la gruta conserva la original.
+    std::vector<const SpeciesEntry*> only_legendary{&table[4]};
+    Rng rng("semilla", kGrottoStream);
+    CHECK(choose_grotto_species(rng, only_legendary, &basic, cfg) == 0);
+    CHECK(choose_grotto_species(rng, pool, nullptr, cfg) == 0);
+    // Determinista: misma semilla, misma secuencia.
+    cfg = RandomConfig();
+    cfg[Option::Wild] = 2;
+    Rng a("semilla", kGrottoStream), b("semilla", kGrottoStream);
+    for (int i = 0; i < 32; ++i) CHECK(choose_grotto_species(a, pool, &basic, cfg) == choose_grotto_species(b, pool, &basic, cfg));
 }
 
 static void expansion_items() {
@@ -488,6 +576,8 @@ int main() {
     expansion_items();
     ability_descriptions();
     hidden_grottos();
+    hidden_grottos_flag();
+    hidden_grottos_rules();
     slots();
     std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
 }

@@ -1070,22 +1070,21 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         summary.push_back("Encuentros salvajes: " + std::to_string(slots) + " huecos y " + std::to_string(map.size()) + " especies sustituidas.");
     }
 
-    // --- Grutas Ocultas (BUG-03): solo con WL_RAND_GROTTOS=1 hasta comprobar el formato de a/2/7/3 con una ROM real
-    // y en el juego. Flujo propio: el resto de la semilla no cambia, active o no. Especies de Gen V, como el juego. ---
+    // --- Grutas Ocultas (BUG-03, experimental): solo con WL_RAND_GROTTOS=1 hasta comprobar el formato de a/2/7/3 con
+    // una ROM real y en el juego. Flujo propio: el resto de la semilla no cambia, active o no. Especies de Gen V. ---
     Narc grottos;
-    if (cfg[O::Wild] && !cfg[O::WildDynamic] && std::getenv("WL_RAND_GROTTOS") &&
-        std::string_view(std::getenv("WL_RAND_GROTTOS")) == "1" && rom.file_id(kHiddenGrottos)) {
+    if (hidden_grottos_enabled(cfg) && rom.file_id(kHiddenGrottos)) {
         if (!load_narc(rom, kHiddenGrottos, grottos, error)) return false;
-        std::vector<const SpeciesEntry*> candidates;
-        for (auto* p : pools.species) if (p->id >= 1 && p->id <= kOriginalSpecies) candidates.push_back(p);
-        if (candidates.empty()) { error = "No hay especies de Gen V para las Grutas Ocultas."; return false; }
         Rng rng(seed, kGrottoStream);
         std::map<int, int> map;  // misma especie original → misma sustituta, como «correspondencia global»
+        int kept = 0;            // especies sin ninguna candidata que cumpla los filtros: se quedan como están
         const auto choose = [&](int species) {
             if (const auto it = map.find(species); it != map.end()) return it->second;
-            const auto* original = find_species(c, species);
-            const int chosen = original && cfg[O::Wild] == 1 ? pick_similar(rng, candidates, original->bst)
-                                                            : rng.pick(candidates)->id;
+            int chosen = choose_grotto_species(rng, pools.species, find_species(c, species), cfg);
+            if (!chosen) {
+                chosen = species;
+                ++kept;
+            }
             map.emplace(species, chosen);
             return chosen;
         };
@@ -1093,7 +1092,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         const int version = cfg.edition == "pokemon-white-2" ? 1 : 0;
         const int slots = randomize_hidden_grottos(grottos, version, kOriginalSpecies, choose, skipped);
         if (slots > 0) changed.insert(kHiddenGrottos);
-        summary.push_back("Grutas Ocultas: " + std::to_string(slots) + " huecos" +
+        summary.push_back("Grutas Ocultas (experimental): " + std::to_string(slots) + " huecos" +
+                          (kept ? ", " + std::to_string(kept) + " especies sin candidata (se quedan)" : std::string()) +
                           (skipped ? ", " + std::to_string(skipped) + " grutas sin tocar (formato inesperado)" : std::string()) + ".");
     }
 
@@ -2531,6 +2531,28 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     out.manifest = m.pretty();
     out.summary = std::move(summary);
     return true;
+}
+
+bool hidden_grottos_enabled(const RandomConfig& cfg) {
+    const char* flag = std::getenv("WL_RAND_GROTTOS");
+    return cfg[O::Wild] && !cfg[O::WildDynamic] && flag && std::string_view(flag) == "1";
+}
+
+int choose_grotto_species(Rng& rng, const std::vector<const SpeciesEntry*>& pool, const SpeciesEntry* original,
+                          const RandomConfig& cfg) {
+    if (!original) return 0;
+    std::vector<const SpeciesEntry*> candidates;
+    for (const auto* p : pool) {
+        if (p->id < 1 || p->id > kOriginalSpecies) continue;
+        if (cfg[O::WildNoLegendaries] && (p->legendary || p->mythical || p->ultra)) continue;
+        if (cfg[O::WildRestricted] && !(p->stage == original->stage && p->evolves == original->evolves)) continue;
+        candidates.push_back(p);
+    }
+    if (candidates.empty()) return 0;
+    // Mismo criterio de «similar» que los salvajes de cada modo (ZX: modo 1 o restricción 1; clásico: modo 1).
+    const bool similar = gen5_uses_zx(cfg) ? cfg[O::Wild] == 1 || cfg[O::WildRestriction] == 1 : cfg[O::Wild] == 1;
+    if (cfg[O::Progressive]) return pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75);
+    return similar ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
 }
 
 int randomize_hidden_grottos(Narc& grottos, int version, int max_species, const std::function<int(int)>& choose,
