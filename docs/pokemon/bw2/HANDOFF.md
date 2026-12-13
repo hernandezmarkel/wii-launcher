@@ -1,10 +1,10 @@
 # Handoff · BUG-06, ficha de habilidad en combate — 13/12/2026
 
-Ramas locales `codex/hotfix-mega-ability-display`. El PWT sigue corregido. Gen5 `f76dcd3bfc5a7dd83e2700fa5b0e7ccbe425b8a0`, capacidad 140. La beta.3.4 sigue publicada y la candidata local beta.3.5 está preparada. [Evidencia e integración para Kai](QA_HOTFIX_MEGA_ABILITY.md).
+Ramas locales `codex/hotfix-mega-ability-display`. El PWT sigue corregido. Gen5 `f76dcd3bfc5a7dd83e2700fa5b0e7ccbe425b8a0`, capacidad 140. La [beta.3.5 está publicada](https://github.com/hernandezmarkel/wii-launcher/releases/tag/v1.1.0-beta.3.5) con los manifiestos firmados. [Evidencia e integración para Kai](QA_HOTFIX_MEGA_ABILITY.md).
 
 - El cliente recibe la habilidad de la mega temporal y la ficha consulta el combatiente asociado a la fila. El nombre ampliado usa el mismo ID que la descripción. La anulación conserva la identidad que se muestra.
 - Se reprodujo el fallo y se verificó la corrección en ambas ediciones. La partida y la semilla siguen siendo válidas. Compilar y usar **Actualizar port** para instalar la ficha corregida de ov287.
-- Continuar la validación con los perfiles de los testers cuando usen la candidata. El cambio de BUG-06 deja el trabajo restante de descripciones en BUG-05.
+- Continuar la validación con los perfiles de los testers cuando usen la beta.3.5. El cambio de BUG-06 deja el trabajo restante de descripciones en BUG-05.
 
 # Handoff · Hotfix del Torneo Fayenza — 12/12/2026
 

@@ -49,3 +49,9 @@ Las rutas de evidencia son relativas a `qa/`, junto a ambos worktrees. Las prueb
 El cambio de ficha mantiene el límite visual de líneas por descripción. Por ejemplo, la descripción larga de Garra Dura sigue cortada en el recuadro; se conserva como cobertura de BUG-05. Las pruebas con los guardados concretos de los testers quedan pendientes.
 
 Para integrar el runtime en una rama con sus propios cambios, comprobar primero `git status --short` y aplicar `git cherry-pick f76dcd3bfc5a7dd83e2700fa5b0e7ccbe425b8a0` si el commit está disponible. Con el archivo exportado, usar `git am --3way <parche-runtime>`. Aplicar las notas del launcher como un parche separado. Tras instalar el binario, usar **Actualizar port** y abrir la misma ranura de Randomlocke.
+
+## Publicación
+
+La [prerelease 1.1.0-beta.3.5](https://github.com/hernandezmarkel/wii-launcher/releases/tag/v1.1.0-beta.3.5) quedó publicada el 13/12/2026 a las 15:51 (Madrid). Se verificaron los hashes y tamaños de los 18 archivos en GitHub. Se descargaron de las URL públicas el ZIP y los dos manifiestos con sus firmas y se verificaron de nuevo. Los instaladores se reutilizaron de la beta.3.4 con las mismas huellas.
+
+La etiqueta apunta a `ac4aa3ffa9a2a7266441e780626e5aa032d2ae07`, la referencia pública empleada en la beta.3.4. Las revisiones efectivas del paquete son el launcher `6536517d70c8f8497f9e79141567da1c2a5a3e3d` y Gen5 `f76dcd3bfc5a7dd83e2700fa5b0e7ccbe425b8a0`. Las ramas de trabajo se conservan en local.
