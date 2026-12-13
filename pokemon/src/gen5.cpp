@@ -386,9 +386,12 @@ std::wstring environment(const std::vector<std::pair<std::wstring, std::wstring>
 }
 
 // stderr de una operación a su log local. Si el archivo está ocupado (otro proceso con el mismo log) o no se
-// puede crear, el diagnóstico va a NUL: un log nunca impide la operación.
+// puede crear, el diagnóstico va a NUL: un log nunca impide la operación. Se abre también para leer: el runtime
+// (gen5-recomp, src/runtime/log_cap.rs) recorta este mismo archivo mientras se juega y conserva su final, así que
+// el registro activo no pasa de 8 MB aunque la sesión dure horas. Con un asa solo de escritura no podría leer el
+// final y tendría que vaciarlo.
 HANDLE open_log(const fs::path& log, SECURITY_ATTRIBUTES& sa) {
-    HANDLE h = CreateFileW(log.wstring().c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &sa,
+    HANDLE h = CreateFileW(log.wstring().c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &sa,
                            CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h == INVALID_HANDLE_VALUE)
         h = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr);

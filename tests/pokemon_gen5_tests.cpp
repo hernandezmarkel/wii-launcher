@@ -498,6 +498,8 @@ static void adapter_flow(const fs::path& exe) {
                 std::string text((std::istreambuf_iterator<char>(f)), {});
                 CHECK(text.find("run.g5rp") != std::string::npos);
                 CHECK(text.find("objetos.bin") != std::string::npos);
+                // El registro activo llega al runtime legible para que pueda recortarlo guardando el final.
+                CHECK(text.find("stderr-legible=si") != std::string::npos);
             }
     }
     {

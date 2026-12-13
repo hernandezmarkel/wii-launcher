@@ -153,8 +153,23 @@ static int real_main(int argc, char** argv) {
         }
         const char* patch = std::getenv("GEN5_ROM_PATCH");
         const char* items = std::getenv("GEN5_ITEMS");
+        // El runtime real recorta su registro mientras se juega leyendo su final por el mismo stderr: el launcher
+        // tiene que dárselo legible (BUG-07). Se anota si este stderr se puede releer desde el principio.
+        std::string stderr_readable = "stderr-legible=no";
+#ifdef _WIN32
+        std::fprintf(stderr, "linea de registro\n");
+        std::fflush(stderr);
+        HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
+        char first[6] = {};
+        DWORD got = 0;
+        if (err && err != INVALID_HANDLE_VALUE && GetFileType(err) == FILE_TYPE_DISK &&
+            SetFilePointer(err, 0, nullptr, FILE_BEGIN) != INVALID_SET_FILE_POINTER &&
+            ReadFile(err, first, 5, &got, nullptr) && got == 5 && std::string(first) == "linea")
+            stderr_readable = "stderr-legible=si";
+        if (err && err != INVALID_HANDLE_VALUE) SetFilePointer(err, 0, nullptr, FILE_END);
+#endif
         std::ofstream(fs::u8path(argv[2]) / "last-run") << state << "\n" << settings << "\n"
-            << (patch ? patch : "") << "\n" << (items ? items : "");
+            << (patch ? patch : "") << "\n" << (items ? items : "") << "\n" << stderr_readable;
         return 0;
     }
     return 1;
