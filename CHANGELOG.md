@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.3] - 2026-12-15
+
+- Jellicent, Mandibuzz y Braviary vuelven a aparecer su día de la semana y se reinician cada semana en Blanco 2 y Negro 2.
+- El calendario del juego usa la hora local de Windows.
+- Incluye todo lo de la 3.6.2. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.2] - 2026-12-15
 
 - Corregida la copia en la nube de las Randomlockes cuando hay varias expansiones antiguas guardadas en el PC.
