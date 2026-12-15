@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.2] - 2026-12-15
+
+- Corregida la copia en la nube de las Randomlockes cuando hay varias expansiones antiguas guardadas en el PC.
+- Incluye todo lo de la 3.6.1. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.1] - 2026-12-15
 
 - Corregida la configuración de la cuenta y la nube del launcher, que se había quedado sin los datos del proyecto en la 3.6.
