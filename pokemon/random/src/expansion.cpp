@@ -927,9 +927,6 @@ bool add_items(const NdsRom& rom, const ExpansionSources& sources, const Narc& p
 
 }  // namespace
 
-AbilityTexts ability_texts(int id, const std::string& name, const std::string& official);
-
-++ b/pokemon/random/src/expansion.cpp
 AbilityTexts ability_texts(int id, const std::string& name, const std::string& official) {
     // Habilidades sin texto en español en PokeAPI de6760be. Cada texto dice lo que hace hoy el runtime según
     // INVENTARIO_HABILIDADES.md (no lo que hará): Megasolar solo cambia el daño de Fuego y Agua, Salpicante usa el
