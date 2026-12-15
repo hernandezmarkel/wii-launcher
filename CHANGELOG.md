@@ -6,6 +6,16 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6] - 2026-12-15
+
+- Rueda Aural y Cerco Dimensión se pueden usar con cualquier especie.
+- Las megapiedras ya no chocan con los IDs nativos y se abren los encuentros semanales.
+- Corregido el día del calendario de Jellicent en las dos ediciones.
+- Grutas Ocultas con flujo aleatorio propio (desactivado por defecto) que respeta los filtros de salvajes.
+- Si el Coliseo no empieza, el launcher explica el motivo en español.
+- Los registros de partida conservan solo los cinco últimos.
+- Tras actualizar el launcher, pulsa «Actualizar port». Puedes seguir en la misma partida y con la misma semilla.
+
 ## [1.1.0-beta.3.5] - 2026-12-13
 
 - La ficha de combate muestra la habilidad que tiene el Pokémon tras megaevolucionar, con su nombre y descripción.
