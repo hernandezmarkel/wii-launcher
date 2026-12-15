@@ -19,6 +19,7 @@
 #include "wl/mods/safe_path.h"
 #include "wl/update.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -190,7 +191,7 @@ void local_bundle(const Game& g) {
             const auto target = read_all(copy / "random" / "run.g5rp");
             rand::Bytes recipe, out;
             rand::RecipeStats stats;
-            CHECK(rand::encode_run_recipe(bases, rand::Bytes(target.begin(), target.end()), recipe, stats, error));
+            CHECK(prepare_cloud_recipe(bases, rand::Bytes(target.begin(), target.end()), recipe, stats, error));
             CHECK(stats.added <= 8u * 1024 * 1024);
             rand::RecipeHeader header;
             std::vector<rand::RecipeBase> matched;
@@ -226,7 +227,49 @@ void local_bundle(const Game& g) {
     fs::remove_all(root);
 }
 
+void recipe_with_archived_expansions() {
+    const auto root = scratch("recipe-bases");
+    const auto rom = root / "rom.nds";
+    const auto expansion = root / "later.g5rp";
+    const std::string header = "G5RP";
+    rand::Bytes target(8u * 1024 * 1024 + 1, 'x');
+    std::copy(header.begin(), header.end(), target.begin());
+    {
+        std::ofstream(rom, std::ios::binary) << "ROM";
+        std::ofstream out(expansion, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(target.data()), target.size());
+    }
+
+    std::vector<rand::RecipeBase> bases;
+    std::string error;
+    rand::RecipeBase base;
+    CHECK(rand::describe_recipe_base(rom, rand::RecipeBaseKind::Rom, base, error));
+    bases.push_back(base);
+    for (int i = 0; i < 7; ++i) {
+        const auto archived = root / (std::to_string(i) + ".g5rp");
+        std::ofstream(archived, std::ios::binary) << header << std::string(32, '0' + i);
+        CHECK(rand::describe_recipe_base(archived, rand::RecipeBaseKind::Patch, base, error));
+        bases.push_back(base);
+    }
+    CHECK(rand::describe_recipe_base(expansion, rand::RecipeBaseKind::Patch, base, error));
+    bases.push_back(base);
+
+    rand::Bytes recipe, restored;
+    rand::RecipeStats stats;
+    const bool ready = prepare_cloud_recipe(bases, target, recipe, stats, error);
+    CHECK(ready);
+    if (ready) {
+        rand::RecipeHeader recipe_header;
+        std::vector<rand::RecipeBase> matched;
+        CHECK(rand::read_run_recipe_header(recipe, recipe_header, error));
+        CHECK(rand::match_recipe_bases(recipe_header, {bases.front(), bases.back()}, matched, error));
+        CHECK(rand::apply_run_recipe(matched, recipe, restored, error) && restored == target);
+    }
+    fs::remove_all(root);
+}
+
 int local() {
+    recipe_with_archived_expansions();
     std::cout << "Pruebas locales (sin red):\n";
     for (const auto& g : kGames) local_bundle(g);
     if (!failures) std::cout << "Paquete, ficha, receta exacta y cambio de carpeta con diario correctos.\n";

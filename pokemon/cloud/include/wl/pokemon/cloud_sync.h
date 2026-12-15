@@ -9,6 +9,7 @@
 #include "wl/account/service.h"
 #include "wl/pokemon/cloud_bundle.h"
 #include "wl/pokemon/model.h"
+#include "wl/pokemon/rand/run_recipe.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -174,6 +175,8 @@ private:
 };
 
 std::int64_t unix_now();
+bool prepare_cloud_recipe(const std::vector<rand::RecipeBase>& bases, const rand::Bytes& target,
+                          rand::Bytes& recipe, rand::RecipeStats& stats, std::string& error);
 // Parches G5RP de la caché del launcher que pueden servir de base a una receta: expansión activa, Boundless y
 // copias de expansiones anteriores (<caché>/expansion*/<edición>/**.g5rp).
 std::vector<std::filesystem::path> find_patch_bases(const std::filesystem::path& cache_root, const std::string& edition);

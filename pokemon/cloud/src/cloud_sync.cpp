@@ -391,6 +391,25 @@ void PokemonCloud::sync_now(const std::string& slot_id) {
     });
 }
 
+bool prepare_cloud_recipe(const std::vector<rand::RecipeBase>& bases, const rand::Bytes& target,
+                          rand::Bytes& recipe, rand::RecipeStats& stats, std::string& message) {
+    constexpr std::size_t kMaxPatchesPerRecipe = 7;  // G5RR v1 admite ocho bases, incluida la ROM.
+    const auto patches = bases.empty() ? bases.end() : bases.begin() + 1;
+    auto next = patches;
+    do {
+        const auto end = next + std::min<std::size_t>(bases.end() - next, kMaxPatchesPerRecipe);
+        std::vector<rand::RecipeBase> batch(bases.begin(), patches);
+        batch.insert(batch.end(), next, end);
+        if (!rand::encode_run_recipe(batch, target, recipe, stats, message)) return false;
+        if (stats.added <= kMaxRecipeAdded) return true;
+        next = end;
+    } while (next != bases.end());
+
+    message = "La Randomlocke usa una expansión que no está instalada en este PC (o es otra versión): sin ella la copia "
+              "llevaría datos de terceros. Instala la misma expansión con la que se creó y vuelve a sincronizar.";
+    return false;
+}
+
 bool PokemonCloud::ensure_recipe(const SaveSlot& s, Link& link, const Files& files, std::string& message) {
     Ficha probe;
     if (!read_run_identity(files, probe)) return true;  // sin parche: partida normal
@@ -431,7 +450,7 @@ bool PokemonCloud::ensure_recipe(const SaveSlot& s, Link& link, const Files& fil
             if (!rand::describe_recipe_base(path, kind, base, error)) continue;
             base_cache_[path.u8string()] = {base.sha256, stamp};
         }
-        if (bases.size() < 8) bases.push_back(base);
+        bases.push_back(std::move(base));
     }
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -440,16 +459,7 @@ bool PokemonCloud::ensure_recipe(const SaveSlot& s, Link& link, const Files& fil
     if (wake_) wake_();
     rand::Bytes recipe;
     rand::RecipeStats stats;
-    std::string error;
-    if (!rand::encode_run_recipe(bases, target, recipe, stats, error)) {
-        message = error;
-        return false;
-    }
-    if (stats.added > kMaxRecipeAdded) {
-        message = "La Randomlocke usa una expansión que no está instalada en este PC (o es otra versión): sin ella la copia "
-                  "llevaría datos de terceros. Instala la misma expansión con la que se creó y vuelve a sincronizar.";
-        return false;
-    }
+    if (!prepare_cloud_recipe(bases, target, recipe, stats, message)) return false;
     account::Session session;
     if (!online_session(session)) {
         message = "Sin conexión: la copia se subirá al recuperarla.";
