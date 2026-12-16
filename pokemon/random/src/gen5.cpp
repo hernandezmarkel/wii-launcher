@@ -701,6 +701,8 @@ constexpr int kLateMiddlePercent = 15, kLateFinalPercent = 75, kLateSinglePercen
 // Los salvajes de toda la ROM suben un 15 % de nivel con la dificultad por medallas (después de decidir el tramo de cada hueco).
 constexpr int kWildLevelPercent = 115;
 constexpr int kLateWildMinLevel = 38;
+// Hasta el último líder los salvajes suben un 90 % de lo que suben los entrenadores (v17), para no pasarse de nivel.
+constexpr int kWildTrainerZonePercent = 90;
 constexpr int kLateSingleBst = 600;
 bool is_middle_stage(const SpeciesEntry& s) { return s.evolves && s.stage >= 1; }
 bool is_final_stage(const SpeciesEntry& s) { return !s.evolves && s.stage >= 1; }
@@ -1790,7 +1792,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     // del nivel de los líderes.
                     // Por encima del último líder (zonas de después de la Liga) solo el 15 %: no tendría sentido pasar de los campeones.
                     const int percent = std::max<int>(f[at + 2], f[at + 3]) > original_caps[7]
-                        ? kWildLevelPercent : kWildLevelPercent * (zx_mode ? 100 + cfg[O::TrainerLevels] : 100) / 100;
+                        ? kWildLevelPercent : (zx_mode ? kWildLevelPercent * (100 + cfg[O::TrainerLevels]) * kWildTrainerZonePercent / 10000 : kWildLevelPercent);
                     for (std::size_t k = 2; k <= 3; ++k)
                         if (f[at + k] > 0)
                             f[at + k] = static_cast<std::uint8_t>(std::clamp((f[at + k] * percent + 50) / 100, late ? kLateWildMinLevel : 1, 100));

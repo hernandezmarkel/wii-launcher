@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.12] - 2026-12-16
+
+- Los salvajes de las zonas hasta el último líder suben un 10 % menos de nivel (por ejemplo, de 44-49 a 40-44 en las zonas de la 5.ª y 6.ª medalla).
+- Las partidas con el parche anterior vuelven a mostrar el botón de actualización (wl-rand-gen5-17).
+- Incluye todo lo de la 3.6.11. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.11] - 2026-12-16
 
 - Corregido: con encuentros dinámicos los niveles de los salvajes no llegaban a escribirse y el +15 % no hacía nada.

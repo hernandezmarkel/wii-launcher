@@ -1,4 +1,6 @@
-# Dificultad por medallas (wl-rand-gen5-16)
+# Dificultad por medallas (wl-rand-gen5-17)
+
+Versión 17: los salvajes de las zonas hasta el último líder suben un 10 % menos que en la 16 (el 15 % más «Nivel de entrenadores», multiplicado por 0,9): un grupo que salía en 44-49 pasa a 40-44.
 
 Versión 16: los niveles de los salvajes se escriben también con encuentros dinámicos (antes no) y suben el 15 % más el porcentaje de «Nivel de entrenadores»; sobre el último líder solo el 15 %.
 
