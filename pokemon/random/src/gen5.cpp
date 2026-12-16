@@ -1777,6 +1777,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     if (badge && zx_mode && cfg[O::TrainerLevels])
         for (auto& cap : floor_caps) cap = std::clamp((cap * (100 + cfg[O::TrainerLevels]) + 50) / 100, 1, 100);
     if (badge) {
+        changed.insert(kWild);  // también con encuentros dinámicos, donde las especies no se escriben pero los niveles sí
         // Salvajes +15 % de nivel en toda la ROM (a/1/2/7): el tramo de cada hueco ya se decidió con el nivel original.
         for (auto& f : d.wild.files)
             for (std::size_t season = 0; season + 232 <= f.size(); season += 232)
@@ -1785,9 +1786,14 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     if ((u16(f, at) & 0x7FF) == 0) continue;
                     // Zonas de la 5.ª medalla en adelante: ningún salvaje por debajo del nivel 38 (con el 15 % ya casi todos lo superan).
                     const bool late = badge_bucket(badges_at(original_caps, std::max<int>(f[at + 2], f[at + 3]))) >= 2;
+                    // Todos los salvajes suben además lo mismo que los entrenadores (Nivel de entrenadores de ZX), para no quedarse lejos
+                    // del nivel de los líderes.
+                    // Por encima del último líder (zonas de después de la Liga) solo el 15 %: no tendría sentido pasar de los campeones.
+                    const int percent = std::max<int>(f[at + 2], f[at + 3]) > original_caps[7]
+                        ? kWildLevelPercent : kWildLevelPercent * (zx_mode ? 100 + cfg[O::TrainerLevels] : 100) / 100;
                     for (std::size_t k = 2; k <= 3; ++k)
                         if (f[at + k] > 0)
-                            f[at + k] = static_cast<std::uint8_t>(std::clamp((f[at + k] * kWildLevelPercent + 50) / 100, late ? kLateWildMinLevel : 1, 100));
+                            f[at + k] = static_cast<std::uint8_t>(std::clamp((f[at + k] * percent + 50) / 100, late ? kLateWildMinLevel : 1, 100));
                 }
     }
     std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)

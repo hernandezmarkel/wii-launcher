@@ -1,4 +1,6 @@
-# Dificultad por medallas (wl-rand-gen5-15)
+# Dificultad por medallas (wl-rand-gen5-16)
+
+Versión 16: los niveles de los salvajes se escriben también con encuentros dinámicos (antes no) y suben el 15 % más el porcentaje de «Nivel de entrenadores»; sobre el último líder solo el 15 %.
 
 Versión 15: nivel mínimo 38 para los salvajes de las zonas de la 5.ª medalla en adelante.
 
