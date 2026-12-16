@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.9] - 2026-12-16
+
+- Con la dificultad por medallas, todos los salvajes de la ROM suben un 15 % de nivel.
+- Desde la 5.ª medalla: 15 % segundas etapas, 75 % última etapa y 10 % especies sin evolución de hasta 600 de BST.
+- Las partidas con el parche anterior vuelven a mostrar el botón de actualización (wl-rand-gen5-14).
+
 ## [1.1.0-beta.3.6.8] - 2026-12-16
 
 - Salvajes desde la 5.ª medalla: 20 % segundas etapas, 75 % última etapa de su línea y 5 % especies sin evolución de hasta 600 de BST. Ya no salen primeras etapas.

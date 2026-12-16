@@ -289,7 +289,7 @@ bool badge_patch_needed(const fs::path& dir) {
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return false;
     const std::string algorithm = manifest["algorithm"].str();
     // Sin la opción, o con la versión anterior (12: segundas etapas dominaban desde la 5.ª medalla y no había nivel mínimo).
-    return algorithm.rfind("wl-rand-gen5-", 0) == 0 && (!config[pokemon::Option::BadgeScaling] || algorithm == "wl-rand-gen5-12");
+    return algorithm.rfind("wl-rand-gen5-", 0) == 0 && algorithm != rand::gen5_badge_algorithm;
 }
 
 bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::optional<fs::path>& expansion, std::string& message) {
@@ -314,7 +314,7 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     if (run_sha != manifest["patchSha256"].str()) return fail("el parche de la partida no coincide con su huella.");
     pokemon::RandomConfig config;
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return fail("la configuración de la partida no es válida.");
-    if (config[pokemon::Option::BadgeScaling] && manifest["algorithm"].str() != "wl-rand-gen5-12") {
+    if (config[pokemon::Option::BadgeScaling] && manifest["algorithm"].str() == rand::gen5_badge_algorithm) {
         message = "Esta partida ya tiene el parche de dificultad.";
         return true;
     }

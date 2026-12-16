@@ -1,4 +1,6 @@
-# Dificultad por medallas (wl-rand-gen5-13)
+# Dificultad por medallas (wl-rand-gen5-14)
+
+Versión 14: salvajes +15 % de nivel en toda la ROM y reparto 15/75/10 (segunda etapa / última etapa / sin evolución ≤ 600 BST) desde la 5.ª medalla.
 
 Versión 13: desde la 5.ª medalla los salvajes salen 20 % segunda etapa, 75 % última etapa y 5 % sin evolución (BST ≤ 600), sin primeras etapas. Los entrenadores normales cuyo mejor Pokémon queda entre el 91 % y el nivel máximo de un líder suben a ese nivel (equipo entero, con el nivel de entrenadores de ZX ya aplicado).
 

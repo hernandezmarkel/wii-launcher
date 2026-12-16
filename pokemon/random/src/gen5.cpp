@@ -695,9 +695,11 @@ constexpr int kBadgeBstFloor[4] = {0, 340, 400, 440};
 constexpr int kBadgeFirstPercent[4] = {100, 25, 12, 4};
 
 bool is_first_stage(const SpeciesEntry& s) { return s.evolves && s.stage == 0; }
-// Desde la 5.ª medalla: 20 % segundas etapas (las que aún evolucionan), 75 % última etapa de su línea y 5 % especies sin
+// Desde la 5.ª medalla: 15 % segundas etapas (las que aún evolucionan), 75 % última etapa de su línea y 10 % especies sin
 // evolución (singulares, legendarios…) que no pasen de 600 de BST. No salen primeras etapas.
-constexpr int kLateMiddlePercent = 20, kLateFinalPercent = 75, kLateSinglePercent = 5;
+constexpr int kLateMiddlePercent = 15, kLateFinalPercent = 75, kLateSinglePercent = 10;
+// Los salvajes de toda la ROM suben un 15 % de nivel con la dificultad por medallas (después de decidir el tramo de cada hueco).
+constexpr int kWildLevelPercent = 115;
 constexpr int kLateSingleBst = 600;
 bool is_middle_stage(const SpeciesEntry& s) { return s.evolves && s.stage >= 1; }
 bool is_final_stage(const SpeciesEntry& s) { return !s.evolves && s.stage >= 1; }
@@ -1773,6 +1775,17 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     auto floor_caps = original_caps;
     if (badge && zx_mode && cfg[O::TrainerLevels])
         for (auto& cap : floor_caps) cap = std::clamp((cap * (100 + cfg[O::TrainerLevels]) + 50) / 100, 1, 100);
+    if (badge) {
+        // Salvajes +15 % de nivel en toda la ROM (a/1/2/7): el tramo de cada hueco ya se decidió con el nivel original.
+        for (auto& f : d.wild.files)
+            for (std::size_t season = 0; season + 232 <= f.size(); season += 232)
+                for (std::size_t slot = 0; slot < 56; ++slot) {
+                    const std::size_t at = season + 8 + slot * 4;
+                    if ((u16(f, at) & 0x7FF) == 0) continue;
+                    for (std::size_t k = 2; k <= 3; ++k)
+                        if (f[at + k] > 0) f[at + k] = static_cast<std::uint8_t>(std::min(100, (f[at + k] * kWildLevelPercent + 50) / 100));
+                }
+    }
     std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)
     std::set<int> boss_ids;   // jefes con equipo, movimientos y objetos reforzados (dificultad por medallas)
     {
