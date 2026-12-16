@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.15] - 2026-12-16
+
+- Multiataque: ahora cambia de tipo según el disco que lleve equipado el Pokémon que lo usa (antes salía siempre Normal si no era un Silvally con Sistema Alfa). No cuenta con Zoquete, Embargo ni Sala Mágica.
+- Incluye todo lo de la 3.6.14 (megaevolución al inicio del turno y habilidad de la mega). Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.14] - 2026-12-16
 
 - Megaevolución: ahora ocurre siempre al inicio del turno, antes de cualquier movimiento o cambio, y si megaevolucionan varios Pokémon el mismo turno lo hacen por orden de velocidad.
