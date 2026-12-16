@@ -6,12 +6,17 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
-## [1.1.0-beta.3.6.10] - 2026-12-16
+## [1.1.0-beta.3.6.11] - 2026-12-16
 
 - Corregido: con encuentros dinámicos los niveles de los salvajes no llegaban a escribirse y el +15 % no hacía nada.
 - Los salvajes suben el 15 % y además lo mismo que los entrenadores de la partida (Nivel de entrenadores); por encima del último líder, solo el 15 %.
-- Ningún salvaje de las zonas de la 5.ª medalla en adelante sale por debajo del nivel 38.
 - Las partidas con el parche anterior vuelven a mostrar el botón de actualización (wl-rand-gen5-16).
+- Incluye todo lo de la 3.6.10. Tras actualizar, pulsa «Actualizar port».
+
+## [1.1.0-beta.3.6.10] - 2026-12-16
+
+- Con la dificultad por medallas, ningún salvaje de las zonas de la 5.ª medalla en adelante sale por debajo del nivel 38.
+- Las partidas con el parche anterior vuelven a mostrar el botón de actualización (wl-rand-gen5-15).
 
 ## [1.1.0-beta.3.6.9] - 2026-12-16
 
