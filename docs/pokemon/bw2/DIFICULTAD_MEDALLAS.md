@@ -1,4 +1,6 @@
-# Dificultad por medallas (wl-rand-gen5-12)
+# Dificultad por medallas (wl-rand-gen5-13)
+
+Versión 13: desde la 5.ª medalla los salvajes salen 20 % segunda etapa, 75 % última etapa y 5 % sin evolución (BST ≤ 600), sin primeras etapas. Los entrenadores normales cuyo mejor Pokémon queda entre el 91 % y el nivel máximo de un líder suben a ese nivel (equipo entero, con el nivel de entrenadores de ZX ya aplicado).
 
 Opción `badgeScaling` («Dificultad por medallas», pestaña Propias → Progresión y reglas). Apagada por defecto; el ajuste
 `balanced` la enciende. Con ella el algoritmo de la partida es `wl-rand-gen5-12`; sin ella no cambia ningún resultado

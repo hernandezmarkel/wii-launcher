@@ -695,15 +695,36 @@ constexpr int kBadgeBstFloor[4] = {0, 340, 400, 440};
 constexpr int kBadgeFirstPercent[4] = {100, 25, 12, 4};
 
 bool is_first_stage(const SpeciesEntry& s) { return s.evolves && s.stage == 0; }
+// Desde la 5.ª medalla: 20 % segundas etapas (las que aún evolucionan), 75 % última etapa de su línea y 5 % especies sin
+// evolución (singulares, legendarios…) que no pasen de 600 de BST. No salen primeras etapas.
+constexpr int kLateMiddlePercent = 20, kLateFinalPercent = 75, kLateSinglePercent = 5;
+constexpr int kLateSingleBst = 600;
+bool is_middle_stage(const SpeciesEntry& s) { return s.evolves && s.stage >= 1; }
+bool is_final_stage(const SpeciesEntry& s) { return !s.evolves && s.stage >= 1; }
+bool is_single_stage(const SpeciesEntry& s) { return !s.evolves && s.stage == 0 && s.bst <= kLateSingleBst; }
 // ¿Cabe la especie en el tramo? Hasta la 2.ª medalla solo primeras etapas (o especies sin evolución y flojas); hasta la
 // 4.ª, como mucho segundas etapas; después, cualquiera.
 bool badge_allows(const SpeciesEntry& s, int bucket) {
     if (bucket == 0) return is_first_stage(s) || (!s.evolves && s.stage == 0 && s.bst <= 430);
     if (bucket == 1) return s.stage <= 1 && (s.evolves || s.stage == 1 || s.bst <= 520);
-    return true;
+    return is_middle_stage(s) || is_final_stage(s) || is_single_stage(s);
 }
 
 std::vector<const SpeciesEntry*> badge_candidates(Rng& rng, const std::vector<const SpeciesEntry*>& pool, int bucket) {
+    if (bucket >= 2) {
+        std::vector<const SpeciesEntry*> middle, final_stage, single;
+        for (const auto* s : pool) {
+            if (is_middle_stage(*s)) middle.push_back(s);
+            else if (is_final_stage(*s)) final_stage.push_back(s);
+            else if (is_single_stage(*s)) single.push_back(s);
+        }
+        const auto roll = static_cast<int>(rng.below(100));
+        std::vector<const SpeciesEntry*>* order[3] = {&middle, &final_stage, &single};
+        int chosen = roll < kLateMiddlePercent ? 0 : roll < kLateMiddlePercent + kLateFinalPercent ? 1 : 2;
+        if (order[chosen]->empty()) chosen = !final_stage.empty() ? 1 : !middle.empty() ? 0 : 2;
+        if (order[chosen]->empty()) return pool;
+        return *order[chosen];
+    }
     std::vector<const SpeciesEntry*> first, rest;
     for (const auto* s : pool) {
         if (!badge_allows(*s, bucket)) continue;
@@ -858,10 +879,11 @@ std::vector<int> dynamic_candidates(const Pools& pools, const SpeciesEntry& orig
         // Dificultad por medallas: la etapa permitida depende de la zona (nivel típico de la especie original), no
         // de la etapa de la original. El sorteo del juego es uniforme sobre la lista, así que el porcentaje de primeras
         // etapas se consigue limitando cuántas entran (siempre las mismas, repartidas por la lista).
-        std::vector<const SpeciesEntry*> first, rest;
+        std::vector<const SpeciesEntry*> first, rest, middle, final_stage, single;
         for (auto* p : base) {
             if (!badge_allows(*p, bucket)) continue;
-            (bucket > 0 && is_first_stage(*p) ? first : rest).push_back(p);
+            if (bucket >= 2) (is_middle_stage(*p) ? middle : is_final_stage(*p) ? final_stage : single).push_back(p);
+            else (bucket > 0 && is_first_stage(*p) ? first : rest).push_back(p);
         }
         const int target = std::max(original.bst, kBadgeBstFloor[bucket]);
         const double lo_ratio = similar ? 0.9 : 0.8, hi_ratio = similar ? 1.15 : 1.3;
@@ -872,6 +894,25 @@ std::vector<int> dynamic_candidates(const Pools& pools, const SpeciesEntry& orig
             return kept;
         };
         for (int widen = 0; widen < 20; ++widen) {
+            if (bucket >= 2) {
+                // Reparto 20/75/5 entre segundas etapas, últimas etapas y especies únicas: cuántas de cada clase entran en
+                // la lista se calcula con el tamaño que permite la clase más escasa.
+                const std::vector<const SpeciesEntry*> parts[3] = {in_window(middle, widen), in_window(final_stage, widen), in_window(single, widen)};
+                const int share[3] = {kLateMiddlePercent, kLateFinalPercent, kLateSinglePercent};
+                std::size_t total = parts[0].size() + parts[1].size() + parts[2].size();
+                if (total < 3 && !(widen > 6 && total > 0)) continue;
+                std::size_t n = static_cast<std::size_t>(-1);
+                for (int c = 0; c < 3; ++c)
+                    if (!parts[c].empty()) n = std::min(n, parts[c].size() * 100 / static_cast<std::size_t>(share[c]));
+                n = std::max<std::size_t>(n, 1);
+                for (int c = 0; c < 3; ++c) {
+                    if (parts[c].empty()) continue;
+                    const std::size_t take = std::clamp<std::size_t>((n * static_cast<std::size_t>(share[c]) + 50) / 100, 1, parts[c].size());
+                    for (std::size_t i = 0; i < take; ++i) out.push_back(parts[c][i * parts[c].size() / take]->id);
+                }
+                std::sort(out.begin(), out.end());
+                return out;
+            }
             auto r = in_window(rest, widen);
             auto f = in_window(first, widen);
             if (r.size() + f.size() < 3 && !(widen > 6 && r.size() + f.size() > 0)) continue;
@@ -1728,6 +1769,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     }
 
     // --- Entrenadores ---
+    // Niveles máximos de los líderes tal como quedan en la partida (con «Nivel de entrenadores» de ZX aplicado).
+    auto floor_caps = original_caps;
+    if (badge && zx_mode && cfg[O::TrainerLevels])
+        for (auto& cap : floor_caps) cap = std::clamp((cap * (100 + cfg[O::TrainerLevels]) + 50) / 100, 1, 100);
     std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)
     std::set<int> boss_ids;   // jefes con equipo, movimientos y objetos reforzados (dificultad por medallas)
     {
@@ -1821,6 +1866,19 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             if (zx_mode && cfg[O::TrainerLevels])
                 for (auto& m : team)
                     put16(m.base, 2, static_cast<std::uint32_t>(std::clamp((u16(m.base, 2) * (100 + cfg[O::TrainerLevels]) + 50) / 100, 1, 100)));
+            // Dificultad por medallas: un entrenador normal que sale justo por debajo del nivel máximo de un líder (los de las
+            // zonas que se abren al ganarle, como el Monte Reversia) no puede quedarse por debajo de ese nivel. Se sube el
+            // equipo entero lo justo para que su mejor Pokémon llegue al nivel del líder.
+            if (badge && !boss_class && !among(kLeaders, static_cast<int>(t))) {
+                int top = 0;
+                for (const auto& m : team) top = std::max(top, static_cast<int>(u16(m.base, 2)));
+                int floor_level = 0;
+                for (int cap : floor_caps)
+                    if (cap > top && top * 100 >= cap * 91 && (floor_level == 0 || cap < floor_level)) floor_level = cap;
+                if (floor_level > 0)
+                    for (auto& m : team)
+                        put16(m.base, 2, static_cast<std::uint32_t>(std::min(100, static_cast<int>(u16(m.base, 2)) + floor_level - top)));
+            }
             if (among(kLeaders, static_cast<int>(t))) {
                 int top = 0;
                 for (const auto& m : team) top = std::max(top, static_cast<int>(u16(m.base, 2)));

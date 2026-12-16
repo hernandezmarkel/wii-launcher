@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.8] - 2026-12-16
+
+- Salvajes desde la 5.ª medalla: 20 % segundas etapas, 75 % última etapa de su línea y 5 % especies sin evolución de hasta 600 de BST. Ya no salen primeras etapas.
+- Los entrenadores normales que quedan justo por debajo del nivel de un líder (como el Monte Reversia) suben al nivel máximo de ese líder.
+- Las partidas que ya tenían el parche vuelven a mostrar el botón para actualizarlo (algoritmo wl-rand-gen5-13).
+
 ## [1.1.0-beta.3.6.7] - 2026-12-16
 
 - El parche de dificultad ya funciona en partidas creadas con una expansión distinta de la instalada, y en las que ya tenían reparaciones o migraciones. Parte de la ROM original y de las tablas guardadas en la partida.

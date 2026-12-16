@@ -288,7 +288,8 @@ bool badge_patch_needed(const fs::path& dir) {
     pokemon::RandomConfig config;
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return false;
     const std::string algorithm = manifest["algorithm"].str();
-    return !config[pokemon::Option::BadgeScaling] && algorithm.rfind("wl-rand-gen5-", 0) == 0;
+    // Sin la opción, o con la versión anterior (12: segundas etapas dominaban desde la 5.ª medalla y no había nivel mínimo).
+    return algorithm.rfind("wl-rand-gen5-", 0) == 0 && (!config[pokemon::Option::BadgeScaling] || algorithm == "wl-rand-gen5-12");
 }
 
 bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::optional<fs::path>& expansion, std::string& message) {
@@ -313,7 +314,10 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     if (run_sha != manifest["patchSha256"].str()) return fail("el parche de la partida no coincide con su huella.");
     pokemon::RandomConfig config;
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return fail("la configuración de la partida no es válida.");
-    if (config[pokemon::Option::BadgeScaling]) { message = "Esta partida ya tiene el parche de dificultad."; return true; }
+    if (config[pokemon::Option::BadgeScaling] && manifest["algorithm"].str() != "wl-rand-gen5-12") {
+        message = "Esta partida ya tiene el parche de dificultad.";
+        return true;
+    }
     const auto space = fs::space(dir, ec);
     if (!ec && space.available < run_patch.size() * 3 + 16 * 1024 * 1024) return fail("no hay espacio libre suficiente.");
 
@@ -347,6 +351,8 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     // El catálogo de objetos fijado en la configuración puede ser el de un paquete anterior (o el de antes de reparar
     // la partida): se genera sin esa huella y se conserva en lo que queda anotado.
     auto plain = config;
+    plain[pokemon::Option::BadgeScaling] = 0;  // la comparación es siempre «sin la opción» frente a «con la opción»
+    plain.algorithm = rand::gen5_algorithm_for(plain);
     plain.items_sha256.clear();
     auto upgraded = plain;
     upgraded[pokemon::Option::BadgeScaling] = 1;
