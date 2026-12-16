@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.17] - 2026-12-16
+
+- Megaevolución: corregido que, en combates dobles, la mega solo se activaba cuando llegaba el turno del Pokémon. Ahora ocurre al inicio del turno, antes de que se mueva nadie, y por orden de velocidad.
+- Incluye todo lo de la 3.6.16. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.16] - 2026-12-16
 
 - Combates: dos partidas creadas con versiones distintas de la expansión ya pueden combatir entre sí (objetos, habilidades y Booster Energy se mezclan igual en los dos juegos).
