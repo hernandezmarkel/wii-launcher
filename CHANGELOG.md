@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.6] - 2026-12-16
+
+- El parche de dificultad ya no depende de la expansión instalada: usa las tablas guardadas en la partida y, si hace falta, otras generaciones de la expansión de la caché.
+- Ya no sale «La semilla pertenece a otro catálogo de objetos» al aplicarlo tras actualizar la expansión. Admite partidas creadas con paquetes anteriores a 139b.
+- Incluye todo lo de la 3.6.5. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.5] - 2026-12-16
 
 - Las Randomlockes ya creadas tienen el botón «Aplicar parche de dificultad y progresión de random» en la ficha de la partida.
