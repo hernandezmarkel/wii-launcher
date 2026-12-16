@@ -1,4 +1,6 @@
-# Dificultad por medallas (wl-rand-gen5-14)
+# Dificultad por medallas (wl-rand-gen5-15)
+
+Versión 15: nivel mínimo 38 para los salvajes de las zonas de la 5.ª medalla en adelante.
 
 Versión 14: salvajes +15 % de nivel en toda la ROM y reparto 15/75/10 (segunda etapa / última etapa / sin evolución ≤ 600 BST) desde la 5.ª medalla.
 

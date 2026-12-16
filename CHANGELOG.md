@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.10] - 2026-12-16
+
+- Con la dificultad por medallas, ningún salvaje de las zonas de la 5.ª medalla en adelante sale por debajo del nivel 38.
+- Las partidas con el parche anterior vuelven a mostrar el botón de actualización (wl-rand-gen5-15).
+
 ## [1.1.0-beta.3.6.9] - 2026-12-16
 
 - Con la dificultad por medallas, todos los salvajes de la ROM suben un 15 % de nivel.

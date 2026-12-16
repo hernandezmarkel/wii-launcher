@@ -700,6 +700,7 @@ bool is_first_stage(const SpeciesEntry& s) { return s.evolves && s.stage == 0; }
 constexpr int kLateMiddlePercent = 15, kLateFinalPercent = 75, kLateSinglePercent = 10;
 // Los salvajes de toda la ROM suben un 15 % de nivel con la dificultad por medallas (después de decidir el tramo de cada hueco).
 constexpr int kWildLevelPercent = 115;
+constexpr int kLateWildMinLevel = 38;
 constexpr int kLateSingleBst = 600;
 bool is_middle_stage(const SpeciesEntry& s) { return s.evolves && s.stage >= 1; }
 bool is_final_stage(const SpeciesEntry& s) { return !s.evolves && s.stage >= 1; }
@@ -1782,8 +1783,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                 for (std::size_t slot = 0; slot < 56; ++slot) {
                     const std::size_t at = season + 8 + slot * 4;
                     if ((u16(f, at) & 0x7FF) == 0) continue;
+                    // Zonas de la 5.ª medalla en adelante: ningún salvaje por debajo del nivel 38 (con el 15 % ya casi todos lo superan).
+                    const bool late = badge_bucket(badges_at(original_caps, std::max<int>(f[at + 2], f[at + 3]))) >= 2;
                     for (std::size_t k = 2; k <= 3; ++k)
-                        if (f[at + k] > 0) f[at + k] = static_cast<std::uint8_t>(std::min(100, (f[at + k] * kWildLevelPercent + 50) / 100));
+                        if (f[at + k] > 0)
+                            f[at + k] = static_cast<std::uint8_t>(std::clamp((f[at + k] * kWildLevelPercent + 50) / 100, late ? kLateWildMinLevel : 1, 100));
                 }
     }
     std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)
