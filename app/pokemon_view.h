@@ -286,6 +286,12 @@ struct PokemonUi::View {
     bool cloud_gates(const pokemon::SaveSlot& slot) const;
     void play_slot(const pokemon::SaveSlot& slot);
     void continue_button(const pokemon::SaveSlot& slot, std::size_t index);
+    void continue_slot(const pokemon::SaveSlot& slot);
+    bool badge_needed(const pokemon::SaveSlot& slot);
+    void badge_apply(const pokemon::SaveSlot& slot, const pokemon::Edition& edition);
+    void badge_prompt_popup(const pokemon::SaveSlot& slot, const pokemon::Edition& edition);
+    void badge_card(pokemon::SaveSlot& slot, const pokemon::Edition& edition);
+    std::string badge_prompt;  // partida a la que se le preguntó por el parche de dificultad
     void saves_cloud_real();
     bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false,
                 std::optional<pokemon::ColiseumOptions> coliseum = {});

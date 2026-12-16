@@ -1,5 +1,6 @@
 #pragma once
 #include <filesystem>
+#include <optional>
 #include <string>
 
 namespace wl {
@@ -16,4 +17,12 @@ std::string story_items_problem(const std::filesystem::path& random_dir);
 // de movimientos. Un objeto con ese número que ya esté en la bolsa pasa a ser el objeto de la historia (la Floettita
 // que dio la niña pasa a ser el Mapa). Devuelve false con el motivo si no se aplicó; la partida queda como estaba.
 bool repair_story_items(const std::filesystem::path& random_dir, const std::filesystem::path& rom, std::string& message);
+
+// Dificultad por medallas (wl-rand-gen5-12) en una partida ya creada. `badge_patch_needed`: la partida es una Randomlocke de
+// Gen5 sin la opción. `apply_badge_patch` (solo cuando el jugador lo pide): regenera con la opción y sustituye en run.g5rp
+// únicamente los archivos que cambian (salvajes y equipos de entrenadores), con copia de seguridad en
+// random/respaldo-dificultad-v1, verificación y recuperación. `expansion` es el parche de expansión con el que se creó.
+bool badge_patch_needed(const std::filesystem::path& random_dir);
+bool apply_badge_patch(const std::filesystem::path& random_dir, const std::filesystem::path& rom,
+                       const std::optional<std::filesystem::path>& expansion, std::string& message);
 }  // namespace wl

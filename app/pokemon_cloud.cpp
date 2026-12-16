@@ -281,18 +281,29 @@ void PokemonUi::View::play_slot(const SaveSlot& slot) {
     }
 }
 
+void PokemonUi::View::continue_slot(const SaveSlot& slot) {
+    if (cloud_gates(slot)) {
+        pending_play = slot.id;
+        cloud->prepare_play(slot.id);
+    } else {
+        play_slot(slot);
+    }
+}
+
 void PokemonUi::View::continue_button(const SaveSlot& slot, std::size_t index) {
     const bool ready = installs[index].state == PortState::Ready && !installs[index].operation;
     const bool checking = !pending_play.empty();
     if (button(checking && pending_play == slot.id ? "Comprobando la nube…" : "Continuar partida", true, ready && !checking)) {
         gate_failed.clear();
-        if (cloud_gates(slot)) {
-            pending_play = slot.id;
-            cloud->prepare_play(slot.id);
+        if (badge_needed(slot)) {
+            // Randomlocke sin el parche de dificultad: se avisa antes de jugar.
+            badge_prompt = slot.id;
+            ImGui::OpenPopup("Parche de dificultad");
         } else {
-            play_slot(slot);
+            continue_slot(slot);
         }
     }
+    badge_prompt_popup(slot, editions[index]);
     if (gate_failed == slot.id) {
         ImGui::SameLine();
         if (button("Jugar con la copia de este PC", false, ready)) play_slot(slot);

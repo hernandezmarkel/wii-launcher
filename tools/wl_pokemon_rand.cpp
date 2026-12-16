@@ -1079,7 +1079,12 @@ int main(int argc, char** argv) {
         const Bytes run(patch_text.begin(), patch_text.end());
         NdsRom image;
         Gen5Catalog catalog;
-        if (!image.open(std::filesystem::u8path(argv[2]), error) || !load_gen5_catalog(image, catalog, error) ||
+        if (!image.open(std::filesystem::u8path(argv[2]), error)) { std::cerr << error << '\n'; return 1; }
+        if (const char* base_env = std::getenv("WL_BASE_PATCH"); base_env && *base_env) {
+            const std::string base_text = read_text(std::filesystem::u8path(base_env));
+            if (!image.apply_patch(Bytes(base_text.begin(), base_text.end()), error)) { std::cerr << error << '\n'; return 1; }
+        }
+        if (!load_gen5_catalog(image, catalog, error) ||
             !image.apply_patch(run, error)) { std::cerr << error << '\n'; return 1; }
         Narc wild;
         Bytes b;
@@ -1097,6 +1102,15 @@ int main(int argc, char** argv) {
             }
         }
         return 0;
+    }
+    // apply-badge <rom> <carpeta random> [parche de expansión]: aplica la dificultad por medallas a una partida ya creada.
+    if (cmd == "apply-badge" && (argc == 4 || argc == 5)) {
+        std::string message;
+        std::optional<std::filesystem::path> expansion;
+        if (argc == 5) expansion = std::filesystem::u8path(argv[4]);
+        const bool ok = wl::apply_badge_patch(std::filesystem::u8path(argv[3]), std::filesystem::u8path(argv[2]), expansion, message);
+        std::cout << (ok ? "OK: " : "ERROR: ") << message << '\n';
+        return ok ? 0 : 1;
     }
     if (cmd == "trainer-moves" && argc == 4) {
         const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));

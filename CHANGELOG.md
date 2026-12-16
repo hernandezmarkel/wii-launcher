@@ -6,6 +6,9 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+- Las Randomlockes ya creadas tienen un botón «Aplicar parche de dificultad y progresión de random» en la ficha de la partida. Cambia solo los salvajes y los equipos de líderes, Alto Mando y campeón; tu guardado no se toca y queda una copia en random/respaldo-dificultad-v1. Si algo no coincide, no cambia nada.
+- Al pulsar «Continuar partida» en una Randomlocke sin el parche aparece un aviso con «Sí» o «Instalar actualización».
+
 ## [1.1.0-beta.3.6.4] - 2026-12-16
 
 - Nueva opción «Dificultad por medallas» (Progresión y reglas; el ajuste equilibrado la trae activada): los Pokémon salvajes dependen de la zona. Hasta la 2.ª medalla solo salen primeras etapas, hasta la 4.ª como mucho segundas y desde la 5.ª casi solo segundas y terceras.

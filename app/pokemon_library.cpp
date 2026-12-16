@@ -638,6 +638,133 @@ void PokemonUi::View::story_repair_card(const SaveSlot& slot, const Edition& edi
     }
 }
 
+// ---------------------------------------------------------------- parche de dificultad por medallas
+
+namespace {
+struct BadgeJob {
+    std::mutex m;
+    std::map<std::string, bool> needed;  // caché por partida: ¿le falta el parche?
+    std::string running, result_slot, result, config;
+};
+BadgeJob& badge_job() {
+    static BadgeJob job;
+    return job;
+}
+std::optional<std::filesystem::path> badge_dir(const SaveSlot& slot, const std::string& profile) {
+    const auto config = gen5_config();
+    if (!config) return std::nullopt;
+    return config->state_root / slot.edition / pokemon::profile_folder(profile) / "random";
+}
+}  // namespace
+
+// ¿Esta Randomlocke de Blanco 2 / Negro 2 se creó sin la dificultad por medallas?
+bool PokemonUi::View::badge_needed(const SaveSlot& slot) {
+    if (!real_slots || mock_active() || slot.mode != Mode::Randomlocke || slot.state != SlotState::Active) return false;
+    if (slot.edition != "pokemon-black-2" && slot.edition != "pokemon-white-2") return false;
+    auto& job = badge_job();
+    {
+        std::lock_guard lock(job.m);
+        if (const auto it = job.needed.find(slot.id); it != job.needed.end()) return it->second;
+    }
+    const auto dir = badge_dir(slot, slot_folder(slot));
+    const bool needed = dir && badge_patch_needed(*dir);
+    std::lock_guard lock(job.m);
+    job.needed[slot.id] = needed;
+    return needed;
+}
+
+void PokemonUi::View::badge_apply(const SaveSlot& slot, const Edition& edition) {
+    auto* port = adapter();
+    const auto rom = port ? port->rom_image(edition.id) : std::nullopt;
+    const auto dir = badge_dir(slot, slot_folder(slot));
+    if (!port || !rom || !dir) { notice = "No se encontró la ROM de esta edición."; return; }
+    auto& job = badge_job();
+    {
+        std::lock_guard lock(job.m);
+        if (!job.running.empty()) return;
+        job.running = slot.id;
+        job.result_slot = slot.id;
+        job.result = "Aplicando el parche de dificultad…";
+    }
+    std::thread([id = slot.id, dir = *dir, rom = *rom, expansion = port->expansion_patch(edition.id)] {
+        std::string message;
+        apply_badge_patch(dir, rom, expansion, message);
+        std::string config;
+        mods::Json manifest;
+        std::string error;
+        if (std::ifstream in(dir / "run.json", std::ios::binary); in) {
+            const std::string json((std::istreambuf_iterator<char>(in)), {});
+            if (mods::parse_json(json, manifest, error, {256 * 1024, 6, 128 * 1024, 4096})) config = manifest["config"].str();
+        }
+        const bool still = badge_patch_needed(dir);
+        auto& job = badge_job();
+        std::lock_guard lock(job.m);
+        job.needed[id] = still;
+        job.running.clear();
+        job.result_slot = id;
+        job.result = message;
+        job.config = config;
+    }).detach();
+}
+
+// Aviso de «Continuar partida» en una Randomlocke sin el parche. «Sí» sigue adelante; «Instalar actualización» lo aplica.
+void PokemonUi::View::badge_prompt_popup(const SaveSlot& slot, const Edition& edition) {
+    if (ImGui::BeginPopupModal("Parche de dificultad", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        body("No has activado el parche de dificultad ni el random progresivo. ¿Estás seguro de que quieres continuar?");
+        if (button("Sí", false)) {
+            ImGui::CloseCurrentPopup();
+            if (badge_prompt == slot.id) continue_slot(slot);
+            badge_prompt.clear();
+        }
+        ImGui::SameLine();
+        if (button("Instalar actualización", true)) {
+            ImGui::CloseCurrentPopup();
+            if (badge_prompt == slot.id) badge_apply(slot, edition);
+            badge_prompt.clear();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+// Botón de la ficha de la partida: aplica la dificultad por medallas a una Randomlocke ya creada.
+void PokemonUi::View::badge_card(SaveSlot& slot, const Edition& edition) {
+    auto& job = badge_job();
+    std::string result, config;
+    bool running = false;
+    {
+        std::lock_guard lock(job.m);
+        running = job.running == slot.id;
+        if (job.result_slot == slot.id) result = job.result;
+        if (job.result_slot == slot.id && !job.config.empty()) {
+            config = std::move(job.config);
+            job.config.clear();
+        }
+    }
+    if (!config.empty()) slot.config_json = config;
+    if (!result.empty()) body(result.c_str());
+    if (running || !badge_needed(slot)) return;
+    body("Esta partida se creó sin el parche de dificultad y progresión de random: los salvajes no dependen de la medalla "
+         "y los jefes tienen los equipos de siempre.");
+    auto* port = adapter();
+    const auto rom = port ? port->rom_image(edition.id) : std::nullopt;
+    if (button("Aplicar parche de dificultad y progresión de random", false, rom.has_value())) ImGui::OpenPopup("Aplicar parche de dificultad");
+    if (ImGui::BeginPopupModal("Aplicar parche de dificultad", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        body("Los Pokémon salvajes pasan a depender de la medalla: hasta la 2.ª solo primeras etapas, hasta la 4.ª como "
+             "mucho segundas y desde la 5.ª casi solo segundas y terceras.");
+        body("Los líderes (desde el 3.º), el Alto Mando y el campeón tendrán seis Pokémon de su tipo, movimientos decentes "
+             "y objetos a juego.");
+        body("Tu guardado, tu equipo y tus capturas no cambian, pero los Pokémon de las rutas serán otros. Se guarda una copia "
+             "en random/respaldo-dificultad-v1. Si algo no coincide, no se toca nada.");
+        if (button("Aplicar", true)) {
+            ImGui::CloseCurrentPopup();
+            badge_apply(slot, edition);
+        }
+        ImGui::SameLine();
+        if (button("Cancelar")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
 void PokemonUi::View::ds_page() {
     section("Pantallas y controles", "Ajustes del launcher para aplicar cuando el port confirme las capacidades. Puedes mantener valores globales o elegir otros por edición.");
     auto& override = ds_override[edition_index];
@@ -824,6 +951,7 @@ void PokemonUi::View::saves() {
                 coliseum_popup(slot, index);
             }
         }
+        if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) badge_card(slot, *edition);
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) story_repair_card(slot, *edition);
         if (real_slots && !mock_active() && (slot.edition == "pokemon-black-2" || slot.edition == "pokemon-white-2") &&
             button("Editar con PKHeX")) open_pkhex(slot);
