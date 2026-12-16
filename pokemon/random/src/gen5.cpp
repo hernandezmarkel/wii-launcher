@@ -823,6 +823,80 @@ int choose_boss_item(Rng& rng, const Bytes& p, bool evolves, const std::array<Bo
     return chosen;
 }
 
+// Megapiedras de la expansión (fila de objetos.bin: tipo 0x50, forma mega en +1, especie en +2): especie -> objeto.
+std::map<int, int> expansion_mega_stones(const Bytes& table, bool legacy_story_items) {
+    std::map<int, int> stones;
+    if (legacy_story_items || table.size() != 16 + 1024 * 8 || table[4] < 3) return stones;
+    for (int id = 0; id < 1024; ++id) {
+        const std::size_t e = 16 + 8 * static_cast<std::size_t>(id);
+        if (table[e] == 0x50 && table[e + 1] != 0) stones.emplace(static_cast<int>(u16(table, e + 2)), id);
+    }
+    return stones;
+}
+
+struct BossMega { std::size_t slot = 0; int item = 0; };
+
+// Megaevolución de jefes: desde el tercer líder (incluido), líderes, Alto Mando y campeón llevan una megapiedra en un
+// Pokémon. Si nadie del equipo tiene megaforma, el segundo de más nivel se cambia por una especie con megapiedra de
+// potencia y tipo parecidos. Va antes de movimientos y objetos; la piedra se escribe después (apply_boss_megas).
+std::map<int, BossMega> plan_boss_megas(const Narc& personal, const Gen5Catalog& c, const std::string& seed, const Narc& trainers,
+                                        Narc& mons, const std::set<int>& boss_ids, const std::map<int, int>& stones) {
+    std::map<int, BossMega> plan;
+    if (stones.empty()) return plan;
+    for (std::size_t pos = 4; pos < std::size(kBosses); ++pos) {
+        const int id = kBosses[pos];
+        if (!boss_ids.count(id)) continue;
+        const auto t = static_cast<std::size_t>(id);
+        if (t >= trainers.files.size() || t >= mons.files.size()) continue;
+        const auto& tr = trainers.files[t];
+        auto& raw = mons.files[t];
+        constexpr std::size_t stride = 18;
+        if (tr.size() < kTrainerRecordSize || (tr[0] & 3) != 3 || tr[3] == 0 || raw.size() < stride * tr[3]) continue;
+        const std::size_t count = tr[3];
+        std::set<int> team;
+        std::vector<std::size_t> order(count);
+        for (std::size_t k = 0; k < count; ++k) { order[k] = k; team.insert(u16(raw, k * stride + 4)); }
+        std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+            return u16(raw, a * stride + 2) > u16(raw, b * stride + 2);
+        });
+        bool done = false;
+        for (std::size_t k : order) {
+            const auto it = stones.find(u16(raw, k * stride + 4));
+            if (it != stones.end() && u16(raw, k * stride + 6) == 0) { plan[id] = {k, it->second}; done = true; break; }
+        }
+        if (done) continue;
+        const std::size_t slot = count > 1 ? order[1] : order[0];
+        const auto* original = find_species(c, static_cast<int>(u16(raw, slot * stride + 4)));
+        std::vector<std::pair<int, int>> options;  // especie, piedra
+        for (const auto& [species, item] : stones) {
+            const auto* e = find_species(c, species);
+            if (!e || e->legendary || e->mythical || e->ultra || team.count(species)) continue;
+            if (original && (e->bst < original->bst * 80 / 100 || e->bst > original->bst * 130 / 100)) continue;
+            const bool shared = original && (e->types[0] == original->types[0] || e->types[0] == original->types[1] ||
+                                              e->types[1] == original->types[0] || e->types[1] == original->types[1]);
+            options.emplace_back(species, item);
+            if (shared) { options.emplace_back(species, item); options.emplace_back(species, item); }
+        }
+        if (options.empty()) continue;
+        Rng rng(seed, "boss-mega/" + std::to_string(id));
+        const auto pick = options[rng.below(static_cast<std::uint32_t>(options.size()))];
+        if (static_cast<std::size_t>(pick.first) >= personal.files.size()) continue;
+        put16(raw, slot * stride + 4, static_cast<std::uint32_t>(pick.first));
+        put16(raw, slot * stride + 6, 0);
+        plan[id] = {slot, pick.second};
+    }
+    return plan;
+}
+
+int apply_boss_megas(Narc& mons, const std::map<int, BossMega>& plan) {
+    int given = 0;
+    for (const auto& [id, mega] : plan) {
+        put16(mons.files[static_cast<std::size_t>(id)], mega.slot * 18 + 8, static_cast<std::uint32_t>(mega.item));
+        ++given;
+    }
+    return given;
+}
+
 // Escribe el objeto de cada Pokémon de los jefes. Los equipos ya llevan hueco de objeto y movimientos propios.
 // Un mismo objeto no se repite en un equipo.
 int assign_boss_items(const Narc& personal, const Narc& move_data, const Gen5Catalog& c, const std::string& seed,
@@ -2790,12 +2864,16 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         // Jefes: movimientos con la calidad de la banda más alta (decentes, no perfectos) y objetos a juego con lo que llevan.
         const TrainerMovesData moves_data{d.learnsets, d.eggs, d.personal, d.moves, machine_moves, cfg.seed, cfg.edition,
             [&](int id) { return !blocked_in_run(c, id) && !contains(cfg.move_exclude, id); }};
+        const auto megas_plan = plan_boss_megas(d.personal, c, seed, d.trainers, d.mons, boss_ids,
+                                                expansion_mega_stones(expansion_items, legacy_story_items));
         const int boss_mons = apply_trainer_moves_v2(moves_data, d.trainers, d.mons, &boss_ids, 55);
         const int boss_items = assign_boss_items(d.personal, d.moves, c, seed, d.trainers, d.mons, boss_ids);
+        const int boss_megas = apply_boss_megas(d.mons, megas_plan);
         changed.insert(kTrainerMons);
         changed.insert(kTrainers);
         summary.push_back("Jefes (" + std::to_string(boss_ids.size()) + " combates): seis Pokémon (salvo los dos primeros líderes), " +
-                          std::to_string(boss_mons) + " con movimientos mejorados y " + std::to_string(boss_items) + " con objeto.");
+                          std::to_string(boss_mons) + " con movimientos mejorados y " + std::to_string(boss_items) + " con objeto" +
+                          (boss_megas ? " y " + std::to_string(boss_megas) + " con megapiedra (desde el 3.er líder)." : "."));
     }
 
     // --- Parche ---

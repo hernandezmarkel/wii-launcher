@@ -39,6 +39,10 @@ Opción `badgeScaling` («Dificultad por medallas», pestaña Propias → Progre
 - Objetos (`assign_boss_items`): según estadísticas y movimientos finales. Objeto de tipo del mejor ataque, bayas y gemas,
   Restos en robustos, Vidasfera en atacantes, objetos Elegidos solo con cuatro ataques, Banda Focus en frágiles veloces,
   Mineral Evolutivo en no evolucionados resistentes. Los objetos fuertes solo desde el nivel 40. Sin objetos repetidos.
+- Megaevolución: desde el 3.er líder (incluido), cada combate de líder, Alto Mando y campeón (también revanchas) lleva una
+  megapiedra en un Pokémon. Si nadie del equipo tiene megaforma, el segundo de más nivel pasa a una especie con megapiedra
+  (no legendaria, potencia 80–130 % y tipo parecido). Solo con la expansión instalada (las piedras salen de `objetos.bin`);
+  sin ella no cambia nada. La IA rival megaevoluciona sola con la piedra equipada (`megas.rs`), sin tocar el runtime.
 - Con «Solo Metrónomo» (ZX) los jefes conservan sus movimientos y reciben solo el equipo de seis.
 
 ## Pendiente
