@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <optional>
 #include <set>
 
@@ -313,14 +314,14 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     pokemon::RandomConfig config;
     if (!pokemon::import_random(manifest["config"].str(), config, error)) return fail("la configuración de la partida no es válida.");
     if (config[pokemon::Option::BadgeScaling]) { message = "Esta partida ya tiene el parche de dificultad."; return true; }
-    if (config.expansion && !expansion) return fail("falta la expansión con la que se creó la partida.");
     const auto space = fs::space(dir, ec);
     if (!ec && space.available < run_patch.size() * 3 + 16 * 1024 * 1024) return fail("no hay espacio libre suficiente.");
 
-    // Base de la generación. Se prueba con las tablas guardadas en la propia partida (objetos.bin, habilidades.bin,
-    // iconos.bin: las que usó al crearse) y con la expansión instalada y, si no encaja, con las otras generaciones
-    // de la expansión que haya en la caché. Se elige la que reproduce exactamente los archivos de la partida; así
-    // no importa qué expansión haya ahora ni con cuál se creó.
+    // Base de la regeneración: la ROM original y, si la partida usa la expansión, una generación de ella (la instalada
+    // y, si falla, las otras de la caché). Las tablas de objetos, habilidades e iconos son las que la partida guardó al
+    // crearse, así que no importa qué expansión haya ahora ni con cuál se creó. Las especies nuevas que la partida no
+    // tiene (la expansión instalada puede ser más grande) se dejan fuera. Se genera dos veces (con y sin la opción) y
+    // solo se cambian en run.g5rp las entradas que difieren entre ambas.
     std::vector<std::optional<fs::path>> candidates;
     if (config.expansion) {
         if (expansion) {
@@ -331,88 +332,91 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
                 if (entry.is_directory(walk) && other != *expansion && fs::is_regular_file(other, walk)) candidates.push_back(other);
             }
         }
-        if (candidates.empty()) return fail("falta la expansión con la que se creó la partida.");
+        if (candidates.empty()) return fail("falta la expansión: instálala desde el launcher.");
     } else {
         candidates.emplace_back(std::nullopt);
     }
     rand::Bytes saved_items, saved_abilities, saved_palettes;
     if (config.expansion) {
-        if (fs::exists(dir / "objetos.bin", ec)) read_all(dir / "objetos.bin", saved_items);
-        if (fs::exists(dir / "habilidades.bin", ec)) read_all(dir / "habilidades.bin", saved_abilities);
-        if (fs::exists(dir / "iconos.bin", ec)) read_all(dir / "iconos.bin", saved_palettes);
+        if (!read_all(dir / "objetos.bin", saved_items) || !read_all(dir / "habilidades.bin", saved_abilities) ||
+            !read_all(dir / "iconos.bin", saved_palettes) || saved_items.empty())
+            return fail("faltan las tablas de la expansión guardadas en la partida.");
     }
     const std::string crc = manifest["romCrc32"].str();
-    auto upgraded = config;
+    const int species_limit = static_cast<int>(manifest["speciesLimit"].num());
+    // El catálogo de objetos fijado en la configuración puede ser el de un paquete anterior (o el de antes de reparar
+    // la partida): se genera sin esa huella y se conserva en lo que queda anotado.
+    auto plain = config;
+    plain.items_sha256.clear();
+    auto upgraded = plain;
     upgraded[pokemon::Option::BadgeScaling] = 1;
     upgraded.algorithm = rand::gen5_algorithm_for(upgraded);
+    auto recorded = config;
+    recorded[pokemon::Option::BadgeScaling] = 1;
+    recorded.algorithm = rand::gen5_algorithm_for(recorded);
 
+    rand::NdsRom image_run;
+    if (!image_run.open(rom, error) || !image_run.apply_patch(run_patch, error)) return fail(error);
     rand::Gen5Result before, after;
-    rand::NdsRom image_before, image_after, image_run;
     std::vector<std::pair<std::uint16_t, rand::Bytes>> replacements;
     std::string last_reason = "no se pudo regenerar la partida.";
-    bool matched = false;
+    bool generated = false;
     for (const auto& candidate : candidates) {
         std::string why;
         rand::NdsRom base;
         if (!base.open(rom, why)) return fail(why);
-        rand::Bytes items = saved_items, abilities = saved_abilities, palettes = saved_palettes;
         if (candidate) {
-            const auto read_side = [&](const char* suffix, rand::Bytes& out) {
-                if (!out.empty()) return true;  // la de la partida manda
-                auto file = *candidate;
-                file += suffix;
-                return read_all(file, out) && !out.empty();
-            };
             rand::Bytes patch;
-            if (!read_all(*candidate, patch) || !base.apply_patch(patch, why) || !read_side(".objetos", items) ||
-                !read_side(".habilidades", abilities) || !read_side(".paletas", palettes)) {
-                last_reason = why.empty() ? "no se pudo leer la expansión." : why;
-                continue;
-            }
+            if (!read_all(*candidate, patch) || !base.apply_patch(patch, why)) { last_reason = why.empty() ? "no se pudo leer la expansión." : why; continue; }
         }
         rand::Gen5Catalog catalog;
         if (!rand::load_gen5_catalog(base, catalog, why)) { last_reason = why; continue; }
+        if (config.expansion && species_limit > 0) {
+            auto& list = catalog.species;
+            list.erase(std::remove_if(list.begin(), list.end(), [&](const rand::SpeciesEntry& s) { return s.id > species_limit; }), list.end());
+        }
         rand::Gen5Result b, a;
-        if (!rand::randomize_gen5(base, catalog, config, b, why, crc, items, abilities, palettes, true) ||
-            !rand::randomize_gen5(base, catalog, upgraded, a, why, crc, items, abilities, palettes, true)) {
+        if (!rand::randomize_gen5(base, catalog, plain, b, why, crc, saved_items, saved_abilities, saved_palettes, true) ||
+            !rand::randomize_gen5(base, catalog, upgraded, a, why, crc, saved_items, saved_abilities, saved_palettes, true)) {
             last_reason = why.empty() ? "no se pudo regenerar la partida." : why;
             continue;
         }
-        rand::NdsRom ib, ia, ir;
-        if (!ib.open(rom, why) || !ia.open(rom, why) || !ir.open(rom, why) || !ib.apply_patch(b.patch, why) ||
-            !ia.apply_patch(a.patch, why) || !ir.apply_patch(run_patch, why)) { last_reason = why; continue; }
-        if (ib.file_count() != ia.file_count() || ib.file_count() != ir.file_count()) { last_reason = "cambió el número de archivos."; continue; }
+        rand::NdsRom ib, ia;
+        if (!ib.open(rom, why) || !ia.open(rom, why) || !ib.apply_patch(b.patch, why) || !ia.apply_patch(a.patch, why)) { last_reason = why; continue; }
+        if (ib.file_count() != ia.file_count() || ib.file_count() != image_run.file_count()) { last_reason = "cambió el número de archivos."; continue; }
+        // Entradas que cambian: dentro de cada NARC afectado solo las que difieren entre las dos generaciones (jefes y
+        // encuentros salvajes); el resto de equipos de la partida se queda como está.
         std::vector<std::pair<std::uint16_t, rand::Bytes>> changes;
-        bool same = true;
-        for (std::size_t id = 0; id < ib.file_count() && same; ++id) {
+        bool readable = true;
+        for (std::size_t id = 0; id < ib.file_count() && readable; ++id) {
             rand::Bytes x, y, z;
             const auto file = static_cast<std::uint16_t>(id);
-            if (!ib.read_file(file, x) || !ia.read_file(file, y) || !ir.read_file(file, z)) { same = false; last_reason = "archivo ilegible."; break; }
+            if (!ib.read_file(file, x) || !ia.read_file(file, y) || !image_run.read_file(file, z)) { readable = false; break; }
             if (x == y) continue;
-            if (z != x) {
-                same = false;
-                last_reason = "la partida no coincide con lo que genera el randomizador (archivo " + std::to_string(id) + ").";
-                break;
+            rand::Narc nx, ny, nz;
+            if (nx.parse(x) && ny.parse(y) && nz.parse(z) && nx.files.size() == ny.files.size() && nx.files.size() == nz.files.size()) {
+                for (std::size_t i = 0; i < nx.files.size(); ++i)
+                    if (nx.files[i] != ny.files[i]) nz.files[i] = ny.files[i];
+                changes.emplace_back(file, nz.build());
+            } else {
+                changes.emplace_back(file, std::move(y));
             }
-            changes.emplace_back(file, std::move(y));
         }
-        if (!same) continue;
+        if (!readable) { last_reason = "archivo ilegible."; continue; }
         before = std::move(b);
         after = std::move(a);
-        image_run = std::move(ir);
         replacements = std::move(changes);
-        matched = true;
+        generated = true;
         break;
     }
-    if (!matched) return fail(last_reason + " Puede venir de una versión del randomizador que ya no se puede reproducir.");
+    if (!generated) return fail(last_reason);
     if (replacements.empty()) return fail("la opción no cambia ningún archivo de esta partida.");
-    // Encuentros dinámicos y extras: solo si cambian, y siempre comprobando que los actuales son los esperados.
     rand::Bytes encounters_now, extras_now;
     const bool has_encounters = fs::exists(encounters_file, ec);
     if (has_encounters && !read_all(encounters_file, encounters_now)) return fail("no se pudo leer encuentros.bin.");
-    if (before.encounters != encounters_now) return fail("encuentros.bin no coincide con lo que generó el randomizador.");
     if (before.extras != after.extras) return fail("la opción cambió los extras de la partida.");
-    const bool new_encounters = before.encounters != after.encounters;
+    const bool new_encounters = has_encounters && before.encounters != after.encounters;
+
 
     rand::RomPatch output(image_run);
     for (const auto& [id, data] : replacements)
@@ -444,9 +448,10 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     mods::Json fresh;
     if (!mods::parse_json(after.manifest, fresh, error, {256 * 1024, 6, 128 * 1024, 4096})) return fail("manifiesto nuevo inválido.");
     const auto patch_sha = rand::sha256_hex(patch.data(), patch.size());
-    manifest.set("algorithm", fresh["algorithm"].str());
-    manifest.set("config", fresh["config"].str());
-    manifest.set("configSha256", fresh["configSha256"].str());
+    const auto recorded_json = pokemon::export_random(recorded, true);
+    manifest.set("algorithm", rand::gen5_algorithm_for(recorded));
+    manifest.set("config", recorded_json);
+    manifest.set("configSha256", rand::sha256_hex(recorded_json));
     manifest.set("patchSha256", patch_sha);
     manifest.set("badgePatch", 1);
     manifest.set("badgeOriginalPatchSha256", run_sha);

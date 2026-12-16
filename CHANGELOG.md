@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.7] - 2026-12-16
+
+- El parche de dificultad ya funciona en partidas creadas con una expansión distinta de la instalada, y en las que ya tenían reparaciones o migraciones. Parte de la ROM original y de las tablas guardadas en la partida.
+- Solo cambia los jefes (líderes desde el 3.º, Alto Mando, campeón) y los encuentros salvajes; el resto de equipos de la partida queda igual.
+- No hace falta «Actualizar port»: el botón aparece al seleccionar la partida y al pulsar «Continuar partida».
+
 ## [1.1.0-beta.3.6.6] - 2026-12-16
 
 - El parche de dificultad ya no depende de la expansión instalada: usa las tablas guardadas en la partida y, si hace falta, otras generaciones de la expansión de la caché.
