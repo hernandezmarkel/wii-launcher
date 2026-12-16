@@ -29,7 +29,7 @@ inline constexpr const char* gen5_moves_algorithm = "wl-rand-gen5-11";
 inline constexpr int kTrainerMovesMigration = 1;
 // Dificultad por medallas: etapas salvajes por nivel de la zona y jefes (líderes, Alto Mando y campeón) con seis Pokémon,
 // movimientos y objetos con sentido. Solo se usa con la opción BadgeScaling; las partidas anteriores no cambian.
-inline constexpr const char* gen5_badge_algorithm = "wl-rand-gen5-17";
+inline constexpr const char* gen5_badge_algorithm = "wl-rand-gen5-18";
 inline bool gen5_uses_zx(const RandomConfig& config) {
     for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
         if (i != static_cast<int>(Option::BadgeScaling) && config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
