@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.14] - 2026-12-16
+
+- Megaevolución: ahora ocurre siempre al inicio del turno, antes de cualquier movimiento o cambio, y si megaevolucionan varios Pokémon el mismo turno lo hacen por orden de velocidad.
+- Megaevolución: la habilidad de la forma mega ahora se activa al megaevolucionar (por ejemplo, Latido Oricalco pone el sol y las de clima o terreno actúan).
+- Incluye todo lo de la 3.6.13. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.13] - 2026-12-16
 
 - Con la dificultad por medallas, los líderes desde el 3.º, el Alto Mando y el campeón llevan una megapiedra en un Pokémon y megaevolucionan en combate. Solo con la expansión instalada.
