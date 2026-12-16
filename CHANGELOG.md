@@ -8,8 +8,9 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [1.1.0-beta.3.6.5] - 2026-12-16
 
-- Las Randomlockes ya creadas tienen un botón «Aplicar parche de dificultad y progresión de random» en la ficha de la partida. Cambia solo los salvajes y los equipos de líderes, Alto Mando y campeón; tu guardado no se toca y queda una copia en random/respaldo-dificultad-v1. Si algo no coincide, no cambia nada.
-- Al pulsar «Continuar partida» en una Randomlocke sin el parche aparece un aviso con «Sí» o «Instalar actualización».
+- Las Randomlockes ya creadas tienen el botón «Aplicar parche de dificultad y progresión de random» en la ficha de la partida.
+- Solo cambia los salvajes y los equipos de líderes, Alto Mando y campeón. El guardado no se toca y queda copia en random/respaldo-dificultad-v1.
+- Al pulsar «Continuar partida» sin el parche sale un aviso con «Sí» o «Instalar actualización».
 - Incluye todo lo de la 3.6.4. Tras actualizar, pulsa «Actualizar port».
 
 ## [1.1.0-beta.3.6.4] - 2026-12-16
