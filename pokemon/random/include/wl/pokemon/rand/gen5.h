@@ -27,14 +27,18 @@ inline constexpr const char* gen5_moves_algorithm = "wl-rand-gen5-11";
 // Versión de la migración de movimientos de entrenadores de las partidas wl-rand-gen5-10 con «Mejores
 // movimientos». También forma parte del flujo de azar, así que la 11 produce lo mismo que una partida migrada.
 inline constexpr int kTrainerMovesMigration = 1;
+// Dificultad por medallas: etapas salvajes por nivel de la zona y jefes (líderes, Alto Mando y campeón) con seis Pokémon,
+// movimientos y objetos con sentido. Solo se usa con la opción BadgeScaling; las partidas anteriores no cambian.
+inline constexpr const char* gen5_badge_algorithm = "wl-rand-gen5-12";
 inline bool gen5_uses_zx(const RandomConfig& config) {
     for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
-        if (config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
+        if (i != static_cast<int>(Option::BadgeScaling) && config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
     return config[Option::Wild] > 2 || config[Option::Starter] > 2 || config[Option::TrainerDifficulty] > 2 ||
            config[Option::Moves] > 1 || config[Option::TmCompatibility] > 1 || config[Option::Ground] > 1 ||
            config[Option::Shops] > 1;
 }
 inline const char* gen5_algorithm_for(const RandomConfig& config) {
+    if (config[Option::BadgeScaling]) return gen5_badge_algorithm;
     if (gen5_uses_zx(config))
         return config[Option::BetterMovesets] && config[Option::Moves] != 3 ? gen5_moves_algorithm : gen5_zx_algorithm;
     if (!config[Option::Progressive] && !config[Option::TrainerExtras] && !config[Option::WildDynamic] &&
@@ -119,10 +123,14 @@ struct TrainerMovesData {
     std::function<bool(int)> allowed;  // sin OHKO, Metrónomo ni movimientos excluidos
 };
 int trainer_moves_percent(int level);  // intensidad de mejora de la banda del nivel (10–30)
-std::array<int, 4> trainer_moves_v2(const TrainerMovesData& data, int species, int level, int trainer, int slot);
+// `percent_override` > 0 sustituye la intensidad de la banda de nivel (los jefes de la dificultad por medallas usan más).
+std::array<int, 4> trainer_moves_v2(const TrainerMovesData& data, int species, int level, int trainer, int slot,
+                                    int percent_override = 0);
 // Reescribe solo los cuatro movimientos de los Pokémon de entrenador que llevan movimientos propios. Devuelve
 // cuántos Pokémon se procesaron.
-int apply_trainer_moves_v2(const TrainerMovesData& data, const Narc& trainers, Narc& mons);
+// Con `only`, solo esos entrenadores.
+int apply_trainer_moves_v2(const TrainerMovesData& data, const Narc& trainers, Narc& mons, const std::set<int>* only = nullptr,
+                           int percent_override = 0);
 
 struct TrainerMovesMigration {
     Bytes patch;                         // run.g5rp migrado (mismo tamaño y rangos)

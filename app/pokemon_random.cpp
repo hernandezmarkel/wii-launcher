@@ -66,7 +66,7 @@ const std::vector<Group>& groups() {
                                      O::NationalDex, O::RunningShoes, O::ChallengeMode, O::NoLowHpMusic}},
         {C::Own, "Especies que pueden salir", {O::Legendary, O::Mythical, O::Ultra, O::BstMin, O::BstMax, O::BstMinExclusive,
                                                O::BstMaxExclusive}},
-        {C::Own, "Progresión y reglas", {O::Progressive, O::LevelCap, O::Nuzlocke}},
+        {C::Own, "Progresión y reglas", {O::Progressive, O::BadgeScaling, O::LevelCap, O::Nuzlocke}},
         {C::Own, "Encuentros (propios)", {O::WildDynamic, O::WildRestricted}},
         {C::Own, "Iniciales (propios)", {O::StarterPower, O::StarterStage}},
         {C::Own, "Entrenadores (propios)", {O::TrainerSize, O::TrainerEvolution, O::TrainerBosses, O::TrainerExtras}},

@@ -1072,6 +1072,32 @@ int main(int argc, char** argv) {
         return ok ? 0 : 2;
     }
     // trainer-moves <rom base> <run.g5rp>: movimientos de los entrenadores de una partida (para comparar).
+    // wild-stages <rom> <parche>: por cada hueco salvaje de la primera estación, nivel máximo, especie y clase de etapa
+    // (0 primera etapa que evoluciona, 1 etapa intermedia, 2 etapa final, 3 sin evolución).
+    if (cmd == "wild-stages" && argc == 4) {
+        const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));
+        const Bytes run(patch_text.begin(), patch_text.end());
+        NdsRom image;
+        Gen5Catalog catalog;
+        if (!image.open(std::filesystem::u8path(argv[2]), error) || !load_gen5_catalog(image, catalog, error) ||
+            !image.apply_patch(run, error)) { std::cerr << error << '\n'; return 1; }
+        Narc wild;
+        Bytes b;
+        if (!image.read_file(*image.file_id("a/1/2/7"), b) || !wild.parse(b)) { std::cerr << "ilegible\n"; return 1; }
+        for (std::size_t file = 0; file < wild.files.size(); ++file) {
+            const auto& f = wild.files[file];
+            if (f.size() < 232) continue;
+            for (std::size_t k = 0; k < 56; ++k) {
+                const int id = u16(f, 8 + k * 4) & 0x7FF;
+                if (!id) continue;
+                int cls = -1;
+                for (const auto& s : catalog.species)
+                    if (s.id == id) cls = s.evolves ? (s.stage == 0 ? 0 : 1) : (s.stage == 0 ? 3 : 2);
+                std::cout << file << '\t' << k << '\t' << std::max<int>(f[8 + k * 4 + 2], f[8 + k * 4 + 3]) << '\t' << id << '\t' << cls << '\n';
+            }
+        }
+        return 0;
+    }
     if (cmd == "trainer-moves" && argc == 4) {
         const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));
         const Bytes run(patch_text.begin(), patch_text.end());
@@ -1089,6 +1115,7 @@ int main(int argc, char** argv) {
                 const auto& raw = mons.files[t];
                 const std::size_t at = static_cast<std::size_t>(k) * stride;
                 std::cout << t << '\t' << k << '\t' << u16(raw, at + 4) << '\t' << u16(raw, at + 2);
+                std::cout << '\t' << 'i' << (tr[0] & 2 ? static_cast<int>(u16(raw, at + 8)) : 0);
                 for (int j = 0; j < 4; ++j) {
                     const int id = u16(raw, at + at_moves + static_cast<std::size_t>(j) * 2);
                     const auto& m = id > 0 && static_cast<std::size_t>(id) < moves.files.size() ? moves.files[static_cast<std::size_t>(id)] : Bytes{};

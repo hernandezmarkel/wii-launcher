@@ -155,6 +155,7 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::RunningShoes,C::Misc,"runningShoes","Correr sin deportivas","Se puede correr desde el principio.",0,1,0,nullptr},
     {O::ChallengeMode,C::Misc,"challengeMode","Forzar el modo difícil","Los entrenadores usan el nivel del modo difícil.",0,1,0,nullptr},
     {O::NoLowHpMusic,C::Misc,"noLowHpMusic","Sin música de PS bajos","",0,1,0,nullptr},
+    {O::BadgeScaling,C::Own,"badgeScaling","Dificultad por medallas","Los salvajes suben de etapa con el nivel de la zona: solo primeras etapas hasta la 2.ª medalla, segundas hasta la 5.ª y después sobre todo segundas y terceras. Líderes (desde el 3.º), Alto Mando y campeón llevan seis Pokémon de su tipo, movimientos decentes y objetos acordes a su equipo.",0,1,0,nullptr},
 }};
 
 RandomConfig::RandomConfig() {
@@ -173,6 +174,7 @@ void apply_preset(RandomConfig& config, std::string_view preset) {
         config[O::Ground] = 1;
         config[O::WildRestricted] = 1;
         config[O::Progressive] = 1;
+        config[O::BadgeScaling] = 1;
     } else if (preset == "chaos") {
         config[O::Wild] = 2;
         config[O::Legendary] = 1;

@@ -76,7 +76,7 @@ int trainer_moves_percent(int level) {
     return kBands[std::size(kBands) - 1].percent;
 }
 
-std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int level, int trainer, int slot) {
+std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int level, int trainer, int slot, int percent_override) {
     std::map<int, Candidate> pool;
     const auto data = [&](int id) {
         MoveData m;
@@ -101,6 +101,7 @@ std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int 
         special = std::max(1, static_cast<int>((*personal)[4]));
     }
     const double cap = soft_cap(level);
+    const bool boss = percent_override > 0;
     const auto add = [&](int id, double source) {
         if (id <= 0 || !d.allowed(id)) return;
         const auto m = data(id);
@@ -109,8 +110,8 @@ std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int 
         Candidate c{id, 0, 0, power > 0, power >= 100};
         double fit = 1;
         if (power > cap) fit = std::pow(cap / power, 3);
+        const bool stab = m.type == t0 || m.type == t1;
         if (c.damaging) {
-            const bool stab = m.type == t0 || m.type == t1;
             const double stat = m.category == 1 ? attack : m.category == 2 ? special : (attack + special) / 2;
             const double match = 0.8 + 0.4 * stat / (attack + special);
             const double effective = power * m.accuracy / 100.0 * (stab ? 1.5 : 1.0) * match;
@@ -119,6 +120,8 @@ std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int 
             c.quality = 0.45;  // apoyo y estado: valor fijo, ni se descartan ni dominan
         }
         c.normal = source * fit;
+        // Jefes: el sorteo favorece los ataques del tipo del Pokémon y deja los de estado en un segundo plano.
+        if (boss) c.normal *= c.damaging ? (stab ? 1.6 : 1.0) : 0.6;
         auto [it, inserted] = pool.try_emplace(id, c);
         if (!inserted) it->second.normal = std::max(it->second.normal, c.normal);
     };
@@ -146,7 +149,7 @@ std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int 
     if (list.empty()) return out;
     Rng rng(d.seed, "trainer-moves/" + std::to_string(kTrainerMovesMigration) + "/" + d.edition + "/" +
                         std::to_string(trainer) + "/" + std::to_string(slot));
-    const int percent = trainer_moves_percent(level);
+    const int percent = percent_override > 0 ? percent_override : trainer_moves_percent(level);
     const int strong_limit = level < 30 ? 1 : 2;
     int strong = 0;
     std::vector<bool> used(list.size());
@@ -195,6 +198,19 @@ std::array<int, 4> trainer_moves_v2(const TrainerMovesData& d, int species, int 
         const int pick = draw(false, true);
         if (pick >= 0) out[n - 1] = list[static_cast<std::size_t>(pick)].id;
     }
+    if (boss) {
+        // Un jefe lleva al menos tres ataques si la especie los tiene: se cambian los últimos movimientos de estado.
+        for (std::size_t k = n; k-- > 0;) {
+            int damaging = 0;
+            for (std::size_t j = 0; j < n; ++j) damaging += is_damaging(out[j]);
+            if (damaging >= 3) break;
+            if (is_damaging(out[k])) continue;
+            const int pick = draw(true, true);
+            if (pick < 0) break;
+            used[static_cast<std::size_t>(pick)] = true;
+            out[k] = list[static_cast<std::size_t>(pick)].id;
+        }
+    }
     return out;
 }
 
@@ -209,9 +225,10 @@ bool applies(const Bytes& tr, const Bytes& raw) {
 
 }  // namespace
 
-int apply_trainer_moves_v2(const TrainerMovesData& d, const Narc& trainers, Narc& mons) {
+int apply_trainer_moves_v2(const TrainerMovesData& d, const Narc& trainers, Narc& mons, const std::set<int>* only, int percent_override) {
     int count = 0;
     for (std::size_t t = 1; t < trainers.files.size() && t < mons.files.size(); ++t) {
+        if (only && !only->count(static_cast<int>(t))) continue;
         const auto& tr = trainers.files[t];
         auto& raw = mons.files[t];
         if (!applies(tr, raw)) continue;
@@ -219,7 +236,7 @@ int apply_trainer_moves_v2(const TrainerMovesData& d, const Narc& trainers, Narc
         const std::size_t moves_at = 8 + (tr[0] & 2 ? 2 : 0);
         for (int k = 0; k < tr[3]; ++k) {
             const std::size_t at = static_cast<std::size_t>(k) * stride;
-            const auto moves = trainer_moves_v2(d, u16(raw, at + 4), u16(raw, at + 2), static_cast<int>(t), k);
+            const auto moves = trainer_moves_v2(d, u16(raw, at + 4), u16(raw, at + 2), static_cast<int>(t), k, percent_override);
             for (int j = 0; j < 4; ++j) put16(raw, at + moves_at + static_cast<std::size_t>(j) * 2, static_cast<std::uint32_t>(moves[static_cast<std::size_t>(j)]));
             ++count;
         }

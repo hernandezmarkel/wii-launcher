@@ -6,6 +6,13 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.4] - 2026-12-16
+
+- Nueva opción «Dificultad por medallas» (Progresión y reglas; el ajuste equilibrado la trae activada): los Pokémon salvajes dependen de la zona. Hasta la 2.ª medalla solo salen primeras etapas, hasta la 4.ª como mucho segundas y desde la 5.ª casi solo segundas y terceras.
+- Con esa opción, los líderes (desde el 3.º), el Alto Mando y el campeón llevan seis Pokémon, sin repetir especie y del tipo del jefe. Sus movimientos son decentes (al menos tres ataques) y cada uno lleva un objeto a juego con su equipo.
+- Las partidas y recetas anteriores no cambian: la opción usa su propio algoritmo (wl-rand-gen5-12).
+- Incluye todo lo de la 3.6.3. Para probarlo, crea una partida nueva con «Dificultad por medallas» activada.
+
 ## [1.1.0-beta.3.6.3] - 2026-12-15
 
 - Jellicent, Mandibuzz y Braviary vuelven a aparecer su día de la semana y se reinician cada semana en Blanco 2 y Negro 2.

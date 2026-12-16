@@ -167,6 +167,8 @@ enum class Option {
     GroundBanBad, ShopBanOp, ShopBanBad, ShopBanRegular, ShopBalancePrices, ShopEvolution, ShopXItems, Pickup, PickupBanBad,
     FastestText, BanLuckyEgg, NoFreeLuckyEgg, BanBigManiac, UpdateTypeChart, NationalDex,
     RunningShoes, ChallengeMode, NoLowHpMusic,
+    // Dificultad por medallas (wl-rand-gen5-12): etapas salvajes por nivel y jefes con seis Pokémon, movimientos y objetos.
+    BadgeScaling,
     Count
 };
 struct Field {

@@ -1,0 +1,36 @@
+# Dificultad por medallas (wl-rand-gen5-12)
+
+Opción `badgeScaling` («Dificultad por medallas», pestaña Propias → Progresión y reglas). Apagada por defecto; el ajuste
+`balanced` la enciende. Con ella el algoritmo de la partida es `wl-rand-gen5-12`; sin ella no cambia ningún resultado
+(comprobado: mismo parche, byte a byte, que antes con la misma semilla y configuración).
+
+## Salvajes por zona
+
+- La medalla de un hueco se deduce de su nivel máximo y del nivel del equipo de cada líder en la ROM
+  (`leader_caps`, `badges_at`: un hueco a dos niveles o menos de un líder ya cuenta como zona posterior a él).
+- Tramos: 0–2 medallas, 3–4, 5–6 y 7–8.
+  - **0–2:** solo primeras etapas que evolucionan y especies sin evolución flojas (BST ≤ 430).
+  - **3–4:** como mucho segundas etapas; un 25 % de primeras etapas.
+  - **5–6:** todas; solo un 12 % de primeras etapas.
+  - **7–8:** todas; un 4 % de primeras etapas.
+- La potencia de referencia sube con el tramo (mínimo 340, 400 y 440), así que un hueco tardío cuyo original es débil
+  no vuelve a dar un Pokémon débil.
+- Sustituye a «Limitar por etapa» y a la parte de etapa de «Progresión de especies» en los salvajes. «Potencia similar»
+  se conserva (±15 % del objetivo; ±30 % si no es «similar»).
+- Modo fijo: la clave del sorteo incluye el tramo, así que un mismo Pokémon original da especies distintas según la zona.
+- Encuentros dinámicos: el runtime solo conoce la especie original del hueco, así que se usa la mediana de los niveles
+  en que aparece esa especie en la ROM. Limitación conocida: una especie que sale en zonas muy distintas comparte lista.
+
+## Jefes (líderes, Alto Mando y campeón)
+
+- Seis Pokémon, salvo el primer y el segundo líder. Los añadidos van uno o dos niveles por debajo del as.
+- Sin especies repetidas. Líderes y Alto Mando: tres de cada cuatro Pokémon del tipo que más aparece en su equipo original.
+- Movimientos: el sorteo de «Mejores movimientos» con intensidad 55 %, favoreciendo STAB y como mínimo tres ataques.
+- Objetos (`assign_boss_items`): según estadísticas y movimientos finales. Objeto de tipo del mejor ataque, bayas y gemas,
+  Restos en robustos, Vidasfera en atacantes, objetos Elegidos solo con cuatro ataques, Banda Focus en frágiles veloces,
+  Mineral Evolutivo en no evolucionados resistentes. Los objetos fuertes solo desde el nivel 40. Sin objetos repetidos.
+- Con «Solo Metrónomo» (ZX) los jefes conservan sus movimientos y reciben solo el equipo de seis.
+
+## Pendiente
+
+- Nivel mínimo de los entrenadores normales tras cada líder: falta un orden de historia fiable por entrenador.

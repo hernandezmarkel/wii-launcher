@@ -661,18 +661,231 @@ bool within_progression(const SpeciesEntry& species, const SpeciesEntry& origina
 constexpr int kSwarmSpecies[] = {22, 79, 83, 84, 97, 122, 162, 166, 168, 177, 185, 187, 195, 204, 277, 284, 311, 312,
                                  313, 314, 317, 332, 450};
 
+// ---- Dificultad por medallas (wl-rand-gen5-12) ----
+// Nivel máximo del equipo de cada líder de gimnasio, en orden de gimnasio, según los datos originales de la ROM.
+std::array<int, 8> leader_caps(const Narc& trainers, const Narc& mons) {
+    std::array<int, 8> caps{};
+    for (std::size_t i = 0; i < caps.size(); ++i) {
+        const auto t = static_cast<std::size_t>(kLeaders[i]);
+        if (t >= trainers.files.size() || t >= mons.files.size()) continue;
+        const auto& tr = trainers.files[t];
+        const auto& raw = mons.files[t];
+        if (tr.size() < kTrainerRecordSize) continue;
+        const std::size_t stride = 8 + (tr[0] & 2 ? 2 : 0) + (tr[0] & 1 ? 8 : 0);
+        for (std::size_t k = 0; k < tr[3] && (k + 1) * stride <= raw.size(); ++k)
+            caps[i] = std::max(caps[i], static_cast<int>(u16(raw, k * stride + 2)));
+    }
+    return caps;
+}
+
+// Medallas que el jugador suele tener al encontrar algo de este nivel: los huecos justo por debajo del nivel de un
+// líder (dos niveles) ya son de la zona que viene tras ganarle.
+int badges_at(const std::array<int, 8>& caps, int level) {
+    int badges = 0;
+    for (int cap : caps) if (cap > 0 && level >= cap - 2) ++badges;
+    return badges;
+}
+
+// Tramos de dificultad: 0 = hasta la 2.ª medalla, 1 = 3.ª–4.ª, 2 = 5.ª–6.ª, 3 = 7.ª en adelante.
+int badge_bucket(int badges) { return badges <= 2 ? 0 : badges <= 4 ? 1 : badges <= 6 ? 2 : 3; }
+// Potencia mínima de referencia por tramo: en un hueco tardío cuyo original es un Pokémon débil, la sustituta
+// se parece a lo que se espera en esa parte de la aventura, no al original.
+constexpr int kBadgeBstFloor[4] = {0, 340, 400, 440};
+// Porcentaje de primeras etapas (que evolucionan) que se permiten por tramo.
+constexpr int kBadgeFirstPercent[4] = {100, 25, 12, 4};
+
+bool is_first_stage(const SpeciesEntry& s) { return s.evolves && s.stage == 0; }
+// ¿Cabe la especie en el tramo? Hasta la 2.ª medalla solo primeras etapas (o especies sin evolución y flojas); hasta la
+// 4.ª, como mucho segundas etapas; después, cualquiera.
+bool badge_allows(const SpeciesEntry& s, int bucket) {
+    if (bucket == 0) return is_first_stage(s) || (!s.evolves && s.stage == 0 && s.bst <= 430);
+    if (bucket == 1) return s.stage <= 1 && (s.evolves || s.stage == 1 || s.bst <= 520);
+    return true;
+}
+
+std::vector<const SpeciesEntry*> badge_candidates(Rng& rng, const std::vector<const SpeciesEntry*>& pool, int bucket) {
+    std::vector<const SpeciesEntry*> first, rest;
+    for (const auto* s : pool) {
+        if (!badge_allows(*s, bucket)) continue;
+        (bucket > 0 && is_first_stage(*s) ? first : rest).push_back(s);
+    }
+    if (first.empty() && rest.empty()) return pool;
+    if (first.empty()) return rest;
+    if (rest.empty() || bucket == 0) { first.insert(first.end(), rest.begin(), rest.end()); return first; }
+    return rng.chance(static_cast<std::uint32_t>(kBadgeFirstPercent[bucket]), 100) ? first : rest;
+}
+
+int pick_badge_species(Rng& rng, const std::vector<const SpeciesEntry*>& pool, const SpeciesEntry& original, int bucket,
+                       bool similar) {
+    const auto staged = badge_candidates(rng, pool, bucket);
+    const int target = std::max(original.bst, kBadgeBstFloor[bucket]);
+    return pick_similar(rng, staged, target, similar ? 0.9 : 0.8, similar ? 1.15 : 1.3);
+}
+
+// ---- Objetos de los jefes (dificultad por medallas) ----
+// Se eligen al final, con la especie, sus estadísticas y los movimientos que ya lleva: un atacante veloz con cuatro
+// ataques recibe un objeto de elección o una Vidasfera, uno frágil y rápido una Banda Focus, uno robusto Restos, y un
+// Pokémon sin evolucionar y resistente un Mineral Evolutivo. El objeto de tipo sale del mejor ataque del Pokémon.
+struct BossMove { int type = 0, category = 0, power = 0; };
+// Objeto que potencia cada tipo y gema del mismo tipo. Orden de tipos de Gen V (sin «???»): Normal, Lucha, Volador,
+// Veneno, Tierra, Roca, Bicho, Fantasma, Acero, Fuego, Agua, Planta, Eléctrico, Psíquico, Hielo, Dragón, Siniestro.
+constexpr int kTypeItem[17] = {251, 241, 244, 245, 237, 238, 222, 247, 233, 249, 243, 239, 242, 248, 246, 250, 240};
+constexpr int kTypeGem[17] = {564, 553, 556, 554, 555, 559, 558, 560, 563, 548, 549, 551, 550, 557, 552, 561, 562};
+
+int choose_boss_item(Rng& rng, const Bytes& p, bool evolves, const std::array<BossMove, 4>& moves, int count, int tier,
+                     bool ace, std::set<int>& used, int& choices) {
+    constexpr int kOran = 155, kLum = 157, kSitrus = 158, kLeftovers = 234, kLifeOrb = 270,
+                  kChoiceBand = 220, kChoiceScarf = 287, kChoiceSpecs = 297, kFocusSash = 275, kExpertBelt = 268,
+                  kMuscleBand = 266, kWiseGlasses = 267, kEviolite = 538, kRockyHelmet = 540, kShellBell = 253,
+                  kBlackSludge = 281;
+    const int hp = p[0], atk = p[1], def = p[2], spe = p[3], spa = p[4], spd = p[5], t0 = p[6], t1 = p[7];
+    int physical = 0, special = 0, status = 0, best_type = -1;
+    double best_score = 0;
+    for (int i = 0; i < count; ++i) {
+        const auto& m = moves[static_cast<std::size_t>(i)];
+        if (m.category == 0 || m.power == 0) { ++status; continue; }
+        (m.category == 1 ? physical : special)++;
+        const double score = (m.power == 1 ? 60.0 : m.power) * (m.type == t0 || m.type == t1 ? 1.5 : 1.0);
+        if (score > best_score) { best_score = score; best_type = m.type; }
+    }
+    const bool phys = physical > special || (physical == special && atk >= spa);
+    const int offense = phys ? atk : spa, bulk = hp + def + spd;
+    const bool bulky = bulk >= 260, frail = bulk <= 200;
+    std::vector<std::pair<int, double>> options;
+    const auto add = [&](int item, double weight) {
+        if (item > 0 && weight > 0 && !used.count(item)) options.emplace_back(item, weight);
+    };
+    const bool boost = best_type >= 0 && best_type < 17;
+    if (boost) add(kTypeItem[best_type], 3);
+    if (tier == 0) { add(kOran, 3); add(kSitrus, 1); }
+    if (tier >= 1) {
+        add(kSitrus, bulky ? 3 : 2);
+        add(kLum, 1.5);
+        if (boost) add(kTypeGem[best_type], 2);
+        if (offense >= 80) add(kExpertBelt, 1);
+        if (phys && offense >= 70) add(kMuscleBand, 2);
+        if (!phys && offense >= 70) add(kWiseGlasses, 2);
+        if (offense >= 90) add(kShellBell, 0.8);
+    }
+    if (tier >= 2) {
+        add(kLeftovers, (bulky ? 3 : 1) + (status ? 1 : 0));
+        add(kLifeOrb, offense >= 95 && status <= 1 ? 3 : offense >= 80 ? 1.5 : 0);
+        if (count == 4 && status == 0 && choices < 2) {
+            add(phys ? kChoiceBand : kChoiceSpecs, offense >= 80 ? 3 : 1);
+            if (spe >= 95) add(kChoiceScarf, 2.5);
+        }
+        if (frail && spe >= 80) add(kFocusSash, 3);
+        if (evolves && bulk >= 200) add(kEviolite, 4);
+        if (phys && def >= 100 && offense < 100) add(kRockyHelmet, 1.5);
+        if ((t0 == 3 || t1 == 3) && bulky) add(kBlackSludge, 3);
+    }
+    if (ace)
+        for (auto& [item, weight] : options)
+            if (item == kLifeOrb || item == kChoiceBand || item == kChoiceSpecs || item == kChoiceScarf) weight *= 1.5;
+    if (options.empty()) { add(kSitrus, 1); add(kOran, 1); add(kLum, 1); }
+    if (options.empty()) return 0;
+    double total = 0;
+    for (const auto& o : options) total += o.second;
+    double roll = rng.below(100000) / 100000.0 * total;
+    int chosen = options.back().first;
+    for (const auto& [item, weight] : options) {
+        if (roll < weight) { chosen = item; break; }
+        roll -= weight;
+    }
+    used.insert(chosen);
+    if (chosen == kChoiceBand || chosen == kChoiceSpecs || chosen == kChoiceScarf) ++choices;
+    return chosen;
+}
+
+// Escribe el objeto de cada Pokémon de los jefes. Los equipos ya llevan hueco de objeto y movimientos propios.
+// Un mismo objeto no se repite en un equipo.
+int assign_boss_items(const Narc& personal, const Narc& move_data, const Gen5Catalog& c, const std::string& seed,
+                      const Narc& trainers, Narc& mons, const std::set<int>& boss_ids) {
+    int given = 0;
+    for (int id : boss_ids) {
+        const auto t = static_cast<std::size_t>(id);
+        if (t >= trainers.files.size() || t >= mons.files.size()) continue;
+        const auto& tr = trainers.files[t];
+        auto& raw = mons.files[t];
+        constexpr std::size_t stride = 18;  // base 8 + objeto 2 + movimientos 8
+        if (tr.size() < kTrainerRecordSize || (tr[0] & 3) != 3 || raw.size() < stride * tr[3]) continue;
+        int top = 0, ace = 0;
+        for (int k = 0; k < tr[3]; ++k) {
+            const int level = u16(raw, static_cast<std::size_t>(k) * stride + 2);
+            if (level >= top) { top = level; ace = k; }
+        }
+        const int tier = top <= 22 ? 0 : top <= 40 ? 1 : top <= 58 ? 2 : 3;
+        std::set<int> used;
+        int choices = 0;
+        for (int k = 0; k < tr[3]; ++k) {
+            const std::size_t at = static_cast<std::size_t>(k) * stride;
+            const int species = u16(raw, at + 4);
+            if (species <= 0 || static_cast<std::size_t>(species) >= personal.files.size() ||
+                personal.files[static_cast<std::size_t>(species)].size() < kPersonalSize)
+                continue;
+            std::array<BossMove, 4> moves{};
+            int count = 0;
+            for (int j = 0; j < 4; ++j) {
+                const int move = u16(raw, at + 10 + static_cast<std::size_t>(j) * 2);
+                if (move <= 0 || static_cast<std::size_t>(move) >= move_data.files.size()) continue;
+                const auto& row = move_data.files[static_cast<std::size_t>(move)];
+                if (row.size() < 18) continue;
+                moves[static_cast<std::size_t>(count++)] = {row[0], row[2], row[3]};
+            }
+            const auto* entry = find_species(c, species);
+            Rng rng(seed, "boss-items/" + std::to_string(id) + "/" + std::to_string(k));
+            const int item = choose_boss_item(rng, personal.files[static_cast<std::size_t>(species)], entry && entry->evolves, moves,
+                                              count, tier, k == ace, used, choices);
+            put16(raw, at + 8, static_cast<std::uint32_t>(item));
+            if (item) ++given;
+        }
+    }
+    return given;
+}
+
 // Candidatos de un encuentro dinámico para la especie original del hueco, con las mismas reglas que el modo fijo:
 // limitar por etapa, progresión (etapa y potencia del hueco, al menos el 75 % o el 90 % con «similar») y potencia
 // similar (±10 %, ampliando hasta tener tres). Orden estable por id.
-std::vector<int> dynamic_candidates(const Pools& pools, const SpeciesEntry& original, const RandomConfig& cfg) {
+std::vector<int> dynamic_candidates(const Pools& pools, const SpeciesEntry& original, const RandomConfig& cfg, int bucket = -1) {
     std::vector<const SpeciesEntry*> base;
     for (auto* p : pools.species)
-        if ((!cfg[O::WildRestricted] || (p->stage == original.stage && p->evolves == original.evolves)) &&
+        if ((!cfg[O::WildRestricted] || bucket >= 0 || (p->stage == original.stage && p->evolves == original.evolves)) &&
             !(cfg[O::WildNoLegendaries] && (p->legendary || p->mythical || p->ultra)))
             base.push_back(p);
     const bool similar = cfg[O::Wild] == 1 || cfg[O::WildRestriction] == 1;
     std::vector<int> out;
-    if (cfg[O::Progressive]) {
+    if (bucket >= 0) {
+        // Dificultad por medallas: la etapa permitida depende de la zona (nivel típico de la especie original), no
+        // de la etapa de la original. El sorteo del juego es uniforme sobre la lista, así que el porcentaje de primeras
+        // etapas se consigue limitando cuántas entran (siempre las mismas, repartidas por la lista).
+        std::vector<const SpeciesEntry*> first, rest;
+        for (auto* p : base) {
+            if (!badge_allows(*p, bucket)) continue;
+            (bucket > 0 && is_first_stage(*p) ? first : rest).push_back(p);
+        }
+        const int target = std::max(original.bst, kBadgeBstFloor[bucket]);
+        const double lo_ratio = similar ? 0.9 : 0.8, hi_ratio = similar ? 1.15 : 1.3;
+        const auto in_window = [&](const std::vector<const SpeciesEntry*>& from, int widen) {
+            std::vector<const SpeciesEntry*> kept;
+            for (auto* p : from)
+                if (p->bst >= target * (lo_ratio - widen * 0.05) && p->bst <= target * (hi_ratio + widen * 0.05)) kept.push_back(p);
+            return kept;
+        };
+        for (int widen = 0; widen < 20; ++widen) {
+            auto r = in_window(rest, widen);
+            auto f = in_window(first, widen);
+            if (r.size() + f.size() < 3 && !(widen > 6 && r.size() + f.size() > 0)) continue;
+            // Cuántas primeras etapas entran: porcentaje respecto al total de la lista.
+            const std::size_t allowed_first = bucket == 0 || r.empty() ? f.size()
+                : std::min(f.size(), r.size() * static_cast<std::size_t>(kBadgeFirstPercent[bucket]) / static_cast<std::size_t>(100 - kBadgeFirstPercent[bucket]));
+            for (std::size_t i = 0; i < allowed_first; ++i) r.push_back(f[i * f.size() / allowed_first]);
+            for (auto* p : r) out.push_back(p->id);
+            std::sort(out.begin(), out.end());
+            return out;
+        }
+        // Sin candidatos con la regla de etapas: la lista sin ella.
+    }
+    if (cfg[O::Progressive] && bucket < 0) {
         std::vector<int> eligible;
         for (auto* p : base) {
             if (!within_progression(*p, original, 1.1)) continue;
@@ -843,9 +1056,14 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     // El creador ZX parte de las reglas de Beta 2 (rival, premios, extras).
     const bool beta2 = gen5_algorithm_for(cfg) == std::string_view(gen5_beta2_algorithm) ||
                        gen5_algorithm_for(cfg) == std::string_view(gen5_zx_algorithm) ||
-                       gen5_algorithm_for(cfg) == std::string_view(gen5_moves_algorithm);
+                       gen5_algorithm_for(cfg) == std::string_view(gen5_moves_algorithm) ||
+                       gen5_algorithm_for(cfg) == std::string_view(gen5_badge_algorithm);
     // «Mejores movimientos» (v2): se sortean al final, con los datos definitivos de la partida (trainer_moves.cpp).
-    const bool better_moves = gen5_algorithm_for(cfg) == std::string_view(gen5_moves_algorithm);
+    const bool badge = cfg[O::BadgeScaling] != 0;
+    const bool better_moves = gen5_algorithm_for(cfg) == std::string_view(gen5_moves_algorithm) ||
+                              (badge && cfg[O::BetterMovesets] && cfg[O::Moves] != 3);
+    // Niveles de los líderes antes de tocar nada: dicen en qué medalla está cada nivel de los encuentros.
+    const std::array<int, 8> original_caps = badge ? leader_caps(d.trainers, d.mons) : std::array<int, 8>{};
     const bool zx_mode = gen5_uses_zx(cfg);
     std::vector<std::string> zx_summary;
     std::set<std::string> zx_changed;
@@ -958,7 +1176,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         const auto candidates_for = [&](const SpeciesEntry& original, int type) {
             std::vector<const SpeciesEntry*> out;
             for (auto* p : base) {
-                if (cfg[O::WildRestricted] && !(p->stage == original.stage && p->evolves == original.evolves)) continue;
+                if (cfg[O::WildRestricted] && !badge && !(p->stage == original.stage && p->evolves == original.evolves)) continue;
                 if (type >= 0 && p->types[0] != type && p->types[1] != type) continue;
                 out.push_back(p);
             }
@@ -992,8 +1210,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     const bool similar = mode == 1 || restriction == 1 || (cfg[O::WildShaking] && shaking);
                     const std::string where = (cfg[O::WildTimeBased] ? std::to_string(season / 232) + "/" : std::string()) +
                                               (cfg[O::WildShaking] && shaking ? "s/" : "");
-                    const std::string key = mode == 3 ? std::string() : mode == 4 ? std::to_string(file) + "/" + where + std::to_string(species)
-                                                                                   : where + std::to_string(species);
+                    // Dificultad por medallas: el mismo Pokémon original da otra especie según la medalla de la zona.
+                    const int bucket = badge ? badge_bucket(badges_at(original_caps, std::max<int>(f[at + 2], f[at + 3]))) : 0;
+                    const std::string key = (mode == 3 ? std::string() : mode == 4 ? std::to_string(file) + "/" + where + std::to_string(species)
+                                                                                   : where + std::to_string(species)) +
+                                            (badge && mode != 3 ? "#" + std::to_string(bucket) : std::string());
                     auto it = key.empty() ? map.end() : map.find(key);
                     int chosen = it == map.end() ? 0 : it->second;
                     if (!chosen) {
@@ -1009,7 +1230,8 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                             for (auto* p : candidates) if (std::binary_search(remaining.begin(), remaining.end(), p->id)) fresh.push_back(p);
                             if (!fresh.empty()) candidates = std::move(fresh);
                         }
-                        chosen = cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75) :
+                        chosen = badge ? pick_badge_species(rng, candidates, *original, bucket, similar) :
+                            cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75) :
                             similar ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
                         if (!chosen) {
                             error = "No hay candidatos para un encuentro progresivo. Revisa los filtros para " + original->name + ".";
@@ -1031,7 +1253,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         summary.push_back(std::string("Encuentros salvajes (") + modes[mode] + "): " + std::to_string(slots) + " huecos.");
     } else if (cfg[O::Wild] && !cfg[O::WildDynamic]) {
         Rng rng(seed, "wild");
-        std::map<int, int> map;
+        std::map<int, int> map;  // clave: especie original (más el tramo de medallas con la dificultad por medallas)
         int slots = 0;
         for (auto& f : d.wild.files) {
             for (std::size_t season = 0; season + 232 <= f.size(); season += 232) {
@@ -1040,26 +1262,29 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     const int species = u16(f, at) & 0x7FF;
                     const auto* original = find_species(c, species);
                     if (!original) continue;
-                    auto it = map.find(species);
+                    const int bucket = badge ? badge_bucket(badges_at(original_caps, std::max<int>(f[at + 2], f[at + 3]))) : 0;
+                    const int map_key = species | (badge ? (bucket + 1) << 16 : 0);
+                    auto it = map.find(map_key);
                     if (it == map.end()) {
                         std::vector<const SpeciesEntry*> candidates;
-                        if (cfg[O::WildRestricted])
+                        if (cfg[O::WildRestricted] && !badge)
                             for (auto* p : pools.species) if (p->stage == original->stage && p->evolves == original->evolves) candidates.push_back(p);
-                        if (cfg[O::WildRestricted] && candidates.empty()) {
+                        if (cfg[O::WildRestricted] && !badge && candidates.empty()) {
                             error = "No hay especies elegibles para una etapa de encuentro. Revisa los filtros o el límite por etapa.";
                             return false;
                         }
-                        if (!cfg[O::WildRestricted]) candidates = pools.species;
+                        if (!cfg[O::WildRestricted] || badge) candidates = pools.species;
                         const bool similar = cfg[O::Wild] == 1;
                         // Sin «similar», la progresión conserva al menos el 75 % de la potencia del hueco
                         // cuando hay candidatos; sin ese suelo el postgame quedaba por debajo del modo normal.
-                        const int chosen = cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75) :
+                        const int chosen = badge ? pick_badge_species(rng, candidates, *original, bucket, similar) :
+                            cfg[O::Progressive] ? pick_progressive(rng, candidates, *original, true, similar ? 0.9 : 0.75) :
                             similar ? pick_similar(rng, candidates, original->bst) : rng.pick(candidates)->id;
                         if (!chosen) {
                             error = "No hay candidatos para un encuentro progresivo. Revisa los filtros para " + original->name + ".";
                             return false;
                         }
-                        it = map.emplace(species, chosen).first;
+                        it = map.emplace(map_key, chosen).first;
                     }
                     if (it->second != species) put16(f, at, static_cast<std::uint32_t>(it->second));
                     ++slots;
@@ -1101,12 +1326,14 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     // especie original del hueco. Aquí solo se calculan esas listas (caché de candidatos); los datos de la ROM no cambian.
     if (cfg[O::Wild] && cfg[O::WildDynamic]) {
         std::set<int> originals(std::begin(kSwarmSpecies), std::end(kSwarmSpecies));
+        std::map<int, std::vector<int>> levels_of;  // nivel de cada hueco de la especie original (dificultad por medallas)
         int slots = 0;
         for (const auto& f : d.wild.files)
             for (std::size_t season = 0; season + 232 <= f.size(); season += 232)
                 for (std::size_t s = 0; s < 56; ++s)
                     if (const int species = u16(f, season + 8 + s * 4) & 0x7FF; find_species(c, species)) {
                         originals.insert(species);
+                        if (badge) levels_of[species].push_back(std::max<int>(f[season + 8 + s * 4 + 2], f[season + 8 + s * 4 + 3]));
                         ++slots;
                     }
         std::vector<std::vector<int>> lists;
@@ -1115,7 +1342,19 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         for (int species : originals) {
             const auto* original = find_species(c, species);
             if (!original) continue;
-            auto candidates = dynamic_candidates(pools, *original, cfg);
+            // El runtime solo conoce la especie original del hueco: la zona es el nivel típico (mediana) de esa especie. Las
+            // concentraciones, que no están en la tabla, usan su potencia como referencia.
+            int bucket = -1;
+            if (badge) {
+                auto it = levels_of.find(species);
+                if (it != levels_of.end() && !it->second.empty()) {
+                    std::sort(it->second.begin(), it->second.end());
+                    bucket = badge_bucket(badges_at(original_caps, it->second[it->second.size() / 2]));
+                } else {
+                    bucket = original->bst < 350 ? 0 : original->bst < 450 ? 1 : 2;
+                }
+            }
+            auto candidates = dynamic_candidates(pools, *original, cfg, bucket);
             if (candidates.empty()) {
                 error = "No hay candidatos para los encuentros dinámicos de " + original->name + ". Revisa los filtros.";
                 return false;
@@ -1490,6 +1729,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
 
     // --- Entrenadores ---
     std::map<int, int> caps;  // entrenador → nivel máximo del equipo original (Level Caps informativo)
+    std::set<int> boss_ids;   // jefes con equipo, movimientos y objetos reforzados (dificultad por medallas)
     {
         Rng rng(seed, "trainers");
         Rng items(seed, "trainer-items");
@@ -1560,6 +1800,11 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             const bool important = !boss_class && (rival_battle || among(kImportantClasses, cls));
             if (boss_class || important) special_classes.insert(cls);
             else regular_trainers.push_back(t);
+            // Dificultad por medallas: líderes, Alto Mando y campeón (todos menos «Solo Metrónomo») llevan seis Pokémon, salvo
+            // los dos primeros líderes. Del tipo del jefe, movimientos con calidad y un objeto a juego.
+            const bool boss_overhaul = badge && boss_class && !(zx_mode && cfg[O::Moves] == 3);
+            const bool early_leader = t == static_cast<std::size_t>(kLeaders[0]) || t == static_cast<std::size_t>(kLeaders[1]);
+            if (boss_overhaul) boss_ids.insert(static_cast<int>(t));
             const bool has_items = tr[0] & 2, has_moves = tr[0] & 1;
             const std::size_t stride = 8 + (has_items ? 2 : 0) + (has_moves ? 8 : 0);
             const int count = tr[3];
@@ -1587,7 +1832,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             const int limit = cfg[O::TrainerSize] ? std::max(minimum, cfg[O::TrainerSize]) : 6;
             if (beta2) {
                 // Se conserva completo el equipo base del rival por su vínculo con el inicial.
-                if (!rival_battle && static_cast<int>(team.size()) > limit) team.resize(limit);
+                if (!rival_battle && !boss_overhaul && static_cast<int>(team.size()) > limit) team.resize(limit);
             } else if (randomize && cfg[O::TrainerSize] && rival == rival_variants.end() &&
                        !(boss && cfg[O::TrainerBosses]) && !team.empty()) {
                 while (static_cast<int>(team.size()) < limit) team.push_back(team.back());
@@ -1609,9 +1854,23 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     theme = themes.pick(zx::type_ids(cfg));
                 }
             }
+            // Líderes y Alto Mando: el tipo que más aparece en su equipo original es su tema.
+            int boss_theme = -1;
+            if (boss_overhaul && cls != 193) {
+                std::array<int, 32> seen{};
+                for (const auto& m : team)
+                    if (const auto* o = find_species(catalog, u16(m.base, 4))) {
+                        ++seen[static_cast<std::size_t>(o->types[0] & 31)];
+                        if (o->types[1] != o->types[0]) ++seen[static_cast<std::size_t>(o->types[1] & 31)];
+                    }
+                const auto best = std::max_element(seen.begin(), seen.end());
+                if (*best >= 2) boss_theme = static_cast<int>(best - seen.begin());
+            }
             const auto choose = [&](Rng& rolls, const SpeciesEntry* original, int level = 0) {
                 const int bst = original ? original->bst : 400;
                 const double lo = high ? 1.1 : 0.9, hi = high ? 1.3 : 1.1;
+                // Tres de cada cuatro Pokémon de un líder o del Alto Mando son de su tipo.
+                const int type_goal = theme >= 0 ? theme : (boss_theme >= 0 && rolls.chance(3, 4) ? boss_theme : -1);
                 if (zx_mode) {
                     const auto build = [&](int type) {
                         std::vector<const SpeciesEntry*> out;
@@ -1623,7 +1882,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                         }
                         return out;
                     };
-                    auto candidates = build(theme);
+                    auto candidates = build(type_goal);
                     if (candidates.empty()) candidates = build(-1);
                     if (candidates.empty()) return 0;
                     if (cfg[O::Progressive] && original) return pick_progressive(rolls, candidates, *original, true, lo, hi);
@@ -1641,8 +1900,12 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     if (cfg[O::TrainerSimilar]) return pick_similar(rolls, candidates, bst);
                     return rolls.pick(candidates)->id;
                 }
-                if (cfg[O::Progressive] && original) return pick_progressive(rolls, pools.species, *original, true, lo, hi);
-                return pick_similar(rolls, pools.species, bst, lo, hi);
+                std::vector<const SpeciesEntry*> typed;
+                if (type_goal >= 0)
+                    for (auto* p : pools.species) if (p->types[0] == type_goal || p->types[1] == type_goal) typed.push_back(p);
+                const auto& source = typed.empty() ? pools.species : typed;
+                if (cfg[O::Progressive] && original) return pick_progressive(rolls, source, *original, true, lo, hi);
+                return pick_similar(rolls, source, bst, lo, hi);
             };
             for (auto& m : team) {
                 const auto* original = find_species(c, u16(m.base, 4));
@@ -1722,6 +1985,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             int extra_count = cfg[O::TrainerExtras] && (boss || rival_battle) ? cfg[O::TrainerExtras] : 0;
             if (zx_mode)
                 extra_count = std::max(extra_count, boss_class ? cfg[O::ExtrasBoss] : important ? cfg[O::ExtrasImportant] : cfg[O::ExtrasRegular]);
+            if (boss_overhaul && !early_leader) extra_count = std::max(extra_count, 6 - static_cast<int>(team.size()));
             if (extra_count && !extra_template.empty()) {
                 const auto* original = find_species(c, u16(extra_template, 4));
                 Rng rolls(seed, "trainer-extras/" + std::to_string(t));
@@ -1733,6 +1997,12 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                         return false;
                     }
                     Mon member{extra_template};
+                    if (boss_overhaul) {
+                        // Los miembros añadidos van un poco por debajo del as, dentro del rango del equipo.
+                        int low = 100, top = 0;
+                        for (const auto& o : team) { low = std::min(low, static_cast<int>(u16(o.base, 2))); top = std::max(top, static_cast<int>(u16(o.base, 2))); }
+                        put16(member.base, 2, static_cast<std::uint32_t>(std::clamp(top - 1 - static_cast<int>(team.size() % 3), low, top)));
+                    }
                     put16(member.base, 4, static_cast<std::uint32_t>(chosen));
                     put16(member.base, 6, 0);
                     member.base[1] &= 0x0F;
@@ -1745,6 +2015,21 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     ++extras;
                 }
             }
+            if (boss_overhaul) {
+                // Sin especies repetidas en un equipo de jefe (se vuelve a sortear la repetida).
+                std::set<int> seen_species;
+                Rng again(seed, "boss-unique/" + std::to_string(t));
+                const auto* ace_original = find_species(c, u16(extra_template, 4));
+                for (auto& m : team) {
+                    for (int attempt = 0; attempt < 12 && seen_species.count(u16(m.base, 4)); ++attempt) {
+                        const int other = choose(again, ace_original, u16(m.base, 2));
+                        if (other) put16(m.base, 4, static_cast<std::uint32_t>(other));
+                    }
+                    seen_species.insert(u16(m.base, 4));
+                }
+            }
+            if (boss_overhaul)  // el as queda el último, como en el juego original
+                std::stable_sort(team.begin(), team.end(), [](const Mon& a, const Mon& b) { return u16(a.base, 2) < u16(b.base, 2); });
             // Objetos por clase de entrenador (ZX).
             const bool give_items = zx_mode && !trainer_items.empty() &&
                 ((boss_class && cfg[O::ItemsBoss]) || (important && cfg[O::ItemsImportant]) || (!boss_class && !important && cfg[O::ItemsRegular]));
@@ -1754,16 +2039,17 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                 for (auto& m : team)
                     if (!cfg[O::ItemsHighest] || &m == &*top) { m.item = held.pick(trainer_items); ++zx_items; }
             }
-            const bool with_items = has_items || give_items;
+            const bool with_items = has_items || give_items || boss_overhaul;
+            if (boss_overhaul) for (auto& m : team) m.item = 0;  // se eligen al final, con los movimientos definitivos
             // Mejores movimientos (se rellenan al final, ver better_moves) o solo Metrónomo (ZX).
             const bool metronome = zx_mode && cfg[O::Moves] == 3, better = better_moves;
             for (auto& m : team) {
                 if (metronome) m.moves = {kMetronome, 0, 0, 0};
-                else if (better) m.moves = {};
+                else if (better || boss_overhaul) m.moves = {};
             }
             if (zx_mode && cfg[O::DoubleBattles] && tr[2] == 0 && team.size() >= 2) { tr[2] = 1; ++doubles; }
             // Con especies nuevas, los movimientos fijos ya no corresponden: se usan los del nivel (sin OHKO).
-            const bool keep_moves = metronome || better || (has_moves && !randomize);
+            const bool keep_moves = metronome || better || boss_overhaul || (has_moves && !randomize);
             tr[0] = static_cast<std::uint8_t>((tr[0] & ~3) | (keep_moves ? 1 : 0) | (with_items ? 2 : 0));
             tr[3] = static_cast<std::uint8_t>(team.size());
             Bytes rebuilt;
@@ -1813,7 +2099,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         if (doubles) summary.push_back("Combates dobles: " + std::to_string(doubles) + " entrenadores.");
         if (evolved) summary.push_back("Evoluciones completas por nivel: " + std::to_string(evolved) + ".");
         if (better_moves) summary.push_back("Entrenadores con movimientos mejorados de forma moderada.");
-        if (mons || blocked || extras || (beta2 && cfg[O::TrainerSize]) || cfg[O::Held] || zx_mode) {
+        if (mons || blocked || extras || (beta2 && cfg[O::TrainerSize]) || cfg[O::Held] || zx_mode || !boss_ids.empty()) {
             changed.insert(kTrainers);
             changed.insert(kTrainerMons);
         }
@@ -2416,6 +2702,17 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             [&](int id) { return !blocked_in_run(c, id) && !contains(cfg.move_exclude, id); }};
         apply_trainer_moves_v2(moves_data, d.trainers, d.mons);
         changed.insert(kTrainerMons);
+    }
+    if (!boss_ids.empty()) {
+        // Jefes: movimientos con la calidad de la banda más alta (decentes, no perfectos) y objetos a juego con lo que llevan.
+        const TrainerMovesData moves_data{d.learnsets, d.eggs, d.personal, d.moves, machine_moves, cfg.seed, cfg.edition,
+            [&](int id) { return !blocked_in_run(c, id) && !contains(cfg.move_exclude, id); }};
+        const int boss_mons = apply_trainer_moves_v2(moves_data, d.trainers, d.mons, &boss_ids, 55);
+        const int boss_items = assign_boss_items(d.personal, d.moves, c, seed, d.trainers, d.mons, boss_ids);
+        changed.insert(kTrainerMons);
+        changed.insert(kTrainers);
+        summary.push_back("Jefes (" + std::to_string(boss_ids.size()) + " combates): seis Pokémon (salvo los dos primeros líderes), " +
+                          std::to_string(boss_mons) + " con movimientos mejorados y " + std::to_string(boss_items) + " con objeto.");
     }
 
     // --- Parche ---
