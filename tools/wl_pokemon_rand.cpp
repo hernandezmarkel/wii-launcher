@@ -1723,8 +1723,8 @@ int main(int argc, char** argv) {
                 return 1;
             }
         }
-        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table, ability_table, palette_table) ||
-            !randomize_gen5(rom, catalog, config, b, error, {}, item_table, ability_table, palette_table)) {
+        if (!randomize_gen5(rom, catalog, config, a, error, {}, item_table, ability_table, palette_table, std::getenv("WL_LEGACY_ITEMS") != nullptr) ||
+            !randomize_gen5(rom, catalog, config, b, error, {}, item_table, ability_table, palette_table, std::getenv("WL_LEGACY_ITEMS") != nullptr)) {
             std::cerr << error << '\n';
             return 1;
         }

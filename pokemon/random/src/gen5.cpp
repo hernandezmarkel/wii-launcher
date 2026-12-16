@@ -1006,7 +1006,7 @@ const MoveEntry* find_move(const Gen5Catalog& c, int id) {
 
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& cfg,
                     Gen5Result& out, std::string& error, std::string_view rom_crc, const Bytes& expansion_items,
-                    const Bytes& expansion_abilities, const Bytes& expansion_palettes) {
+                    const Bytes& expansion_abilities, const Bytes& expansion_palettes, bool legacy_story_items) {
     out = {};
     // Copia propia del catálogo: los rasgos de ZX (tipos, estadísticas, evoluciones, datos de movimiento) la cambian.
     Gen5Catalog local = catalog;
@@ -1036,7 +1036,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         return false;
     }
     if (cfg.seed.empty()) { error = "Falta la semilla."; return false; }
-    if (cfg.expansion && !story_item_collisions(expansion_items).empty()) {
+    if (cfg.expansion && !legacy_story_items && !story_item_collisions(expansion_items).empty()) {
         error = story_item_collision_message(expansion_items);
         return false;
     }

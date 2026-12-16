@@ -317,55 +317,94 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     const auto space = fs::space(dir, ec);
     if (!ec && space.available < run_patch.size() * 3 + 16 * 1024 * 1024) return fail("no hay espacio libre suficiente.");
 
-    // Misma base que al crearla: ROM y, si la usó, la expansión con sus tablas.
-    rand::NdsRom base;
-    if (!base.open(rom, error)) return fail(error);
-    rand::Bytes items, abilities, palettes;
+    // Base de la generación. Se prueba con las tablas guardadas en la propia partida (objetos.bin, habilidades.bin,
+    // iconos.bin: las que usó al crearse) y con la expansión instalada y, si no encaja, con las otras generaciones
+    // de la expansión que haya en la caché. Se elige la que reproduce exactamente los archivos de la partida; así
+    // no importa qué expansión haya ahora ni con cuál se creó.
+    std::vector<std::optional<fs::path>> candidates;
     if (config.expansion) {
-        const auto read_side = [&](const char* suffix, rand::Bytes& out) {
-            auto file = *expansion;
-            file += suffix;
-            if (!fs::exists(file, ec)) return !ec;
-            return read_all(file, out) && !out.empty();
-        };
-        rand::Bytes patch;
-        if (!read_all(*expansion, patch) || !base.apply_patch(patch, error)) return fail(error.empty() ? "no se pudo leer la expansión." : error);
-        if (!read_side(".objetos", items) || !read_side(".habilidades", abilities) || !read_side(".paletas", palettes))
-            return fail("no se pudieron leer las tablas de la expansión.");
+        if (expansion) {
+            candidates.push_back(*expansion);
+            std::error_code walk;
+            for (const auto& entry : fs::directory_iterator(expansion->parent_path().parent_path(), walk)) {
+                const auto other = entry.path() / "expansion.g5rp";
+                if (entry.is_directory(walk) && other != *expansion && fs::is_regular_file(other, walk)) candidates.push_back(other);
+            }
+        }
+        if (candidates.empty()) return fail("falta la expansión con la que se creó la partida.");
+    } else {
+        candidates.emplace_back(std::nullopt);
     }
-    rand::Gen5Catalog catalog;
-    if (!rand::load_gen5_catalog(base, catalog, error)) return fail(error);
-    if (!items.empty() && pokemon::item_table_minimum_capacity(std::string(items.begin(), items.end())) != 0)
-        catalog.items_sha256 = rand::sha256_hex(items.data(), items.size());
+    rand::Bytes saved_items, saved_abilities, saved_palettes;
+    if (config.expansion) {
+        if (fs::exists(dir / "objetos.bin", ec)) read_all(dir / "objetos.bin", saved_items);
+        if (fs::exists(dir / "habilidades.bin", ec)) read_all(dir / "habilidades.bin", saved_abilities);
+        if (fs::exists(dir / "iconos.bin", ec)) read_all(dir / "iconos.bin", saved_palettes);
+    }
     const std::string crc = manifest["romCrc32"].str();
-
-    rand::Gen5Result before, after;
     auto upgraded = config;
     upgraded[pokemon::Option::BadgeScaling] = 1;
     upgraded.algorithm = rand::gen5_algorithm_for(upgraded);
-    if (!rand::randomize_gen5(base, catalog, config, before, error, crc, items, abilities, palettes) ||
-        !rand::randomize_gen5(base, catalog, upgraded, after, error, crc, items, abilities, palettes))
-        return fail(error.empty() ? "no se pudo regenerar la partida." : error);
 
-    // Archivos que cambian entre las dos generaciones.
+    rand::Gen5Result before, after;
     rand::NdsRom image_before, image_after, image_run;
-    if (!image_before.open(rom, error) || !image_after.open(rom, error) || !image_run.open(rom, error) ||
-        !image_before.apply_patch(before.patch, error) || !image_after.apply_patch(after.patch, error) ||
-        !image_run.apply_patch(run_patch, error))
-        return fail(error);
-    if (image_before.file_count() != image_after.file_count() || image_before.file_count() != image_run.file_count())
-        return fail("cambió el número de archivos.");
     std::vector<std::pair<std::uint16_t, rand::Bytes>> replacements;
-    for (std::size_t id = 0; id < image_before.file_count(); ++id) {
-        rand::Bytes x, y, z;
-        const auto file = static_cast<std::uint16_t>(id);
-        if (!image_before.read_file(file, x) || !image_after.read_file(file, y) || !image_run.read_file(file, z))
-            return fail("archivo ilegible.");
-        if (x == y) continue;
-        if (z != x) return fail("la partida no coincide con lo que generó el randomizador (archivo " + std::to_string(id) +
-                                 "). Puede venir de otra versión de la expansión o de un cambio posterior.");
-        replacements.emplace_back(file, std::move(y));
+    std::string last_reason = "no se pudo regenerar la partida.";
+    bool matched = false;
+    for (const auto& candidate : candidates) {
+        std::string why;
+        rand::NdsRom base;
+        if (!base.open(rom, why)) return fail(why);
+        rand::Bytes items = saved_items, abilities = saved_abilities, palettes = saved_palettes;
+        if (candidate) {
+            const auto read_side = [&](const char* suffix, rand::Bytes& out) {
+                if (!out.empty()) return true;  // la de la partida manda
+                auto file = *candidate;
+                file += suffix;
+                return read_all(file, out) && !out.empty();
+            };
+            rand::Bytes patch;
+            if (!read_all(*candidate, patch) || !base.apply_patch(patch, why) || !read_side(".objetos", items) ||
+                !read_side(".habilidades", abilities) || !read_side(".paletas", palettes)) {
+                last_reason = why.empty() ? "no se pudo leer la expansión." : why;
+                continue;
+            }
+        }
+        rand::Gen5Catalog catalog;
+        if (!rand::load_gen5_catalog(base, catalog, why)) { last_reason = why; continue; }
+        rand::Gen5Result b, a;
+        if (!rand::randomize_gen5(base, catalog, config, b, why, crc, items, abilities, palettes, true) ||
+            !rand::randomize_gen5(base, catalog, upgraded, a, why, crc, items, abilities, palettes, true)) {
+            last_reason = why.empty() ? "no se pudo regenerar la partida." : why;
+            continue;
+        }
+        rand::NdsRom ib, ia, ir;
+        if (!ib.open(rom, why) || !ia.open(rom, why) || !ir.open(rom, why) || !ib.apply_patch(b.patch, why) ||
+            !ia.apply_patch(a.patch, why) || !ir.apply_patch(run_patch, why)) { last_reason = why; continue; }
+        if (ib.file_count() != ia.file_count() || ib.file_count() != ir.file_count()) { last_reason = "cambió el número de archivos."; continue; }
+        std::vector<std::pair<std::uint16_t, rand::Bytes>> changes;
+        bool same = true;
+        for (std::size_t id = 0; id < ib.file_count() && same; ++id) {
+            rand::Bytes x, y, z;
+            const auto file = static_cast<std::uint16_t>(id);
+            if (!ib.read_file(file, x) || !ia.read_file(file, y) || !ir.read_file(file, z)) { same = false; last_reason = "archivo ilegible."; break; }
+            if (x == y) continue;
+            if (z != x) {
+                same = false;
+                last_reason = "la partida no coincide con lo que genera el randomizador (archivo " + std::to_string(id) + ").";
+                break;
+            }
+            changes.emplace_back(file, std::move(y));
+        }
+        if (!same) continue;
+        before = std::move(b);
+        after = std::move(a);
+        image_run = std::move(ir);
+        replacements = std::move(changes);
+        matched = true;
+        break;
     }
+    if (!matched) return fail(last_reason + " Puede venir de una versión del randomizador que ya no se puede reproducir.");
     if (replacements.empty()) return fail("la opción no cambia ningún archivo de esta partida.");
     // Encuentros dinámicos y extras: solo si cambian, y siempre comprobando que los actuales son los esperados.
     rand::Bytes encounters_now, extras_now;

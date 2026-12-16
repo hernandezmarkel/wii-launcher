@@ -99,7 +99,8 @@ struct Gen5Result {
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,
                     Gen5Result& out, std::string& error, std::string_view rom_crc = {},
                     const Bytes& expansion_items = {}, const Bytes& expansion_abilities = {},
-                    const Bytes& expansion_palettes = {});
+                    const Bytes& expansion_palettes = {}, bool legacy_story_items = false);
+// `legacy_story_items`: solo para reproducir una partida ya creada con un paquete anterior a 139b (no se crean partidas así).
 
 // Comprobaciones de un parche aplicado (para pruebas): ¿quedan movimientos OHKO en los datos de jugador/NPC?
 struct Gen5Scan {
