@@ -8,7 +8,8 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [1.1.0-beta.3.6.16] - 2026-12-16
 
-- Combates: dos partidas creadas con versiones distintas de la expansión ya pueden combatir entre sí. Los objetos, las habilidades y el Booster Energy de cada una se mezclan igual en los dos juegos al empezar el combate. Solo se rechaza el combate (con el motivo en pantalla) si un Pokémon lleva un objeto o una habilidad que significa cosas distintas en las dos partidas, o si una partida tiene Hada y la otra no.
+- Combates: dos partidas creadas con versiones distintas de la expansión ya pueden combatir entre sí (objetos, habilidades y Booster Energy se mezclan igual en los dos juegos).
+- Se rechaza el combate, con el motivo en pantalla, si un objeto o una habilidad significa cosas distintas en las dos partidas, o si solo una tiene Hada.
 - Incluye todo lo de la 3.6.15. Tras actualizar, pulsa «Actualizar port». Hace falta que los dos jugadores tengan esta versión.
 
 ## [1.1.0-beta.3.6.15] - 2026-12-16
