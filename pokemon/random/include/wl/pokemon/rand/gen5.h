@@ -32,7 +32,7 @@ inline constexpr int kTrainerMovesMigration = 1;
 inline constexpr const char* gen5_badge_algorithm = "wl-rand-gen5-18";
 inline bool gen5_uses_zx(const RandomConfig& config) {
     for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
-        if (i != static_cast<int>(Option::BadgeScaling) && config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
+        if (i != static_cast<int>(Option::BadgeScaling) && i != static_cast<int>(Option::WonderTrades) && config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
     return config[Option::Wild] > 2 || config[Option::Starter] > 2 || config[Option::TrainerDifficulty] > 2 ||
            config[Option::Moves] > 1 || config[Option::TmCompatibility] > 1 || config[Option::Ground] > 1 ||
            config[Option::Shops] > 1;
@@ -94,6 +94,8 @@ struct Gen5Result {
     Bytes encounters;
     // extras.bin (G5RX v1, GEN5_EXTRAS): el Caramelo Infinito y los huevos de las cajas 4 y 5.
     Bytes extras;
+    // intercambios.bin (G5WT v1, GEN5_WONDER_TRADE): especies que sortea el runtime en los intercambios prodigiosos.
+    Bytes wonder;
 };
 // `config` debe estar validada. Determinista: misma ROM, catálogo, algoritmo, configuración y semilla → mismo parche.
 bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomConfig& config,

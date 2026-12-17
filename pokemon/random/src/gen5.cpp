@@ -6,6 +6,7 @@
 
 #include "wl/mods/json.h"
 #include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/wonder_trade.h"
 
 #include <algorithm>
 #include <climits>
@@ -575,7 +576,7 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         std::string ignored;
         if (!load_narc(rom, kTrades, trades, ignored) || trades.files.size() != kTradeCount ||
             std::any_of(trades.files.begin(), trades.files.end(), [](const Bytes& f) { return f.size() != kTradeSize; })) {
-            for (O o : {O::Trades, O::TradeNicknames, O::TradeOts, O::TradeIvs, O::TradeItems}) c.supported.erase(o);
+            for (O o : {O::Trades, O::TradeNicknames, O::TradeOts, O::TradeIvs, O::TradeItems, O::WonderTrades}) c.supported.erase(o);
             c.notes.push_back("Intercambios: la tabla no tiene la forma esperada; se mantienen los originales.");
         }
     }
@@ -604,6 +605,8 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         c.supported.erase(O::Gifts);
         // El sorteo en el momento es un gancho del runtime en el overlay 36 de las ediciones españolas.
         c.supported.erase(O::WildDynamic);
+        // Los ganchos de los intercambios y sus diálogos son de las ediciones españolas.
+        c.supported.erase(O::WonderTrades);
     }
     c.notes.push_back("Level Caps: solo modo informativo; el bloqueo de EXP y el modo estricto no están implementados.");
     c.notes.push_back("Nuzlocke: solo modo manual; el launcher no aplica las reglas.");
@@ -2684,6 +2687,33 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         }
     }
 
+    // --- Intercambios prodigiosos: el runtime sortea el Pokémon de cada intercambio con un personaje y acepta cualquiera;
+    // aquí se escribe su lista de especies y se reescriben los diálogos, que solo sugieren la sorpresa. La tabla de
+    // intercambios de la ROM no se toca: el runtime reescribe la oferta en memoria. ---
+    if (cfg[O::WonderTrades]) {
+        const auto allowed = [](const SpeciesEntry& s) { return !s.legendary && !s.mythical && !s.ultra && s.id >= 1 && s.id < 2048; };
+        std::vector<WonderCandidate> candidates;
+        for (const auto* s : pools.species)
+            if (allowed(*s)) candidates.push_back({s->id, s->stage, s->bst});
+        if (candidates.size() < 2) {  // filtros muy estrictos: cualquier especie de las generaciones elegidas
+            candidates.clear();
+            for (const auto& s : c.species)
+                if (allowed(s) && s.generation >= 1 && s.generation <= 9 && (cfg.generations & (1u << (s.generation - 1))))
+                    candidates.push_back({s.id, s.stage, s.bst});
+        }
+        Rng wonder_rng(seed, "wonder-trades");
+        out.wonder = wonder_trade_table(candidates, wonder_rng.next());
+        if (out.wonder.empty()) { error = "No hay especies para los intercambios prodigiosos."; return false; }
+        const auto wonder_names = decode_gen5_raw(d.text.files[kSpeciesNames]);
+        const int dialogues = wonder_story_dialogues(d.story.files, [&](int id) {
+            auto name = id >= 0 && static_cast<std::size_t>(id) < wonder_names.size() ? wonder_names[static_cast<std::size_t>(id)] : std::vector<std::uint16_t>{};
+            while (!name.empty() && (name.back() == 0xFFFF || name.back() == 0)) name.pop_back();
+            return name;
+        }, story_changes);
+        summary.push_back("Intercambios prodigiosos: " + std::to_string(candidates.size()) + " especies posibles y " +
+                          std::to_string(dialogues) + " mensajes de diálogo reescritos.");
+    }
+
     // --- Intercambios del juego (opciones de ZX) ---
     Narc trades;
     bool trades_changed = false;
@@ -2769,7 +2799,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             return !name.empty() && std::search(text.begin(), text.end(), name.begin(), name.end()) != text.end();
         };
         int dialogues = 0;
-        if (!renames.empty()) {
+        if (!renames.empty() && !cfg[O::WonderTrades]) {
             for (std::size_t bank = 0; bank < d.story.files.size(); ++bank) {
                 auto messages = decode_gen5_raw(d.story.files[bank]);
                 const bool trade_bank = std::any_of(messages.begin(), messages.end(), [&](const auto& m) {
@@ -2991,6 +3021,10 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     if (!out.encounters.empty()) {
         m.set("encountersFormat", 1);
         m.set("encountersSha256", sha256_hex(out.encounters.data(), out.encounters.size()));
+    }
+    if (!out.wonder.empty()) {
+        m.set("wonderTradeFormat", 1);
+        m.set("wonderTradeSha256", sha256_hex(out.wonder.data(), out.wonder.size()));
     }
     if (!out.extras.empty()) {
         m.set("extrasFormat", 1);

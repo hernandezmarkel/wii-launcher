@@ -129,7 +129,7 @@ endif()
 target_compile_options(wl_pokemon PRIVATE -Wall -Wextra)
 
 # Randomizador: núcleo compartido (NDS, NARC, textos, parches) y adaptadores por familia de juegos.
-add_library(wl_pokemon_rand STATIC pokemon/random/src/nds.cpp pokemon/random/src/core.cpp pokemon/random/src/gen5.cpp pokemon/random/src/gen5_zx.cpp pokemon/random/src/trainer_moves.cpp pokemon/random/src/run_migration.cpp pokemon/random/src/expansion_delta.cpp pokemon/random/src/run_recipe.cpp pokemon/random/src/expansion_package.cpp pokemon/random/src/gen5_code.cpp pokemon/random/src/catalog.cpp pokemon/random/src/expansion.cpp pokemon/random/src/boundless.cpp pokemon/random/src/boundless_install.cpp)
+add_library(wl_pokemon_rand STATIC pokemon/random/src/nds.cpp pokemon/random/src/core.cpp pokemon/random/src/gen5.cpp pokemon/random/src/gen5_zx.cpp pokemon/random/src/trainer_moves.cpp pokemon/random/src/run_migration.cpp pokemon/random/src/expansion_delta.cpp pokemon/random/src/run_recipe.cpp pokemon/random/src/expansion_package.cpp pokemon/random/src/gen5_code.cpp pokemon/random/src/catalog.cpp pokemon/random/src/expansion.cpp pokemon/random/src/boundless.cpp pokemon/random/src/boundless_install.cpp pokemon/random/src/wonder_trade.cpp)
 target_include_directories(wl_pokemon_rand PUBLIC pokemon/random/include)
 target_link_libraries(wl_pokemon_rand PUBLIC wl_pokemon PRIVATE wl_mods)
 if(WIN32)

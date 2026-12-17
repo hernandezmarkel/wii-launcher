@@ -52,6 +52,8 @@ bool PokemonUi::View::option_available(Option option) const {
     if (option == Option::LevelCap || option == Option::Nuzlocke) return false;
     // Los encuentros dinámicos los sortea el runtime: hace falta un Gen5 que los admita.
     if (option == Option::WildDynamic && capabilities().dynamic_encounters < 1) return false;
+    // Los intercambios prodigiosos los sortea el runtime: hace falta un Gen5 que los admita.
+    if (option == Option::WonderTrades && capabilities().wonder_trade < 1) return false;
     // La lista de MT está en el ARM9: el parche necesita un Gen5 con rangos del ARM9 (romPatch 3).
     if ((option == Option::TmMoves || option == Option::TmKeepField || option == Option::TmGoodDamaging ||
          option == Option::TmNoGameBreaking) && capabilities().rom_patch < 3)
@@ -241,7 +243,8 @@ void PokemonUi::View::start_random_slot() {
                  (abilities.empty() || write_file(payload / "habilidades.bin", reinterpret_cast<const std::uint8_t*>(abilities.data()), abilities.size())) &&
                  (items.empty() || write_file(payload / "objetos.bin", reinterpret_cast<const std::uint8_t*>(items.data()), items.size())) &&
                  (result.encounters.empty() || write_file(payload / "encuentros.bin", result.encounters.data(), result.encounters.size())) &&
-                 (result.extras.empty() || write_file(payload / "extras.bin", result.extras.data(), result.extras.size()));
+                 (result.extras.empty() || write_file(payload / "extras.bin", result.extras.data(), result.extras.size())) &&
+                 (result.wonder.empty() || write_file(payload / "intercambios.bin", result.wonder.data(), result.wonder.size()));
             if (ok && (fs::exists(folder, ec) || ec)) {
                 ok = false;
                 error = "No se pudo reservar el identificador de esta partida.";
@@ -256,6 +259,7 @@ void PokemonUi::View::start_random_slot() {
                     fs::remove(payload / "objetos.bin", ec);
                     fs::remove(payload / "encuentros.bin", ec);
                     fs::remove(payload / "extras.bin", ec);
+                    fs::remove(payload / "intercambios.bin", ec);
                     fs::remove(payload, ec);
                     fs::remove(staging, ec);
                 }

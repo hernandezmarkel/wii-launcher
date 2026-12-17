@@ -4,6 +4,7 @@
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/nds.h"
+#include "wl/pokemon/rand/wonder_trade.h"
 #include "wl/pokemon/slots.h"
 
 #include <map>
@@ -564,6 +565,68 @@ static void lz() {
     CHECK(packed.size() < data.size() && packed[0] == 0x10 && packed.size() % 4 == 0);
     CHECK(lz_decompress(packed) == data);
     CHECK(lz_decompress(lz_compress(Bytes{})).empty());
+}
+
+// Intercambios prodigiosos: tabla G5WT, nivel mínimo y diálogos sin nombres de especie.
+static std::vector<std::uint16_t> raw_name(const std::string& text) {
+    auto chars = to_gen5_chars(text);
+    chars.pop_back();
+    return chars;
+}
+static bool mentions(const std::vector<std::uint16_t>& message, const std::string& text) {
+    const auto part = raw_name(text);
+    return std::search(message.begin(), message.end(), part.begin(), part.end()) != message.end();
+}
+static void wonder_trade() {
+    // Nivel mínimo: la etapa y la fuerza de la especie.
+    CHECK(wonder_min_level({10, 0, 195}) == 1);
+    CHECK(wonder_min_level({11, 1, 205}) == 16);
+    CHECK(wonder_min_level({12, 2, 395}) == 32);
+    CHECK(wonder_min_level({149, 2, 600}) == 50);
+    CHECK(wonder_min_level({1, 0, 540}) == 38);
+    // G5WT v1: cabecera de 20 bytes y 4 por especie.
+    CHECK(wonder_trade_table({{1, 0, 318}}, 7).empty());
+    CHECK(wonder_trade_table({{1, 0, 318}, {0, 0, 300}}, 7).empty());
+    CHECK(wonder_trade_table({{1, 0, 318}, {2048, 0, 300}}, 7).empty());
+    CHECK(wonder_trade_table({{1, 0, 318}, {2, 1, 405}}, 7, 0).empty());
+    const auto table = wonder_trade_table({{1, 0, 318}, {2, 1, 405}, {1000, 2, 600}}, 0x1122334455667788ull);
+    CHECK(table.size() == 20 + 4 * 3);
+    CHECK(std::string(table.begin(), table.begin() + 4) == "G5WT" && table[4] == 1 && table[5] == 0 && table[6] == 3 && table[7] == 0);
+    CHECK(table[8] == 0xFF && table[9] == 0xFF && table[10] == 0xFF && table[11] == 0x7F);
+    CHECK(table[12] == 0x88 && table[19] == 0x11);
+    CHECK(table[20] == 1 && table[22] == 1 && table[24] == 2 && table[26] == 16 && table[28] == 0xE8 && table[29] == 3 && table[30] == 50);
+
+    // Diálogos de un banco con la forma del juego: ancla con los dos nombres del intercambio de Gigalith y Emolga.
+    const std::map<int, std::string> names{{526, "Gigalith"}, {587, "Emolga"}, {548, "Petilil"}, {546, "Cottonee"}};
+    const auto name = [&](int id) { return names.count(id) ? raw_name(names.at(id)) : std::vector<std::uint16_t>{}; };
+    std::vector<std::vector<std::uint16_t>> messages(11, to_gen5_chars("Hola"));
+    messages[0] = to_gen5_chars("¿Has atrapado algún Emolga?\n¿Cambias tu Emolga por mi Gigalith?");
+    messages[2] = to_gen5_chars("Cuida bien de mi Gigalith.");
+    messages[3] = to_gen5_chars("¡Yo quería un Emolga!");
+    messages[5] = to_gen5_chars("Un mensaje ajeno.");
+    std::vector<Bytes> banks{encode_gen5_raw({to_gen5_chars("Otro banco")}), encode_gen5_raw(messages)};
+    std::set<std::size_t> changed;
+    CHECK(wonder_story_dialogues(banks, name, changed) == 3);
+    CHECK(changed == std::set<std::size_t>{1});
+    const auto after = decode_gen5_raw(banks[1]);
+    CHECK(after.size() == 11);
+    for (const std::size_t i : {0u, 2u, 3u}) {
+        CHECK(!mentions(after[i], "Gigalith") && !mentions(after[i], "Emolga") && !after[i].empty() && after[i].back() == 0xFFFF);
+    }
+    CHECK(mentions(after[0], "intercambio prodigioso"));
+    CHECK(after[5] == to_gen5_chars("Un mensaje ajeno.") && after[1] == to_gen5_chars("Hola"));
+    // Lo que no es un intercambio del juego no se toca, y repetir la pasada no cambia nada.
+    std::set<std::size_t> again;
+    auto copy = banks;
+    CHECK(wonder_story_dialogues(copy, name, again) == 0 && again.empty() && copy == banks);
+    std::vector<Bytes> unrelated{encode_gen5_raw(messages)};
+    std::set<std::size_t> none;
+    CHECK(wonder_story_dialogues(unrelated, [](int) { return std::vector<std::uint16_t>{}; }, none) == 0 && none.empty());
+
+    // Los códigos de control y los acentos se escriben como el juego: «{vbe01:}» y una variable con argumentos.
+    const auto chars = wonder_chars("¿A {v101:2}?{vbe01:}\nSí");
+    const std::vector<std::uint16_t> expected{0xBF, 'A', ' ', 0xF000, 0x101, 1, 2, '?', 0xF000, 0xBE01, 0, 0xFFFE, 'S', 0xED};
+    CHECK(chars == expected);
 }
 
 int main() {

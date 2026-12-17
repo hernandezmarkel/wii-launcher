@@ -78,6 +78,13 @@ void random_rules() {
     CHECK(import_random(export_random(a, true), b, error));
     CHECK(export_random(a, true) == export_random(b, true));
     CHECK(b[Option::Progressive] == 0 && b[Option::TrainerExtras] == 0);
+    // Intercambios prodigiosos: apagados por defecto, se exportan y se importan, y no cuentan como modo ZX.
+    CHECK(a[Option::WonderTrades] == 0 && b[Option::WonderTrades] == 0);
+    auto wonder = a;
+    wonder[Option::WonderTrades] = 1;
+    RandomConfig wonder_back;
+    CHECK(import_random(export_random(wonder, true), wonder_back, error) && wonder_back[Option::WonderTrades] == 1);
+    CHECK(export_random(wonder, true) != export_random(a, true));
     auto beta = a;
     beta[Option::Progressive] = 1;
     beta[Option::TrainerExtras] = 5;

@@ -41,7 +41,7 @@ const std::vector<Group>& groups() {
                                     O::EvoImpossible, O::EvoEasier, O::EvoNoTime}},
         {C::Starters, "Pokémon iniciales", {O::Starter, O::StarterCustom1, O::StarterCustom2, O::StarterCustom3}},
         {C::Starters, "Pokémon estáticos", {O::Statics, O::StaticLimitLegendaries, O::Static600, O::StaticLevels}},
-        {C::Starters, "Intercambios del juego", {O::Trades, O::TradeNicknames, O::TradeOts, O::TradeIvs, O::TradeItems}},
+        {C::Starters, "Intercambios del juego", {O::WonderTrades, O::Trades, O::TradeNicknames, O::TradeOts, O::TradeIvs, O::TradeItems}},
         {C::Moves, "Datos de movimiento", {O::MovePower, O::MoveAccuracy, O::MovePp, O::MoveTypes, O::MoveCategory}},
         {C::Moves, "Movimientos de los Pokémon", {O::Moves, O::GuaranteedMoves, O::ReorderDamaging, O::NoGameBreaking, O::GoodDamaging}},
         {C::Foes, "Pokémon de los entrenadores", {O::TrainerDifficulty, O::TrainerSimilar, O::TrainerTypeWeight,

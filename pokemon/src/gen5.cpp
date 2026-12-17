@@ -618,6 +618,7 @@ struct Shared {
     bool direct_coliseum = false;
     int dynamic_encounters = 0;  // versión de G5EN que admite el runtime (GEN5_ENCOUNTERS)
     int random_extras = 0;       // versión de G5RX que admite el runtime (GEN5_EXTRAS)
+    int wonder_trade = 0;        // versión de G5WT que admite el runtime (GEN5_WONDER_TRADE)
     std::string version;
 
     void emit(PortEvent e) {
@@ -861,6 +862,7 @@ void do_play(Shared& s, PortRequest r) {
     bool runtime_has_patch, runtime_has_coliseum;
     int runtime_encounters = 0;
     int runtime_extras = 0;
+    int runtime_wonder = 0;
     int runtime_rom_patch = 0;
     bool runtime_has_expanded_move_animations;
     bool runtime_has_expanded_ability_effects;
@@ -873,6 +875,7 @@ void do_play(Shared& s, PortRequest r) {
         runtime_has_coliseum = s.direct_coliseum;
         runtime_encounters = s.dynamic_encounters;
         runtime_extras = s.random_extras;
+        runtime_wonder = s.wonder_trade;
         runtime_rom_patch = s.rom_patch_version;
         runtime_has_expanded_move_animations = s.expanded_move_animations;
         runtime_has_expanded_ability_effects = s.expanded_ability_effects;
@@ -939,7 +942,7 @@ void do_play(Shared& s, PortRequest r) {
     const bool has_patch = fs::exists(patch_file, ec);
     const bool has_manifest = fs::exists(manifest_file, ec);
     const bool requires_random = r.requires_random || r.profile_id.rfind("random-", 0) == 0;
-    std::wstring patch, species_limit, icon_palettes, fairy, ability_map, items, encounters, extras;
+    std::wstring patch, species_limit, icon_palettes, fairy, ability_map, items, encounters, extras, wonder;
     if (requires_random || has_patch || has_manifest) {
         if (!runtime_has_patch) {
             s.emit({EventKind::PlayRejected, r.edition, r.operation, "Este runtime de Gen5 no admite el parche de Randomlocke."});
@@ -1072,6 +1075,24 @@ void do_play(Shared& s, PortRequest r) {
             }
             extras = extras_file.wstring();
         }
+        // Intercambios prodigiosos: lista de especies que el runtime sortea en cada intercambio con un personaje.
+        if (manifest.has("wonderTradeSha256")) {
+            const auto wonder_file = random_dir / "intercambios.bin";
+            const auto expected_wonder = manifest["wonderTradeSha256"].str();
+            if (manifest["wonderTradeFormat"].num() != 1 || runtime_wonder < 1) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "Actualiza Gen5 para usar los intercambios prodigiosos de esta partida. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+            if (expected_wonder.size() != 64 || expected_wonder != sha256_file(wonder_file)) {
+                s.emit({EventKind::PlayRejected, r.edition, r.operation,
+                    "La lista de intercambios prodigiosos falta o está dañada. La partida se conserva."});
+                finish(s, r.edition);
+                return;
+            }
+            wonder = wonder_file.wstring();
+        }
         // "fairy": 1 = tabla de tipos con Hada; mayor que 1 = además el archivo de la paleta de los botones Hada.
         if (const auto f = manifest["fairy"]; f.is_bool() ? f.boolean() : f.num() >= 1) fairy = std::to_wstring(f.is_bool() ? 1 : static_cast<int>(f.num()));
     }
@@ -1113,6 +1134,7 @@ void do_play(Shared& s, PortRequest r) {
         {L"GEN5_ITEMS", items},
         {L"GEN5_ENCOUNTERS", encounters},
         {L"GEN5_EXTRAS", extras},
+        {L"GEN5_WONDER_TRADE", wonder},
         {L"GEN5_CRASH_DIR", (s.config.log_dir / "crash").wstring()},
         {L"GEN5_CRASH_CONTEXT", crash_context(s, r, !patch.empty())}};
     // Se conservan los registros de las últimas partidas (rotate_run_logs): antes solo quedaba la anterior y
@@ -1161,6 +1183,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->direct_coliseum = j["directColiseum"].boolean();
         s->dynamic_encounters = static_cast<int>(j["dynamicEncounters"].num());
         s->random_extras = static_cast<int>(j["randomExtras"].num());
+        s->wonder_trade = static_cast<int>(j["wonderTrade"].num());
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         s->rom_patch_version = static_cast<int>(j["romPatch"].num());
@@ -1281,6 +1304,7 @@ public:
             c.random = s_->rom_patch;
             c.direct_coliseum = s_->direct_coliseum;
             c.dynamic_encounters = s_->dynamic_encounters;
+            c.wonder_trade = s_->wonder_trade;
             c.rom_patch = c.random ? s_->rom_patch_version : 0;
             c.expansion = c.random && expansion_file(edition.id).has_value();
             c.expanded_items = c.random && s_->items_format >= 4;
