@@ -1691,6 +1691,10 @@ int main(int argc, char** argv) {
         }
         config.edition = argv[3];
         config.seed = argv[4];
+        if (std::getenv("WL_RAND_WONDER")) {  // QA: solo los intercambios prodigiosos
+            for (const auto& f : wl::pokemon::fields) config[f.option] = 0;
+            config[wl::pokemon::Option::WonderTrades] = 1;
+        }
         if (std::getenv("WL_RAND_EXPANSION")) { config.expansion = true; config.generations = 0x1FF; }  // QA: generaciones I–IX
         if (argc < 8)
             for (const auto& f : wl::pokemon::fields)
@@ -1730,7 +1734,7 @@ int main(int argc, char** argv) {
         }
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() / 2;
         std::cout << "parche " << a.patch.size() << " bytes sha " << a.patch_sha256 << " en " << ms << " ms\n";
-        if (a.patch != b.patch || a.manifest != b.manifest || a.encounters != b.encounters || a.extras != b.extras) { std::cerr << "La generación no fue determinista.\n"; return 1; }
+        if (a.patch != b.patch || a.manifest != b.manifest || a.encounters != b.encounters || a.extras != b.extras || a.wonder != b.wonder) { std::cerr << "La generación no fue determinista.\n"; return 1; }
         std::cout << "determinista SI\n";
         for (const auto& line : a.summary) std::cout << "  " << line << '\n';
         Gen5Scan scan;
@@ -1764,6 +1768,9 @@ int main(int argc, char** argv) {
             if (!a.encounters.empty())
                 std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".encuentros"), std::ios::binary)
                     .write(reinterpret_cast<const char*>(a.encounters.data()), static_cast<std::streamsize>(a.encounters.size()));
+            if (!a.wonder.empty())
+                std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".intercambios"), std::ios::binary)
+                    .write(reinterpret_cast<const char*>(a.wonder.data()), static_cast<std::streamsize>(a.wonder.size()));
             if (!a.extras.empty())
                 std::ofstream(std::filesystem::u8path(std::string(argv[6]) + ".extras"), std::ios::binary)
                     .write(reinterpret_cast<const char*>(a.extras.data()), static_cast<std::streamsize>(a.extras.size()));
