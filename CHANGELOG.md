@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.20] - 2026-12-17
+
+- Electrorrayo y Rayo Meteórico: en el turno de carga suben el Ataque Especial con animación y texto del juego (antes la subida era silenciosa y no se veía). Sin probar en combate real.
+- Incluye todo lo de la 3.6.19. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.19] - 2026-12-17
 
 - Habilidades: fusión de las ramas Alta y Media (Gas Reactivo, climas primigenios, Mente Gorila, Oportunista, Perro Guardián, Tera Caparazón, Escudo Habilidad, Limpiador, Señor Supremo, entre otras). Sin probar en combate real.
