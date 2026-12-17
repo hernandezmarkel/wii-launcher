@@ -42,7 +42,9 @@ Opción `badgeScaling` («Dificultad por medallas», pestaña Propias → Progre
 - Megaevolución: desde el 3.er líder (incluido), cada combate de líder, Alto Mando y campeón (también revanchas) lleva una
   megapiedra en un Pokémon. Si nadie del equipo tiene megaforma, el segundo de más nivel pasa a una especie con megapiedra
   (no legendaria, potencia 80–130 % y tipo parecido). Solo con la expansión instalada (las piedras salen de `objetos.bin`);
-  sin ella no cambia nada. La IA rival megaevoluciona sola con la piedra equipada (`megas.rs`), sin tocar el runtime.
+  sin ella no cambia nada. Solo uno por equipo: cualquier otra especie que admita megapiedra se cambia por una que no,
+  y los dos primeros líderes no llevan ninguna. También se aplica sin la dificultad por medallas en cuanto se tocan los
+  equipos de entrenador (los equipos sin hueco de objeto lo reciben). La IA rival megaevoluciona sola con la piedra equipada (`megas.rs`), sin tocar el runtime.
 - Con «Solo Metrónomo» (ZX) los jefes conservan sus movimientos y reciben solo el equipo de seis.
 
 ## Pendiente
