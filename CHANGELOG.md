@@ -6,6 +6,13 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.19] - 2026-12-17
+
+- Habilidades: fusión de las ramas Alta y Media (Gas Reactivo, climas primigenios, Mente Gorila, Oportunista, Perro Guardián, Tera Caparazón, Escudo Habilidad, Limpiador, Señor Supremo, entre otras). Sin probar en combate real.
+- Movimientos: arreglos de Giro Mortífero, Furia Taurina, Bálsamo Osado, Fría Acogida, Purificación, Recogearena, Cura Floral, campos y más; varios con TODO pendiente de probar.
+- Randomizador: los líderes (desde el 3.º), Alto Mando y campeón llevan un solo Pokémon megaevolucionable y siempre con su megapiedra. Solo en partidas nuevas, con la expansión actualizada.
+- Incluye todo lo de la 3.6.18. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.18] - 2026-12-16
 
 - Megaevolución: todas las megas del turno ocurren antes de que se mueva nadie, también si el gancho de inicio de turno no está en el port; antes, en ese caso, la mega salía en el turno de cada Pokémon.
