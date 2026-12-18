@@ -591,3 +591,13 @@ cmake -S . -B build-erronka '-DWL_VERSION_SUFFIX=beta.3'
 cmake --build build-erronka; ctest --test-dir build-erronka
 bash tools/empaquetar.sh build-erronka build-pokemon/erronka-ports-beta3-pkhex
 ```
+
+## Animaciones de movimientos de Boundless (B2MA)
+
+Opcional y solo local. Con la ROM de Boundless Black 2 v1.0.4 del jugador (SHA-256 verificado), el launcher añade al parche de expansión el archivo `a/0/6/5` ampliado: el módulo SCN1 de Boundless (miembro 844), un par envoltorio + B2MA por movimiento y el manifiesto G5BM. Ningún dato de Boundless va en el repositorio ni en las publicaciones.
+
+- **Requisito de runtime.** `gen5 version` declara `"b2ma": 1`. Sin ese campo, la casilla «Incluir animaciones de movimientos de Boundless» (tarjeta «Recursos de la expansión», junto a «Seleccionar ROM de Boundless») no aparece y el parche sale idéntico al de siempre.
+- **Flujo del launcher.** `install_boundless_expansion(..., animations)` aplica primero las animaciones de sprites y gritos y después `add_boundless_animations`: lee `a/0/6/5` de la edición con el parche superpuesto y el de Boundless, ejecuta `pack_boundless_animations` (módulo + miembros + manifiesto con la tabla Boundless→Erronka de `boundless_anim.cpp`, 113 movimientos, 4 híbridos) y lo coloca con `RomPatch::replace_file`, que busca hueco libre en la ROM, respeta el tamaño declarado y mueve la frontera TWL si hace falta. Con `animations = false` (por defecto) el camino anterior no cambia ni un byte.
+- **Línea de comandos.** `wl_pokemon_rand boundless-anim-patch <rom española> <boundless.nds> <entrada.g5rp> <salida.g5rp>` hace lo mismo sobre un parche ya preparado. `boundless-anim-package` solo genera el NARC.
+- **Híbridos (607, 710, 841, 946).** Su guion trae dos tablas de 14 entradas, una para el donante y otra para el B2MA; el motor elige con un byte del parámetro del ataque. El empaquetador apunta las dos al guion del B2MA.
+- **Límites.** Las generaciones nuevas de «Activar paquete de expansión» (objetos) no arrastran las animaciones: hay que volver a importar la ROM de Boundless. Las partidas ya creadas conservan su parche. Los movimientos 631, 817, 844 y 925 son animaciones solo de sonido (sin imágenes ni fondos).

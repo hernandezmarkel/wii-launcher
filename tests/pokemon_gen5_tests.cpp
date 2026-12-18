@@ -578,6 +578,27 @@ static void adapter_flow(const fs::path& exe) {
             h.pump([&] { return !h.white.operation; });
             CHECK(h.white.message.find("tabla de objetos") != std::string::npos && fs::last_write_time(save) == time);
         }
+        // b2ma: el runtime declara soporte de animaciones de Boundless; sin el campo, desactivado.
+        {
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.adapter->capabilities(editions[0]).b2ma == 0);
+        }
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_B2MA", "1");
+#else
+        setenv("WL_TEST_GEN5_B2MA", "1", 1);
+#endif
+        {
+            Harness h(exe, root);
+            h.pump([&] { return h.white.state == PortState::Ready; });
+            CHECK(h.adapter->capabilities(editions[0]).b2ma == 1);
+        }
+#ifdef _WIN32
+        _putenv_s("WL_TEST_GEN5_B2MA", "0");
+#else
+        setenv("WL_TEST_GEN5_B2MA", "0", 1);
+#endif
         // G5IT v5: un objeto en la última fila (1023) exige Gen5 107 y una tabla con cabecera v5.
         const auto wide = root / "guardados" / "pokemon-white-2" / "random-5" / "random";
         const auto wide_save = wide.parent_path() / "save.bin";

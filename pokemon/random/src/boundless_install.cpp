@@ -1,6 +1,7 @@
 #include "wl/pokemon/gen5.h"
 #include "wl/pokemon/rand/boundless.h"
 #include "wl/pokemon/rand/core.h"
+#include "wl/pokemon/rand/boundless_anim.h"
 #include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/gen5.h"
 
@@ -114,7 +115,7 @@ bool verify_boundless_generation(const fs::path& patch, const Bytes& patch_bytes
 
 std::string install_boundless_expansion(const fs::path& rom_path, const fs::path& boundless_path,
                                         const fs::path& directory, std::istream& identities,
-                                        std::istream& item_icons) {
+                                        std::istream& item_icons, bool animations) {
     const auto previous = active_expansion_file(directory);
     const auto legacy = directory / "expansion.g5rp";
     const auto saved_base = directory / "expansion-base.g5rp";
@@ -144,6 +145,14 @@ std::string install_boundless_expansion(const fs::path& rom_path, const fs::path
         !overlay_boundless_sprites(target, source, identities, std::nullopt, true, output, error,
                                    &forms, &icons, &item_icons))
         return error.empty() ? "No se pudo aplicar Boundless a esta edición." : error;
+    if (animations) {
+        // Opcional: módulo SCN1 y B2MA de la ROM del jugador (Boundless v1.0.4, verificada por SHA-256).
+        Bytes animated;
+        if (!verify_boundless_rom(boundless_path, error) || !target.apply_patch(output, error) ||
+            !add_boundless_animations(target, source, animated, error))
+            return error.empty() ? "No se pudieron preparar las animaciones de movimientos." : error;
+        output = std::move(animated);
+    }
     return publish_generation(directory, previous, output, icons, items, abilities);
 }
 

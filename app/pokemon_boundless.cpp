@@ -34,13 +34,13 @@ namespace wl {
 namespace fs = std::filesystem;
 
 namespace {
-std::string prepare(const fs::path& rom, const fs::path& donor, const fs::path& patch) {
+std::string prepare(const fs::path& rom, const fs::path& donor, const fs::path& patch, bool animations) {
     auto directory = patch.parent_path();
     if (pokemon::is_boundless_generation(directory.filename().u8string()))
         directory = directory.parent_path();
     std::istringstream identities(std::string(wl_boundless_manifest_start, wl_boundless_manifest_end));
     std::istringstream items(std::string(wl_boundless_items_start, wl_boundless_items_end));
-    return pokemon::rand::install_boundless_expansion(rom, donor, directory, identities, items);
+    return pokemon::rand::install_boundless_expansion(rom, donor, directory, identities, items, animations);
 }
 
 void boundless_picked(void* data, const char* const* files, int) {
@@ -97,7 +97,7 @@ void PokemonUi::View::choose_expansion_source(bool items) {
 void PokemonUi::View::tick_boundless() {
     std::optional<fs::path> picked;
     fs::path rom, patch;
-    bool items;
+    bool items, animations;
     {
         std::lock_guard lock(boundless->mutex);
         picked = std::exchange(boundless->picked, {});
@@ -105,13 +105,14 @@ void PokemonUi::View::tick_boundless() {
         rom = boundless->rom;
         patch = boundless->patch;
         items = boundless->import_items;
+        animations = boundless->animations;
         boundless->running = true;
         boundless->error = false;
         boundless->message = items ? "Comprobando los objetos y sus archivos auxiliares…"
                                   : "Aplicando animaciones, iconos y gritos de Boundless…";
     }
     const auto cap = capabilities();
-    std::thread([job = boundless, rom, source = *picked, target = patch, items, cap] {
+    std::thread([job = boundless, rom, source = *picked, target = patch, items, cap, animations] {
         std::string error;
         if (items) {
             auto table = source;
@@ -125,7 +126,7 @@ void PokemonUi::View::tick_boundless() {
             }
         }
         if (error.empty())
-            error = items ? pokemon::rand::activate_expansion_items(rom, target, source) : prepare(rom, source, target);
+            error = items ? pokemon::rand::activate_expansion_items(rom, target, source) : prepare(rom, source, target, animations && cap.b2ma >= 1);
         std::lock_guard lock(job->mutex);
         job->running = false;
         job->error = !error.empty();
@@ -170,6 +171,12 @@ void PokemonUi::View::boundless_card() {
         }
         const bool available = !busy && !(random_job && !random_job->done);
         if (button("Activar paquete de expansión", false, available && expanded_items)) choose_expansion_source(true);
+        if (active && capabilities().b2ma >= 1) {
+            std::lock_guard lock(boundless->mutex);
+            ImGui::Checkbox("Incluir animaciones de movimientos de Boundless", &boundless->animations);
+        } else if (active) {
+            body("Actualizar port para importar las animaciones de movimientos de Boundless.");
+        }
         if (active && button("Seleccionar ROM de Boundless", false, available)) choose_expansion_source(false);
         if (!expanded_items) body("Actualizar port a Gen5 106 para activar paquetes de objetos.");
     });

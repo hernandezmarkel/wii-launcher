@@ -51,7 +51,8 @@ bool overlay_boundless_sprites(const NdsRom& target, const NdsRom& source, std::
 std::string install_boundless_expansion(const std::filesystem::path& rom_path,
                                         const std::filesystem::path& boundless_path,
                                         const std::filesystem::path& directory,
-                                        std::istream& identities, std::istream& item_icons);
+                                        std::istream& identities, std::istream& item_icons,
+                                        bool animations = false);
 
 // Incorpora las altas de objetos a la generación activa de la edición. Con replace, publica el paquete tal cual
 // como generación nueva (instalación automática): las generaciones anteriores se conservan en su carpeta y las

@@ -619,6 +619,7 @@ struct Shared {
     int dynamic_encounters = 0;  // versión de G5EN que admite el runtime (GEN5_ENCOUNTERS)
     int random_extras = 0;       // versión de G5RX que admite el runtime (GEN5_EXTRAS)
     int wonder_trade = 0;        // versión de G5WT que admite el runtime (GEN5_WONDER_TRADE)
+    int b2ma = 0;                // versión de G5BM que admite el runtime (animaciones de movimientos de Boundless)
     std::string version;
 
     void emit(PortEvent e) {
@@ -1184,6 +1185,7 @@ void bootstrap(std::shared_ptr<Shared> s) {
         s->dynamic_encounters = static_cast<int>(j["dynamicEncounters"].num());
         s->random_extras = static_cast<int>(j["randomExtras"].num());
         s->wonder_trade = static_cast<int>(j["wonderTrade"].num());
+        s->b2ma = static_cast<int>(j["b2ma"].num());
         // El fork del relevo es anterior al campo de capacidad de las versiones posteriores.
         s->rom_patch = j["romPatch"].num() >= 1 || s->version == "0.1.0+7b6e94e268";
         s->rom_patch_version = static_cast<int>(j["romPatch"].num());
@@ -1305,6 +1307,7 @@ public:
             c.direct_coliseum = s_->direct_coliseum;
             c.dynamic_encounters = s_->dynamic_encounters;
             c.wonder_trade = s_->wonder_trade;
+            c.b2ma = s_->b2ma;
             c.rom_patch = c.random ? s_->rom_patch_version : 0;
             c.expansion = c.random && expansion_file(edition.id).has_value();
             c.expanded_items = c.random && s_->items_format >= 4;

@@ -35,6 +35,7 @@ struct Capabilities {
     bool direct_coliseum = false;
     int dynamic_encounters = 0;  // G5EN que admite el runtime (encuentros dinámicos)
     int wonder_trade = 0;        // G5WT que admite el runtime (intercambios prodigiosos)
+    int b2ma = 0;                // G5BM que admite el runtime (animaciones de movimientos de Boundless)
     int rom_patch = 0;           // versión de G5RP que admite el runtime (3: rangos del ARM9, para las MT)
 };
 enum class PortState {
