@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.26] - 2026-12-18
+
+- Arreglo: las partidas que ya tenían intercambios prodigiosos no podían activar la elección desde las cajas. Ahora su ficha muestra el botón «Activar elegir desde las cajas del PC».
+- Sin probar con NPC reales. Mismo motor que la 3.6.25. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.25] - 2026-12-18
 
 - Nueva opción «Elegir el Pokémon desde las cajas del PC» en los intercambios prodigiosos (solo Blanco 2 y Negro 2 en español). Desmarcada por defecto; requiere intercambios prodigiosos activos. En partidas ya creadas, usa el botón de activación.
