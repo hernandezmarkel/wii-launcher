@@ -84,6 +84,9 @@ void random_rules() {
     wonder[Option::WonderTrades] = 1;
     RandomConfig wonder_back;
     CHECK(import_random(export_random(wonder, true), wonder_back, error) && wonder_back[Option::WonderTrades] == 1);
+    CHECK(wonder_back[Option::WonderTradePcBoxes] == 0);
+    wonder[Option::WonderTradePcBoxes] = 1;
+    CHECK(import_random(export_random(wonder, true), wonder_back, error) && wonder_back[Option::WonderTradePcBoxes] == 1);
     CHECK(export_random(wonder, true) != export_random(a, true));
     auto beta = a;
     beta[Option::Progressive] = 1;

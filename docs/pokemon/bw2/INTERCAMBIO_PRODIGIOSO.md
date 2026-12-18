@@ -3,6 +3,13 @@
 Opción del randomizador «Intercambios prodigiosos» (`wonderTrades`, apagada por defecto). Con ella, los personajes que piden
 un intercambio dan un Pokémon sorteado en el momento y aceptan cualquiera.
 
+La casilla «Elegir el Pokémon desde las cajas del PC» (`wonderTradePcBoxes`) viene desmarcada. Se puede marcar al
+generar una partida con intercambios prodigiosos o al activarlos en una partida ya creada si el motor anuncia
+`wonderTrade >= 2`. Con `wonderTrade: 1` siguen disponibles los intercambios prodigiosos normales.
+
+La elección se guarda junto a la configuración de los intercambios. En la cabecera G5WT v1, el byte `flags` usa el bit 0
+(`0x01`) para mantener el objeto y el bit 1 (`0x02`) para elegir desde las cajas.
+
 ## Qué cubre
 - Los 6 intercambios con nombre: Petilil/Cottonee (uno por edición), Gigalith/Emolga, Tangrowth/Mantine, Rotom/Ditto,
   Ambipom/Excadrill y Alakazam/Hippowdon.

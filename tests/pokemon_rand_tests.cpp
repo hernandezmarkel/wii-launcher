@@ -1,21 +1,24 @@
 #include "wl/pokemon/rand/gen5.h"
-// Pruebas sintéticas del núcleo del randomizador y de las partidas reales (sin ROM).
+// Pruebas sintéticas del núcleo del randomizador y de las partidas (sin ROM comercial).
 #include "wl/pokemon/rand/catalog.h"
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/nds.h"
 #include "wl/pokemon/rand/run_migration.h"
 #include "wl/pokemon/rand/wonder_trade.h"
+#include "wl/pokemon/gen5.h"
 #include "wl/pokemon/slots.h"
 
 #include <map>
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <thread>
 
 using namespace wl::pokemon;
 using namespace wl::pokemon::rand;
@@ -588,6 +591,11 @@ static void wonder_trade() {
     const auto table = wonder_trade_table({{1, 0, 318}, {2, 1, 405}, {1000, 2, 600}}, 0x1122334455667788ull);
     CHECK(table.size() == 20 + 4 * 3);
     CHECK(std::string(table.begin(), table.begin() + 4) == "G5WT" && table[4] == 1 && table[5] == 0 && table[6] == 3 && table[7] == 0);
+    auto from_boxes = wonder_trade_table({{1, 0, 318}, {2, 1, 405}, {1000, 2, 600}},
+                                         0x1122334455667788ull, kWonderAllOffers, true);
+    CHECK(from_boxes.size() == table.size() && from_boxes[5] == 0x02);
+    from_boxes[5] = 0x00;
+    CHECK(from_boxes == table);
     CHECK(table[8] == 0xFF && table[9] == 0xFF && table[10] == 0xFF && table[11] == 0x7F);
     CHECK(table[12] == 0x88 && table[19] == 0x11);
     CHECK(table[20] == 1 && table[22] == 1 && table[24] == 2 && table[26] == 1 && table[28] == 0xE8 && table[29] == 3 && table[30] == 1);
@@ -628,13 +636,13 @@ static void wonder_trade() {
     CHECK(chars == expected);
 }
 
-// Intercambios prodigiosos en una partida ya creada: cuándo hace falta el parche (solo manifiesto, sin ROM).
+// Detección de partidas candidatas y rechazo de un manifiesto sin parche.
 static std::string json_text(const std::string& value) {
     std::string out = "\"";
     for (const char c : value) { if (c == '"' || c == '\\') out += '\\'; out += c; }
     return out + "\"";
 }
-static void wonder_existing_run() {
+static void wonder_patch_detection() {
     const auto dir = fs::temp_directory_path() / "wl-wonder-needed";
     fs::remove_all(dir);
     fs::create_directories(dir);
@@ -665,7 +673,180 @@ static void wonder_existing_run() {
     fs::remove_all(dir);
 }
 
-int main() {
+static void write_wonder_rom(const fs::path& path) {
+    Narc archive;
+    archive.names = {'B', 'T', 'N', 'F', 8, 0, 0, 0};
+    archive.files.resize(3);
+    std::map<std::string, Bytes> archives;
+    for (const auto* name : {"a/0/1/8", "a/0/1/9", "a/1/2/7", "a/0/9/1", "a/0/9/2",
+                             "a/0/5/6", "a/1/2/4", "a/2/8/2", "a/2/0/2", "a/0/0/4"})
+        archives[name] = archive.build();
+    archive.files = {{}, Bytes(18), Bytes(18), Bytes(18)};
+    archives["a/0/2/1"] = archive.build();
+    // Los extras necesitan un Carameloraro, un objeto clave y un objeto equipable.
+    archive.files.assign(639, {});
+    archive.files[1] = Bytes(10);
+    archive.files[50] = Bytes(10);
+    archive.files[621] = Bytes(10);
+    put16(archive.files[621], 8, 0x220);
+    archives["a/0/2/4"] = archive.build();
+    archive.files = {Bytes(639)};
+    archives["a/2/2/8"] = archive.build();
+    archive.files = {Bytes(16)};
+    for (const auto* name : {"a/2/5/0", "a/2/5/3", "a/2/5/6", "a/2/5/7", "a/2/1/1", "a/2/6/1"})
+        archives[name] = archive.build();
+    archive.files.assign(31, Bytes(108));
+    archives["a/1/6/3"] = archive.build();
+
+    Bytes species(76);
+    std::fill_n(species.begin(), 6, 50);
+    species[24] = 1;
+    archive.files = {{}, species, species};
+    archives["a/0/1/6"] = archive.build();
+    std::vector<std::vector<std::uint16_t>> names(588, to_gen5_chars(""));
+    names[526] = to_gen5_chars("Gigalith");
+    names[587] = to_gen5_chars("Emolga");
+    archive.files.assign(483, {});
+    archive.files[90] = encode_gen5_raw(names);
+    archive.files[374] = encode_gen5_raw({to_gen5_chars(""), to_gen5_chars("Hedor")});
+    archives["a/0/0/2"] = archive.build();
+    archive.files = {encode_gen5_raw({to_gen5_chars("¿Cambias tu Emolga por mi Gigalith?")})};
+    archives["a/0/0/3"] = archive.build();
+
+    constexpr std::size_t fnt = 0x1000, fat = 0x1200;
+    Bytes image(0x2000, 0);
+    std::memcpy(image.data() + 0x0C, "IRES", 4);
+    put32(image, 0x40, fnt);
+    put32(image, 0x48, fat);
+    put32(image, 0x4C, archives.size() * 8);
+    put32(image, fnt, 8);
+    put16(image, fnt + 6, 1);
+    // Basta una entrada por ruta: NdsRom resuelve los nombres completos del FNT.
+    std::size_t name_at = fnt + 8, entry_at = fat;
+    for (const auto& [name, data] : archives) {
+        image[name_at++] = static_cast<std::uint8_t>(name.size());
+        std::copy(name.begin(), name.end(), image.begin() + name_at);
+        name_at += name.size();
+        put32(image, entry_at, image.size());
+        image.insert(image.end(), data.begin(), data.end());
+        put32(image, entry_at + 4, image.size());
+        entry_at += 8;
+    }
+    put32(image, 0x44, name_at - fnt + 1);
+    put32(image, 0x80, image.size());
+    image.resize(0x20000, 0xff);
+    CHECK(std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(image.data()), image.size()));
+}
+
+#ifdef _WIN32
+static Capabilities wonder_runtime(const fs::path& exe, const fs::path& dir, int version) {
+    Gen5Config config;
+    config.gen5 = exe;
+    config.gen5_args = {L"--wonder-runtime", std::to_wstring(version)};
+    config.data_dir = dir / "cache";
+    config.state_root = dir / "saves";
+    config.log_dir = dir / "logs";
+    const auto adapter = make_gen5_adapter(config);
+    const auto* edition = find_edition("pokemon-black-2");
+    CHECK(edition);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    Capabilities caps;
+    while (std::chrono::steady_clock::now() < deadline) {
+        caps = adapter->capabilities(*edition);
+        if (caps.inspect) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    CHECK(caps.inspect && caps.wonder_trade == version);
+    return caps;
+}
+#endif
+
+static void wonder_existing_run(const fs::path& exe) {
+    const auto dir = fs::temp_directory_path() / "wl-wonder-existing-run";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const auto rom_path = dir / "black2.nds";
+    write_wonder_rom(rom_path);
+
+    RandomConfig plain;
+    plain.edition = "pokemon-black-2";
+    plain.seed = "semilla";
+    plain.options.fill(0);
+    Gen5Result original;
+    const auto generate = [&](const RandomConfig& config, Gen5Result& result) {
+        NdsRom rom;
+        Gen5Catalog catalog;
+        std::string error;
+        CHECK(rom.open(rom_path, error));
+        CHECK(load_gen5_catalog(rom, catalog, error));
+        const bool ok = randomize_gen5(rom, catalog, config, result, error);
+        if (!ok) std::cerr << error << '\n';
+        CHECK(ok);
+    };
+    generate(plain, original);
+    CHECK(original.wonder.empty());
+
+    Bytes unchecked_patch, unchecked_table;
+    for (const auto [version, requested] : {std::pair{2, false}, std::pair{1, true}, std::pair{2, true}}) {
+        const auto run = dir / (std::to_string(version) + (requested ? "-checked" : "-unchecked"));
+        fs::create_directories(run);
+#ifdef _WIN32
+        const auto caps = wonder_runtime(exe, run, version);
+#else
+        Capabilities caps;
+        caps.wonder_trade = version;
+#endif
+        const bool pc_boxes = requested && caps.supports_wonder_trade_pc_boxes();
+        const bool expected = requested && version == 2;
+        CHECK(pc_boxes == expected);
+        auto config = plain;
+        config[Option::WonderTrades] = 1;
+        config[Option::WonderTradePcBoxes] = pc_boxes;
+        Gen5Result generated;
+        generate(config, generated);
+        CHECK(generated.wonder.size() > 5 && ((generated.wonder[5] & 0x02) != 0) == expected);
+
+        CHECK(std::ofstream(run / "run.json", std::ios::binary) << original.manifest);
+        CHECK(std::ofstream(run / "run.g5rp", std::ios::binary).write(
+            reinterpret_cast<const char*>(original.patch.data()), original.patch.size()));
+        CHECK(wl::wonder_patch_needed(run));
+        std::string message;
+        const bool migrated = wl::apply_wonder_patch(run, rom_path, std::nullopt, message, pc_boxes);
+        if (!migrated) std::cerr << message << '\n';
+        CHECK(migrated);
+        CHECK(!wl::wonder_patch_needed(run));
+        const auto read = [&](const char* name) {
+            std::ifstream in(run / name, std::ios::binary);
+            CHECK(in);
+            return Bytes(std::istreambuf_iterator<char>(in), {});
+        };
+        auto table = read("intercambios.bin");
+        CHECK(table == generated.wonder);
+        const auto patch = read("run.g5rp");
+        const auto manifest = read("run.json");
+        config.algorithm = gen5_algorithm_for(config);
+        CHECK(std::string(manifest.begin(), manifest.end()).find(json_text(export_random(config, true))) != std::string::npos);
+        CHECK(read("respaldo-intercambios-v1/run.g5rp") == original.patch);
+        CHECK(wl::apply_wonder_patch(run, rom_path, std::nullopt, message, false));
+        CHECK(read("run.json") == manifest && read("run.g5rp") == patch && read("intercambios.bin") == table);
+
+        table[5] &= ~0x02;
+        if (!requested) {
+            unchecked_patch = patch;
+            unchecked_table = table;
+        } else {
+            CHECK(patch == unchecked_patch && table == unchecked_table);
+        }
+    }
+    fs::remove_all(dir);
+}
+
+int main(int argc, char** argv) {
+    if (argc == 5 && std::string_view(argv[1]) == "--wonder-runtime" &&
+        std::string_view(argv[3]) == "version" && std::string_view(argv[4]) == "--json") {
+        std::cout << "{\"version\":\"test\",\"romPatch\":3,\"wonderTrade\":" << argv[2] << "}\n";
+        return 0;
+    }
     lz();
     reference_catalog();
     rng();
@@ -677,6 +858,9 @@ int main() {
     hidden_grottos();
     hidden_grottos_flag();
     hidden_grottos_rules();
+    wonder_trade();
+    wonder_patch_detection();
+    wonder_existing_run(fs::absolute(fs::u8path(argv[0])));
     slots();
     std::cout << "Randomizador: PRNG, formatos DS/Gen V y partidas reales.\n";
 }

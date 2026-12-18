@@ -157,6 +157,7 @@ const std::array<Field, static_cast<std::size_t>(O::Count)> fields{{
     {O::NoLowHpMusic,C::Misc,"noLowHpMusic","Sin música de PS bajos","",0,1,0,nullptr},
     {O::BadgeScaling,C::Own,"badgeScaling","Dificultad por medallas","Los salvajes suben de etapa con el nivel de la zona: solo primeras etapas hasta la 2.ª medalla, segundas hasta la 5.ª y después sobre todo segundas y terceras. Líderes (desde el 3.º), Alto Mando y campeón llevan seis Pokémon de su tipo, movimientos decentes y objetos acordes a su equipo.",0,1,0,nullptr},
     {O::WonderTrades,C::Starters,"wonderTrades","Intercambios prodigiosos","Los personajes que piden un intercambio aceptan cualquier Pokémon y dan otro al azar en el momento (de nivel parecido, sin legendarios ni singulares). Sus diálogos solo sugieren la sorpresa. Requiere un Gen5 que lo admita.",0,1,0,nullptr},
+    {O::WonderTradePcBoxes,C::Starters,"wonderTradePcBoxes","Elegir el Pokémon desde las cajas del PC","En los intercambios prodigiosos, elige en las cajas del PC el Pokémon que vas a entregar.",0,1,0,nullptr},
 }};
 
 RandomConfig::RandomConfig() {

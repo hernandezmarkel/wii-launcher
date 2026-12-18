@@ -33,5 +33,5 @@ bool apply_badge_patch(const std::filesystem::path& random_dir, const std::files
 // dificultad por medallas. Devuelve false con el motivo si no se aplicó; la partida queda como estaba.
 bool wonder_patch_needed(const std::filesystem::path& random_dir);
 bool apply_wonder_patch(const std::filesystem::path& random_dir, const std::filesystem::path& rom,
-                        const std::optional<std::filesystem::path>& expansion, std::string& message);
+                        const std::optional<std::filesystem::path>& expansion, std::string& message, bool pc_boxes = false);
 }  // namespace wl

@@ -34,9 +34,11 @@ struct Capabilities {
     int expansion_capacity = 0;
     bool direct_coliseum = false;
     int dynamic_encounters = 0;  // G5EN que admite el runtime (encuentros dinámicos)
-    int wonder_trade = 0;        // G5WT que admite el runtime (intercambios prodigiosos)
+    int wonder_trade = 0;        // 1: intercambios prodigiosos, 2: también desde las cajas del PC
     int b2ma = 0;                // G5BM que admite el runtime (animaciones de movimientos de Boundless)
     int rom_patch = 0;           // versión de G5RP que admite el runtime (3: rangos del ARM9, para las MT)
+
+    bool supports_wonder_trade_pc_boxes() const { return wonder_trade >= 2; }
 };
 enum class PortState {
     Unavailable, MissingRom, Inspecting, Incompatible, NotInstalled, Installing,
@@ -173,6 +175,7 @@ enum class Option {
     BadgeScaling,
     // Intercambios prodigiosos: los personajes aceptan cualquier Pokémon y dan uno al azar (lo sortea el runtime).
     WonderTrades,
+    WonderTradePcBoxes,
     Count
 };
 struct Field {

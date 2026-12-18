@@ -608,6 +608,7 @@ bool load_gen5_catalog(const NdsRom& rom, Gen5Catalog& c, std::string& error) {
         // Los ganchos de los intercambios y sus diálogos son de las ediciones españolas.
         c.supported.erase(O::WonderTrades);
     }
+    if (!c.supported.count(O::WonderTrades)) c.supported.erase(O::WonderTradePcBoxes);
     c.notes.push_back("Level Caps: solo modo informativo; el bloqueo de EXP y el modo estricto no están implementados.");
     c.notes.push_back("Nuzlocke: solo modo manual; el launcher no aplica las reglas.");
     int found[3];
@@ -2739,7 +2740,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                     candidates.push_back({s.id, s.stage, s.bst});
         }
         Rng wonder_rng(seed, "wonder-trades");
-        out.wonder = wonder_trade_table(candidates, wonder_rng.next());
+        out.wonder = wonder_trade_table(candidates, wonder_rng.next(), kWonderAllOffers, cfg[O::WonderTradePcBoxes] != 0);
         if (out.wonder.empty()) { error = "No hay especies para los intercambios prodigiosos."; return false; }
         const auto wonder_names = decode_gen5_raw(d.text.files[kSpeciesNames]);
         const int dialogues = wonder_story_dialogues(d.story.files, [&](int id) {

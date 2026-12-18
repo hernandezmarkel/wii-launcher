@@ -22,7 +22,9 @@ constexpr int kWonderMaxBst = 600;
 
 // G5WT v1: «G5WT» u8 versión (1) u8 banderas u16 nº de especies u32 ofertas (bit n: la oferta n es prodigiosa) u64 clave,
 // y por especie u16 número, u8 nivel mínimo, u8 0. Vacío si hay menos de dos especies o alguna fuera de 1–2047.
-Bytes wonder_trade_table(const std::vector<WonderCandidate>& candidates, std::uint64_t key, std::uint32_t offers = 0x7FFFFFFFu);
+inline constexpr std::uint32_t kWonderAllOffers = 0x7FFFFFFFu;
+Bytes wonder_trade_table(const std::vector<WonderCandidate>& candidates, std::uint64_t key,
+                         std::uint32_t offers = kWonderAllOffers, bool pc_boxes = false);
 
 // Diálogos de los intercambios del juego (ediciones españolas). Cada personaje se reconoce por los nombres de sus dos
 // Pokémon en un mensaje ancla; sus mensajes pasan a un texto que no nombra ninguna especie. `name` da el nombre

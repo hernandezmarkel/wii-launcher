@@ -806,15 +806,26 @@ void PokemonUi::View::wonder_card(SaveSlot& slot, const Edition& edition) {
     if (running || !needed || !dir) return;
     auto* port = adapter();
     const auto rom = port ? port->rom_image(edition.id) : std::nullopt;
-    const bool runtime_ok = port && port->capabilities(edition).wonder_trade >= 1;
+    const auto runtime = port ? port->capabilities(edition) : Capabilities{};
+    const bool runtime_ok = runtime.wonder_trade >= 1;
+    const bool boxes_available = runtime.supports_wonder_trade_pc_boxes();
+    const bool can_activate = rom.has_value() && runtime_ok;
     if (!runtime_ok) body("Los intercambios prodigiosos necesitan un Gen5 actualizado.");
-    if (button("Activar intercambios prodigiosos", false, rom.has_value() && runtime_ok)) ImGui::OpenPopup("Activar intercambios prodigiosos");
+    static bool pc_boxes = false;
+    if (button("Activar intercambios prodigiosos", false, can_activate)) {
+        pc_boxes = false;
+        ImGui::OpenPopup("Activar intercambios prodigiosos");
+    }
     if (ImGui::BeginPopupModal("Activar intercambios prodigiosos", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         body("Los personajes que piden un intercambio (y Julián y Belinda) pasan a aceptar cualquier Pokémon y a darte otro al azar, "
              "de nivel parecido al tuyo y sin legendarios. Sus diálogos solo sugieren la sorpresa. Solo en las ediciones españolas.");
         body("Tu guardado, tu equipo y tus capturas no cambian. Se guarda una copia en random/respaldo-intercambios-v1. "
              "Si algo no coincide, no se toca nada.");
-        if (button("Activar", true)) {
+        ImGui::BeginDisabled(!boxes_available);
+        ImGui::Checkbox(fields[static_cast<std::size_t>(Option::WonderTradePcBoxes)].name, &pc_boxes);
+        ImGui::EndDisabled();
+        if (!boxes_available) body("Requiere una version mas reciente del motor");
+        if (button("Activar", true, can_activate)) {
             ImGui::CloseCurrentPopup();
             {
                 std::lock_guard lock(job.m);
@@ -824,9 +835,10 @@ void PokemonUi::View::wonder_card(SaveSlot& slot, const Edition& edition) {
                     job.result = "Activando los intercambios prodigiosos…";
                 }
             }
-            std::thread([id = slot.id, dir = *dir, rom = *rom, expansion = port->expansion_patch(edition.id)] {
+            std::thread([id = slot.id, dir = *dir, rom = *rom, expansion = port->expansion_patch(edition.id),
+                         pc_boxes = boxes_available && pc_boxes] {
                 std::string message;
-                apply_wonder_patch(dir, rom, expansion, message);
+                apply_wonder_patch(dir, rom, expansion, message, pc_boxes);
                 std::string config;
                 mods::Json manifest;
                 std::string error;
@@ -1026,18 +1038,17 @@ void PokemonUi::View::saves() {
     section(slot.name.c_str(), slot_states[static_cast<int>(slot.state)]);
     if (slot.state == SlotState::Active) {
         const auto index = static_cast<std::size_t>(edition - editions.data());
+        const auto& install = installs[index];
+        const bool spanish_bw2 = install.rom && (install.rom->code == "IRDS" || install.rom->code == "IRES");
         continue_button(slot, index);
         if (real_slots && !mock_active() && slot.mode != Mode::Dualocke && port
-            && port->capabilities(*edition).direct_coliseum) {
-            const auto& install = installs[index];
-            if (install.rom && (install.rom->code == "IRDS" || install.rom->code == "IRES")) {
-                if (button("Coliseo privado", false, install.state == PortState::Ready && !install.operation))
-                    ImGui::OpenPopup("Coliseo privado");
-                coliseum_popup(slot, index);
-            }
+            && port->capabilities(*edition).direct_coliseum && spanish_bw2) {
+            if (button("Coliseo privado", false, install.state == PortState::Ready && !install.operation))
+                ImGui::OpenPopup("Coliseo privado");
+            coliseum_popup(slot, index);
         }
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) badge_card(slot, *edition);
-        if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) wonder_card(slot, *edition);
+        if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke && spanish_bw2) wonder_card(slot, *edition);
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) story_repair_card(slot, *edition);
         if (real_slots && !mock_active() && (slot.edition == "pokemon-black-2" || slot.edition == "pokemon-white-2") &&
             button("Editar con PKHeX")) open_pkhex(slot);

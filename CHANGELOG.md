@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.25] - 2026-12-18
+
+- Nueva opción «Elegir el Pokémon desde las cajas del PC» en los intercambios prodigiosos (solo Pokémon Blanco 2 y Negro 2 en español). Viene desmarcada y requiere intercambios prodigiosos activos; se elige al crear la partida o con el botón de activación en partidas ya creadas. El selector muestra «Elige un Pokémon» y «¿Intercambiar a X?».
+- Probado en emulador con guion forzado en Blanco 2 y Negro 2 (ES); NO probado con NPC reales ni jugando.
+- Incluye todo lo de la 3.6.24. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.24] - 2026-12-18
 
 - Dificultad por medallas: los 8 líderes de gimnasio (y revanchas) llevan equipo aleatorio sin tipo temático, completamente evolucionado desde el nivel 36 y un Pokémon con megapiedra. Solo en partidas NUEVAS; las megas de la IA en combate no están confirmadas.

@@ -513,7 +513,8 @@ bool wonder_patch_needed(const fs::path& dir) {
            !manifest.has("wonderTradeSha256");
 }
 
-bool apply_wonder_patch(const fs::path& dir, const fs::path& rom, const std::optional<fs::path>& expansion, std::string& message) {
+bool apply_wonder_patch(const fs::path& dir, const fs::path& rom, const std::optional<fs::path>& expansion,
+                        std::string& message, bool pc_boxes) {
     std::error_code ec;
     const auto patch_file = dir / "run.g5rp", json_file = dir / "run.json", wonder_file = dir / "intercambios.bin";
     const auto fail = [&](const std::string& why) {
@@ -563,13 +564,16 @@ bool apply_wonder_patch(const fs::path& dir, const fs::path& rom, const std::opt
     const int species_limit = static_cast<int>(manifest["speciesLimit"].num());
     auto plain = config;
     plain[pokemon::Option::WonderTrades] = 0;
+    plain[pokemon::Option::WonderTradePcBoxes] = 0;
     plain.items_sha256.clear();
     plain.algorithm = rand::gen5_algorithm_for(plain);
     auto upgraded = plain;
     upgraded[pokemon::Option::WonderTrades] = 1;
+    upgraded[pokemon::Option::WonderTradePcBoxes] = pc_boxes;
     upgraded.algorithm = rand::gen5_algorithm_for(upgraded);
     auto recorded = config;
     recorded[pokemon::Option::WonderTrades] = 1;
+    recorded[pokemon::Option::WonderTradePcBoxes] = pc_boxes;
     recorded.algorithm = rand::gen5_algorithm_for(recorded);
     if (upgraded.algorithm != plain.algorithm) return fail("la opción cambiaría el algoritmo de la partida.");
 

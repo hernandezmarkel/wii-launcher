@@ -31,8 +31,11 @@ inline constexpr int kTrainerMovesMigration = 1;
 // movimientos y objetos con sentido. Solo se usa con la opción BadgeScaling; las partidas anteriores no cambian.
 inline constexpr const char* gen5_badge_algorithm = "wl-rand-gen5-18";
 inline bool gen5_uses_zx(const RandomConfig& config) {
-    for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i)
-        if (i != static_cast<int>(Option::BadgeScaling) && i != static_cast<int>(Option::WonderTrades) && config.options[static_cast<std::size_t>(i)] != fields[static_cast<std::size_t>(i)].initial) return true;
+    for (int i = static_cast<int>(Option::BaseStats); i < static_cast<int>(Option::Count); ++i) {
+        const auto option = static_cast<Option>(i);
+        if (option == Option::BadgeScaling || option == Option::WonderTrades || option == Option::WonderTradePcBoxes) continue;
+        if (config[option] != fields[static_cast<std::size_t>(i)].initial) return true;
+    }
     return config[Option::Wild] > 2 || config[Option::Starter] > 2 || config[Option::TrainerDifficulty] > 2 ||
            config[Option::Moves] > 1 || config[Option::TmCompatibility] > 1 || config[Option::Ground] > 1 ||
            config[Option::Shops] > 1;

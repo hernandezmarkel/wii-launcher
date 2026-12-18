@@ -46,6 +46,9 @@ void PokemonUi::View::persist_slots() {
 }
 
 bool PokemonUi::View::option_available(Option option) const {
+    if (option == Option::WonderTradePcBoxes && (!catalog ||
+        (catalog->game_code != "IRDS" && catalog->game_code != "IRES") ||
+        !capabilities().supports_wonder_trade_pc_boxes())) return false;
     if (mock_active()) return true;
     if (!catalog || catalog->game_code.empty()) return false;
     // Level Caps y Nuzlocke: solo el modo informativo/manual (valor 0) tiene efecto real.
@@ -176,6 +179,7 @@ void PokemonUi::View::start_random_slot() {
         return;
     }
     auto config = seed_config();
+    if (!capabilities().supports_wonder_trade_pc_boxes()) config[Option::WonderTradePcBoxes] = 0;
     const auto errors = validate(config);
     if (!errors.empty()) { notice = errors.front(); return; }
     if (!config.items_sha256.empty() && config.items_sha256 != catalog->items_sha256) {

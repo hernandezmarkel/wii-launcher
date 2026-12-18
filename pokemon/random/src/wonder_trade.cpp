@@ -89,12 +89,13 @@ std::vector<std::uint16_t> wonder_chars(std::string_view text) {
     return out;
 }
 
-Bytes wonder_trade_table(const std::vector<WonderCandidate>& candidates, std::uint64_t key, std::uint32_t offers) {
+Bytes wonder_trade_table(const std::vector<WonderCandidate>& candidates, std::uint64_t key, std::uint32_t offers, bool pc_boxes) {
     if (candidates.size() < 2 || candidates.size() > 4096 || !offers || (offers >> 31)) return {};
     // Solo entran especies de hasta kWonderMaxBst puntos de estadísticas base; el sorteo no depende del Pokémon entregado.
     for (const auto& c : candidates)
         if (c.bst > kWonderMaxBst) return {};
     Bytes file{'G', '5', 'W', 'T', 1, 0};
+    if (pc_boxes) file[5] |= 0x02;
     const auto put = [&](std::uint64_t value, int bytes) {
         for (int i = 0; i < bytes; ++i) file.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
     };
