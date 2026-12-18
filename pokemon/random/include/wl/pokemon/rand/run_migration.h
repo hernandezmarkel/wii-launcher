@@ -34,4 +34,7 @@ bool apply_badge_patch(const std::filesystem::path& random_dir, const std::files
 bool wonder_patch_needed(const std::filesystem::path& random_dir);
 bool apply_wonder_patch(const std::filesystem::path& random_dir, const std::filesystem::path& rom,
                         const std::optional<std::filesystem::path>& expansion, std::string& message, bool pc_boxes = false);
+// Partida que ya tiene intercambios prodigiosos pero no la elección desde las cajas del PC (bit 0x02 de intercambios.bin).
+bool wonder_boxes_needed(const std::filesystem::path& random_dir);
+bool apply_wonder_boxes_patch(const std::filesystem::path& random_dir, std::string& message);
 }  // namespace wl

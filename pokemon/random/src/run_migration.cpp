@@ -705,6 +705,81 @@ bool apply_wonder_patch(const fs::path& dir, const fs::path& rom, const std::opt
     return true;
 }
 
+bool wonder_boxes_needed(const fs::path& dir) {
+    mods::Json manifest;
+    rand::Bytes text;
+    std::string error;
+    if (!read_run_manifest(dir, manifest, text) || manifest["kind"].str() != "wii-launcher.pokemon.randomrun") return false;
+    pokemon::RandomConfig config;
+    if (!pokemon::import_random(manifest["config"].str(), config, error)) return false;
+    return manifest["algorithm"].str().rfind("wl-rand-gen5-", 0) == 0 && config[pokemon::Option::WonderTrades] &&
+           !config[pokemon::Option::WonderTradePcBoxes] && manifest.has("wonderTradeSha256");
+}
+
+bool apply_wonder_boxes_patch(const fs::path& dir, std::string& message) {
+    std::error_code ec;
+    const auto json_file = dir / "run.json", wonder_file = dir / "intercambios.bin";
+    const auto fail = [&](const std::string& why) {
+        message = "No se activó elegir desde las cajas: " + why + " La partida se conserva sin cambios.";
+        log_line(dir, "cajas en intercambios no aplicadas: " + why);
+        return false;
+    };
+    mods::Json manifest;
+    rand::Bytes text, wonder;
+    std::string error;
+    if (!read_run_manifest(dir, manifest, text)) return fail("no se pudo leer run.json.");
+    for (const auto* leftover : {"run.g5rp.nuevo", "run.json.nuevo", "intercambios.bin.nuevo"})
+        if (fs::exists(dir / leftover, ec)) return fail("hay una actualización anterior sin terminar. Pulsa «Continuar partida» para terminarla.");
+    pokemon::RandomConfig config;
+    if (!pokemon::import_random(manifest["config"].str(), config, error)) return fail("la configuración de la partida no es válida.");
+    if (!config[pokemon::Option::WonderTrades] || !manifest.has("wonderTradeSha256")) return fail("la partida no tiene intercambios prodigiosos.");
+    if (config[pokemon::Option::WonderTradePcBoxes]) {
+        message = "Esta partida ya elige el Pokémon desde las cajas.";
+        return true;
+    }
+    if (!read_all(wonder_file, wonder) || wonder.size() < 6 || wonder[0] != 'G' || wonder[1] != '5' || wonder[2] != 'W' || wonder[3] != 'T' ||
+        wonder[4] != 1 || rand::sha256_hex(wonder.data(), wonder.size()) != manifest["wonderTradeSha256"].str())
+        return fail("intercambios.bin no coincide con su huella.");
+    auto recorded = config;
+    recorded[pokemon::Option::WonderTradePcBoxes] = 1;
+    recorded.algorithm = rand::gen5_algorithm_for(recorded);
+    if (recorded.algorithm != manifest["algorithm"].str()) return fail("la opción cambiaría el algoritmo de la partida.");
+    auto updated = wonder;
+    updated[5] |= 0x02;
+    const auto updated_sha = rand::sha256_hex(updated.data(), updated.size());
+    const auto recorded_json = pokemon::export_random(recorded, true);
+    manifest.set("config", recorded_json);
+    manifest.set("configSha256", rand::sha256_hex(recorded_json));
+    manifest.set("wonderTradeSha256", updated_sha);
+    const auto json = manifest.pretty();
+
+    const auto backup = dir / "respaldo-cajas-v1";
+    if (!fs::exists(backup / "run.json", ec)) {
+        fs::create_directories(backup, ec);
+        if (ec || !write_all(backup / "intercambios.bin", wonder.data(), wonder.size()) ||
+            !write_all(backup / "run.json", text.data(), text.size()))
+            return fail("no se pudo crear la copia de seguridad.");
+    }
+    const auto new_json = dir / "run.json.nuevo", new_wonder = dir / "intercambios.bin.nuevo";
+    const auto cleanup = [&] { for (const auto& f : {new_json, new_wonder}) fs::remove(f, ec); };
+    if (!write_all(new_wonder, updated.data(), updated.size()) || !write_all(new_json, json.data(), json.size()) ||
+        sha_file(new_wonder) != updated_sha) {
+        cleanup();
+        return fail("no se pudo escribir la versión nueva.");
+    }
+    fs::rename(new_wonder, wonder_file, ec);
+    if (ec) { cleanup(); return fail("no se pudo activar la versión nueva."); }
+    fs::rename(new_json, json_file, ec);
+    if (ec) {
+        write_all(wonder_file, wonder.data(), wonder.size());  // deshace: run.json conserva la huella anterior
+        cleanup();
+        return fail("no se pudo activar la versión nueva.");
+    }
+    log_line(dir, "cajas en intercambios prodigiosos activadas: " + updated_sha);
+    message = "Listo: en los intercambios elegirás el Pokémon desde las cajas del PC. Tu guardado no cambia. Copia anterior en random/respaldo-cajas-v1.";
+    return true;
+}
+
 bool prepare_random_run(const fs::path& dir, const fs::path& rom, std::string& message) {
     message.clear();
     std::error_code ec;

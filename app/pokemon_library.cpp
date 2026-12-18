@@ -771,6 +771,7 @@ namespace {
 struct WonderJob {
     std::mutex m;
     std::map<std::string, bool> needed;  // caché por partida: ¿le faltan los intercambios prodigiosos?
+    std::map<std::string, bool> boxes_needed;  // ¿tiene intercambios prodigiosos pero no la elección desde las cajas?
     std::string running, result_slot, result, config;
 };
 WonderJob& wonder_job() {
@@ -803,7 +804,55 @@ void PokemonUi::View::wonder_card(SaveSlot& slot, const Edition& edition) {
         std::lock_guard lock(job.m);
         job.needed[slot.id] = needed;
     }
-    if (running || !needed || !dir) return;
+    if (running || !dir) return;
+    if (!needed) {
+        // La partida ya tiene intercambios prodigiosos: ofrece solo la elección desde las cajas del PC.
+        bool boxes_known = false, boxes_needed = false;
+        {
+            std::lock_guard lock(job.m);
+            if (const auto it = job.boxes_needed.find(slot.id); it != job.boxes_needed.end()) { boxes_known = true; boxes_needed = it->second; }
+        }
+        if (!boxes_known) {
+            boxes_needed = wonder_boxes_needed(*dir);
+            std::lock_guard lock(job.m);
+            job.boxes_needed[slot.id] = boxes_needed;
+        }
+        if (!boxes_needed) return;
+        auto* box_port = adapter();
+        const auto box_runtime = box_port ? box_port->capabilities(edition) : Capabilities{};
+        const bool box_ok = box_runtime.supports_wonder_trade_pc_boxes();
+        if (!box_ok) body("Elegir desde las cajas necesita un Gen5 actualizado.");
+        if (button("Activar elegir desde las cajas del PC", false, box_ok)) {
+            {
+                std::lock_guard lock(job.m);
+                if (job.running.empty()) {
+                    job.running = slot.id;
+                    job.result_slot = slot.id;
+                    job.result = "Activando la elección desde las cajas…";
+                }
+            }
+            std::thread([id = slot.id, dir = *dir] {
+                std::string message;
+                apply_wonder_boxes_patch(dir, message);
+                std::string config;
+                mods::Json manifest;
+                std::string error;
+                if (std::ifstream in(dir / "run.json", std::ios::binary); in) {
+                    const std::string json((std::istreambuf_iterator<char>(in)), {});
+                    if (mods::parse_json(json, manifest, error, {256 * 1024, 6, 128 * 1024, 4096})) config = manifest["config"].str();
+                }
+                const bool still = wonder_boxes_needed(dir);
+                auto& done = wonder_job();
+                std::lock_guard lock(done.m);
+                done.boxes_needed[id] = still;
+                done.running.clear();
+                done.result_slot = id;
+                done.result = message;
+                done.config = config;
+            }).detach();
+        }
+        return;
+    }
     auto* port = adapter();
     const auto rom = port ? port->rom_image(edition.id) : std::nullopt;
     const auto runtime = port ? port->capabilities(edition) : Capabilities{};

@@ -837,6 +837,18 @@ static void wonder_existing_run(const fs::path& exe) {
         } else {
             CHECK(patch == unchecked_patch && table == unchecked_table);
         }
+        if (!requested) {
+            // Partida con intercambios prodigiosos sin la elección desde las cajas: se activa solo con el bit 0x02.
+            CHECK(wl::wonder_boxes_needed(run));
+            CHECK(wl::apply_wonder_boxes_patch(run, message));
+            CHECK(!wl::wonder_boxes_needed(run));
+            const auto boxed = read("intercambios.bin");
+            CHECK(boxed.size() == table.size() && boxed[5] == (table[5] | 0x02));
+            CHECK(read("run.g5rp") == patch);
+            CHECK(read("run.json") != manifest && fs::exists(run / "respaldo-cajas-v1" / "run.json"));
+            CHECK(wl::apply_wonder_boxes_patch(run, message));
+            CHECK(read("intercambios.bin") == boxed);
+        }
     }
     fs::remove_all(dir);
 }
