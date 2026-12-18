@@ -1893,6 +1893,75 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    if (cmd == "leader-rules" && argc == 5) {
+        // leader-rules <rom> <parche.g5rp> <objetos.bin>: comprueba en el juego ya parcheado las reglas de los ocho líderes
+        // y sus revanchas con «Dificultad por medallas»: sin tipo temático, completamente evolucionados desde el nivel 36 y
+        // un único Pokémon megaevolucionable con su piedra.
+        NdsRom patched;
+        Bytes patch, items;
+        {
+            const auto read_all = [&](const char* path, Bytes& out) {
+                std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
+                out.assign(std::istreambuf_iterator<char>(f), {});
+                return !out.empty();
+            };
+            if (!read_all(argv[3], patch) || !read_all(argv[4], items)) { std::cerr << "No se pudo leer el parche o los objetos.\n"; return 1; }
+        }
+        if (!patched.open(std::filesystem::u8path(argv[2]), error) || !patched.apply_patch(patch, error)) { std::cerr << error << '\n'; return 1; }
+        const auto load = [&](const char* path, Narc& narc) {
+            Bytes data;
+            const auto id = patched.file_id(path);
+            return id && patched.read_file(*id, data) && narc.parse(data);
+        };
+        Narc trainers, mons, evolutions, personal;
+        if (!load("a/0/9/1", trainers) || !load("a/0/9/2", mons) || !load("a/0/1/9", evolutions) || !load("a/0/1/6", personal)) {
+            std::cerr << "No se pudieron leer los datos de entrenadores.\n";
+            return 1;
+        }
+        std::map<int, int> stones;  // especie -> piedra
+        if (items.size() == 16 + 1024 * 8)
+            for (int id = 0; id < 1024; ++id) {
+                const std::size_t e = 16 + 8 * static_cast<std::size_t>(id);
+                if (items[e] == 0x50 && items[e + 1] != 0) stones.emplace(int(u16(items, e + 2)), id);
+            }
+        std::set<int> stone_items;
+        for (const auto& [species, item] : stones) stone_items.insert(item);
+        static const int bosses[] = {0x9c, 0x2fc, 0x9d, 0x2fd, 0x9a, 0x2fe, 0x99, 0x2ff, 0x9e, 0x300, 0x9b, 0x301, 0x9f, 0x302, 0xa0, 0x303};
+        int failures = 0, themed = 0, teams = 0;
+        for (int t : bosses) {
+            const auto& tr = trainers.files[static_cast<std::size_t>(t)];
+            const auto& raw = mons.files[static_cast<std::size_t>(t)];
+            const std::size_t stride = 8 + ((tr[0] & 2) ? 2 : 0) + ((tr[0] & 1) ? 8 : 0), count = tr[3];
+            if (raw.size() < stride * count || count == 0) { std::cerr << "Equipo ilegible " << t << '\n'; ++failures; continue; }
+            int common = -1, holders = 0, stone_species = 0;
+            for (std::size_t k = 0; k < count; ++k) {
+                const int species = int(u16(raw, k * stride + 4)), level = int(u16(raw, k * stride + 2));
+                const int item = (tr[0] & 2) ? int(u16(raw, k * stride + 8)) : 0;
+                if (stone_items.count(item)) { ++holders; if (stones.count(species) && stones[species] == item) ++stone_species; }
+                else if (stones.count(species)) { std::cerr << "Líder " << t << ": megaevolucionable sin su piedra (especie " << species << ")\n"; ++failures; }
+                if (level >= 36 && std::size_t(species) < evolutions.files.size()) {
+                    const auto& e = evolutions.files[std::size_t(species)];
+                    for (int k2 = 0; k2 < 7 && k2 * 6 + 6 <= int(e.size()); ++k2)
+                        if (u16(e, std::size_t(k2) * 6) && u16(e, std::size_t(k2) * 6 + 4) && u16(e, std::size_t(k2) * 6 + 4) < evolutions.files.size()) {
+                            std::cerr << "Líder " << t << ": especie " << species << " nivel " << level << " aún evoluciona a " << u16(e, std::size_t(k2) * 6 + 4) << "\n";
+                            ++failures;
+                            break;
+                        }
+                }
+                if (std::size_t(species) < personal.files.size() && personal.files[std::size_t(species)].size() > 7) {
+                    const int a = personal.files[std::size_t(species)][6], b = personal.files[std::size_t(species)][7];
+                    if (k == 0) common = a; else if (common != a && common != b) common = -2;
+                    (void)b;
+                }
+            }
+            if (holders != 1 || stone_species != 1) { std::cerr << "Líder " << t << ": " << holders << " piedras, " << stone_species << " con su especie\n"; ++failures; }
+            if (count >= 4 && common >= 0) ++themed;  // aproximación: todos comparten el primer tipo del primero
+            ++teams;
+        }
+        std::cout << "equipos " << teams << " fallos " << failures << " con tipo común " << themed << '\n';
+        if (themed > 3) { std::cerr << "Demasiados equipos con un mismo tipo (" << themed << ").\n"; return 1; }
+        return failures ? 1 : 0;
+    }
     std::cerr << "orden desconocida\n";
     return 2;
 }

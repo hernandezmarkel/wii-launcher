@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.24] - 2026-12-18
+
+- Dificultad por medallas: los 8 líderes de gimnasio (y revanchas) llevan equipo aleatorio sin tipo temático, completamente evolucionado desde el nivel 36 y un Pokémon con megapiedra. Solo en partidas NUEVAS; las megas de la IA en combate no están confirmadas.
+- Probado: reglas de equipos con ROM real y expansión (4 semillas). Sin probar jugando.
+- Incluye intercambios prodigiosos (tope 600) y animaciones de Boundless (sin probar en la interfaz). Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.23] - 2026-12-18
 
 - Intercambios prodigiosos: el Pokémon que recibes se sortea entre todas las especies posibles, sin depender del que entregas, y con tope fijo de 600 de estadísticas base. Probado en emulador con un NPC y partida de prueba.

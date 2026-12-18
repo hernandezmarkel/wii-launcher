@@ -858,13 +858,14 @@ void ensure_item_slot(Bytes& tr, Bytes& raw) {
     tr[0] = static_cast<std::uint8_t>(tr[0] | 2);
 }
 
-// Megaevolución de jefes: desde el tercer líder (incluido), líderes, Alto Mando y campeón llevan una megapiedra en un
+// Megaevolución de jefes: los ocho líderes (y sus revanchas), Alto Mando y campeón llevan una megapiedra en un
 // único Pokémon: el de más nivel con megaforma o, si nadie la tiene, el segundo de más nivel cambiado por una especie
 // con megapiedra de potencia y tipo parecidos. Cualquier otra especie del equipo que admita megapiedra se cambia por una
-// que no (y los dos primeros líderes no llevan ninguna), de modo que nadie queda «megaevolucionable» sin su piedra. Va
+// que no, de modo que nadie queda «megaevolucionable» sin su piedra. Va
 // antes de movimientos y objetos; la piedra se escribe después (apply_boss_megas).
 std::map<int, BossMega> plan_boss_megas(const Narc& personal, const Gen5Catalog& c, const std::string& seed, Narc& trainers,
-                                        Narc& mons, const std::set<int>& boss_ids, const std::map<int, int>& stones) {
+                                        Narc& mons, const std::set<int>& boss_ids, const std::map<int, int>& stones,
+                                        const Narc* evolutions = nullptr) {
     std::map<int, BossMega> plan;
     if (stones.empty()) return plan;
     for (std::size_t pos = 0; pos < std::size(kBosses); ++pos) {
@@ -875,7 +876,7 @@ std::map<int, BossMega> plan_boss_megas(const Narc& personal, const Gen5Catalog&
         auto& tr = trainers.files[t];
         auto& raw = mons.files[t];
         if (tr.size() < kTrainerRecordSize || tr[3] == 0 || raw.size() < trainer_mon_stride(tr[0]) * tr[3]) continue;
-        const bool mega_boss = pos >= 4;
+        const bool mega_boss = true;  // los ocho líderes (y sus revanchas) también llevan una megapiedra
         if (mega_boss) ensure_item_slot(tr, raw);
         const std::size_t stride = trainer_mon_stride(tr[0]), count = tr[3];
         std::vector<std::size_t> order(count);
@@ -891,6 +892,8 @@ std::map<int, BossMega> plan_boss_megas(const Narc& personal, const Gen5Catalog&
         };
         // Cambia la especie de un hueco por otra con (want_stone) o sin megapiedra; devuelve la piedra elegida (0 si no hay).
         const auto swap_slot = [&](std::size_t slot, bool want_stone) -> int {
+            // Líderes de gimnasio: desde el nivel 36 solo especies sin más evoluciones.
+            const bool final_only = evolutions && pos < 16 && u16(raw, slot * stride + 2) >= 36;
             const auto* original = find_species(c, static_cast<int>(u16(raw, slot * stride + 4)));
             std::vector<std::pair<int, int>> options;  // especie, piedra
             for (int tier = 0; tier < 3 && options.empty(); ++tier) {
@@ -898,6 +901,11 @@ std::map<int, BossMega> plan_boss_megas(const Narc& personal, const Gen5Catalog&
                     if (!e || static_cast<std::size_t>(e->id) >= personal.files.size() ||
                         personal.files[static_cast<std::size_t>(e->id)].size() < kPersonalSize || team_has(e->id))
                         return;
+                    if (final_only && static_cast<std::size_t>(e->id) < evolutions->files.size()) {
+                        const auto& ev = evolutions->files[static_cast<std::size_t>(e->id)];
+                        for (std::size_t k = 0; k + 6 <= ev.size() && k < 42; k += 6)
+                            if (u16(ev, k) && u16(ev, k + 4) && u16(ev, k + 4) < evolutions->files.size()) return;
+                    }
                     if (tier < 2 && (e->legendary || e->mythical || e->ultra)) return;
                     if (tier == 0 && original && (e->bst < original->bst * 80 / 100 || e->bst > original->bst * 130 / 100)) return;
                     const bool shared = original && (e->types[0] == original->types[0] || e->types[0] == original->types[1] ||
@@ -1997,6 +2005,9 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             const bool boss_overhaul = badge && boss_class && !(zx_mode && cfg[O::Moves] == 3);
             const bool early_leader = t == static_cast<std::size_t>(kLeaders[0]) || t == static_cast<std::size_t>(kLeaders[1]);
             if (boss_overhaul) boss_ids.insert(static_cast<int>(t));
+            // Líderes de gimnasio (primer combate y revancha): equipo sin tipo temático, completamente evolucionado desde el
+            // nivel 36 y con megaevolución asegurada.
+            const bool gym_leader = boss_overhaul && std::find(std::begin(kBosses), std::begin(kBosses) + 16, static_cast<int>(t)) != std::begin(kBosses) + 16;
             const bool has_items = tr[0] & 2, has_moves = tr[0] & 1;
             const std::size_t stride = 8 + (has_items ? 2 : 0) + (has_moves ? 8 : 0);
             const int count = tr[3];
@@ -2050,7 +2061,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             const bool high = difficulty == 2 && !(boss && cfg[O::TrainerBosses]);
             // «Por tipo»: un tipo por entrenador (con «gimnasios y Alto Mando», solo los jefes).
             int theme = -1;
-            if (zx_mode && (difficulty == 6 || (difficulty == 7 && boss_class))) {
+            if (zx_mode && !gym_leader && (difficulty == 6 || (difficulty == 7 && boss_class))) {
                 Rng themes(seed, "zx/trainer-type/" + std::to_string(t));
                 if (cfg[O::TrainerTypeWeight]) {
                     const auto* p = themes.pick(trainer_pool);
@@ -2061,7 +2072,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
             }
             // Líderes y Alto Mando: el tipo que más aparece en su equipo original es su tema.
             int boss_theme = -1;
-            if (boss_overhaul && cls != 193) {
+            if (boss_overhaul && !gym_leader && cls != 193) {
                 std::array<int, 32> seen{};
                 for (const auto& m : team)
                     if (const auto* o = find_species(catalog, u16(m.base, 4))) {
@@ -2231,6 +2242,32 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
                         if (other) put16(m.base, 4, static_cast<std::uint32_t>(other));
                     }
                     seen_species.insert(u16(m.base, 4));
+                }
+            }
+            if (gym_leader) {
+                // Desde el nivel 36 los Pokémon de un líder están completamente evolucionados (también los miembros añadidos).
+                constexpr int kLeaderFullyEvolvedLevel = 36;
+                Rng evo(seed, "leader-fully-evolved/" + std::to_string(t));
+                for (auto& m : team) {
+                    if (static_cast<int>(u16(m.base, 2)) < kLeaderFullyEvolvedLevel) continue;
+                    int chosen = u16(m.base, 4);
+                    const int first = chosen;
+                    for (int step = 0; step < 3; ++step) {
+                        if (chosen >= static_cast<int>(d.evolutions.files.size())) break;
+                        const auto& e = d.evolutions.files[static_cast<std::size_t>(chosen)];
+                        std::vector<int> targets;
+                        for (int k = 0; k < 7 && k * 6 + 6 <= static_cast<int>(e.size()); ++k) {
+                            const int target = u16(e, static_cast<std::size_t>(k) * 6 + 4);
+                            if (u16(e, static_cast<std::size_t>(k) * 6) && eligible.count(target) && !contains(targets, target)) targets.push_back(target);
+                        }
+                        if (targets.empty()) break;
+                        chosen = evo.pick(targets);
+                        ++evolved;
+                    }
+                    if (chosen != first) {
+                        put16(m.base, 4, static_cast<std::uint32_t>(chosen));
+                        put16(m.base, 6, 0);
+                    }
                 }
             }
             if (boss_overhaul)  // el as queda el último, como en el juego original
@@ -2935,13 +2972,13 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         apply_trainer_moves_v2(moves_data, d.trainers, d.mons);
         changed.insert(kTrainerMons);
     }
-    // Megapiedras: un único Pokémon por líder (desde el 3.º), Alto Mando y campeón, con su piedra. Con la dificultad por
+    // Megapiedras: un único Pokémon por líder (los ocho), Alto Mando y campeón, con su piedra. Con la dificultad por
     // medallas son los jefes reforzados; si no, todos los jefes en cuanto se hayan tocado los equipos de entrenador.
     std::set<int> mega_ids = boss_ids;
     if (mega_ids.empty() && (changed.count(kTrainerMons) || changed.count(kTrainers)))
         for (int id : kBosses) mega_ids.insert(id);
     const auto megas_plan = plan_boss_megas(d.personal, c, seed, d.trainers, d.mons, mega_ids,
-                                            expansion_mega_stones(expansion_items, legacy_story_items));
+                                            expansion_mega_stones(expansion_items, legacy_story_items), &d.evolutions);
     if (!boss_ids.empty()) {
         // Jefes: movimientos con la calidad de la banda más alta (decentes, no perfectos) y objetos a juego con lo que llevan.
         const TrainerMovesData moves_data{d.learnsets, d.eggs, d.personal, d.moves, machine_moves, cfg.seed, cfg.edition,
@@ -2957,7 +2994,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
         changed.insert(kTrainerMons);
         changed.insert(kTrainers);
         summary.push_back("Megaevolución de jefes: " + std::to_string(boss_megas) +
-                          " combates con un solo Pokémon con megapiedra (desde el 3.er líder).");
+                          " combates con un solo Pokémon con megapiedra (desde el 1.er líder).");
     }
 
     // --- Parche ---
