@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.22] - 2026-12-18
+
+- Animaciones de movimientos de Boundless Black 2 (~110 movimientos), opcionales: casilla «Incluir animaciones de movimientos de Boundless» al importar tu ROM de Boundless v1.0.4. Sin sonido; rayas en algunos efectos. Sin probar en la interfaz.
+- Incluye los intercambios prodigiosos de la 3.6.21 (sin probar en partida real). Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.21] - 2026-12-18
 
 - Intercambios prodigiosos (Negra 2 / Blanca 2 en español): nueva opción en el Randomlocke que cambia los intercambios con personajes por intercambios prodigiosos; el diálogo solo insinúa que es uno y el Pokémon recibido es aleatorio. Apagada por defecto.
