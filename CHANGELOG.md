@@ -6,6 +6,13 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.21] - 2026-12-18
+
+- Intercambios prodigiosos (Negra 2 / Blanca 2 en español): nueva opción en el Randomlocke que cambia los intercambios con personajes por intercambios prodigiosos; el diálogo solo insinúa que es uno y el Pokémon recibido es aleatorio. Apagada por defecto.
+- Botón «Activar intercambios prodigiosos» para aplicarlo a partidas ya creadas (como el parche de dificultad por medallas). Requiere el runtime incluido en esta versión.
+- SIN PROBAR en una partida real: hay que comprobarlo jugando.
+- Incluye todo lo de la 3.6.20. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.20] - 2026-12-17
 
 - Electrorrayo y Rayo Meteórico: en el turno de carga suben el Ataque Especial con animación y texto del juego (antes la subida era silenciosa y no se veía). Sin probar en combate real.
