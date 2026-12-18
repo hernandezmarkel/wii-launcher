@@ -22,7 +22,12 @@ Narc make_source() {
     for (std::size_t member = 601; member <= 819; member += 2) {
         const bool hybrid = member == 605 || member == 679 || member == 753 || member == 811;
         auto& wrapper = source.files[member];
-        wrapper.resize(hybrid ? 96 : 72, 0x5A);
+        wrapper.resize(hybrid ? 128 : 72, 0x5A);
+        if (hybrid) {
+            put32(wrapper, 0, 2);
+            for (std::size_t i = 1; i <= 14; ++i) put32(wrapper, 4 * i, 0x20);
+            for (std::size_t i = 15; i <= 28; ++i) put32(wrapper, 4 * i, 0x40);
+        }
         const auto tail = wrapper.size() - 12;
         put16(wrapper, tail, 0x0100);
         put32(wrapper, tail + 2, member + 1);
@@ -64,6 +69,8 @@ void check_wrapper(const Narc& output, const Narc& source, std::uint16_t move, s
     const auto animation = u16(manifest, row + 6);
     auto expected = source.files[original];
     put32(expected, expected.size() - 10, animation);
+    if (u32(expected, 0) == 2)
+        for (std::size_t i = 1; i <= 14; ++i) put32(expected, 4 * i, u32(expected, 60));
     check(output.files.at(wrapper) == expected, "La reescritura modificó bytes ajenos al índice.");
     check(output.files.at(animation) == source.files[original + 1], "El B2MA cambió al copiarse.");
 }

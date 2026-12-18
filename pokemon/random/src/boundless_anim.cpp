@@ -180,6 +180,12 @@ bool rewrite_wrapper(Bytes& script, std::uint32_t old_member, std::uint16_t new_
     if (u16(script, tail) != 0x0100 || u32(script, tail + 2) != old_member ||
         !std::equal(std::begin(end), std::end(end), script.end() - std::size(end))) return false;
     put32(script, tail + 2, new_member);
+    // Los híbridos traen dos tablas de 14 entradas: la del donante y la del B2MA. El motor
+    // elige la tabla con un byte del parámetro del ataque; las dos apuntan al guion del B2MA.
+    if (hybrid && script.size() >= 64 && u32(script, 0) == 2) {
+        const auto entry = u32(script, 4 * 15);
+        for (std::size_t i = 1; i <= 14; ++i) put32(script, 4 * i, entry);
+    }
     return true;
 }
 
