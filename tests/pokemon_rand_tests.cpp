@@ -580,12 +580,6 @@ static bool mentions(const std::vector<std::uint16_t>& message, const std::strin
     return std::search(message.begin(), message.end(), part.begin(), part.end()) != message.end();
 }
 static void wonder_trade() {
-    // Nivel mínimo: la etapa y la fuerza de la especie.
-    CHECK(wonder_min_level({10, 0, 195}) == 1);
-    CHECK(wonder_min_level({11, 1, 205}) == 16);
-    CHECK(wonder_min_level({12, 2, 395}) == 32);
-    CHECK(wonder_min_level({149, 2, 600}) == 50);
-    CHECK(wonder_min_level({1, 0, 540}) == 38);
     // G5WT v1: cabecera de 20 bytes y 4 por especie.
     CHECK(wonder_trade_table({{1, 0, 318}}, 7).empty());
     CHECK(wonder_trade_table({{1, 0, 318}, {0, 0, 300}}, 7).empty());
@@ -596,7 +590,10 @@ static void wonder_trade() {
     CHECK(std::string(table.begin(), table.begin() + 4) == "G5WT" && table[4] == 1 && table[5] == 0 && table[6] == 3 && table[7] == 0);
     CHECK(table[8] == 0xFF && table[9] == 0xFF && table[10] == 0xFF && table[11] == 0x7F);
     CHECK(table[12] == 0x88 && table[19] == 0x11);
-    CHECK(table[20] == 1 && table[22] == 1 && table[24] == 2 && table[26] == 16 && table[28] == 0xE8 && table[29] == 3 && table[30] == 50);
+    CHECK(table[20] == 1 && table[22] == 1 && table[24] == 2 && table[26] == 1 && table[28] == 0xE8 && table[29] == 3 && table[30] == 1);
+    // Tope fijo de 600 de estadísticas base: una especie por encima invalida la tabla; 600 exactos valen.
+    CHECK(wonder_trade_table({{1, 0, 318}, {2, 1, 601}}, 7).empty());
+    CHECK(!wonder_trade_table({{1, 0, 318}, {2, 1, 600}}, 7).empty() && kWonderMaxBst == 600);
 
     // Diálogos de un banco con la forma del juego: ancla con los dos nombres del intercambio de Gigalith y Emolga.
     const std::map<int, std::string> names{{526, "Gigalith"}, {587, "Emolga"}, {548, "Petilil"}, {546, "Cottonee"}};

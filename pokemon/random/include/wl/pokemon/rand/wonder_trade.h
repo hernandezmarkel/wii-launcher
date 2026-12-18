@@ -17,8 +17,8 @@ struct WonderCandidate {
     int bst = 0;
 };
 
-// Nivel más bajo en el que una especie es verosímil: las etapas finales y las fuertes no salen en niveles bajos.
-int wonder_min_level(const WonderCandidate& candidate);
+// Tope fijo de estadísticas base totales de las especies que un intercambio prodigioso puede dar.
+constexpr int kWonderMaxBst = 600;
 
 // G5WT v1: «G5WT» u8 versión (1) u8 banderas u16 nº de especies u32 ofertas (bit n: la oferta n es prodigiosa) u64 clave,
 // y por especie u16 número, u8 nivel mínimo, u8 0. Vacío si hay menos de dos especies o alguna fuera de 1–2047.

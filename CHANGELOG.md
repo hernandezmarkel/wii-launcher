@@ -6,6 +6,12 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.23] - 2026-12-18
+
+- Intercambios prodigiosos: el Pokémon que recibes se sortea entre todas las especies posibles, sin depender del que entregas, y con tope fijo de 600 de estadísticas base. Probado en emulador con un NPC y partida de prueba.
+- Las partidas que ya activaron la opción conservan su lista anterior (sin el tope de 600).
+- Incluye las animaciones de Boundless de la 3.6.22. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.22] - 2026-12-18
 
 - Animaciones de movimientos de Boundless Black 2 (~110 movimientos), opcionales (casilla marcada por defecto): «Incluir animaciones de movimientos de Boundless» al importar tu ROM de Boundless v1.0.4. Sin sonido; rayas en algunos efectos. Sin probar en la interfaz.

@@ -2691,7 +2691,7 @@ bool randomize_gen5(const NdsRom& rom, const Gen5Catalog& catalog, const RandomC
     // aquí se escribe su lista de especies y se reescriben los diálogos, que solo sugieren la sorpresa. La tabla de
     // intercambios de la ROM no se toca: el runtime reescribe la oferta en memoria. ---
     if (cfg[O::WonderTrades]) {
-        const auto allowed = [](const SpeciesEntry& s) { return !s.legendary && !s.mythical && !s.ultra && s.id >= 1 && s.id < 2048; };
+        const auto allowed = [](const SpeciesEntry& s) { return !s.legendary && !s.mythical && !s.ultra && s.id >= 1 && s.id < 2048 && s.bst > 0 && s.bst <= kWonderMaxBst; };
         std::vector<WonderCandidate> candidates;
         for (const auto* s : pools.species)
             if (allowed(*s)) candidates.push_back({s->id, s->stage, s->bst});
