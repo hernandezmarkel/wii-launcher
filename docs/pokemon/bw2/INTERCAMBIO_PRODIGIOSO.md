@@ -29,3 +29,14 @@ Solo ediciones españolas (Negra 2 `IRES` y Blanca 2 `IRDS`), porque los ganchos
 ## Pendiente de comprobar en emulador
 Los ganchos están verificados por pruebas unitarias y desensamblado estático de las dos ROM; no se ha jugado un
 intercambio real de principio a fin.
+
+## En una partida ya creada
+Igual que el parche de dificultad por medallas (`apply_badge_patch`): en la ficha de una Randomlocke de Negra 2 / Blanca 2 aparece
+«Activar intercambios prodigiosos» si la partida no los tiene y el Gen5 instalado declara `wonderTrade >= 1`.
+`apply_wonder_patch` (`run_migration.cpp`) regenera la partida dos veces (con su configuración y con la opción), sustituye en
+`run.g5rp` solo las entradas que difieren (los bancos de diálogo, archivo 350 del NDS), escribe `random/intercambios.bin`, anota
+`wonderTradeFormat`/`wonderTradeSha256` y la opción en `run.json`, y guarda la copia anterior en `random/respaldo-intercambios-v1`.
+El guardado no se lee ni se escribe (se comprueba su huella antes y después). Si algo no cuadra (parche que no coincide con su
+huella, ROM no española, falta de espacio, expansión ausente) no se toca nada. Recuperación de una actualización a medias como la
+de la dificultad (`run.g5rp.nuevo`). Comprobado con la ROM real: el resultado es byte a byte el de una partida nueva con la opción
+(`wl_pokemon_rand compare-patches`: 0 archivos distintos de 662). Orden de herramienta: `wl_pokemon_rand apply-wonder <rom> <random>`.

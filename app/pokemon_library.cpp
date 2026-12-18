@@ -765,6 +765,91 @@ void PokemonUi::View::badge_card(SaveSlot& slot, const Edition& edition) {
     }
 }
 
+// ---------------------------------------------------------------- intercambios prodigiosos en una partida creada
+
+namespace {
+struct WonderJob {
+    std::mutex m;
+    std::map<std::string, bool> needed;  // caché por partida: ¿le faltan los intercambios prodigiosos?
+    std::string running, result_slot, result, config;
+};
+WonderJob& wonder_job() {
+    static WonderJob job;
+    return job;
+}
+}  // namespace
+
+// Botón de la ficha de la partida: activa los intercambios prodigiosos en una Randomlocke ya creada (como el parche de dificultad).
+void PokemonUi::View::wonder_card(SaveSlot& slot, const Edition& edition) {
+    if (slot.state != SlotState::Active || (slot.edition != "pokemon-black-2" && slot.edition != "pokemon-white-2")) return;
+    auto& job = wonder_job();
+    std::string result, config;
+    bool running = false, known = false, needed = false;
+    {
+        std::lock_guard lock(job.m);
+        running = job.running == slot.id;
+        if (job.result_slot == slot.id) result = job.result;
+        if (job.result_slot == slot.id && !job.config.empty()) {
+            config = std::move(job.config);
+            job.config.clear();
+        }
+        if (const auto it = job.needed.find(slot.id); it != job.needed.end()) { known = true; needed = it->second; }
+    }
+    if (!config.empty()) slot.config_json = config;
+    if (!result.empty()) body(result.c_str());
+    const auto dir = badge_dir(slot, slot_folder(slot));
+    if (!known) {
+        needed = dir && wonder_patch_needed(*dir);
+        std::lock_guard lock(job.m);
+        job.needed[slot.id] = needed;
+    }
+    if (running || !needed || !dir) return;
+    auto* port = adapter();
+    const auto rom = port ? port->rom_image(edition.id) : std::nullopt;
+    const bool runtime_ok = port && port->capabilities(edition).wonder_trade >= 1;
+    if (!runtime_ok) body("Los intercambios prodigiosos necesitan un Gen5 actualizado.");
+    if (button("Activar intercambios prodigiosos", false, rom.has_value() && runtime_ok)) ImGui::OpenPopup("Activar intercambios prodigiosos");
+    if (ImGui::BeginPopupModal("Activar intercambios prodigiosos", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        body("Los personajes que piden un intercambio (y Julián y Belinda) pasan a aceptar cualquier Pokémon y a darte otro al azar, "
+             "de nivel parecido al tuyo y sin legendarios. Sus diálogos solo sugieren la sorpresa. Solo en las ediciones españolas.");
+        body("Tu guardado, tu equipo y tus capturas no cambian. Se guarda una copia en random/respaldo-intercambios-v1. "
+             "Si algo no coincide, no se toca nada.");
+        if (button("Activar", true)) {
+            ImGui::CloseCurrentPopup();
+            {
+                std::lock_guard lock(job.m);
+                if (job.running.empty()) {
+                    job.running = slot.id;
+                    job.result_slot = slot.id;
+                    job.result = "Activando los intercambios prodigiosos…";
+                }
+            }
+            std::thread([id = slot.id, dir = *dir, rom = *rom, expansion = port->expansion_patch(edition.id)] {
+                std::string message;
+                apply_wonder_patch(dir, rom, expansion, message);
+                std::string config;
+                mods::Json manifest;
+                std::string error;
+                if (std::ifstream in(dir / "run.json", std::ios::binary); in) {
+                    const std::string json((std::istreambuf_iterator<char>(in)), {});
+                    if (mods::parse_json(json, manifest, error, {256 * 1024, 6, 128 * 1024, 4096})) config = manifest["config"].str();
+                }
+                const bool still = wonder_patch_needed(dir);
+                auto& done = wonder_job();
+                std::lock_guard lock(done.m);
+                done.needed[id] = still;
+                done.running.clear();
+                done.result_slot = id;
+                done.result = message;
+                done.config = config;
+            }).detach();
+        }
+        ImGui::SameLine();
+        if (button("Cancelar")) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+}
+
 void PokemonUi::View::ds_page() {
     section("Pantallas y controles", "Ajustes del launcher para aplicar cuando el port confirme las capacidades. Puedes mantener valores globales o elegir otros por edición.");
     auto& override = ds_override[edition_index];
@@ -952,6 +1037,7 @@ void PokemonUi::View::saves() {
             }
         }
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) badge_card(slot, *edition);
+        if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) wonder_card(slot, *edition);
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) story_repair_card(slot, *edition);
         if (real_slots && !mock_active() && (slot.edition == "pokemon-black-2" || slot.edition == "pokemon-white-2") &&
             button("Editar con PKHeX")) open_pkhex(slot);

@@ -25,4 +25,13 @@ bool repair_story_items(const std::filesystem::path& random_dir, const std::file
 bool badge_patch_needed(const std::filesystem::path& random_dir);
 bool apply_badge_patch(const std::filesystem::path& random_dir, const std::filesystem::path& rom,
                        const std::optional<std::filesystem::path>& expansion, std::string& message);
+
+// Intercambios prodigiosos en una partida ya creada. `wonder_patch_needed`: Randomlocke de Gen5 sin la opción.
+// `apply_wonder_patch` (solo cuando el jugador lo pide): regenera con la opción y sustituye en run.g5rp únicamente los
+// archivos que cambian (los bancos de diálogo de los intercambios), escribe intercambios.bin y anota su huella en run.json.
+// Copia de seguridad en random/respaldo-intercambios-v1; el guardado no se lee ni se escribe. Misma recuperación que la
+// dificultad por medallas. Devuelve false con el motivo si no se aplicó; la partida queda como estaba.
+bool wonder_patch_needed(const std::filesystem::path& random_dir);
+bool apply_wonder_patch(const std::filesystem::path& random_dir, const std::filesystem::path& rom,
+                        const std::optional<std::filesystem::path>& expansion, std::string& message);
 }  // namespace wl

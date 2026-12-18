@@ -291,6 +291,7 @@ struct PokemonUi::View {
     void badge_apply(const pokemon::SaveSlot& slot, const pokemon::Edition& edition);
     void badge_prompt_popup(const pokemon::SaveSlot& slot, const pokemon::Edition& edition);
     void badge_card(pokemon::SaveSlot& slot, const pokemon::Edition& edition);
+    void wonder_card(pokemon::SaveSlot& slot, const pokemon::Edition& edition);  // intercambios prodigiosos en una partida creada
     std::string badge_prompt;  // partida a la que se le preguntó por el parche de dificultad
     void saves_cloud_real();
     bool submit(pokemon::PortAction action, std::string_view profile_id = {}, bool requires_random = false,

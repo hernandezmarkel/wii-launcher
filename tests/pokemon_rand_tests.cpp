@@ -4,6 +4,7 @@
 #include "wl/pokemon/rand/core.h"
 #include "wl/pokemon/rand/expansion.h"
 #include "wl/pokemon/rand/nds.h"
+#include "wl/pokemon/rand/run_migration.h"
 #include "wl/pokemon/rand/wonder_trade.h"
 #include "wl/pokemon/slots.h"
 
@@ -12,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <set>
 
@@ -627,6 +629,43 @@ static void wonder_trade() {
     const auto chars = wonder_chars("¿A {v101:2}?{vbe01:}\nSí");
     const std::vector<std::uint16_t> expected{0xBF, 'A', ' ', 0xF000, 0x101, 1, 2, '?', 0xF000, 0xBE01, 0, 0xFFFE, 'S', 0xED};
     CHECK(chars == expected);
+}
+
+// Intercambios prodigiosos en una partida ya creada: cuándo hace falta el parche (solo manifiesto, sin ROM).
+static std::string json_text(const std::string& value) {
+    std::string out = "\"";
+    for (const char c : value) { if (c == '"' || c == '\\') out += '\\'; out += c; }
+    return out + "\"";
+}
+static void wonder_existing_run() {
+    const auto dir = fs::temp_directory_path() / "wl-wonder-needed";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const auto write_manifest = [&](const std::string& algorithm, const RandomConfig& config, bool with_wonder_hash) {
+        std::ofstream(dir / "run.json", std::ios::binary | std::ios::trunc)
+            << "{\"kind\":\"wii-launcher.pokemon.randomrun\",\"algorithm\":" << json_text(algorithm) << ",\"config\":"
+            << json_text(export_random(config, true)) << (with_wonder_hash ? ",\"wonderTradeSha256\":\"x\"" : "") << "}";
+    };
+    RandomConfig config;
+    config.edition = "pokemon-black-2";
+    config.seed = "semilla";
+    CHECK(!wl::wonder_patch_needed(dir / "no-existe"));
+    write_manifest("wl-rand-gen5-9", config, false);
+    CHECK(wl::wonder_patch_needed(dir));
+    write_manifest("wl-rand-gen5-9", config, true);
+    CHECK(!wl::wonder_patch_needed(dir));
+    auto with = config;
+    with[Option::WonderTrades] = 1;
+    write_manifest("wl-rand-gen5-9", with, false);
+    CHECK(!wl::wonder_patch_needed(dir));
+    write_manifest("otro-algoritmo", config, false);
+    CHECK(!wl::wonder_patch_needed(dir));
+    // Sin run.g5rp no se aplica nada y el mensaje lo explica; la carpeta no cambia.
+    write_manifest("wl-rand-gen5-9", config, false);
+    std::string message;
+    CHECK(!wl::apply_wonder_patch(dir, dir / "sin-rom.nds", std::nullopt, message) && message.find("conserva sin cambios") != std::string::npos);
+    CHECK(!fs::exists(dir / "intercambios.bin") && !fs::exists(dir / "run.json.nuevo"));
+    fs::remove_all(dir);
 }
 
 int main() {

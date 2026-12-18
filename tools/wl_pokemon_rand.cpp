@@ -1112,6 +1112,31 @@ int main(int argc, char** argv) {
         std::cout << (ok ? "OK: " : "ERROR: ") << message << '\n';
         return ok ? 0 : 1;
     }
+    // apply-wonder <rom> <carpeta random> [parche de expansión]: activa los intercambios prodigiosos en una partida ya creada.
+    if (cmd == "apply-wonder" && (argc == 4 || argc == 5)) {
+        std::string message;
+        std::optional<std::filesystem::path> expansion;
+        if (argc == 5) expansion = std::filesystem::u8path(argv[4]);
+        const bool ok = wl::apply_wonder_patch(std::filesystem::u8path(argv[3]), std::filesystem::u8path(argv[2]), expansion, message);
+        std::cout << (ok ? "OK: " : "ERROR: ") << message << '\n';
+        return ok ? 0 : 1;
+    }
+    // compare-patches <rom> <a.g5rp> <b.g5rp>: cuenta los archivos que difieren entre dos parches aplicados a la misma ROM.
+    if (cmd == "compare-patches" && argc == 5) {
+        NdsRom x, y;
+        const auto pa = read_text(std::filesystem::u8path(argv[3])), pb = read_text(std::filesystem::u8path(argv[4]));
+        if (!x.open(std::filesystem::u8path(argv[2]), error) || !y.open(std::filesystem::u8path(argv[2]), error) ||
+            !x.apply_patch(Bytes(pa.begin(), pa.end()), error) || !y.apply_patch(Bytes(pb.begin(), pb.end()), error)) { std::cerr << error << '\n'; return 1; }
+        std::size_t different = 0;
+        for (std::size_t id = 0; id < x.file_count(); ++id) {
+            Bytes u, v;
+            x.read_file(static_cast<std::uint16_t>(id), u);
+            y.read_file(static_cast<std::uint16_t>(id), v);
+            if (u != v) { ++different; std::cout << "distinto: " << id << '\n'; }
+        }
+        std::cout << "archivos distintos: " << different << " de " << x.file_count() << '\n';
+        return different ? 1 : 0;
+    }
     if (cmd == "trainer-moves" && argc == 4) {
         const std::string patch_text = read_text(std::filesystem::u8path(argv[3]));
         const Bytes run(patch_text.begin(), patch_text.end());
@@ -1691,8 +1716,9 @@ int main(int argc, char** argv) {
         }
         config.edition = argv[3];
         config.seed = argv[4];
-        if (std::getenv("WL_RAND_WONDER")) {  // QA: solo los intercambios prodigiosos
-            for (const auto& f : wl::pokemon::fields) config[f.option] = 0;
+        if (const char* wonder = std::getenv("WL_RAND_WONDER")) {  // QA: «+» añade la opción; si no, solo ella
+            if (std::string(wonder) != "+")
+                for (const auto& f : wl::pokemon::fields) config[f.option] = 0;
             config[wl::pokemon::Option::WonderTrades] = 1;
         }
         if (std::getenv("WL_RAND_EXPANSION")) { config.expansion = true; config.generations = 0x1FF; }  // QA: generaciones I–IX

@@ -502,6 +502,205 @@ bool apply_badge_patch(const fs::path& dir, const fs::path& rom, const std::opti
     return true;
 }
 
+bool wonder_patch_needed(const fs::path& dir) {
+    mods::Json manifest;
+    rand::Bytes text;
+    std::string error;
+    if (!read_run_manifest(dir, manifest, text) || manifest["kind"].str() != "wii-launcher.pokemon.randomrun") return false;
+    pokemon::RandomConfig config;
+    if (!pokemon::import_random(manifest["config"].str(), config, error)) return false;
+    return manifest["algorithm"].str().rfind("wl-rand-gen5-", 0) == 0 && !config[pokemon::Option::WonderTrades] &&
+           !manifest.has("wonderTradeSha256");
+}
+
+bool apply_wonder_patch(const fs::path& dir, const fs::path& rom, const std::optional<fs::path>& expansion, std::string& message) {
+    std::error_code ec;
+    const auto patch_file = dir / "run.g5rp", json_file = dir / "run.json", wonder_file = dir / "intercambios.bin";
+    const auto fail = [&](const std::string& why) {
+        message = "No se activaron los intercambios prodigiosos: " + why + " La partida se conserva sin cambios.";
+        log_line(dir, "intercambios prodigiosos no aplicados: " + why);
+        return false;
+    };
+    mods::Json manifest;
+    rand::Bytes text, run_patch;
+    std::string error;
+    if (!read_run_manifest(dir, manifest, text)) return fail("no se pudo leer run.json.");
+    for (const auto* leftover : {"run.g5rp.nuevo", "run.json.nuevo", "intercambios.bin.nuevo"})
+        if (fs::exists(dir / leftover, ec)) return fail("hay una actualización anterior sin terminar. Pulsa «Continuar partida» para terminarla.");
+    if (!read_all(patch_file, run_patch)) return fail("no se pudo leer el parche de la partida.");
+    const auto run_sha = rand::sha256_hex(run_patch.data(), run_patch.size());
+    if (run_sha != manifest["patchSha256"].str()) return fail("el parche de la partida no coincide con su huella.");
+    pokemon::RandomConfig config;
+    if (!pokemon::import_random(manifest["config"].str(), config, error)) return fail("la configuración de la partida no es válida.");
+    if (config[pokemon::Option::WonderTrades] && manifest.has("wonderTradeSha256")) {
+        message = "Esta partida ya tiene los intercambios prodigiosos.";
+        return true;
+    }
+    const auto space = fs::space(dir, ec);
+    if (!ec && space.available < run_patch.size() * 3 + 16 * 1024 * 1024) return fail("no hay espacio libre suficiente.");
+
+    std::vector<std::optional<fs::path>> candidates;
+    if (config.expansion) {
+        if (expansion) {
+            candidates.push_back(*expansion);
+            std::error_code walk;
+            for (const auto& entry : fs::directory_iterator(expansion->parent_path().parent_path(), walk)) {
+                const auto other = entry.path() / "expansion.g5rp";
+                if (entry.is_directory(walk) && other != *expansion && fs::is_regular_file(other, walk)) candidates.push_back(other);
+            }
+        }
+        if (candidates.empty()) return fail("falta la expansión: instálala desde el launcher.");
+    } else {
+        candidates.emplace_back(std::nullopt);
+    }
+    rand::Bytes saved_items, saved_abilities, saved_palettes;
+    if (config.expansion) {
+        if (!read_all(dir / "objetos.bin", saved_items) || !read_all(dir / "habilidades.bin", saved_abilities) ||
+            !read_all(dir / "iconos.bin", saved_palettes) || saved_items.empty())
+            return fail("faltan las tablas de la expansión guardadas en la partida.");
+    }
+    const std::string crc = manifest["romCrc32"].str();
+    const int species_limit = static_cast<int>(manifest["speciesLimit"].num());
+    auto plain = config;
+    plain[pokemon::Option::WonderTrades] = 0;
+    plain.items_sha256.clear();
+    plain.algorithm = rand::gen5_algorithm_for(plain);
+    auto upgraded = plain;
+    upgraded[pokemon::Option::WonderTrades] = 1;
+    upgraded.algorithm = rand::gen5_algorithm_for(upgraded);
+    auto recorded = config;
+    recorded[pokemon::Option::WonderTrades] = 1;
+    recorded.algorithm = rand::gen5_algorithm_for(recorded);
+    if (upgraded.algorithm != plain.algorithm) return fail("la opción cambiaría el algoritmo de la partida.");
+
+    rand::NdsRom image_run;
+    if (!image_run.open(rom, error) || !image_run.apply_patch(run_patch, error)) return fail(error);
+    rand::Gen5Result before, after;
+    std::vector<std::pair<std::uint16_t, rand::Bytes>> replacements;
+    std::string last_reason = "no se pudo regenerar la partida.";
+    bool generated = false;
+    for (const auto& candidate : candidates) {
+        std::string why;
+        rand::NdsRom base;
+        if (!base.open(rom, why)) return fail(why);
+        if (candidate) {
+            rand::Bytes patch;
+            if (!read_all(*candidate, patch) || !base.apply_patch(patch, why)) { last_reason = why.empty() ? "no se pudo leer la expansión." : why; continue; }
+        }
+        rand::Gen5Catalog catalog;
+        if (!rand::load_gen5_catalog(base, catalog, why)) { last_reason = why; continue; }
+        if (!catalog.supported.count(pokemon::Option::WonderTrades)) return fail("esta edición no admite los intercambios prodigiosos (solo las españolas).");
+        if (config.expansion && species_limit > 0) {
+            auto& list = catalog.species;
+            list.erase(std::remove_if(list.begin(), list.end(), [&](const rand::SpeciesEntry& s) { return s.id > species_limit; }), list.end());
+        }
+        rand::Gen5Result b, a;
+        if (!rand::randomize_gen5(base, catalog, plain, b, why, crc, saved_items, saved_abilities, saved_palettes, true) ||
+            !rand::randomize_gen5(base, catalog, upgraded, a, why, crc, saved_items, saved_abilities, saved_palettes, true)) {
+            last_reason = why.empty() ? "no se pudo regenerar la partida." : why;
+            continue;
+        }
+        rand::NdsRom ib, ia;
+        if (!ib.open(rom, why) || !ia.open(rom, why) || !ib.apply_patch(b.patch, why) || !ia.apply_patch(a.patch, why)) { last_reason = why; continue; }
+        if (ib.file_count() != ia.file_count() || ib.file_count() != image_run.file_count()) { last_reason = "cambió el número de archivos."; continue; }
+        std::vector<std::pair<std::uint16_t, rand::Bytes>> changes;
+        bool readable = true;
+        for (std::size_t id = 0; id < ib.file_count() && readable; ++id) {
+            rand::Bytes x, y, z;
+            const auto file = static_cast<std::uint16_t>(id);
+            if (!ib.read_file(file, x) || !ia.read_file(file, y) || !image_run.read_file(file, z)) { readable = false; break; }
+            if (x == y) continue;
+            rand::Narc nx, ny, nz;
+            if (nx.parse(x) && ny.parse(y) && nz.parse(z) && nx.files.size() == ny.files.size() && nx.files.size() == nz.files.size()) {
+                for (std::size_t i = 0; i < nx.files.size(); ++i)
+                    if (nx.files[i] != ny.files[i]) nz.files[i] = ny.files[i];
+                changes.emplace_back(file, nz.build());
+            } else {
+                changes.emplace_back(file, std::move(y));
+            }
+        }
+        if (!readable) { last_reason = "archivo ilegible."; continue; }
+        before = std::move(b);
+        after = std::move(a);
+        replacements = std::move(changes);
+        generated = true;
+        break;
+    }
+    if (!generated) return fail(last_reason);
+    if (after.wonder.empty()) return fail("no se pudo preparar la lista de especies.");
+    if (replacements.empty()) return fail("no se encontraron los diálogos de los intercambios en esta partida.");
+    if (before.encounters != after.encounters || before.extras != after.extras) return fail("la opción cambió otros datos de la partida.");
+
+    rand::RomPatch output(image_run);
+    for (const auto& [id, data] : replacements)
+        if (!output.replace_file(id, data, error)) return fail(error);
+    const auto patch = output.serialize();
+
+    rand::NdsRom final_image;
+    if (!final_image.open(rom, error) || !final_image.apply_patch(patch, error)) return fail(error);
+    if (final_image.file_count() != image_run.file_count()) return fail("cambió el número de archivos.");
+    std::set<std::uint16_t> replaced;
+    for (const auto& r : replacements) replaced.insert(r.first);
+    for (std::size_t id = 0; id < image_run.file_count(); ++id) {
+        rand::Bytes x, y;
+        const auto file = static_cast<std::uint16_t>(id);
+        image_run.read_file(file, x);
+        final_image.read_file(file, y);
+        if (replaced.count(file) ? y != std::find_if(replacements.begin(), replacements.end(), [&](const auto& r) { return r.first == file; })->second
+                                 : x != y)
+            return fail("la verificación encontró un archivo distinto (" + std::to_string(id) + ").");
+    }
+    for (const auto& [at, data] : image_run.overlay())
+        if (at & rand::RomPatch::kArm9Range) {
+            const auto it = final_image.overlay().find(at);
+            if (it == final_image.overlay().end() || it->second != data) return fail("cambió un rango de código.");
+        }
+
+    const auto patch_sha = rand::sha256_hex(patch.data(), patch.size());
+    const auto recorded_json = pokemon::export_random(recorded, true);
+    manifest.set("algorithm", rand::gen5_algorithm_for(recorded));
+    manifest.set("config", recorded_json);
+    manifest.set("configSha256", rand::sha256_hex(recorded_json));
+    manifest.set("patchSha256", patch_sha);
+    manifest.set("wonderTradeFormat", 1);
+    manifest.set("wonderTradeSha256", rand::sha256_hex(after.wonder.data(), after.wonder.size()));
+    manifest.set("wonderOriginalPatchSha256", run_sha);
+    const auto json = manifest.pretty();
+
+    const auto backup = dir / "respaldo-intercambios-v1";
+    if (!fs::exists(backup / "run.json", ec)) {
+        fs::create_directories(backup, ec);
+        if (ec || !write_all(backup / "run.g5rp", run_patch.data(), run_patch.size()) ||
+            !write_all(backup / "run.json", text.data(), text.size()) || sha_file(backup / "run.g5rp") != run_sha)
+            return fail("no se pudo crear la copia de seguridad.");
+    }
+    const auto new_patch = dir / "run.g5rp.nuevo", new_json = dir / "run.json.nuevo";
+    const auto cleanup = [&] { for (const auto& f : {new_patch, new_json}) fs::remove(f, ec); };
+    if (!write_all(wonder_file, after.wonder.data(), after.wonder.size()) ||
+        sha_file(wonder_file) != manifest["wonderTradeSha256"].str() ||
+        !write_all(new_patch, patch.data(), patch.size()) || !write_all(new_json, json.data(), json.size()) ||
+        sha_file(new_patch) != patch_sha) {
+        cleanup();
+        fs::remove(wonder_file, ec);
+        return fail("no se pudo escribir la versión nueva.");
+    }
+    const auto save_file = fs::absolute(dir, ec).parent_path() / "save.bin";
+    const auto save_before = fs::exists(save_file, ec) ? sha_file(save_file) : std::string("sin guardado");
+    fs::rename(new_json, json_file, ec);
+    if (ec) { cleanup(); fs::remove(wonder_file, ec); return fail("no se pudo activar la versión nueva."); }
+    fs::rename(new_patch, patch_file, ec);
+    if (ec) {
+        message = "La actualización quedó a medias. Vuelve a pulsar «Continuar partida» para terminarla.";
+        return false;
+    }
+    const auto save_after = fs::exists(save_file, ec) ? sha_file(save_file) : std::string("sin guardado");
+    log_line(dir, "intercambios prodigiosos: " + run_sha + " -> " + patch_sha + " (" + std::to_string(replacements.size()) +
+                      " archivos). Guardado " + (save_before == save_after ? "idéntico." : "DISTINTO."));
+    message = "Intercambios prodigiosos activados: los personajes aceptan cualquier Pokémon y dan otro al azar. Tu guardado no "
+              "cambia. Copia anterior en random/respaldo-intercambios-v1.";
+    return true;
+}
+
 bool prepare_random_run(const fs::path& dir, const fs::path& rom, std::string& message) {
     message.clear();
     std::error_code ec;
