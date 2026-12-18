@@ -6,6 +6,11 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+## [1.1.0-beta.3.6.27] - 2026-12-18
+
+- Arreglo: al elegir un Pokémon de las cajas en un intercambio con NPC, la pantalla se quedaba en blanco y el juego se bloqueaba. Ahora el campo se recupera y el intercambio sigue.
+- Los intercambios prodigiosos aceptan cualquier sexo en la comprobación del juego. Probado en emulador (Negro 2 y Blanco 2, ES); sin probar con NPC reales. Tras actualizar, pulsa «Actualizar port».
+
 ## [1.1.0-beta.3.6.26] - 2026-12-18
 
 - Arreglo: las partidas que ya tenían intercambios prodigiosos no podían activar la elección desde las cajas. Ahora su ficha muestra el botón «Activar elegir desde las cajas del PC».
