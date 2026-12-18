@@ -9,7 +9,7 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 ## [1.1.0-beta.3.6.22] - 2026-12-18
 
 - Animaciones de movimientos de Boundless Black 2 (~110 movimientos), opcionales (casilla marcada por defecto): «Incluir animaciones de movimientos de Boundless» al importar tu ROM de Boundless v1.0.4. Sin sonido; rayas en algunos efectos. Sin probar en la interfaz.
-- Incluye los intercambios prodigiosos de la 3.6.21 (sin probar en partida real). Tras actualizar, pulsa «Actualizar port».
+- Incluye los intercambios prodigiosos de la 3.6.21 (sin probar en partida real; hay un fallo reportado con un NPC de Ciudad Marga, en investigación). Tras actualizar, pulsa «Actualizar port».
 
 ## [1.1.0-beta.3.6.21] - 2026-12-18
 
