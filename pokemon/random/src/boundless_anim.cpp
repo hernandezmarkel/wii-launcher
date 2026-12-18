@@ -277,6 +277,31 @@ bool pack_boundless_animations(const Bytes& source, const Bytes& destination,
     return true;
 }
 
+
+bool verify_boundless_rom(const std::filesystem::path& rom_path, std::string& error) {
+    Bytes rom_bytes;
+    if (!read_file(rom_path, rom_bytes)) return fail(error, "No se pudo leer la ROM de Boundless.");
+    if (sha256_hex(rom_bytes.data(), rom_bytes.size()) != kBoundlessSha256)
+        return fail(error, "El SHA-256 de la ROM no coincide con Boundless v1.0.4.");
+    return true;
+}
+
+bool add_boundless_animations(NdsRom& target, const NdsRom& source, Bytes& output, std::string& error) {
+    const auto code = target.game_code();
+    if (code != "IRES" && code != "IRDS") return fail(error, "La ROM de destino no es Negro 2 ni Blanco 2.");
+    const auto edition = code == "IRES" ? BoundlessAnimEdition::Negra2 : BoundlessAnimEdition::Blanca2;
+    const auto target_id = target.file_id("a/0/6/5");
+    const auto source_id = source.file_id("a/0/6/5");
+    Bytes destination, donor;
+    if (!target_id || !source_id || !target.read_file(*target_id, destination) || !source.read_file(*source_id, donor))
+        return fail(error, "No se pudo leer a/0/6/5.");
+    BoundlessAnimPackage package;
+    if (!pack_boundless_animations(donor, destination, edition, package, error)) return false;
+    RomPatch patch(target);
+    if (!patch.replace_file(*target_id, package.narc, error)) return false;
+    output = patch.serialize();
+    return true;
+}
 bool load_boundless_anim_package(const std::filesystem::path& rom_path,
                                  const std::filesystem::path& narc_path,
                                  BoundlessAnimEdition edition, BoundlessAnimPackage& result,

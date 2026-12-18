@@ -105,7 +105,8 @@ static int real_main(int argc, char** argv) {
     const std::string cmd = argv[1];
     if (cmd == "version") {
         const char* expansion = std::getenv("WL_TEST_GEN5_EXPANSION");
-        std::printf("{\"version\":\"0.1.0+fake\",\"romPatch\":3,\"directColiseum\":true,\"expansion\":%d}\n", expansion ? std::atoi(expansion) : 6);
+        const char* b2ma = std::getenv("WL_TEST_GEN5_B2MA");
+        std::printf("{\"version\":\"0.1.0+fake\",\"romPatch\":3,\"directColiseum\":true,\"expansion\":%d,\"b2ma\":%d}\n", expansion ? std::atoi(expansion) : 6, b2ma ? std::atoi(b2ma) : 0);
         return 0;
     }
     if (cmd == "inspect" && argc >= 3) {

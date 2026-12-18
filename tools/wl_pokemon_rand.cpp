@@ -280,7 +280,42 @@ static int boundless_anim_package(int argc, char** argv) {
     return 0;
 }
 
+// boundless-anim-patch <rom destino> <ROM Boundless> <entrada.g5rp> <salida.g5rp>
+// Añade a un parche ya preparado el a/0/6/5 con el módulo y los B2MA de Boundless v1.0.4.
+static int boundless_anim_patch(int argc, char** argv) {
+    using namespace wl::pokemon::rand;
+    if (argc != 6) {
+        std::cerr << "uso: wl_pokemon_rand boundless-anim-patch <rom> <boundless> <entrada.g5rp> <salida.g5rp>\n";
+        return 2;
+    }
+    const auto destination = std::filesystem::u8path(argv[5]);
+    std::error_code ec;
+    if (std::filesystem::symlink_status(destination, ec).type() != std::filesystem::file_type::not_found) {
+        std::cerr << "Se necesita una ruta de salida nueva y accesible.\n";
+        return 1;
+    }
+    std::string error;
+    std::ifstream in(std::filesystem::u8path(argv[4]), std::ios::binary);
+    const Bytes patch((std::istreambuf_iterator<char>(in)), {});
+    NdsRom target, source;
+    Bytes output;
+    if (patch.empty() || !verify_boundless_rom(std::filesystem::u8path(argv[3]), error) ||
+        !target.open(std::filesystem::u8path(argv[2]), error) || !target.apply_patch(patch, error) ||
+        !source.open(std::filesystem::u8path(argv[3]), error) || !add_boundless_animations(target, source, output, error)) {
+        std::cerr << (error.empty() ? "No se pudo leer el parche de entrada." : error) << '\n';
+        return 1;
+    }
+    std::ofstream out(destination, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(output.data()), static_cast<std::streamsize>(output.size()));
+    out.close();
+    if (!out) { std::filesystem::remove(destination, ec); std::cerr << "No se pudo escribir la salida.\n"; return 1; }
+    std::cout << "Parche con animaciones generado.\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc >= 2 && std::string_view(argv[1]) == "boundless-anim-patch")
+        return boundless_anim_patch(argc, argv);
     if (argc >= 2 && std::string_view(argv[1]) == "boundless-anim-package")
         return boundless_anim_package(argc, argv);
     if (argc < 3) { std::cerr << "uso: wl_pokemon_rand info|nitro-inventory|narc-text|find-text|text-poc <rom> ...\n"; return 2; }

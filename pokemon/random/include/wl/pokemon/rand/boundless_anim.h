@@ -27,4 +27,11 @@ bool load_boundless_anim_package(const std::filesystem::path& rom_path,
                                  BoundlessAnimEdition edition, BoundlessAnimPackage& result,
                                  std::string& error);
 
+// Comprueba el SHA-256 de Boundless v1.0.4.
+bool verify_boundless_rom(const std::filesystem::path& rom_path, std::string& error);
+
+// Coloca en `target` (ROM española con la expansión ya superpuesta) el a/0/6/5 con el módulo y los B2MA de
+// `source` (Boundless, ya verificada). `output` recibe el G5RP completo; el hueco lo elige RomPatch.
+bool add_boundless_animations(NdsRom& target, const NdsRom& source, Bytes& output, std::string& error);
+
 }  // namespace wl::pokemon::rand

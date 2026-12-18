@@ -29,7 +29,7 @@ struct BoundlessJob {
     std::mutex mutex;
     std::optional<std::filesystem::path> picked;
     std::filesystem::path rom, patch;
-    bool pending_pick = false, running = false, error = false, import_items = false;
+    bool pending_pick = false, running = false, error = false, import_items = false, animations = true;
     std::string edition, message;
 };
 
