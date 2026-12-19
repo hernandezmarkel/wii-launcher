@@ -2363,49 +2363,94 @@ void mods_explore_tab(App& app, const ModsSnapshot& m, float x0, float width) {
         ImGui::EndChild();
         return;
     }
-    ImGui::SetCursorPosX(x0);
-    ImGui::SetNextItemWidth(px(320));
-    bool go = ImGui::InputTextWithHint("##gbsearch", "Buscar en GameBanana", app.gb_search, sizeof app.gb_search, ImGuiInputTextFlags_EnterReturnsTrue);
-    ImGui::SameLine();
-    if (button("Buscar", Btn::Secondary, !m.busy, px(110)) || go) app.mods->browse(1, app.gb_search);
+    const ImVec2 eo = ImGui::GetCursorScreenPos();
+    ImDrawList* ed = ImGui::GetWindowDrawList();
+    {
+        // Buscador con lupa y botón principal.
+        const float bw = px(150), gap = px(14);
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, v4(P.card));
+        ImGui::PushStyleColor(ImGuiCol_Border, v4(P.line));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(54), px(15)));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(16));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+        ImGui::PushFont(g_regular, 18);
+        ImGui::SetNextItemWidth(width - bw - gap);
+        const ImVec2 sp = ImGui::GetCursorScreenPos();
+        bool go = ImGui::InputTextWithHint("##gbsearch", "Buscar en GameBanana", app.gb_search, sizeof app.gb_search, ImGuiInputTextFlags_EnterReturnsTrue);
+        const float sh = ImGui::GetItemRectSize().y;
+        ImGui::PopFont();
+        ImGui::PopStyleVar(3);
+        ImGui::PopStyleColor(2);
+        ui::icon(ed, "buscar", ImVec2(sp.x + px(30), sp.y + sh * 0.5f), px(24), P.dim);
+        ImGui::SetCursorScreenPos(ImVec2(sp.x + width - bw, sp.y + (sh - px(44)) * 0.5f));
+        if (button("Buscar", Btn::Primary, !m.busy, bw, nullptr, "buscar") || go) app.mods->browse(1, app.gb_search);
+        ImGui::SetCursorScreenPos(ImVec2(eo.x, sp.y + sh + px(22)));
+    }
     if (!m.catalog_error.empty()) {
-        ImGui::SetCursorPosX(x0);
-        text(g_regular, 13.5f, P.bad, m.catalog_error.c_str(), width);
-        ImGui::SetCursorPosX(x0);
-        if (button("Reintentar", Btn::Ghost, !m.busy, px(130))) app.mods->browse(m.page, m.search);
+        text(g_regular, 14.5f, P.bad, m.catalog_error.c_str(), width);
+        if (button("Reintentar", Btn::Secondary, !m.busy, px(150))) app.mods->browse(m.page, m.search);
     }
-    if (m.catalog.from_cache) {
-        ImGui::SetCursorPosX(x0);
-        text(g_regular, 12, P.faint, "Mostrando datos guardados (sin conexión o consultados hace poco).");
+    if (m.catalog.from_cache) text(g_regular, 13.5f, P.faint, "Mostrando datos guardados (sin conexión o consultados hace poco).", width);
+    {
+        const ImVec2 hp = ImGui::GetCursorScreenPos();
+        ImGui::PushFont(g_semibold, 25);
+        const std::string head = "Mods para " + (app.mods_game >= 0 && app.mods_game < (int)app.games.size() ? app.games[app.mods_game]->manifest.display_name : app.games[app.selected]->manifest.display_name);
+        ed->AddText(hp, P.text, head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(g_semibold, 17);
+        const char* link = "Abrir GameBanana";
+        const ImVec2 ts = ImGui::CalcTextSize(link);
+        ImGui::SetCursorScreenPos(ImVec2(hp.x + width - ts.x, hp.y));
+        if (ImGui::InvisibleButton("##gb-open", ImVec2(ts.x, px(30)))) {
+            static const std::map<std::string, std::string> pages = {{"wiiparty", "https://gamebanana.com/games/6370"}, {"mp9", "https://gamebanana.com/games/6248"}};
+            auto it = pages.find(m.game_id);
+            if (it != pages.end()) SDL_OpenURL(it->second.c_str());
+        }
+        ed->AddText(ImVec2(hp.x + width - ts.x, hp.y + px(4)), ImGui::IsItemHovered() ? P.accent_hover : P.accent, link);
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(hp.x, hp.y + px(46)));
     }
-    ImGui::SetCursorPosX(x0);
-    ImGui::BeginChild("##catalog", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
-    ImGui::Dummy(ImVec2(0, px(8)));
     for (const auto& it : m.catalog.items) {
         ImGui::PushID((int)it.id);
-        ImGui::SetCursorPosX(px(22));
-        if (ImGui::Selectable(("##it" + std::to_string(it.id)).c_str(), false, ImGuiSelectableFlags_None, ImVec2(width - px(44), px(40)))) app.mods->open_detail(it.id);
-        ImGui::SameLine(px(32));
-        ImGui::BeginGroup();
-        text(g_semibold, 14, P.text, it.name.c_str());
-        text(g_regular, 12, P.faint, (it.category + " · " + it.author + (installed(it.id) ? " · Instalado" : "")).c_str());
-        ImGui::EndGroup();
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float rh = 84.0f;
+        const bool have = installed(it.id);
+        if (ImGui::InvisibleButton("##it", ImVec2(width, px(rh)))) app.mods->open_detail(it.id);
+        const bool hot = ImGui::IsItemHovered();
+        ed->AddRectFilled(p, ImVec2(p.x + width, p.y + px(rh)), hot ? P.card_hover : P.card, px(18));
+        ed->AddRect(p, ImVec2(p.x + width, p.y + px(rh)), P.line, px(18));
+        const float cy = p.y + px(rh) * 0.5f;
+        ed->AddRectFilled(ImVec2(p.x + px(16), cy - px(26)), ImVec2(p.x + px(68), cy + px(26)), P.tile, px(13));
+        ui::icon(ed, "paquete", ImVec2(p.x + px(42), cy), px(28), have ? P.accent : P.info);
+        ImGui::PushFont(g_semibold, 20);
+        ed->AddText(ImVec2(p.x + px(86), cy - px(25)), P.text, it.name.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(g_regular, 15);
+        ed->AddText(ImVec2(p.x + px(86), cy + px(3)), P.dim, (it.category + "  ·  " + it.author).c_str());
+        const char* act = have ? "Instalado" : "Ver ficha";
+        ImGui::PushFont(g_semibold, 17);
+        const ImVec2 ts = ImGui::CalcTextSize(act);
+        ed->AddText(ImVec2(p.x + width - px(56) - ts.x, cy - ts.y * 0.5f), have ? P.accent : P.text, act);
+        ImGui::PopFont();
+        ImGui::PopFont();
+        ui::icon(ed, "derecha", ImVec2(p.x + width - px(30), cy), px(20), P.dim);
         ImGui::PopID();
+        ImGui::Dummy(ImVec2(0, px(2)));
     }
-    if (m.catalog.items.empty() && m.catalog_loaded && m.catalog_error.empty()) {
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 13.5f, P.dim, "Sin resultados.");
+    if (m.catalog.items.empty() && m.catalog_loaded && m.catalog_error.empty()) text(g_regular, 15.5f, P.dim, "Sin resultados.", width);
+    {
+        const float fy = page_footer(eo, width, 0);
+        const std::string info = "Página " + std::to_string(m.page) + "  ·  " + std::to_string(m.catalog.total) + " resultados";
+        ImGui::PushFont(g_regular, 17);
+        ed->AddText(ImVec2(eo.x, fy + px(40)), P.dim, info.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(eo.x + width - px(170), fy + px(18)));
+        if (button("Siguiente", Btn::Primary, !m.catalog.complete && (int64_t)m.page * 20 < m.catalog.total && !m.busy, px(170), nullptr, "ir")) app.mods->browse(m.page + 1, m.search);
+        ImGui::SetCursorScreenPos(ImVec2(eo.x + width - px(170 + 10 + 140), fy + px(18)));
+        if (button("Anterior", Btn::Secondary, m.page > 1 && !m.busy, px(140))) app.mods->browse(m.page - 1, m.search);
+        ImGui::SetCursorScreenPos(ImVec2(eo.x, fy + px(84)));
+        ImGui::Dummy(ImVec2(width, px(4)));
     }
-    ImGui::SetCursorPosX(px(22));
-    if (button("‹ Anterior", Btn::Ghost, m.page > 1 && !m.busy, px(130))) app.mods->browse(m.page - 1, m.search);
-    ImGui::SameLine();
-    text(g_regular, 13, P.faint, ("Página " + std::to_string(m.page) + " · " + std::to_string(m.catalog.total) + " mods").c_str());
-    ImGui::SameLine();
-    if (button("Siguiente ›", Btn::Ghost, !m.catalog.complete && (int64_t)m.page * 20 < m.catalog.total && !m.busy, px(130))) app.mods->browse(m.page + 1, m.search);
-    ImGui::SetCursorPosX(px(22));
-    text(g_regular, 12, P.faint, "Abre un mod para ver si es compatible con tu disco antes de descargar nada.");
-    ImGui::Dummy(ImVec2(0, px(12)));
-    ImGui::EndChild();
 }
 
 void mods_updates_tab(App& app, const ModsSnapshot& m, float x0, float width) {
@@ -2449,16 +2494,17 @@ void mods_page(App& app, float width) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImDrawList* d_mods = dl;
     static const char* mod_titles[] = {"Mods instalados", "Perfiles", "Importar mod", "Explorar mods", "Actualizaciones de mods"};
-    page_header(app, app.mods_tab == 1 ? std::string("Perfiles de mods").c_str() : ("Mods de " + g.manifest.display_name).c_str());
+    const std::string mods_title = app.mods_tab == 1 ? "Perfiles de mods" : app.mods_tab == 2 ? "Importar mod" : app.mods_tab == 3 ? "Explorar mods" : app.mods_tab == 4 ? "Actualizaciones de mods" : "Mods de " + g.manifest.display_name;
+    page_header(app, mods_title.c_str());
     const ImVec2 o = ImGui::GetCursorScreenPos();
     const float x0 = ImGui::GetCursorPosX();
     {
         const mods::Effective& e0 = m.effective;
-        const std::string sub = !m.ready ? "Preparando los modsâ€¦"
+        const std::string sub = !m.ready ? "Preparando los mods…"
                                 : e0.vanilla() ? "Sin mods activos  ·  disco original"
                                                : std::to_string(e0.manifest_mods.size()) + " mods activos  ·  " + std::to_string(e0.files.size()) + " archivos modificados";
-        banner_strip(o, width, m.active.empty() ? "Mods" : m.active.c_str(), sub.c_str(), "banner_night");
-        ImGui::SetCursorScreenPos(ImVec2(o.x, o.y + px(116)));
+        if (app.mods_tab <= 1) banner_strip(o, width, m.active.empty() ? "Mods" : m.active.c_str(), sub.c_str(), "banner_night");
+        if (app.mods_tab <= 1) ImGui::SetCursorScreenPos(ImVec2(o.x, o.y + px(116)));
     }
     (void)mod_titles;
     if (m.busy) {
@@ -2555,25 +2601,44 @@ void mods_page(App& app, float width) {
     return;
     }
 
-    // Acciones
     if (app.mods_tab == 2) {
-    ImGui::Dummy(ImVec2(0, px(4)));
-    ImGui::SetCursorPosX(x0);
-    if (button("Importar ZIP…", Btn::Primary, !m.busy, px(160))) {
+    // Importar: aviso de arrastrar y filas ZIP / carpeta / otras fuentes.
+    const ImVec2 b0 = ImGui::GetCursorScreenPos();
+    d_mods->AddRectFilled(b0, ImVec2(b0.x + width, b0.y + px(83)), IM_COL32(20, 38, 59, 255), px(20));
+    ui::icon(d_mods, "carpeta", ImVec2(b0.x + px(36), b0.y + px(41)), px(26), P.info);
+    ImGui::PushFont(g_semibold, 18.5f);
+    d_mods->AddText(ImVec2(b0.x + px(66), b0.y + px(15)), P.info, "Arrastra un ZIP o una carpeta");
+    ImGui::PopFont();
+    ImGui::PushFont(g_regular, 15.5f);
+    d_mods->AddText(ImVec2(b0.x + px(66), b0.y + px(44)), P.text, "Si tienes un archivo .7z o .rar, descomprímelo y elige su carpeta.");
+    ImGui::PopFont();
+    const ImVec2 c0(b0.x, b0.y + px(105));
+    const float rh = 88.0f;
+    card_bg(d_mods, c0, width, rh * 3);
+    ImVec2 p = c0;
+    list_row("##i0", p, width, rh, "paquete", P.info, "Archivo ZIP", "Se revisará antes de instalar.", false);
+    ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 130), p.y + px((rh - 44) / 2)));
+    if (button("Elegir ZIP", Btn::Secondary, !m.busy, px(130))) {
         static const SDL_DialogFileFilter filters[] = {{"Mods (ZIP)", "zip"}};
         SDL_ShowOpenFileDialog(picked_mod, new ModPick{&app}, g_window, filters, 1, nullptr, false);
     }
-    ImGui::SameLine();
-    if (button("Importar carpeta…", Btn::Secondary, !m.busy, px(190))) SDL_ShowOpenFolderDialog(picked_mod, new ModPick{&app}, g_window, nullptr, false);
-    ImGui::SameLine();
-    if (button("Abrir GameBanana", Btn::Ghost, true, px(190))) {
+    p.y += px(rh);
+    list_row("##i1", p, width, rh, "carpeta", IM_COL32(176, 140, 255, 255), "Carpeta descomprimida", "Archivos de disco o Riivolution sin código.", false);
+    ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 170), p.y + px((rh - 44) / 2)));
+    if (button("Elegir carpeta", Btn::Secondary, !m.busy, px(170))) SDL_ShowOpenFolderDialog(picked_mod, new ModPick{&app}, g_window, nullptr, false);
+    p.y += px(rh);
+    list_row("##i2", p, width, rh, "externo", P.accent, "Otras fuentes", nullptr, true);
+    ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 210), p.y + px((rh - 44) / 2)));
+    if (button("Abrir GameBanana", Btn::Secondary, true, px(210))) {
         static const std::map<std::string, std::string> pages = {{"wiiparty", "https://gamebanana.com/games/6370"}, {"mp9", "https://gamebanana.com/games/6248"}};
         auto it = pages.find(m.game_id);
         if (it != pages.end()) SDL_OpenURL(it->second.c_str());
     }
-    ImGui::SetCursorPosX(x0);
-    text(g_regular, 12, P.faint, "También puedes arrastrar un ZIP o una carpeta a esta ventana. Los .7z y .rar: descomprímelos y elige la carpeta.", width);
-
+    const float fy = page_footer(o, width, 0);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - px(150), fy + px(18)));
+    if (button("Volver", Btn::Primary, true, px(150), nullptr, "volver")) app.mods_tab = 0;
+    ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
+    ImGui::Dummy(ImVec2(width, px(4)));
     return;
     }
     if (app.mods_tab == 3) { mods_explore_tab(app, m, x0, width); return; }
