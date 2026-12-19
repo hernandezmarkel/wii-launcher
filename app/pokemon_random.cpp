@@ -181,50 +181,55 @@ void PokemonUi::View::random_option(Option option) {
     const char* blocked = usable ? random_dependency(option) : nullptr;
     bool changed = false;
     // Más compacto, como los paneles de ZX.
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(4), px(2)));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(px(8), px(3)));
     ImGui::BeginDisabled(!usable || blocked);
     const auto tooltip = [&](const char* text) {
         if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", text);
     };
     if (field.choices) {
-        ImGui::TextUnformatted(field.name);
-        tooltip(field.help);
-        ImGui::Indent(px(14));
-        int index = 0;
-        for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++index) {
-            const bool possible = value_available(option, index);
-            ImGui::BeginDisabled(!possible);
-            if (ImGui::RadioButton(choice, value == index) && value != index) { value = index; changed = true; }
-            ImGui::EndDisabled();
-            if (!possible) {
-                ImGui::SameLine();
-                const char* why = value_conflict(option, index);
-                caption(why ? why : "sin soporte en Blanco 2 / Negro 2");
-            }
+        const char* current = "";
+        {
+            int i = 0;
+            for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++i)
+                if (i == value) current = choice;
         }
-        ImGui::Unindent(px(14));
+        form_row_begin(field.name);
+        if (ImGui::BeginCombo("##opcion", current)) {
+            int index = 0;
+            for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++index) {
+                const bool possible = value_available(option, index);
+                const char* why = possible ? nullptr : value_conflict(option, index);
+                std::string label = choice;
+                if (!possible) label += std::string("  (") + (why ? why : "sin soporte en Blanco 2 / Negro 2") + ")";
+                ImGui::BeginDisabled(!possible);
+                if (ImGui::Selectable(label.c_str(), value == index) && value != index) { value = index; changed = true; }
+                ImGui::EndDisabled();
+            }
+            ImGui::EndCombo();
+        }
+        tooltip(field.help);
+        form_row_end();
     } else if (field.maximum == 1 && field.minimum == 0) {
         bool checked = value != 0;
-        if (ImGui::Checkbox(field.name, &checked)) { value = checked ? 1 : 0; changed = true; }
+        if (toggle_row(field.name, &checked)) { value = checked ? 1 : 0; changed = true; }
         tooltip(field.help);
     } else if (field.maximum - field.minimum <= 200) {
-        ImGui::SetNextItemWidth(std::min(px(220), ImGui::GetContentRegionAvail().x * .5f));
-        changed = ImGui::SliderInt(field.name, &value, field.minimum, field.maximum, field.minimum < 0 ? "%+d" : "%d");
+        form_row_begin(field.name);
+        changed = ImGui::SliderInt("##valor", &value, field.minimum, field.maximum, field.minimum < 0 ? "%+d" : "%d");
         if (changed) value = std::clamp(value, field.minimum, field.maximum);
         tooltip(field.help);
+        form_row_end();
     } else {
-        ImGui::SetNextItemWidth(px(110));
-        changed = ImGui::InputInt(field.name, &value, 0, 0);
+        form_row_begin(field.name);
+        changed = ImGui::InputInt("##numero", &value, 0, 0);
         if (changed) value = std::clamp(value, field.minimum, field.maximum);
         tooltip(field.help);
+        form_row_end();
         if (catalog && value > 0) {
             for (const auto& s : catalog->species)
-                if (s.id == value) { ImGui::SameLine(); caption(s.name.c_str()); break; }
+                if (s.id == value) { caption(s.name.c_str()); break; }
         }
     }
     ImGui::EndDisabled();
-    ImGui::PopStyleVar(2);
     if (changed) {
         random.preset = "custom";
         random.algorithm.clear();
