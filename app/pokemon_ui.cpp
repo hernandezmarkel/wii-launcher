@@ -183,7 +183,7 @@ PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
         {ImGuiCol_CheckMark, c.accent}, {ImGuiCol_NavCursor, c.accent}, {ImGuiCol_SliderGrab, c.accent},
         {ImGuiCol_PlotHistogram, c.accent}}) ImGui::PushStyleColor(slot, tint(value));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(scaled(22), scaled(10)));
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(scaled(18), scaled(compact ? 8 : 12)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(scaled(12), scaled(compact ? 5 : 7)));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(scaled(8), scaled(compact ? 5 : 8)));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, scaled(18));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, scaled(12));
@@ -258,8 +258,10 @@ bool PokemonUi::View::button(const char* label, bool primary, bool enabled, floa
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colors.accent);
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, colors.accent);
     }
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(18), px(compact ? 8 : 12)));
     ImGui::BeginDisabled(!enabled);
     const bool clicked = ImGui::Button(label, ImVec2(width, 0));
+    ImGui::PopStyleVar();
     ImGui::EndDisabled();
     if (primary) ImGui::PopStyleColor(4);
     if (clicked) tick_sound();
