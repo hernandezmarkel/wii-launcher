@@ -1,4 +1,5 @@
 #include "pokemon_view.h"
+#include "ui_assets.h"
 
 #include <algorithm>
 #include <cctype>
@@ -339,11 +340,27 @@ void PokemonUi::View::dual_dashboard() {
 }
 
 void PokemonUi::View::dual_progress_page() {
-    section("Progreso y calendario");
     if (dual_manage) {
-        const auto player = dual_progress.player_medals.value_or(0);
-        const auto rival = dual_progress.rival_medals.value_or(0);
-        body(("Tus medallas  " + std::to_string(player) + "  ·  Rival  " + std::to_string(rival)).c_str(), false);
+        auto* d = ImGui::GetWindowDrawList();
+        const float width = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(14)));
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+        d->AddRectFilled(p, q, IM_COL32(40, 24, 52, 255), px(20));
+        ui::draw_cover(d, ui::image("banner_sunset"), ImVec2(p.x + width * 0.4f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
+        d->AddRect(p, q, IM_COL32(90, 56, 100, 255), px(20), px(1));
+        const auto rival_name = rival_profile.alias.empty() ? std::string("Rival") : rival_profile.alias;
+        const auto head = (own_profile.alias.empty() ? std::string("Tú") : own_profile.alias) + "   " +
+            std::to_string(dual_progress.player_medals.value_or(0)) + " – " + std::to_string(dual_progress.rival_medals.value_or(0)) + "   " + rival_name;
+        ImGui::PushFont(strong, 30.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 16.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 230, 240, 255),
+            dual_progress.online && !dual_progress.stale ? "Medallas  ·  Estado actualizado" : "Medallas  ·  Último progreso confirmado");
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(width, px(110.f)));
+    } else section("Progreso y calendario");
+    if (dual_manage) {
         caption(dual_progress.rival_online ? "Rival conectado (fixture)" : "Rival desconectado (fixture)");
         caption(dual_progress.online && !dual_progress.stale ? "Estado de demostración actualizado" : "Último estado confirmado · sin conexión local");
         switch (next_medal(dual_progress)) {
@@ -364,9 +381,35 @@ void PokemonUi::View::dual_progress_page() {
     } else body("El progreso validado aparecerá cuando haya una sesión activa.");
     body("Explorar y recoger objetos puede seguir disponible. La regla limita la adquisición de la próxima medalla y la aplica el motor del juego.");
     if (dual.rules.calendar.empty()) body("No hay hitos acordados.");
-    for (const auto& stage : dual.rules.calendar) {
-        body((stage.label + " · " + stage_text(stage.kind) + " · " +
-            (stage.scoring == ResultKind::Official ? "Oficial" : "Amistoso") + (stage.required ? " · Obligatorio" : "")).c_str(), false);
+    if (!dual.rules.calendar.empty()) {
+        auto* d = ImGui::GetWindowDrawList();
+        const float width = ImGui::GetContentRegionAvail().x, rh = px(76.f);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float total = rh * static_cast<float>(dual.rules.calendar.size());
+        d->AddRectFilled(p, ImVec2(p.x + width, p.y + total), colors.surface, px(20));
+        d->AddRect(p, ImVec2(p.x + width, p.y + total), colors.edge, px(20), px(1));
+        std::size_t i = 0;
+        for (const auto& stage : dual.rules.calendar) {
+            const ImVec2 r(p.x, p.y + rh * static_cast<float>(i));
+            if (i) d->AddLine(ImVec2(r.x + px(18), r.y), ImVec2(r.x + width - px(18), r.y), colors.edge);
+            d->AddRectFilled(ImVec2(r.x + px(18), r.y + px(16)), ImVec2(r.x + px(62), r.y + px(60)), colors.raised, px(12));
+            ui::icon(d, stage.scoring == ResultKind::Official ? "medalla" : "bandera", ImVec2(r.x + px(40), r.y + px(38)), px(24),
+                stage.scoring == ResultKind::Official ? colors.accent : colors.muted);
+            ImGui::PushFont(strong, 19.f);
+            d->AddText(ImVec2(r.x + px(78), r.y + px(12)), colors.ink, stage.label.c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(regular, 15.f);
+            const std::string sub = std::string(stage_text(stage.kind)) + "  ·  " + (stage.scoring == ResultKind::Official ? "Oficial" : "Amistoso");
+            d->AddText(ImVec2(r.x + px(78), r.y + px(42)), colors.muted, sub.c_str());
+            if (stage.required) {
+                const char* tag = "Obligatorio";
+                const ImVec2 ts = ImGui::CalcTextSize(tag);
+                d->AddText(ImVec2(r.x + width - px(24) - ts.x, r.y + px(38) - ts.y * 0.5f), IM_COL32(255, 200, 100, 255), tag);
+            }
+            ImGui::PopFont();
+            ++i;
+        }
+        ImGui::Dummy(ImVec2(width, total + px(8)));
     }
     if (dual_manage) {
         section("Comparativa");
