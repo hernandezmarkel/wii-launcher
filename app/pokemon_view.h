@@ -275,6 +275,8 @@ struct PokemonUi::View {
     };
     account::AccountService* accounts = nullptr;
     std::unique_ptr<pokemon::cloud::PokemonCloud> cloud;
+    std::optional<pokemon::cloud::CloudView> cloud_demo;
+    std::string cloud_conflict_slot;
     std::shared_ptr<CloudRoms> cloud_roms = std::make_shared<CloudRoms>();
     std::filesystem::path cache_root;
     std::string cloud_slots_sig, pending_play, gate_failed, cloud_confirm, cloud_unlink, cloud_pick_uuid, cloud_pick_rev;

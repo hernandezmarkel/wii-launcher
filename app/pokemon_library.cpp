@@ -259,6 +259,27 @@ void PokemonUi::View::init_library() {
         }
         if (preview == "ds") { screen = Screen::Edition; detail_tab = 1; }
         if (preview == "conflict") { screen = Screen::Saves; save_filter = 4; }
+        if (preview == "cloud" || preview == "cloud-conflict") {
+            screen = Screen::Saves;
+            save_filter = 4;
+            pokemon::cloud::CloudView demo;
+            demo.configured = demo.signed_in = true;
+            demo.alias = "MaukyH";
+            demo.last_sync = 1766000000;
+            demo.games_loaded = true;
+            std::size_t n = 0;
+            for (const auto& slot : slots) {
+                pokemon::cloud::SlotStatus st;
+                st.slot_id = slot.id;
+                st.game_uuid = "uuid-" + slot.id;
+                st.state = n == 0 ? (preview == "cloud-conflict" ? pokemon::cloud::LinkState::Conflict : pokemon::cloud::LinkState::Synced) : pokemon::cloud::LinkState::Unlinked;
+                st.last_sync = 1766000000;
+                demo.slots[slot.id] = st;
+                if (++n == 3) break;
+            }
+            if (!slots.empty()) demo.games.push_back({"uuid-x", "pokemon-black-2", "Faro", "2026-12-17T19:42:06.000+00:00", "", "", pokemon::Mode::Randomlocke});
+            cloud_demo = demo;
+        }
     }
 #endif
 }
@@ -1080,6 +1101,7 @@ void PokemonUi::View::saves() {
         return slot.id == slot_id && static_cast<int>(slot.state) == save_filter && (!edition_only || slot.edition == game().id);
     });
     if (!detail_open) {
+    if (save_filter == 4 && !edition_only) { saves_cloud(); return; }
     body("Un hueco normal y otro Randomlocke activo por edición. Cada Dualocke activa tiene su propio rival.");
     if (button("Nueva partida", true, !edition_only || game().pilot)) {
         if (!game().pilot) edition_index = 0;
@@ -1260,7 +1282,7 @@ void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) 
 }
 
 void PokemonUi::View::saves_cloud() {
-    if (!mock_active()) {
+    if (!mock_active() || cloud_demo) {
         saves_cloud_real();
         if (!notice.empty()) status(notice.c_str());
         return;
