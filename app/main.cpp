@@ -673,7 +673,7 @@ void sidebar_library(App& app, float height) {
         std::string shown_name = g.manifest.display_name;
         if (shown_name.size() > 6 && shown_name.compare(shown_name.size() - 6, 6, " Brawl") == 0) {  // Super Smash Bros. / Brawl, Proximamente
             shown_name.resize(shown_name.size() - 6);
-            sub = "Brawl \u00b7 " + sub;
+            sub = "Brawl · " + sub;
         }
         const bool selected = (int)i == app.selected && app.page != Page::Pokemon;
         const bool disabled_by_room = app.page == Page::Room;
@@ -2185,7 +2185,7 @@ void game_page(App& app, Game& g, float width) {
 // ---------------------------------------------------------------- mods
 
 void open_mods(App& app) {
-    app.mods_tab = 0;
+    app.mods_tab = SDL_getenv("WL_MODS_TAB") ? std::atoi(SDL_getenv("WL_MODS_TAB")) : 0;  // gancho de capturas
     Game& g = *app.games[app.selected];
     if (!app.mods) app.mods = std::make_unique<ModsService>([] { wake(); });
     if (app.mods_game != app.selected) {
@@ -2447,8 +2447,9 @@ void mods_page(App& app, float width) {
     Game& g = *app.games[app.mods_game >= 0 ? app.mods_game : app.selected];
     bool running = g.running_pid.load() != 0 || g.preparing;
     ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImDrawList* d_mods = dl;
     static const char* mod_titles[] = {"Mods instalados", "Perfiles", "Importar mod", "Explorar mods", "Actualizaciones de mods"};
-    page_header(app, ("Mods de " + g.manifest.display_name).c_str());
+    page_header(app, app.mods_tab == 1 ? std::string("Perfiles de mods").c_str() : ("Mods de " + g.manifest.display_name).c_str());
     const ImVec2 o = ImGui::GetCursorScreenPos();
     const float x0 = ImGui::GetCursorPosX();
     {
@@ -2479,43 +2480,78 @@ void mods_page(App& app, float width) {
     }
     ImGui::SetCursorPosX(x0);
     if (app.mods_tab == 1) {
-    ImGui::SetCursorPosX(x0);
-    ImGui::BeginChild("##profile", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
-    ImGui::SetCursorPos(ImVec2(px(22), px(18)));
-    text(g_semibold, 15, P.text, "Perfil");
-    ImGui::SetCursorPosX(px(22));
-    ImGui::SetNextItemWidth(px(220));
-    if (ImGui::BeginCombo("##profiles", m.active.c_str())) {
-        for (const auto& name : m.profiles)
-            if (ImGui::Selectable(name.c_str(), name == m.active) && name != m.active) app.mods->activate_profile(name);
-        ImGui::EndCombo();
-    }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(px(170));
-    ImGui::InputTextWithHint("##newprofile", "nuevo-perfil", app.new_profile, sizeof app.new_profile);
-    ImGui::SameLine();
-    if (button("Crear (copia)", Btn::Ghost, app.new_profile[0] && !m.busy, px(150))) {
-        app.mods->create_profile(app.new_profile, true);
-        app.new_profile[0] = 0;
-    }
-    ImGui::SameLine();
-    if (button("Borrar", Btn::Ghost, m.active != "default" && !m.busy, px(100), "El perfil «default» no se borra.")) app.mods->delete_profile(m.active);
-    ImGui::SetCursorPosX(px(22));
+    // Perfiles: filas del diseño (perfil activo, nombre nuevo, copiar, borrar).
+    const ImVec2 c0 = ImGui::GetCursorScreenPos();
+    const float rh = 82.0f;
     const mods::Effective& eff = m.effective;
+    const size_t extra = eff.problems.size() + eff.conflicts.size();
+    card_bg(d_mods, c0, width, rh * 4);
+    auto row_label = [&](int i, const char* title, const char* sub) {
+        const ImVec2 p(c0.x, c0.y + px(rh * (float)i));
+        const float cy = p.y + px(rh) * 0.5f;
+        ImGui::PushFont(g_semibold, 18);
+        d_mods->AddText(ImVec2(p.x + px(32), sub ? cy - ImGui::GetFontSize() - px(1) : cy - ImGui::GetFontSize() * 0.5f), P.text, title);
+        ImGui::PopFont();
+        if (sub) {
+            ImGui::PushFont(g_regular, 15);
+            d_mods->AddText(ImVec2(p.x + px(32), cy + px(3)), P.dim, sub);
+            ImGui::PopFont();
+        }
+        if (i < 3) d_mods->AddLine(ImVec2(p.x + px(20), p.y + px(rh)), ImVec2(p.x + width - px(20), p.y + px(rh)), P.line);
+        return p;
+    };
+    {
+        const ImVec2 p = row_label(0, "Perfil activo", nullptr);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 240), p.y + px((rh - 46) / 2)));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(18), px(13)));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(12));
+        ImGui::PushFont(g_regular, 17);
+        ImGui::SetNextItemWidth(px(240));
+        if (ImGui::BeginCombo("##profiles", m.active.c_str())) {
+            for (const auto& name : m.profiles)
+                if (ImGui::Selectable(name.c_str(), name == m.active) && name != m.active) app.mods->activate_profile(name);
+            ImGui::EndCombo();
+        }
+        ImGui::PopFont();
+        ImGui::PopStyleVar(2);
+    }
+    {
+        const ImVec2 p = row_label(1, "Nombre del nuevo perfil", nullptr);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 240), p.y + px((rh - 46) / 2)));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(18), px(13)));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(12));
+        ImGui::PushFont(g_regular, 17);
+        ImGui::SetNextItemWidth(px(240));
+        ImGui::InputTextWithHint("##newprofile", "nuevo-perfil", app.new_profile, sizeof app.new_profile);
+        ImGui::PopFont();
+        ImGui::PopStyleVar(2);
+    }
+    {
+        const ImVec2 p = row_label(2, "Usar los mismos mods", nullptr);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 150), p.y + px((rh - 44) / 2)));
+        if (button("Crear copia", Btn::Secondary, app.new_profile[0] && !m.busy, px(150))) {
+            app.mods->create_profile(app.new_profile, true);
+            app.new_profile[0] = 0;
+        }
+    }
+    {
+        const ImVec2 p = row_label(3, "Borrar el perfil actual", "El perfil default se conserva siempre.");
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 170), p.y + px((rh - 44) / 2)));
+        if (button("Borrar perfil", Btn::Secondary, m.active != "default" && !m.busy, px(170), "El perfil \u00abdefault\u00bb no se borra.")) app.mods->delete_profile(m.active);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(c0.x, c0.y + px(rh * 4 + 14)));
     std::string summary = eff.vanilla() ? "Sin mods activos: el juego arranca con tu disco original."
                                         : std::to_string(eff.manifest_mods.size()) + " mod(s) activos · " + std::to_string(eff.files.size()) +
                                               " archivo(s) cambiados · huella " + eff.fingerprint.substr(0, 12);
-    text(g_regular, 13.5f, eff.vanilla() ? P.dim : P.accent, summary.c_str(), width - px(44));
-    for (const auto& p : eff.problems) {
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 13.5f, P.bad, ("Problema: " + p).c_str(), width - px(44));
-    }
-    for (const auto& c : eff.conflicts) {
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 13, P.warn, ("Conflicto: " + c).c_str(), width - px(44));
-    }
-    ImGui::Dummy(ImVec2(0, px(10)));
-    ImGui::EndChild();
+    text(g_regular, 14, eff.vanilla() ? P.dim : P.accent, summary.c_str(), width);
+    for (const auto& p : eff.problems) text(g_regular, 14, P.bad, ("Problema: " + p).c_str(), width);
+    for (const auto& c : eff.conflicts) text(g_regular, 14, P.warn, ("Conflicto: " + c).c_str(), width);
+    (void)extra;
+    const float fy = page_footer(o, width, 0);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - px(150), fy + px(18)));
+    if (button("Volver", Btn::Primary, true, px(150), nullptr, "volver")) app.mods_tab = 0;
+    ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
+    ImGui::Dummy(ImVec2(width, px(4)));
     return;
     }
 
@@ -2543,13 +2579,21 @@ void mods_page(App& app, float width) {
     if (app.mods_tab == 3) { mods_explore_tab(app, m, x0, width); return; }
     if (app.mods_tab == 4) { mods_updates_tab(app, m, x0, width); return; }
     ImGui::SetCursorPosX(x0);
-    ImGui::BeginChild("##installed", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
-    ImGui::SetCursorPos(ImVec2(px(22), px(18)));
-    text(g_semibold, 15, P.text, "Instalados");
-    if (m.installed.empty()) {
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 13.5f, P.dim, "Todavía no hay mods instalados para este juego.");
+    {
+        const ImVec2 hp = ImGui::GetCursorScreenPos();
+        ImGui::PushFont(g_semibold, 25);
+        d_mods->AddText(hp, P.text, "Orden de carga");
+        ImGui::PopFont();
+        ImGui::PushFont(g_semibold, 17);
+        const char* sw = "Cambiar perfil";
+        const ImVec2 ts = ImGui::CalcTextSize(sw);
+        ImGui::SetCursorScreenPos(ImVec2(hp.x + width - ts.x, hp.y));
+        if (ImGui::InvisibleButton("##switch-profile", ImVec2(ts.x, px(30)))) app.mods_tab = 1;
+        d_mods->AddText(ImVec2(hp.x + width - ts.x, hp.y + px(4)), ImGui::IsItemHovered() ? P.accent_hover : P.accent, sw);
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(hp.x, hp.y + px(46)));
     }
+    if (m.installed.empty()) text(g_regular, 15.5f, P.dim, "Todavía no hay mods instalados para este juego.", width);
     mods::Profile profile = m.profile;
     bool changed = false;
     // Primero, en orden de carga, los que están en el perfil; luego el resto.
@@ -2567,62 +2611,110 @@ void mods_page(App& app, float width) {
         // Otra versión del mismo mod en el perfil: esta queda como versión anterior (para volver atrás).
         auto same_id = std::find_if(profile.mods.begin(), profile.mods.end(), [&](const mods::ProfileEntry& e) { return e.id == im.id(); });
         bool enabled = in_profile && entry->enabled;
-        ImGui::SetCursorPosX(px(22));
-        if (ImGui::Checkbox("##on", &enabled) && !m.busy) {
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float rh = 88.0f;
+        const std::string provider = im.json["provider"].str();
+        const std::string format = im.json["format"].str();
+        const bool has_deps = !im.json["dependencies"].elements().empty();
+        // Tarjeta
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, v4(P.card));
+        ImGui::PushStyleColor(ImGuiCol_Border, v4(P.line));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, px(18));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+        ImGui::BeginChild("##modcard", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar);
+        ImDrawList* cd = ImGui::GetWindowDrawList();
+        const ImVec2 c0 = ImGui::GetWindowPos();
+        const float cy = c0.y + px(rh) * 0.5f;
+        cd->AddRectFilled(ImVec2(c0.x + px(20), cy - px(30)), ImVec2(c0.x + px(80), cy + px(30)), IM_COL32(36 + (int)(i * 17) % 40, 48, 78, 255), px(14));
+        ui::icon(cd, "paquete", ImVec2(c0.x + px(50), cy), px(30), in_profile ? P.accent : P.dim);
+        ImGui::PushFont(g_semibold, 20);
+        cd->AddText(ImVec2(c0.x + px(96), cy - px(26)), in_profile ? P.text : P.dim, im.name().c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(g_regular, 15.5f);
+        const std::string meta = im.version() + "  ·  " + (format == "riivolution" ? "Riivolution" : format == "files" ? "Archivos del disco" : format) +
+                                 (in_profile ? "" : same_id != profile.mods.end() ? "  ·  otra versión activa" : "");
+        cd->AddText(ImVec2(c0.x + px(96), cy + px(2)), P.dim, meta.c_str());
+        const std::string prov = provider == "gamebanana" ? "GameBanana" : provider == "local" ? "Carpeta local" : provider;
+        cd->AddText(ImVec2(c0.x + width * 0.5f - px(40), cy - ImGui::GetFontSize() * 0.5f), P.dim, prov.c_str());
+        ImGui::PopFont();
+        // Interruptor
+        if (toggle_switch("##on", ImVec2(c0.x + width - px(300), cy - px(13)), &enabled, !m.busy)) {
             if (in_profile) entry->enabled = enabled;
             else if (same_id != profile.mods.end()) { same_id->package = im.key; same_id->enabled = true; }
             else profile.mods.push_back({im.id(), im.key, true, {}});
             changed = true;
         }
-        ImGui::SameLine();
-        text(g_semibold, 14, in_profile ? P.text : P.dim, (im.name() + "  " + im.version()).c_str());
-        ImGui::SameLine();
-        text(g_regular, 12.5f, P.faint, (im.json["format"].str() + " · " + im.json["provider"].str() + (in_profile ? "" : same_id != profile.mods.end() ? " · otra versión activa" : "")).c_str());
-        for (const auto& dep : im.json["dependencies"].elements()) {
-            ImGui::SetCursorPosX(px(56));
-            text(g_regular, 13, P.dim, ("Requiere " + dep["id"].str() + " " + dep["version"].str()).c_str());
+        // Subir / bajar / más
+        auto icon_btn = [&](const char* id, float x, const char* icon, bool on) {
+            ImGui::SetCursorScreenPos(ImVec2(c0.x + width - px(x), cy - px(20)));
+            ImGui::BeginDisabled(!on);
+            const bool hit = ImGui::InvisibleButton(id, ImVec2(px(40), px(40)));
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered() && on) cd->AddRectFilled(ImVec2(c0.x + width - px(x), cy - px(20)), ImVec2(c0.x + width - px(x - 40), cy + px(20)), IM_COL32(255, 255, 255, 12), px(12));
+            ui::icon(cd, icon, ImVec2(c0.x + width - px(x - 20), cy), px(22), on ? P.text : P.faint);
+            return hit && on;
+        };
+        const size_t pos = in_profile ? (size_t)(entry - profile.mods.begin()) : 0;
+        if (icon_btn("##up", 210, "arriba", in_profile && pos > 0 && !m.busy)) { std::swap(profile.mods[pos], profile.mods[pos - 1]); changed = true; }
+        if (icon_btn("##down", 166, "abajo", in_profile && pos + 1 < profile.mods.size() && !m.busy)) { std::swap(profile.mods[pos], profile.mods[pos + 1]); changed = true; }
+        if (icon_btn("##more", 70, "mas_acciones", !m.busy)) ImGui::OpenPopup("##modmenu");
+        if (ImGui::BeginPopup("##modmenu")) {
+            if (in_profile && ImGui::MenuItem("Quitar del perfil")) { profile.mods.erase(entry); changed = true; }
+            if (ImGui::MenuItem("Desinstalar")) app.confirm_uninstall = im.key;
+            ImGui::EndPopup();
         }
-        ImGui::SetCursorPosX(px(56));
-        if (in_profile) {
-            size_t pos = (size_t)(entry - profile.mods.begin());
-            if (button("Subir", Btn::Ghost, pos > 0 && !m.busy, px(80))) { std::swap(profile.mods[pos], profile.mods[pos - 1]); changed = true; }
-            ImGui::SameLine();
-            if (button("Bajar", Btn::Ghost, pos + 1 < profile.mods.size() && !m.busy, px(80))) { std::swap(profile.mods[pos], profile.mods[pos + 1]); changed = true; }
-            ImGui::SameLine();
-            if (button("Quitar del perfil", Btn::Ghost, !m.busy, px(170))) { profile.mods.erase(entry); changed = true; }
-        } else if (app.confirm_uninstall == im.key) {
-            text(g_regular, 13, P.warn, "¿Desinstalar? Se borra el paquete (tu disco y partidas no se tocan).");
-            ImGui::SameLine();
-            if (button("Sí, desinstalar", Btn::Secondary, !m.busy, px(160))) { app.mods->uninstall(im.key); app.confirm_uninstall.clear(); }
-            ImGui::SameLine();
-            if (button("No", Btn::Ghost, true, px(70))) app.confirm_uninstall.clear();
-        } else if (button("Desinstalar", Btn::Ghost, !m.busy, px(140))) {
-            app.confirm_uninstall = im.key;
-        }
-        // Opciones de Riivolution: cuentan para la compatibilidad online.
-        if (in_profile && !changed) {
-            for (const auto& opt : im.json["options"].elements()) {
-                std::string id = opt["id"].str();
-                int pick = (int)opt["default"].num(0);
-                auto it = entry->choices.find(id);
-                if (it != entry->choices.end()) pick = it->second;
-                std::string current = pick > 0 && pick <= (int)opt["choices"].size() ? opt["choices"][(size_t)pick - 1]["name"].str() : "Desactivada";
-                ImGui::SetCursorPosX(px(56));
-                ImGui::SetNextItemWidth(px(260));
-                if (ImGui::BeginCombo((opt["name"].str() + "##" + id).c_str(), current.c_str())) {
-                    if (ImGui::Selectable("Desactivada", pick == 0)) { entry->choices[id] = 0; changed = true; }
-                    for (size_t c = 0; c < opt["choices"].size(); ++c)
-                        if (ImGui::Selectable(opt["choices"][c]["name"].str().c_str(), pick == (int)c + 1)) { entry->choices[id] = (int)c + 1; changed = true; }
-                    ImGui::EndCombo();
+        ImGui::SetCursorScreenPos(ImVec2(c0.x, c0.y + px(rh)));
+        ImGui::Dummy(ImVec2(width, 0));
+        if (has_deps || app.confirm_uninstall == im.key || (in_profile && !changed && !im.json["options"].elements().empty())) {
+            ImGui::SetCursorScreenPos(ImVec2(c0.x + px(96), c0.y + px(rh) - px(4)));
+            for (const auto& dep : im.json["dependencies"].elements()) {
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 0);
+                text(g_regular, 14, P.dim, ("Requiere " + dep["id"].str() + " " + dep["version"].str()).c_str());
+                ImGui::SetCursorScreenPos(ImVec2(c0.x + px(96), ImGui::GetCursorScreenPos().y));
+            }
+            if (app.confirm_uninstall == im.key) {
+                text(g_regular, 14, P.warn, "¿Desinstalar? Se borra el paquete (tu disco y partidas no se tocan).");
+                ImGui::SetCursorScreenPos(ImVec2(c0.x + px(96), ImGui::GetCursorScreenPos().y));
+                if (button("Sí, desinstalar", Btn::Secondary, !m.busy, px(170))) { app.mods->uninstall(im.key); app.confirm_uninstall.clear(); }
+                ImGui::SameLine();
+                if (button("No", Btn::Ghost, true, px(80))) app.confirm_uninstall.clear();
+            }
+            // Opciones de Riivolution: cuentan para la compatibilidad online.
+            if (in_profile && !changed) {
+                for (const auto& opt : im.json["options"].elements()) {
+                    std::string id = opt["id"].str();
+                    int pick = (int)opt["default"].num(0);
+                    auto it = entry->choices.find(id);
+                    if (it != entry->choices.end()) pick = it->second;
+                    std::string current = pick > 0 && pick <= (int)opt["choices"].size() ? opt["choices"][(size_t)pick - 1]["name"].str() : "Desactivada";
+                    ImGui::SetCursorScreenPos(ImVec2(c0.x + px(96), ImGui::GetCursorScreenPos().y));
+                    ImGui::SetNextItemWidth(px(260));
+                    if (ImGui::BeginCombo((opt["name"].str() + "##" + id).c_str(), current.c_str())) {
+                        if (ImGui::Selectable("Desactivada", pick == 0)) { entry->choices[id] = 0; changed = true; }
+                        for (size_t c = 0; c < opt["choices"].size(); ++c)
+                            if (ImGui::Selectable(opt["choices"][c]["name"].str().c_str(), pick == (int)c + 1)) { entry->choices[id] = (int)c + 1; changed = true; }
+                        ImGui::EndCombo();
+                    }
                 }
             }
+            ImGui::Dummy(ImVec2(0, px(12)));
         }
+        ImGui::EndChild();
+        ImGui::PopStyleVar(2);
+        ImGui::PopStyleColor(2);
+        ImGui::Dummy(ImVec2(0, px(6)));
+        (void)p;
         ImGui::PopID();
         if (changed) break;   // el perfil ya cambió: se guarda y se redibuja
     }
-    ImGui::Dummy(ImVec2(0, px(12)));
-    ImGui::EndChild();
     if (changed) app.mods->save_profile(profile);
+    if (!m.installed.empty()) {
+        ImGui::Dummy(ImVec2(0, px(8)));
+        const ImVec2 q = ImGui::GetCursorScreenPos();
+        ui::icon(d_mods, "ayuda", ImVec2(q.x + px(10), q.y + px(12)), px(20), P.info);
+        ImGui::SetCursorScreenPos(ImVec2(q.x + px(32), q.y));
+        text(g_regular, 15.5f, P.dim, "Los cambios se aplican al iniciar el juego. El disco original se conserva.", width - px(32));
+    }
     {
         const float fy = page_footer(o, width, 0);
         const std::string info = "Perfil " + m.active + (m.base.disc_id.empty() ? std::string() : "  ·  " + m.base.disc_id);
