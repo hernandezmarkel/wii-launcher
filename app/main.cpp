@@ -235,12 +235,12 @@ void apply_style(float scale) {
     s.Colors[ImGuiCol_PopupBg] = v4(IM_COL32(30, 38, 56, 255));
     s.Colors[ImGuiCol_Text] = v4(P.text);
     s.Colors[ImGuiCol_TextDisabled] = v4(P.faint);
-    s.Colors[ImGuiCol_FrameBg] = v4(P.field);
-    s.Colors[ImGuiCol_FrameBgHovered] = v4(P.field);
-    s.Colors[ImGuiCol_FrameBgActive] = v4(P.field);
+    s.Colors[ImGuiCol_FrameBg] = v4(IM_COL32(30, 38, 56, 255));
+    s.Colors[ImGuiCol_FrameBgHovered] = v4(IM_COL32(36, 45, 66, 255));
+    s.Colors[ImGuiCol_FrameBgActive] = v4(IM_COL32(36, 45, 66, 255));
     s.Colors[ImGuiCol_Border] = v4(P.line);
     s.Colors[ImGuiCol_NavCursor] = v4(P.accent);
-    s.Colors[ImGuiCol_CheckMark] = v4(P.accent_ink);
+    s.Colors[ImGuiCol_CheckMark] = v4(P.accent);
     s.Colors[ImGuiCol_Button] = v4(IM_COL32(30, 38, 56, 255));
     s.Colors[ImGuiCol_ButtonHovered] = v4(IM_COL32(40, 50, 72, 255));
     s.Colors[ImGuiCol_ButtonActive] = v4(P.card);
@@ -294,6 +294,7 @@ struct App {
     std::vector<std::string> catalog_errors;
     int selected = 0;
     bool game_detail = false;   // ficha «Instalación y versión» de la biblioteca
+    int mods_tab = 0;           // Mods: 0 instalados, 1 perfiles, 2 importar, 3 explorar, 4 actualizaciones
     int account_mode = 0;       // 0 iniciar sesión, 1 crear cuenta (solo interfaz)
     int account_tab = 0;        // Cuenta: 0 perfil, 1 guardados de Wii, 2 copias de mods
     int settings_tab = -1;      // Ajustes: 0 actualizaciones, 1 preferencias, 2 novedades
@@ -806,6 +807,16 @@ void sidebar(App& app, float height) {
             if (c == -2) app.page = Page::Launcher;
             break;
         }
+        case Page::Mods: {
+            if (app.mods_game < 0 && app.games.empty()) break;
+            Game& mg = *app.games[app.mods_game >= 0 ? app.mods_game : app.selected];
+            const int c = side_context("Mods", mg.manifest.display_name.c_str(), "ediciones",
+                {{"Instalados", "ediciones", app.mods_tab == 0}, {"Perfiles", "opciones", app.mods_tab == 1}, {"Importar", "carpeta", app.mods_tab == 2},
+                 {"Explorar", "buscar", app.mods_tab == 3}, {"Actualizaciones", "renovar", app.mods_tab == 4}}, "Volver al juego", height);
+            if (c >= 0) app.mods_tab = c;
+            else if (c == -2) app.page = Page::Game;
+            break;
+        }
         case Page::Room: {
             if (app.room_game < 0) break;
             Game& rg = *app.games[app.room_game];
@@ -1133,25 +1144,46 @@ void try_apply(App& app) {
     if (app.updates->apply(any_game_running(app), app.update_why_not)) app.quit_for_update = true;
 }
 
-// Aviso discreto abajo a la derecha cuando hay versión nueva. No bloquea nada; «Más tarde» lo oculta en esta sesión.
-// Aviso de instaladores de juegos actualizados (p. ej. parche del online de MP9): qué hacer para aplicarlo.
-void installers_toast(App& app, const ImVec2& display, const UpdateSnapshot& u) {
-    if (u.installers_note.empty() || app.installers_seen == u.installers_note) return;
+// Aviso flotante del diseño: baldosa con icono, título, texto, línea y acciones.
+bool toast_begin(const char* id, const ImVec2& display, float h, ImU32 border) {
     ImGui::SetNextWindowPos(ImVec2(display.x - px(24), display.y - px(24)), ImGuiCond_Always, ImVec2(1, 1));
-    ImGui::SetNextWindowSize(ImVec2(px(400), 0));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, v4(P.card));
-    ImGui::PushStyleColor(ImGuiCol_Border, v4(P.ok));
+    ImGui::SetNextWindowSize(ImVec2(px(480), px(h)));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, v4(IM_COL32(27, 33, 48, 255)));
+    ImGui::PushStyleColor(ImGuiCol_Border, v4(border));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(px(18), px(16)));
-    ImGui::Begin("##installers_toast", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
-    text(g_semibold, 15, P.text, "Instalador actualizado");
-    text(g_regular, 13, P.dim, u.installers_note.c_str(), px(360));
-    ImGui::Dummy(ImVec2(0, px(2)));
-    if (button("Entendido", Btn::Primary, true, px(130))) app.installers_seen = u.installers_note;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, px(22));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    return ImGui::Begin(id, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
+}
+
+void toast_end() {
     ImGui::End();
     ImGui::PopStyleVar(3);
     ImGui::PopStyleColor(2);
+}
+
+void toast_head(const char* icon, ImU32 icon_color, const char* title, const char* sub) {
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const ImVec2 o = ImGui::GetWindowPos();
+    d->AddRectFilled(ImVec2(o.x + px(18), o.y + px(20)), ImVec2(o.x + px(18 + 40), o.y + px(60)), IM_COL32(36, 52, 74, 255), px(12));
+    ui::icon(d, icon, ImVec2(o.x + px(38), o.y + px(40)), px(22), icon_color);
+    ImGui::PushFont(g_semibold, 19);
+    d->AddText(ImVec2(o.x + px(72), o.y + px(18)), P.text, title);
+    ImGui::PopFont();
+    ImGui::SetCursorScreenPos(ImVec2(o.x + px(72), o.y + px(44)));
+    text(g_regular, 14.5f, P.dim, sub, px(390));
+}
+
+// Aviso de instaladores de juegos actualizados (p. ej. parche del online de MP9): qué hacer para aplicarlo.
+void installers_toast(App& app, const ImVec2& display, const UpdateSnapshot& u) {
+    if (u.installers_note.empty() || app.installers_seen == u.installers_note) return;
+    toast_begin("##installers_toast", display, 172, P.accent_edge);
+    toast_head("instalar", P.accent, "Instalador actualizado", u.installers_note.c_str());
+    const ImVec2 o = ImGui::GetWindowPos();
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(o.x + px(18), o.y + px(106)), ImVec2(o.x + px(462), o.y + px(106)), P.line);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + px(18), o.y + px(118)));
+    if (button("Entendido", Btn::Primary, true, px(130))) app.installers_seen = u.installers_note;
+    toast_end();
 }
 
 void update_toast(App& app, const ImVec2& display) {
@@ -1162,38 +1194,33 @@ void update_toast(App& app, const ImVec2& display) {
         return;
     }
     if (app.update_later) return;
-    ImGui::SetNextWindowPos(ImVec2(display.x - px(24), display.y - px(24)), ImGuiCond_Always, ImVec2(1, 1));
-    ImGui::SetNextWindowSize(ImVec2(px(400), 0));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, v4(P.card));
-    ImGui::PushStyleColor(ImGuiCol_Border, v4(P.accent));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(px(18), px(16)));
-    ImGui::Begin("##update_toast", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
-    bool ready = u.state == UpdState::Ready;
-    text(g_semibold, 15, P.text, ((ready ? "Actualización lista — v" : "Nueva versión disponible — v") + u.available).c_str());
-    std::string line = u.notes.empty() ? std::string("Mejoras del launcher.") : u.notes[0];
-    if (u.notes.size() > 1) line += " (+" + std::to_string(u.notes.size() - 1) + ")";
-    text(g_regular, 13, P.dim, line.c_str(), px(360));
-    text(g_regular, 12, P.faint, ready ? "Se instala al reiniciar el launcher. Tus juegos y ajustes no se tocan."
-                                       : ("Descarga: " + size_text(u.download_size) + ". Solo el launcher; tus juegos y ajustes no se tocan.").c_str(),
-         px(360));
-    ImGui::Dummy(ImVec2(0, px(2)));
+    const bool ready = u.state == UpdState::Ready;
+    toast_begin("##update_toast", display, app.update_why_not.empty() ? 160 : 196, P.line_strong);
+    const std::string title = ready ? "Actualización lista · v" + u.available : "Nueva versión disponible · v" + u.available;
+    std::string line = ready ? std::string("Se instala al reiniciar el launcher. Tus juegos y ajustes no se tocan.")
+                             : "Descarga de " + size_text(u.download_size) + ". Puedes hacerlo más tarde.";
+    toast_head("instalar", P.info, title.c_str(), line.c_str());
+    const ImVec2 o = ImGui::GetWindowPos();
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(o.x + px(18), o.y + px(80)), ImVec2(o.x + px(462), o.y + px(80)), P.line);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + px(18), o.y + px(96)));
     if (ready) {
         if (button("Reiniciar y actualizar", Btn::Primary, true, px(200))) try_apply(app);
-    } else if (button("Actualizar", Btn::Primary, true, px(130))) {
+    } else if (button("Actualizar", Btn::Primary, true, px(110))) {
         app.updates->download();
     }
     ImGui::SameLine();
     if (button("Más tarde", Btn::Secondary, true, px(110))) app.update_later = true;
-    ImGui::SameLine();
-    if (button("Novedades", Btn::Ghost, true, px(110))) app.page = Page::Launcher;
-    if (!app.update_why_not.empty()) text(g_regular, 12.5f, P.warn, app.update_why_not.c_str(), px(360));
-    ImGui::End();
-    ImGui::PopStyleVar(3);
-    ImGui::PopStyleColor(2);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + px(480 - 18 - 100), o.y + px(96)));
+    if (button("Novedades", Btn::Ghost, true, px(100))) {
+        app.page = Page::Launcher;
+        app.settings_tab = 2;
+    }
+    if (!app.update_why_not.empty()) {
+        ImGui::SetCursorScreenPos(ImVec2(o.x + px(18), o.y + px(148)));
+        text(g_regular, 12.5f, P.warn, app.update_why_not.c_str(), px(440));
+    }
+    toast_end();
 }
-
 
 // Marco con portada (héroe o franja): fondo, imagen recortada, borde.
 void banner_frame(ImDrawList* d, ImVec2 a, ImVec2 b, const std::string& image, float rounding, float align_x = 1.0f) {
@@ -2155,6 +2182,7 @@ void game_page(App& app, Game& g, float width) {
 // ---------------------------------------------------------------- mods
 
 void open_mods(App& app) {
+    app.mods_tab = 0;
     Game& g = *app.games[app.selected];
     if (!app.mods) app.mods = std::make_unique<ModsService>([] { wake(); });
     if (app.mods_game != app.selected) {
@@ -2415,50 +2443,39 @@ void mods_page(App& app, float width) {
     ModsSnapshot m = app.mods ? app.mods->snapshot() : ModsSnapshot{};
     Game& g = *app.games[app.mods_game >= 0 ? app.mods_game : app.selected];
     bool running = g.running_pid.load() != 0 || g.preparing;
-    float x0 = ImGui::GetCursorPosX();
-    ImGui::SetCursorPos(ImVec2(x0, px(34)));
-    if (button("‹ Volver", Btn::Ghost, true, px(110))) {
-        app.page = Page::Game;
-        return;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    static const char* mod_titles[] = {"Mods instalados", "Perfiles", "Importar mod", "Explorar mods", "Actualizaciones de mods"};
+    page_header(app, ("Mods de " + g.manifest.display_name).c_str());
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    const float x0 = ImGui::GetCursorPosX();
+    {
+        const mods::Effective& e0 = m.effective;
+        const std::string sub = !m.ready ? "Preparando los modsâ€¦"
+                                : e0.vanilla() ? "Sin mods activos  ·  disco original"
+                                               : std::to_string(e0.manifest_mods.size()) + " mods activos  ·  " + std::to_string(e0.files.size()) + " archivos modificados";
+        banner_strip(o, width, m.active.empty() ? "Mods" : m.active.c_str(), sub.c_str(), "banner_night");
+        ImGui::SetCursorScreenPos(ImVec2(o.x, o.y + px(116)));
     }
-    ImGui::SetCursorPosX(x0);
-    text(g_semibold, 28, P.text, ("Mods · " + g.manifest.display_name).c_str());
-    ImGui::SetCursorPosX(x0);
-    text(g_regular, 13.5f, P.dim,
-         "Solo mods de datos que este port carga de verdad (archivos del disco y Riivolution sin código). Tu disco y tus partidas "
-         "guardadas no se modifican: los mods se aplican al lanzar, sobre un disco virtual.", width);
-    if (!m.base.disc_id.empty()) {
-        ImGui::SetCursorPosX(x0);
-        text(g_regular, 12, P.faint, ("Disco " + m.base.base_content_id).c_str());
-    }
-    ImGui::Dummy(ImVec2(0, px(4)));
+    (void)mod_titles;
     if (m.busy) {
-        ImGui::SetCursorPosX(x0);
         std::string t = m.busy_text;
         if (m.total) t += "  (" + std::to_string((int)(100.0 * m.done / m.total)) + " %)";
-        text(g_regular, 14, P.accent, t.c_str(), width);
-        ImGui::SetCursorPosX(x0);
-        if (button("Cancelar operación", Btn::Ghost, true, px(190))) app.mods->cancel();
+        text(g_regular, 15, P.accent, t.c_str(), width);
+        if (button("Cancelar operación", Btn::Secondary, true, px(210), nullptr, "cerrar")) app.mods->cancel();
     }
     if (!m.error.empty() || !m.notice.empty()) {
-        ImGui::SetCursorPosX(x0);
-        text(g_regular, 14, m.error.empty() ? P.ok : P.bad, (m.error.empty() ? m.notice : m.error).c_str(), width);
-        ImGui::SetCursorPosX(x0);
-        if (button("Entendido", Btn::Ghost, true, px(130))) app.mods->clear_messages();
+        text(g_regular, 15, m.error.empty() ? P.accent : P.bad, (m.error.empty() ? m.notice : m.error).c_str(), width);
+        if (button("Entendido", Btn::Secondary, true, px(150))) app.mods->clear_messages();
     }
     if (!m.ready) return;
-    if (running) {
-        ImGui::SetCursorPosX(x0);
-        text(g_regular, 14, P.warn, "El juego está abierto: los cambios de mods se aplican la próxima vez que lo lances (no hay recarga en caliente).", width);
-    }
+    if (running) text(g_regular, 14.5f, P.warn, "El juego está abierto: los cambios de mods se aplican la próxima vez que lo lances (no hay recarga en caliente).", width);
 
     if (m.has_preview) {
-        ImGui::SetCursorPosX(x0);
         mods_preview_card(app, m, width);
         return;
     }
-
-    // Perfil
+    ImGui::SetCursorPosX(x0);
+    if (app.mods_tab == 1) {
     ImGui::SetCursorPosX(x0);
     ImGui::BeginChild("##profile", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
     ImGui::SetCursorPos(ImVec2(px(22), px(18)));
@@ -2496,8 +2513,11 @@ void mods_page(App& app, float width) {
     }
     ImGui::Dummy(ImVec2(0, px(10)));
     ImGui::EndChild();
+    return;
+    }
 
     // Acciones
+    if (app.mods_tab == 2) {
     ImGui::Dummy(ImVec2(0, px(4)));
     ImGui::SetCursorPosX(x0);
     if (button("Importar ZIP…", Btn::Primary, !m.busy, px(160))) {
@@ -2515,20 +2535,10 @@ void mods_page(App& app, float width) {
     ImGui::SetCursorPosX(x0);
     text(g_regular, 12, P.faint, "También puedes arrastrar un ZIP o una carpeta a esta ventana. Los .7z y .rar: descomprímelos y elige la carpeta.", width);
 
-    // Pestañas: Instalados / Explorar / Actualizaciones
-    ImGui::Dummy(ImVec2(0, px(6)));
-    ImGui::SetCursorPosX(x0);
-    int tab = 0;
-    ImGui::PushFont(g_semibold, 14.5f);
-    if (ImGui::BeginTabBar("##modtabs")) {
-        if (ImGui::BeginTabItem("Instalados y perfiles")) { tab = 0; ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Explorar")) { tab = 1; ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Actualizaciones")) { tab = 2; ImGui::EndTabItem(); }
-        ImGui::EndTabBar();
+    return;
     }
-    ImGui::PopFont();
-    if (tab == 1) { mods_explore_tab(app, m, x0, width); return; }
-    if (tab == 2) { mods_updates_tab(app, m, x0, width); return; }
+    if (app.mods_tab == 3) { mods_explore_tab(app, m, x0, width); return; }
+    if (app.mods_tab == 4) { mods_updates_tab(app, m, x0, width); return; }
     ImGui::SetCursorPosX(x0);
     ImGui::BeginChild("##installed", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
     ImGui::SetCursorPos(ImVec2(px(22), px(18)));
@@ -2610,6 +2620,19 @@ void mods_page(App& app, float width) {
     ImGui::Dummy(ImVec2(0, px(12)));
     ImGui::EndChild();
     if (changed) app.mods->save_profile(profile);
+    {
+        const float fy = page_footer(o, width, 0);
+        const std::string info = "Perfil " + m.active + (m.base.disc_id.empty() ? std::string() : "  ·  " + m.base.disc_id);
+        ImGui::PushFont(g_regular, 15);
+        dl->AddText(ImVec2(o.x, fy + px(40)), P.dim, info.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(o.x + width - px(170), fy + px(18)));
+        if (button("Importar mod", Btn::Primary, !m.busy, px(170), nullptr, "mas")) app.mods_tab = 2;
+        ImGui::SetCursorScreenPos(ImVec2(o.x + width - px(170 + 10 + 130), fy + px(18)));
+        if (button("Explorar", Btn::Secondary, true, px(130))) app.mods_tab = 3;
+        ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
+        ImGui::Dummy(ImVec2(width, px(4)));
+    }
 }
 
 // ---------------------------------------------------------------- sala
