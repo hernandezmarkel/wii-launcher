@@ -46,8 +46,10 @@ Image load(const std::string& name) {
 }  // namespace
 
 void init(SDL_Renderer* renderer) { g_renderer = renderer; }
+SDL_Renderer* renderer() { return g_renderer; }
 
 void shutdown() {
+    set_species_rom("");
     for (auto& [name, img] : g_cache)
         if (img.tex) SDL_DestroyTexture(img.tex);
     g_cache.clear();

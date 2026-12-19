@@ -729,6 +729,7 @@ void PokemonUi::View::pkhex_slot_actions(se::SlotRef ref) {
 }
 
 void PokemonUi::View::pkhex_party() {
+    sync_species_rom();
     auto& k = *pkhex;
     section("Equipo", "Hasta seis Pokémon. Arrastra entre el equipo y las cajas para moverlos o intercambiarlos.");
     if (k.session.party_count() == 0) body("La partida aún no tiene equipo (guardado anterior a elegir el primer Pokémon).");
@@ -763,7 +764,14 @@ void PokemonUi::View::pkhex_party() {
         d->AddRect(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.accent : colors.edge, px(16), px(1));
         d->AddRectFilled(ImVec2(p.x + px(12), p.y + px(12)), ImVec2(p.x + px(52), p.y + ch - px(12)), colors.raised, px(10));
         const std::string num = std::to_string(i + 1);
+        const ui::Image* sprite = nullptr;
+        if (const auto pk = i < k.session.party_count() ? k.session.get(ref) : std::nullopt; pk && !pk->is_egg()) sprite = ui::species_icon(pk->species());
         ImGui::PushFont(strong, 18.f);
+        if (sprite) {
+            const float side = std::min(px(44), ch - px(24));
+            const ImVec2 c0(p.x + px(32) - side * 0.5f, p.y + ch * 0.5f - side * 0.5f);
+            ui::draw(d, sprite, c0, ImVec2(c0.x + side, c0.y + side));
+        } else
         d->AddText(ImVec2(p.x + px(32) - ImGui::CalcTextSize(num.c_str()).x * 0.5f, p.y + ch * 0.5f - ImGui::GetFontSize() * 0.5f), filled ? colors.accent : colors.muted, num.c_str());
         d->AddText(ImVec2(p.x + px(68), p.y + (sub.empty() ? ch * 0.5f - ImGui::GetFontSize() * 0.5f : px(8))), filled ? colors.ink : colors.muted, title.c_str());
         ImGui::PopFont();
@@ -789,6 +797,7 @@ void PokemonUi::View::pkhex_party() {
 }
 
 void PokemonUi::View::pkhex_boxes() {
+    sync_species_rom();
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
     section("Cajas del PC", nullptr);
@@ -816,7 +825,17 @@ void PokemonUi::View::pkhex_boxes() {
         const bool sel = k.selected == ref;
         if (sel) ImGui::PushStyleColor(ImGuiCol_Button, colors.selection);
         auto text = pkhex_slot_label(ref);
-        if (ImGui::Button((text.empty() ? std::string("·") : text).c_str(), ImVec2(width, px(46)))) pkhex_select(ref);
+        const ui::Image* sprite = nullptr;
+        if (!k.session.empty(ref) && !k.session.damaged(ref))
+            if (const auto pk = k.session.get(ref); pk && !pk->is_egg()) sprite = ui::species_icon(pk->species());
+        const ImVec2 cell = ImGui::GetCursorScreenPos();
+        if (ImGui::Button(((sprite ? std::string() : text.empty() ? std::string("·") : text) + "##celda").c_str(), ImVec2(width, px(46)))) pkhex_select(ref);
+        if (sprite) {
+            const float side = px(40);
+            const ImVec2 a(cell.x + (width - side) * 0.5f, cell.y + (px(46) - side) * 0.5f);
+            ui::draw(ImGui::GetWindowDrawList(), sprite, a, ImVec2(a.x + side, a.y + side));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", text.c_str());
+        }
         if (sel) ImGui::PopStyleColor();
         pkhex_drag(ref, !k.session.empty(ref) && !k.session.damaged(ref));
         ImGui::PopID();
@@ -1515,4 +1534,14 @@ void PokemonUi::View::pkhex_backups() {
 namespace wl {
 int PokemonUi::View::pkhex_nav_tab() const { return pkhex && pkhex->session.opened() && !pkhex->job ? pkhex->tab : -1; }
 void PokemonUi::View::pkhex_nav_set(int tab) { if (pkhex) { pkhex->tab = tab; pkhex->tab_request = true; } }
+}  // namespace wl
+
+namespace wl {
+// Los iconos salen de la ROM instalada de la edición (o, en el build de desarrollo, de WL_ICON_ROM).
+void PokemonUi::View::sync_species_rom() {
+    if (const auto rom = port ? port->rom_image(game().id) : std::nullopt) ui::set_species_rom(rom->u8string());
+#ifdef WL_POKEMON_DEV
+    else if (const char* qa = std::getenv("WL_ICON_ROM")) ui::set_species_rom(qa);
+#endif
+}
 }  // namespace wl

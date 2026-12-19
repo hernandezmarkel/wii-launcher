@@ -16,6 +16,10 @@ struct Image {
 };
 
 void init(SDL_Renderer* renderer);
+SDL_Renderer* renderer();
+// Iconos de especie sacados de la ROM del propio usuario (a/0/0/7), solo en memoria. nullptr si no hay ROM o la especie no es de Gen V.
+void set_species_rom(const std::string& utf8_path);
+const Image* species_icon(int national_id);
 void shutdown();
 
 // Imagen incrustada por nombre (sin «.png»), p. ej. "ic_jugar", "cover_pokemon". nullptr si no existe.
