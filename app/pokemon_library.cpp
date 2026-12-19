@@ -1159,7 +1159,7 @@ void PokemonUi::View::saves() {
         d->AddRect(p, q, IM_COL32(48, 100, 96, 255), px(20), px(1));
         ImGui::PushFont(strong, 30.f);
         const std::string head = std::string(edition->name) + "  ·  " + modes[static_cast<int>(slot.mode)];
-        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head.c_str());
         ImGui::PopFont();
         ImGui::PushFont(regular, 17.f);
         const std::string sub = std::to_string(slot.medals) + " medallas  ·  " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min  ·  " + slot_states[static_cast<int>(slot.state)];

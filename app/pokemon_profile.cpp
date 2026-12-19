@@ -64,7 +64,7 @@ void PokemonUi::View::profile_page() {
             ui::draw_cover(d, ui::image(bg_images[bi]), ImVec2(p.x + width * 0.4f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
             d->AddRect(p, q, colors.edge, px(20), px(1));
             ImGui::PushFont(strong, 30.f);
-            d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, own_profile.alias.empty() ? "Tu tarjeta" : own_profile.alias.c_str());
+            d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), own_profile.alias.empty() ? "Tu tarjeta" : own_profile.alias.c_str());
             ImGui::PopFont();
             ImGui::PushFont(regular, 16.f);
             d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 240, 245, 255),
@@ -171,7 +171,7 @@ void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Perm
         ui::draw_cover(d, ui::image("banner_day"), ImVec2(p.x + width * 0.35f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 150));
         d->AddRect(p, q, IM_COL32(48, 100, 96, 255), px(20), px(1));
         ImGui::PushFont(strong, 30.f);
-        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, rival ? "Equipo del rival" : "Equipo actual");
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), rival ? "Equipo del rival" : "Equipo actual");
         ImGui::PopFont();
         std::string sub = profile.alias.empty() ? std::string("No hay un equipo verificado disponible.")
                                                 : profile.alias + "  ·  " + (profile.stale ? "Datos desactualizados" : profile.updated_at);
@@ -407,7 +407,7 @@ void PokemonUi::View::medals(const ProfileSnapshot& profile) {
     d->AddRect(p, q, IM_COL32(90, 56, 100, 255), px(20), px(1));
     ImGui::PushFont(strong, 30.f);
     const std::string head = profile.medal_dates.empty() ? std::string("Medallas") : std::to_string(earned_count) + " de " + std::to_string(profile.medal_dates.size()) + " medallas";
-    d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+    d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head.c_str());
     ImGui::PopFont();
     ImGui::PushFont(regular, 16.f);
     d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 230, 240, 255), profile.medal_dates.empty() ? "El port todavía no ha proporcionado datos." : "Región de Teselia");
@@ -456,7 +456,7 @@ void PokemonUi::View::journal_page(const ProfileSnapshot& profile, bool cemetery
         ImGui::PushFont(strong, 30.f);
         const std::string head = cemetery ? std::string("Bajas de la partida")
             : list.empty() ? std::string("Historial de capturas") : "Última captura · " + list.front()->species;
-        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head.c_str());
         ImGui::PopFont();
         ImGui::PushFont(regular, 16.f);
         d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 240, 245, 255),

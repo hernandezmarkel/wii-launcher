@@ -355,7 +355,7 @@ void PokemonUi::View::dual_progress_page() {
         const auto head = (own_profile.alias.empty() ? std::string("Tú") : own_profile.alias) + "   " +
             std::to_string(dual_progress.player_medals.value_or(0)) + " – " + std::to_string(dual_progress.rival_medals.value_or(0)) + "   " + rival_name;
         ImGui::PushFont(strong, 30.f);
-        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head.c_str());
         ImGui::PopFont();
         ImGui::PushFont(regular, 16.f);
         d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 230, 240, 255),

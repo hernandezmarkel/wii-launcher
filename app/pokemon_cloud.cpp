@@ -345,7 +345,7 @@ void PokemonUi::View::saves_cloud_real() {
         d->AddRect(p, q, IM_COL32(60, 64, 120, 255), px(20), px(1));
         const char* head = v.busy ? "Sincronizando…" : conflict ? "Hay conflictos que resolver" : !v.online ? "Sin conexión" : "Copias al día";
         ImGui::PushFont(strong, 30.f);
-        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head);
         ImGui::PopFont();
         ImGui::PushFont(regular, 16.f);
         const std::string sub = std::string("Cuenta: ") + (v.alias.empty() ? "sin nombre de usuario" : v.alias) + "  ·  Última sincronización  ·  " + local_time(v.last_sync);

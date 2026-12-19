@@ -359,6 +359,10 @@ void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) 
     if (volume_text.size() == 1 && volume_text[0] >= '0' && volume_text[0] <= '3') volume = volume_text[0] - '0';
     const auto token = p.get("pokemon.region");
     region = token == "1" ? 1 : token == "2" ? 2 : 0;
+#ifdef WL_POKEMON_DEV
+    if (const char* q = std::getenv("WL_POKEMON_LIGHT")) light = q[0] == '1';
+    if (const char* q = std::getenv("WL_POKEMON_REGION")) region = std::atoi(q) % 3;
+#endif
     BOOL animated = TRUE;
     system_reduced = SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animated, 0) && !animated;
     for (std::size_t i = 0; i != favorites.size(); ++i)
@@ -487,12 +491,12 @@ void PokemonUi::View::home() {
     draw->AddRectFilled(a, b, IM_COL32(9, 19, 42, 255), px(22));
     ui::draw_cover(draw, ui::image("cover_pokemon"), a, b, px(22), 1.0f);
     draw->AddRect(a, b, IM_COL32(48, 60, 92, 255), px(22), px(1));
-    ui::icon(draw, "bandera", ImVec2(a.x + px(46), a.y + px(36)), px(20), colors.accent);
+    ui::icon(draw, "bandera", ImVec2(a.x + px(46), a.y + px(36)), px(20), IM_COL32(108, 241, 207, 255));
     ImGui::PushFont(strong, 15.f);
-    draw->AddText(ImVec2(a.x + px(66), a.y + px(27)), colors.accent, has_last ? "ÚLTIMA PARTIDA" : "NINTENDO DS");
+    draw->AddText(ImVec2(a.x + px(66), a.y + px(27)), IM_COL32(108, 241, 207, 255), has_last ? "ÚLTIMA PARTIDA" : "NINTENDO DS");
     ImGui::PopFont();
     ImGui::PushFont(strong, 46.f);
-    draw->AddText(ImVec2(a.x + px(32), a.y + px(54)), colors.ink, has_last ? last->name.c_str() : "Pokémon");
+    draw->AddText(ImVec2(a.x + px(32), a.y + px(54)), IM_COL32(240, 244, 250, 255), has_last ? last->name.c_str() : "Pokémon");
     ImGui::PopFont();
     ImGui::PushFont(regular, 19.f);
     const std::string sub = has_last ? std::string(game_of(last->edition)) + "  ·  " + (last->mode == Mode::Randomlocke ? "Randomlocke" : last->mode == Mode::Dualocke ? "Dualocke" : "Normal") +
