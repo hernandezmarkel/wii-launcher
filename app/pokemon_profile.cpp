@@ -1,3 +1,4 @@
+#include "ui_assets.h"
 #include "pokemon_view.h"
 
 #include <algorithm>
@@ -118,38 +119,82 @@ void PokemonUi::View::profile_settings() {
     }
 }
 
+static ImU32 type_color(const std::string& types) {
+    struct T { const char* name; ImU32 color; };
+    static const T table[] = {{"Eléctrico", IM_COL32(246, 214, 72, 255)}, {"Agua", IM_COL32(104, 176, 255, 255)}, {"Fuego", IM_COL32(255, 140, 90, 255)},
+        {"Fantasma", IM_COL32(176, 140, 255, 255)}, {"Bicho", IM_COL32(170, 220, 90, 255)}, {"Planta", IM_COL32(110, 220, 120, 255)},
+        {"Hada", IM_COL32(255, 150, 200, 255)}, {"Hielo", IM_COL32(140, 230, 240, 255)}, {"Normal", IM_COL32(190, 196, 210, 255)},
+        {"Lucha", IM_COL32(230, 110, 90, 255)}, {"Veneno", IM_COL32(190, 110, 220, 255)}, {"Tierra", IM_COL32(220, 180, 100, 255)},
+        {"Volador", IM_COL32(150, 180, 250, 255)}, {"Psíquico", IM_COL32(255, 120, 160, 255)}, {"Roca", IM_COL32(200, 180, 130, 255)},
+        {"Dragón", IM_COL32(120, 130, 250, 255)}, {"Siniestro", IM_COL32(160, 130, 120, 255)}, {"Acero", IM_COL32(170, 190, 210, 255)}};
+    for (const auto& t : table) if (types.rfind(t.name, 0) == 0) return t.color;
+    return IM_COL32(190, 196, 210, 255);
+}
+
 void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Permissions view) {
     ImGui::PushID(rival ? "equipo-rival" : "equipo-propio");
-    section(rival ? "Equipo del rival" : "Equipo actual");
-    if (profile.alias.empty()) body("No hay un equipo verificado disponible.");
-    else {
-        body((profile.alias + " · " + (profile.stale ? "Datos desactualizados" : profile.updated_at)).c_str(), false);
-        if (!profile.location.empty()) body((profile.location + " · " + profile.activity).c_str());
-        if (!profile.favorite.empty()) body(("Favorito: " + profile.favorite).c_str());
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    {
+        // Cabecera con banner: título, alias, medallas y tiempo.
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+        d->AddRectFilled(p, q, IM_COL32(18, 52, 56, 255), px(20));
+        ui::draw_cover(d, ui::image("banner_day"), ImVec2(p.x + width * 0.35f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 150));
+        d->AddRect(p, q, IM_COL32(48, 100, 96, 255), px(20), px(1));
+        ImGui::PushFont(strong, 30.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, rival ? "Equipo del rival" : "Equipo actual");
+        ImGui::PopFont();
+        std::string sub = profile.alias.empty() ? std::string("No hay un equipo verificado disponible.")
+                                                : profile.alias + "  ·  " + (profile.stale ? "Datos desactualizados" : profile.updated_at);
+        if (!profile.location.empty()) sub += "  ·  " + profile.location + "  ·  " + profile.activity;
+        ImGui::PushFont(regular, 16.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(230, 240, 245, 255), sub.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(width, px(106.f)));
     }
+    if (!profile.favorite.empty()) body(("Favorito: " + profile.favorite).c_str());
     auto& selected = rival ? rival_member : own_member;
     const bool visible = !rival || allowed(view, Visibility::Identity);
     if (rival && !visible) body("Equipo oculto por privacidad.");
     else {
-        const int columns = ImGui::GetContentRegionAvail().x > px(560) ? 3 : 2;
-        if (ImGui::BeginTable("##team", columns, ImGuiTableFlags_SizingStretchSame)) {
-            for (std::size_t i = 0; i < profile.team.size(); ++i) {
-                ImGui::PushID(static_cast<int>(i));
-                ImGui::TableNextColumn();
-                const auto& member = profile.team[i];
-                card("##member-slot", 0, [&] {
-                    caption(("Hueco " + std::to_string(i + 1)).c_str());
-                    const auto width = ImGui::GetContentRegionAvail().x;
-                    if (button(member ? member->species.c_str() : "Vacío", selected == static_cast<int>(i), member.has_value(), width))
-                        selected = static_cast<int>(i);
-                    if (member) {
-                        if (!member->nickname.empty()) body(member->nickname.c_str(), false);
-                        body(("Nv. " + std::to_string(member->level) + " · " + member->types).c_str());
-                    }
-                });
+        const float gap = px(16.f);
+        const float cw = (width - gap) * 0.5f, ch = px(112.f);
+        for (std::size_t i = 0; i < profile.team.size(); ++i) {
+            ImGui::PushID(static_cast<int>(i));
+            if (i % 2) ImGui::SameLine(0, gap);
+            const auto& member = profile.team[i];
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            ImGui::BeginDisabled(!member.has_value());
+            if (ImGui::Selectable("##miembro", false, ImGuiSelectableFlags_None, ImVec2(cw, ch))) { selected = static_cast<int>(i); tick_sound(); }
+            ImGui::EndDisabled();
+            const bool chosen = selected == static_cast<int>(i) && member;
+            const bool hot = ImGui::IsItemHovered() && member;
+            d->AddRectFilled(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.selection : hot ? colors.raised : colors.surface, px(18));
+            d->AddRect(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.accent : colors.edge, px(18), px(1));
+            const float cy = p.y + ch * 0.5f;
+            const ImU32 tone = member ? type_color(member->types) : colors.muted;
+            d->AddRectFilled(ImVec2(p.x + px(18), cy - px(30)), ImVec2(p.x + px(78), cy + px(30)), (tone & 0x00ffffffu) | (40u << 24), px(16));
+            d->AddCircleFilled(ImVec2(p.x + px(48), cy), px(11), tone);
+            if (!member) {
+                ImGui::PushFont(regular, 18.f);
+                d->AddText(ImVec2(p.x + px(96), cy - ImGui::GetFontSize() * 0.5f), colors.muted, ("Hueco " + std::to_string(i + 1) + "  ·  Vacío").c_str());
+                ImGui::PopFont();
                 ImGui::PopID();
+                continue;
             }
-            ImGui::EndTable();
+            ImGui::PushFont(strong, 21.f);
+            d->AddText(ImVec2(p.x + px(96), p.y + px(14)), colors.ink, (member->nickname.empty() ? member->species : member->nickname).c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(regular, 15.f);
+            d->AddText(ImVec2(p.x + px(96), p.y + px(42)), tone, (member->types + "  ·  Nv. " + std::to_string(member->level)).c_str());
+            const float bx0 = p.x + px(96), bx1 = p.x + cw - px(120);
+            const float frac = member->max_hp ? std::clamp(static_cast<float>(member->hp) / static_cast<float>(member->max_hp), 0.f, 1.f) : 0.f;
+            d->AddRectFilled(ImVec2(bx0, p.y + px(80)), ImVec2(bx1, p.y + px(88)), colors.raised, px(4));
+            d->AddRectFilled(ImVec2(bx0, p.y + px(80)), ImVec2(bx0 + (bx1 - bx0) * frac, p.y + px(88)), colors.accent, px(4));
+            d->AddText(ImVec2(bx1 + px(12), p.y + px(76)), colors.muted, (std::to_string(member->hp) + " / " + std::to_string(member->max_hp) + " PS").c_str());
+            ImGui::PopFont();
+            ui::icon(d, "derecha", ImVec2(p.x + cw - px(28), p.y + px(26)), px(20), colors.muted);
+            ImGui::PopID();
         }
         if (selected >= 0 && selected < 6) {
             const auto& member = profile.team[static_cast<std::size_t>(selected)];
