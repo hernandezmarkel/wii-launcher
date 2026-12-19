@@ -52,6 +52,8 @@ void PokemonUi::View::init_dual() {
             if (preview == "pvp") dual_tab = 2;
         }
         if (preview == "profile") screen = Screen::Profile;
+        if (preview == "profile-captures") { screen = Screen::Profile; profile_tab = 1; }
+        if (preview == "profile-graves") { screen = Screen::Profile; profile_tab = 2; }
     }
 #endif
 }

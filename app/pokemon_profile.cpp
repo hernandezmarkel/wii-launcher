@@ -411,29 +411,56 @@ void PokemonUi::View::medals(const ProfileSnapshot& profile) {
 }
 void PokemonUi::View::journal_page(const ProfileSnapshot& profile, bool cemetery) {
     ImGui::PushID(cemetery ? "journal-loss" : "journal-capture");
-    section(cemetery ? "Cementerio" : "Historial de capturas");
     std::vector<const Capture*> list;
     for (const auto& item : profile.captures)
         if (!item.pvp && item.fainted == cemetery) list.push_back(&item);
-    if (list.empty()) body(cemetery ? "No hay bajas visibles." : "No hay capturas visibles.");
-    if (!cemetery && !list.empty()) caption(("Última captura · " + list.front()->species).c_str(), colors.accent);
-    const int columns = ImGui::GetContentRegionAvail().x > px(490) ? 3 : 2;
-    if (ImGui::BeginTable("##journal", columns, ImGuiTableFlags_SizingStretchSame)) {
-        for (std::size_t index = 0; index < list.size(); ++index) {
-            const auto* item = list[index];
-            ImGui::PushID(static_cast<int>(index));
-            ImGui::TableNextColumn();
-            card("##entry", 0, [&] {
-                caption(cemetery ? "Baja" : "Captura");
-                body(item->species.c_str(), !cemetery);
-                body(item->date.c_str());
-                if (!item->origin.empty()) body(item->origin.c_str());
-            });
-            ImGui::PopID();
-        }
-        ImGui::EndTable();
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0, px(14)));
+    {
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+        d->AddRectFilled(p, q, cemetery ? IM_COL32(24, 26, 60, 255) : IM_COL32(18, 52, 56, 255), px(20));
+        ui::draw_cover(d, ui::image(cemetery ? "banner_night" : "banner_day"), ImVec2(p.x + width * 0.4f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
+        d->AddRect(p, q, cemetery ? IM_COL32(60, 64, 120, 255) : IM_COL32(48, 100, 96, 255), px(20), px(1));
+        ImGui::PushFont(strong, 30.f);
+        const std::string head = cemetery ? std::string("Bajas de la partida")
+            : list.empty() ? std::string("Historial de capturas") : "Última captura · " + list.front()->species;
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 16.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 240, 245, 255),
+            cemetery ? "Aquí se muestran los registros disponibles de tu aventura." : "Las capturas se ordenan de la más reciente a la más antigua.");
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(width, px(110.f)));
     }
+    if (list.empty()) { body(cemetery ? "No hay bajas visibles." : "No hay capturas visibles."); ImGui::PopID(); return; }
+    static const ImU32 tones[] = {IM_COL32(108, 241, 207, 255), IM_COL32(190, 160, 255, 255), IM_COL32(120, 190, 255, 255), IM_COL32(255, 200, 100, 255)};
+    const float rh = px(88.f);
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    d->AddRectFilled(p, ImVec2(p.x + width, p.y + rh * static_cast<float>(list.size())), colors.surface, px(20));
+    d->AddRect(p, ImVec2(p.x + width, p.y + rh * static_cast<float>(list.size())), colors.edge, px(20), px(1));
+    for (std::size_t index = 0; index < list.size(); ++index) {
+        const auto* item = list[index];
+        ImGui::PushID(static_cast<int>(index));
+        const ImVec2 r(p.x, p.y + rh * static_cast<float>(index));
+        ImGui::SetCursorScreenPos(r);
+        ImGui::Dummy(ImVec2(width, rh));
+        if (index) d->AddLine(ImVec2(r.x + px(18), r.y), ImVec2(r.x + width - px(18), r.y), colors.edge);
+        const ImU32 tone = tones[index % 4];
+        d->AddRectFilled(ImVec2(r.x + px(18), r.y + px(22)), ImVec2(r.x + px(62), r.y + px(66)), colors.raised, px(12));
+        ui::icon(d, "semilla", ImVec2(r.x + px(40), r.y + px(44)), px(24), tone);
+        ImGui::PushFont(strong, 19.f);
+        d->AddText(ImVec2(r.x + px(78), r.y + px(18)), colors.ink, item->species.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 15.f);
+        std::string sub = item->origin;
+        if (!item->date.empty()) sub += (sub.empty() ? "" : "  ·  ") + item->date;
+        d->AddText(ImVec2(r.x + px(78), r.y + px(48)), colors.muted, sub.c_str());
+        ImGui::PopFont();
+        ImGui::PopID();
+    }
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + rh * static_cast<float>(list.size())));
+    ImGui::Dummy(ImVec2(width, px(8)));
     ImGui::PopID();
 }
-
 }  // namespace wl
