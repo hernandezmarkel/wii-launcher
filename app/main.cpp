@@ -951,13 +951,6 @@ void page_header(App& app, const char* title, const char* back = nullptr, bool* 
     ImGui::SetCursorScreenPos(ImVec2(o.x, o.y + px(90)));
 }
 
-void info_row(const char* label, const std::string& value, ImU32 color) {
-    ImGui::SetCursorPosX(px(22));
-    text(g_regular, 13, P.faint, label);
-    ImGui::SameLine(px(190));
-    text(g_regular, 13, color, value.c_str());
-}
-
 void open_room(App& app, bool host);
 void leave_room(App& app);
 void open_mods(App& app);
@@ -1365,8 +1358,8 @@ void detail_row(ImDrawList* d, ImVec2 p, float w, const char* icon, ImU32 icon_c
 // ---------------------------------------------------------------- piezas de lista del diseño
 
 void card_bg(ImDrawList* d, ImVec2 p, float w, float h, ImU32 fill = 0) {
-    d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), fill ? fill : P.card, px(20));
-    d->AddRect(p, ImVec2(p.x + w, p.y + h), P.line, px(20));
+    d->AddRectFilled(p, ImVec2(p.x + w, p.y + px(h)), fill ? fill : P.card, px(20));
+    d->AddRect(p, ImVec2(p.x + w, p.y + px(h)), P.line, px(20));
 }
 
 // Interruptor del diseño (44 x 25). Devuelve true al cambiarlo.

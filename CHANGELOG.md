@@ -6,6 +6,8 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 
 ## [Sin publicar]
 
+- Nuevo diseño del launcher: barra lateral por secciones, cabecera con la sesión, biblioteca y fichas de juego, salas, ajustes, cuenta, mods, avisos y portada e inicio de Pokémon. Mismas funciones que antes.
+
 ## [1.1.0-beta.3.6.27] - 2026-12-18
 
 - Arreglo: al elegir un Pokémon de las cajas en un intercambio con NPC, la pantalla se quedaba en blanco y el juego se bloqueaba. Ahora el campo se recupera y el intercambio sigue.
