@@ -1207,18 +1207,23 @@ void PokemonUi::View::pkhex_bag() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
     std::string error;
-    if (ImGui::BeginTabBar("##bolsillos")) {
-        for (int p = 0; p < 5; ++p) {
+    info_banner("paquete", "Objetos", "Cantidades y objetos de cada bolsillo de la mochila.");
+    for (int q = 0; q < 5; ++q) {
+        if (q) ImGui::SameLine();
+        if (button(se::bag_pockets()[static_cast<std::size_t>(q)].name, k.pocket == q)) { k.pocket = q; k.add_item = 0; }
+    }
+    ImGui::Spacing();
+    {
+        {
+            const int p = std::clamp(k.pocket, 0, 4);
             const auto& pocket = se::bag_pockets()[static_cast<std::size_t>(p)];
-            if (!ImGui::BeginTabItem(pocket.name)) continue;
-            if (k.pocket != p) { k.pocket = p; k.add_item = 0; }
             const bool key = pocket.kind == se::Pocket::Key;
             if (key) {
                 toggle_row("Editar objetos clave (avanzado)", &k.key_items);
                 if (k.key_items) status("Quitar o añadir objetos clave puede bloquear la historia. No cambia eventos ya ocurridos.", true);
             }
             const auto entries = k.session.bag(p);
-            if (ImGui::BeginTable("##bolsa", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            if (ImGui::BeginTable("##bolsa", 3, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
                 for (const auto& e : entries) {
                     ImGui::PushID(e.index);
                     ImGui::TableNextRow();
@@ -1270,9 +1275,7 @@ void PokemonUi::View::pkhex_bag() {
                     caption("Megapiedra de la expansión: el Pokémon compatible megaevoluciona al llevarla.");
                 if (k.add_item > 671) caption("Objeto ampliado: se guarda con su ID real; el registro de «espacio libre» del juego solo llega al 671.");
             }
-            ImGui::EndTabItem();
         }
-        ImGui::EndTabBar();
     }
 }
 
