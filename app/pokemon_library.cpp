@@ -431,9 +431,7 @@ void PokemonUi::View::toggle_favorite() {
 }
 
 void PokemonUi::View::edition() {
-    if (button("Volver a biblioteca")) go(Screen::Library);
     caption(game().region, colors.accent);
-    heading(game().name, 30);
     if (button(favorites[edition_index] ? "Quitar de favoritas" : "Fijar en inicio")) toggle_favorite();
     if (!game().pilot) {
         section("Próximamente", "Esta edición aún no tiene un port disponible en el launcher.");
@@ -1050,7 +1048,6 @@ bool PokemonUi::View::create_slot(Mode mode, const std::string& rival) {
 
 void PokemonUi::View::saves() {
     const bool edition_only = screen == Screen::Edition;
-    if (!edition_only) heading("Partidas");
     body("Un hueco normal y otro Randomlocke activo por edición. Cada Dualocke activa tiene su propio rival.");
     if (button("Nueva partida", true, !edition_only || game().pilot)) {
         if (!game().pilot) edition_index = 0;

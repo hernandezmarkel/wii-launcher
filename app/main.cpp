@@ -819,6 +819,7 @@ void sidebar(App& app, float height) {
         }
         case Page::Pokemon: {
             const auto items = app.pokemon.nav_entries();
+            if (items[0].selected) { sidebar_library(app, height); break; }
             std::vector<SideEntry> entries;
             for (const auto& it : items) entries.push_back({it.label, it.icon, it.selected});
             const int c = side_context("Pokémon", "Nintendo DS", "partidas", entries, "Biblioteca", height);

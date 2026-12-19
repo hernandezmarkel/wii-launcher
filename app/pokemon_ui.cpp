@@ -1,4 +1,5 @@
 #include "pokemon_view.h"
+#include "ui_assets.h"
 #include <SDL3/SDL.h>
 #include <cstdlib>
 
@@ -99,19 +100,25 @@ bool PokemonUi::busy() const {
 std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
     using S = View::Screen;
     const auto& v = *view_;
-    std::vector<NavEntry> out{
+    std::vector<NavEntry> out;
+    if (v.screen == S::Edition && v.game().pilot) {
+        out = {{0, "Inicio", "jugar", false},
+               {1, "Biblioteca", "ediciones", false},
+               {10, "InstalaciÃ³n", "instalar", v.detail_tab == 0},
+               {11, "Pantallas y controles", "opciones", v.detail_tab == 1},
+               {2, "Partidas", "partidas", v.detail_tab == 2},
+               {12, "EstadÃ­sticas", "torre", v.detail_tab == 3},
+               {13, "Novedades", "bandera", v.detail_tab == 4},
+               {5, "Apariencia", "apariencia", false}};
+        return out;
+    }
+    out = {
         {0, "Inicio", "jugar", v.screen == S::Home},
-        {1, "Biblioteca", "ediciones", v.screen == S::Library},
+        {1, "Biblioteca", "ediciones", v.screen == S::Library || v.screen == S::Edition},
         {2, "Partidas", "partidas", v.screen == S::Saves || v.screen == S::NewGame || v.screen == S::Random || v.screen == S::Dual},
         {3, "PKHeX", "editar", v.screen == S::Editor},
         {4, "Perfil", "perfil", v.screen == S::Profile},
         {5, "Apariencia", "apariencia", v.screen == S::Appearance}};
-    if (v.screen == S::Edition && v.game().pilot) {
-        out.push_back({10, "Instalación", "instalar", v.detail_tab == 0});
-        out.push_back({11, "Pantallas y controles", "opciones", v.detail_tab == 1});
-        out.push_back({12, "Estadísticas", "torre", v.detail_tab == 3});
-        out.push_back({13, "Novedades", "bandera", v.detail_tab == 4});
-    }
     return out;
 }
 void PokemonUi::nav_go(int id) {
@@ -120,7 +127,10 @@ void PokemonUi::nav_go(int id) {
     switch (id) {
         case 0: v.go(S::Home); break;
         case 1: v.go(S::Library); break;
-        case 2: v.go(S::Saves); break;
+        case 2:
+            if (v.screen == S::Edition) { v.detail_tab = 2; v.notice.clear(); }
+            else v.go(S::Saves);
+            break;
         case 3: v.go(S::Editor); break;
         case 4: v.go(S::Profile); break;
         case 5: v.go(S::Appearance); break;
@@ -160,7 +170,7 @@ PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
         {ImGuiCol_CheckMark, c.accent}, {ImGuiCol_NavCursor, c.accent}, {ImGuiCol_SliderGrab, c.accent},
         {ImGuiCol_PlotHistogram, c.accent}}) ImGui::PushStyleColor(slot, tint(value));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(scaled(22), scaled(10)));
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(scaled(10), scaled(compact ? 5 : 7)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(scaled(18), scaled(compact ? 8 : 12)));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(scaled(8), scaled(compact ? 5 : 8)));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, scaled(18));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, scaled(12));
@@ -396,33 +406,70 @@ void PokemonUi::View::pixel_scene(ImDrawList* draw, ImVec2 pos, ImVec2 size, boo
     draw->PopClipRect();
 }
 
+static const char* game_of(const std::string& id) {
+    const auto* e = pokemon::find_edition(id);
+    return e ? e->name : "";
+}
+
 void PokemonUi::View::home() {
+    using namespace pokemon;
+    auto* draw = ImGui::GetWindowDrawList();
     const float width = ImGui::GetContentRegionAvail().x;
-    card("##hero", compact ? 155.f : 185.f, [&] {
-        const auto pos = ImGui::GetCursorScreenPos() - ImGui::GetStyle().WindowPadding;
-        const auto size = ImGui::GetWindowSize();
-        const float art_width = std::min(size.x * .44f, px(362.f));
-        pixel_scene(ImGui::GetWindowDrawList(), ImVec2(pos.x + size.x - art_width, pos.y), ImVec2(art_width, size.y), false);
-        ImGui::GetWindowDrawList()->AddRectFilledMultiColor(ImVec2(pos.x + size.x - art_width, pos.y),
-            ImVec2(pos.x + size.x - art_width + px(36), pos.y + size.y), colors.surface,
-            colors.surface & 0x00ffffffu, colors.surface & 0x00ffffffu, colors.surface);
-        caption(regional[region], colors.accent);
-        heading("Pokémon", 34);
-        body("Tu biblioteca de aventuras de Nintendo DS.");
-        ImGui::Spacing();
-        if (button("Ver biblioteca", true)) go(Screen::Library);
-    }, width);
-    section("Tus partidas");
-    bool any = continue_card();
+    const auto last = std::find_if(slots.begin(), slots.end(), [&](const SaveSlot& s) { return s.id == last_slot && s.state == SlotState::Active; });
+    const bool has_last = last != slots.end();
+    // Héroe: portada con degradado a la izquierda, etiqueta, título y acciones.
+    const float hero_h = px(compact ? 230.f : 267.f);
+    const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + width, a.y + hero_h);
+    draw->AddRectFilled(a, b, IM_COL32(9, 19, 42, 255), px(22));
+    ui::draw_cover(draw, ui::image("cover_pokemon"), a, b, px(22), 1.0f);
+    draw->AddRect(a, b, IM_COL32(48, 60, 92, 255), px(22), px(1));
+    ui::icon(draw, "bandera", ImVec2(a.x + px(46), a.y + px(36)), px(20), colors.accent);
+    ImGui::PushFont(strong, 15.f);
+    draw->AddText(ImVec2(a.x + px(66), a.y + px(27)), colors.accent, has_last ? "ÚLTIMA PARTIDA" : "NINTENDO DS");
+    ImGui::PopFont();
+    ImGui::PushFont(strong, 46.f);
+    draw->AddText(ImVec2(a.x + px(32), a.y + px(54)), colors.ink, has_last ? last->name.c_str() : "Pokémon");
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 19.f);
+    const std::string sub = has_last ? std::string(game_of(last->edition)) + "  ·  " + (last->mode == Mode::Randomlocke ? "Randomlocke" : last->mode == Mode::Dualocke ? "Dualocke" : "Normal") +
+                                           "  ·  " + std::to_string(last->medals) + " medallas"
+                                     : std::string("Tu biblioteca de aventuras de Nintendo DS.");
+    draw->AddText(ImVec2(a.x + px(32), a.y + px(116)), IM_COL32(230, 235, 245, 255), sub.c_str());
+    ImGui::PopFont();
+    ImGui::SetCursorScreenPos(ImVec2(a.x + px(32), a.y + hero_h - px(78)));
+    if (has_last) {
+        if (button("Continuar", true, true, px(150))) {
+            if (const auto* e = find_edition(last->edition)) {
+                edition_index = static_cast<std::size_t>(e - editions.data());
+                slot_id = last->id;
+                save_filter = 0;
+                go(Screen::Saves);
+            }
+        }
+        ImGui::SameLine();
+        if (button("Nueva partida", false, true, px(170))) {
+            if (!game().pilot) edition_index = 0;
+            go(Screen::NewGame);
+        }
+    } else if (button("Ver biblioteca", true, true, px(190))) {
+        go(Screen::Library);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(a.x, b.y));
+    ImGui::Dummy(ImVec2(width, px(18)));
+
+    // Partidas fijadas y ediciones favoritas (misma lógica de siempre).
+    bool any_pinned = false;
     for (std::size_t i = 0; i < favorites.size(); ++i) {
         if (!favorites[i]) continue;
-        any = true;
+        if (!any_pinned) { heading("Tus partidas", 25.f); any_pinned = true; }
         ImGui::PushID(static_cast<int>(i));
         if (button(pokemon::editions[i].name)) choose_edition(i);
         ImGui::PopID();
+        ImGui::SameLine();
     }
     for (const auto& slot : slots) {
-        if (!slot.pinned || slot.state != pokemon::SlotState::Active || slot.id == last_slot) continue;
+        if (!slot.pinned || slot.state != SlotState::Active || slot.id == last_slot) continue;
+        if (!any_pinned) { heading("Tus partidas", 25.f); any_pinned = true; }
         ImGui::PushID(slot.id.c_str());
         if (button(slot.name.c_str())) {
             slot_id = slot.id;
@@ -430,86 +477,159 @@ void PokemonUi::View::home() {
             go(Screen::Saves);
         }
         ImGui::PopID();
-        any = true;
+        ImGui::SameLine();
     }
-    if (!any) body("Aquí aparecerán las partidas que puedas continuar y las ediciones que fijes.");
-    if (button("Abrir Dualocke")) {
-        if (!game().pilot) edition_index = 0;
-        open_dual();
+    if (any_pinned) ImGui::NewLine();
+
+    // Ediciones
+    const ImVec2 hp = ImGui::GetCursorScreenPos();
+    heading("Ediciones", 25.f);
+    {
+        ImGui::PushFont(strong, 17.f);
+        const char* label = "Ver todas";
+        const float tw = ImGui::CalcTextSize(label).x + px(30);
+        ImGui::SetCursorScreenPos(ImVec2(hp.x + width - tw, hp.y + px(5)));
+        ImGui::PushStyleColor(ImGuiCol_Text, colors.accent);
+        ImGui::TextUnformatted(label);
+        ImGui::PopStyleColor();
+        ui::icon(draw, "ir", ImVec2(hp.x + width - px(10), hp.y + px(17)), px(20), colors.accent);
+        ImGui::SetCursorScreenPos(ImVec2(hp.x + width - tw, hp.y));
+        if (ImGui::InvisibleButton("##ver-todas", ImVec2(tw, px(34)))) go(Screen::Library);
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(hp.x, hp.y + px(40)));
     }
-    section("Ediciones piloto");
-    tiles(0, 2, "Teselia · Segunda aventura");
+    tiles(0, 2, nullptr);
+
+    // Accesos
+    ImGui::Dummy(ImVec2(0, px(14)));
+    const ImVec2 lp = ImGui::GetCursorScreenPos();
+    draw->AddLine(lp, ImVec2(lp.x + width, lp.y), colors.edge);
+    struct Link { const char* label; const char* icon; };
+    const Link links[] = {{"Mis partidas", "partidas"}, {"Perfil", "perfil"}, {"PKHeX", "editar"}, {"Dualocke", "grupo"}};
+    const float lw = width / 4.f;
+    for (int i = 0; i < 4; ++i) {
+        const ImVec2 p(lp.x + lw * (float)i, lp.y + px(10));
+        ImGui::SetCursorScreenPos(p);
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("##link", ImVec2(lw, px(52)))) {
+            tick_sound();
+            if (i == 0) go(Screen::Saves);
+            else if (i == 1) go(Screen::Profile);
+            else if (i == 2) go(Screen::Editor);
+            else {
+                if (!game().pilot) edition_index = 0;
+                open_dual();
+            }
+        }
+        ImGui::PopID();
+        const float cy = p.y + px(26);
+        ui::icon(draw, links[i].icon, ImVec2(p.x + px(22), cy), px(24), i == 0 ? colors.accent : IM_COL32(120, 182, 255, 255));
+        ImGui::PushFont(strong, 18.f);
+        draw->AddText(ImVec2(p.x + px(44), cy - ImGui::GetFontSize() * 0.5f), ImGui::IsItemHovered() ? colors.accent : colors.ink, links[i].label);
+        ImGui::PopFont();
+        ui::icon(draw, "derecha", ImVec2(p.x + lw - px(26), cy), px(20), colors.muted);
+        if (i) draw->AddLine(ImVec2(p.x, p.y + px(8)), ImVec2(p.x, p.y + px(44)), colors.edge);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(lp.x, lp.y + px(70)));
+    ImGui::Dummy(ImVec2(width, px(4)));
 }
 
+static const char* first_word(const char* region) { return region; }
+
 void PokemonUi::View::tiles(std::size_t first, std::size_t count, const char* label) {
-    caption(label);
+    // Cuadrícula del diseño: grandes (con estado) para las ediciones disponibles, pequeñas para las próximas.
+    static const char* carts[] = {"cart_blanco_2", "cart_negro_2", "cart_diamante", "cart_perla", "cart_platino", "cart_oro", "cart_plata", "cart_negro", "cart_blanco"};
+    const bool big = pokemon::editions[first].pilot;
+    const std::size_t columns = big ? 2 : 3;
+    if (label && *label) caption(label);
     const float available = ImGui::GetContentRegionAvail().x;
-    const float gap = ImGui::GetStyle().ItemSpacing.x;
-    const float width = (available - gap * static_cast<float>(count - 1)) / static_cast<float>(count);
+    const float gap = px(big ? 32.f : 14.f);
+    const float width = (available - gap * static_cast<float>(columns - 1)) / static_cast<float>(columns);
+    const float height = big ? 94.f : 68.f;
     for (std::size_t i = first; i < first + count; ++i) {
-        if (i != first) ImGui::SameLine();
+        const std::size_t k = i - first;
+        if (k % columns) ImGui::SameLine(0, gap);
         const auto& edition = pokemon::editions[i];
         ImGui::PushID(edition.id);
-        card("##edition-card", compact ? 68.f : 76.f, [&] {
-            const ImVec2 start = ImGui::GetCursorScreenPos();
-            if (ImGui::Selectable("##abrir-edicion", false, ImGuiSelectableFlags_None, ImVec2(0, px(compact ? 39 : 43)))) {
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+        card("##edition-card", height, [&] {
+            const ImVec2 origin = ImGui::GetWindowPos();
+            ImGui::SetCursorScreenPos(origin);
+            if (ImGui::InvisibleButton("##abrir-edicion", ImVec2(width, px(height)))) {
                 tick_sound();
                 choose_edition(i);
             }
             const bool hovered = ImGui::IsItemHovered() || ImGui::IsItemFocused();
             auto* draw = ImGui::GetWindowDrawList();
-            const float x = start.x + px(7), y = start.y + px(6);
-            draw->AddRectFilled(ImVec2(x, y), ImVec2(x + px(34), y + px(34)), colors.selection, px(6));
-            const auto accent = color(edition.color);
-            float shift = 0.f;
-            if (!reduced && !system_reduced) {
-                const double now = ImGui::GetTime();
-                if (tile_focus[i] != hovered) {
-                    tile_focus[i] = hovered;
-                    tile_motion[i] = now;
-                    animate_until = now + 0.16;
-                }
-                if (tile_motion[i] > 0.0) {
-                    const float t = std::clamp(static_cast<float>((now - tile_motion[i]) / 0.14), 0.f, 1.f);
-                    const float ease = (1.f - t) * (1.f - t);
-                    shift = std::round(px(3) * (hovered ? 1.f - ease : ease));
-                }
+            if (hovered) draw->AddRectFilled(origin, ImVec2(origin.x + width, origin.y + px(height)), IM_COL32(255, 255, 255, 8), px(18));
+            const float cy = origin.y + px(height) * 0.5f;
+            const float cart = px(big ? 74.f : 44.f);
+            if (const ui::Image* img = ui::image(carts[i])) {
+                const float h = cart, w = cart * ((float)img->w / (float)img->h);
+                ui::draw(draw, img, ImVec2(origin.x + px(big ? 36.f : 28.f), cy - h * 0.5f), ImVec2(origin.x + px(big ? 36.f : 28.f) + w, cy + h * 0.5f));
             }
-            draw->AddRectFilled(ImVec2(x + px(10), y + px(10) - shift), ImVec2(x + px(24), y + px(24) - shift), accent);
-            draw->AddRectFilled(ImVec2(x + px(14), y + px(6) - shift), ImVec2(x + px(20), y + px(28) - shift), accent);
-            draw->AddRectFilled(ImVec2(x + px(17), y + px(12) - shift), ImVec2(x + px(23), y + px(17) - shift), colors.surface);
-            ImGui::PushFont(strong, 17.f);
-            draw->AddText(ImVec2(start.x + px(52), start.y + px(3)), colors.ink, edition.name);
+            const float tx = origin.x + px(big ? 114.f : 88.f);
+            ImGui::PushFont(strong, big ? 24.f : 19.f);
+            const float th = ImGui::GetFontSize();
+            draw->AddText(ImVec2(tx, cy - th - px(2)), colors.ink, edition.name);
             ImGui::PopFont();
-            ImGui::PushFont(regular, 12.f);
-            draw->AddText(ImVec2(start.x + px(52), start.y + px(25)), edition.pilot ? colors.accent : colors.muted,
-                edition.pilot ? "Edición piloto" : "Próximamente");
+            const char* sub = edition.pilot ? "Listo para jugar" : first_word(edition.region);
+            ImGui::PushFont(regular, big ? 18.f : 15.f);
+            draw->AddText(ImVec2(tx, cy + px(3)), edition.pilot ? colors.accent : colors.muted, sub);
             ImGui::PopFont();
+            ui::icon(draw, "derecha", ImVec2(origin.x + width - px(30), cy), px(22), colors.muted);
         }, width);
+        ImGui::PopStyleVar();
         ImGui::PopID();
     }
 }
 
 void PokemonUi::View::library() {
-    heading("Biblioteca");
-    ImGui::InputTextWithHint("##buscar-edicion", "Buscar edición o región", edition_search.data(), edition_search.size());
-    ImGui::Spacing();
+    {
+        const float x = ImGui::GetCursorScreenPos().x;
+        const float w = ImGui::GetContentRegionAvail().x;
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, colors.surface);
+        ImGui::PushStyleColor(ImGuiCol_Border, colors.edge);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(54), px(15)));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(16));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.f);
+        ImGui::PushFont(regular, 18.f);
+        ImGui::SetNextItemWidth(w);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImGui::InputTextWithHint("##buscar-edicion", "Buscar edición o región", edition_search.data(), edition_search.size());
+        const float h = ImGui::GetItemRectSize().y;
+        ImGui::PopFont();
+        ImGui::PopStyleVar(3);
+        ImGui::PopStyleColor(2);
+        ui::icon(ImGui::GetWindowDrawList(), "buscar", ImVec2(x + px(30), p.y + h * 0.5f), px(24), colors.muted);
+    }
+    ImGui::Dummy(ImVec2(0, px(10)));
     bool any = false;
-    const auto group = [&](std::size_t first, std::size_t count, const char* label) {
-        const auto from = pokemon::editions.begin() + static_cast<std::ptrdiff_t>(first);
-        const auto to = from + static_cast<std::ptrdiff_t>(count);
-        if (std::any_of(from, to, [&](const auto& edition) {
-            return matches(std::string(edition.name) + " " + edition.region, edition_search.data());
-        })) {
-            tiles(first, count, label);
+    const auto matching = [&](std::size_t first, std::size_t count) {
+        return std::any_of(pokemon::editions.begin() + static_cast<std::ptrdiff_t>(first), pokemon::editions.begin() + static_cast<std::ptrdiff_t>(first + count),
+            [&](const auto& edition) { return matches(std::string(edition.name) + " " + edition.region, edition_search.data()); });
+    };
+    if (matching(0, 2)) {
+        const ImVec2 hp = ImGui::GetCursorScreenPos();
+        heading("Disponibles", 25.f);
+        {
+            ImGui::PushFont(strong, 18.f);
+            const char* reg = regional[region];
+            ImGui::GetWindowDrawList()->AddText(ImVec2(hp.x + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(reg).x, hp.y + px(6)), colors.accent, reg);
+            ImGui::PopFont();
+        }
+        tiles(0, 2, nullptr);
+        any = true;
+    }
+    if (matching(2, 7)) {
+        ImGui::Dummy(ImVec2(0, px(14)));
+        heading("Próximamente", 25.f);
+        for (std::size_t first = 2; first < 9; first += 3) {
+            const std::size_t count = std::min<std::size_t>(3, 9 - first);
+            tiles(first, count, nullptr);
             any = true;
         }
-    };
-    group(0, 2, "Teselia · Blanco 2 y Negro 2");
-    group(2, 2, "Sinnoh · Diamante y Perla");
-    group(4, 1, "Sinnoh · Platino");
-    group(5, 2, "Johto · HeartGold y SoulSilver");
-    group(7, 2, "Teselia · Negro y Blanco");
+    }
     if (!any) body("No hay ediciones que coincidan con la búsqueda.");
 }
 
