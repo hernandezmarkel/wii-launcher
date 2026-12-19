@@ -2312,55 +2312,87 @@ void mods_explore_tab(App& app, const ModsSnapshot& m, float x0, float width) {
     };
     if (m.has_detail) {
         const mods::CatalogDetail& d = m.detail;
-        ImGui::SetCursorPosX(x0);
-        ImGui::BeginChild("##detail", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
-        ImGui::SetCursorPos(ImVec2(px(22), px(18)));
-        text(g_semibold, 17, P.text, d.item.name.c_str(), width - px(44));
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 13, P.dim, ("de " + d.item.author + " · " + d.item.category +
-            (d.item.version.empty() ? "" : " · versión " + d.item.version) +
-            (installed(d.item.id) ? " · Instalado" : "")).c_str(), width - px(44));
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 12.5f, P.faint, ("Licencia: " + (d.license.empty() ? std::string("no indicada") : d.license)).c_str(), width - px(44));
-        if (!d.description.empty()) {
-            ImGui::SetCursorPosX(px(22));
-            text(g_regular, 13, P.dim, d.description.substr(0, 500).c_str(), width - px(44));
-        }
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 12, P.faint, "Los datos de la ficha vienen del autor y de GameBanana: no prueban que el mod sea seguro ni que funcione. "
-                                     "El launcher lo comprueba él mismo antes y después de descargar.", width - px(44));
-        for (size_t i = 0; i < d.files.size(); ++i) {
+        const ImVec2 fo = ImGui::GetCursorScreenPos();
+        ImDrawList* fd = ImGui::GetWindowDrawList();
+        // Cabecera azul: nombre, versión, autor, categoría y licencia.
+        fd->AddRectFilled(fo, ImVec2(fo.x + width, fo.y + px(83)), IM_COL32(20, 38, 59, 255), px(20));
+        ui::icon(fd, "paquete", ImVec2(fo.x + px(36), fo.y + px(41)), px(26), P.info);
+        ImGui::PushFont(g_semibold, 20);
+        const std::string head = d.item.name + (d.item.version.empty() ? "" : "  ·  " + d.item.version);
+        fd->AddText(ImVec2(fo.x + px(66), fo.y + px(13)), P.info, head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(g_regular, 15.5f);
+        const std::string meta = d.item.author + "  ·  " + d.item.category + "  ·  " + (d.license.empty() ? std::string("Licencia no indicada") : "Licencia " + d.license) +
+                                 (installed(d.item.id) ? "  ·  Instalado" : "");
+        fd->AddText(ImVec2(fo.x + px(66), fo.y + px(46)), P.text, meta.c_str());
+        ImGui::PopFont();
+        const float rh = 82.0f;
+        const size_t n = d.files.size();
+        const float card_h = rh * (float)(n * 2 + 2);
+        const ImVec2 c0(fo.x, fo.y + px(105));
+        card_bg(fd, c0, width, card_h);
+        ImVec2 p = c0;
+        int first_ok = -1;
+        auto line = [&](const char* id, const char* title, const std::string& sub, bool last) {
+            const float cy = p.y + px(rh) * 0.5f;
+            ImGui::PushFont(g_semibold, 18);
+            fd->AddText(ImVec2(p.x + px(32), sub.empty() ? cy - ImGui::GetFontSize() * 0.5f : cy - ImGui::GetFontSize() - px(1)), P.text, title);
+            ImGui::PopFont();
+            if (!sub.empty()) {
+                ImGui::PushFont(g_regular, 15);
+                fd->AddText(ImVec2(p.x + px(32), cy + px(3)), P.dim, sub.c_str());
+                ImGui::PopFont();
+            }
+            if (!last) fd->AddLine(ImVec2(p.x + px(20), p.y + px(rh)), ImVec2(p.x + width - px(20), p.y + px(rh)), P.line);
+            (void)id;
+        };
+        for (size_t i = 0; i < n; ++i) {
             const mods::CatalogFile& f = d.files[i];
             ImGui::PushID((int)i);
             ImU32 vc = P.warn;
             const char* vt = i < m.checks.size() ? verdict_text(m.checks[i], vc) : "—";
-            ImGui::SetCursorPosX(px(22));
             const std::string version = d.version_for(f);
-            text(g_semibold, 13.5f, P.text, (f.name + (version.empty() ? "" : " · " + version) + " · " +
-                human_size(f.size) + " · antivirus de GameBanana: " + (f.av_result.empty() ? "?" : f.av_result)).c_str(), width - px(44));
-            ImGui::SetCursorPosX(px(34));
+            const bool installable = i < m.checks.size() && m.checks[i].verdict != mods::QuickVerdict::Incompatible && m.checks[i].reason.find(".7z") == std::string::npos;
+            if (installable && first_ok < 0) first_ok = (int)i;
+            line("f", "Archivo", f.name + (version.empty() ? "" : "  ·  " + version) + "  ·  antivirus de GameBanana: " + (f.av_result.empty() ? "?" : f.av_result), false);
+            row_value(p, width, rh, human_size(f.size).c_str(), P.dim, false);
+            p.y += px(rh);
             std::string why = i < m.checks.size() ? m.checks[i].reason : "";
-            if (i < m.checks.size() && m.checks[i].files) why = "cambia " + std::to_string(m.checks[i].files) + " archivo(s) de tu disco";
-            text(g_regular, 13, vc, (std::string(vt) + (why.empty() ? "" : ": " + why)).c_str(), width - px(56));
-            bool installable = i < m.checks.size() && m.checks[i].verdict != mods::QuickVerdict::Incompatible && m.checks[i].reason.find(".7z") == std::string::npos;
-            ImGui::SetCursorPosX(px(34));
-            if (app.consent_file == f.id) {
-                text(g_regular, 13, P.warn, ("¿Descargar «" + f.name + "» (" + human_size(f.size) + ") desde gamebanana.com? Se comprobará y te pediré confirmación antes de instalar.").c_str(), width - px(56));
-                ImGui::SetCursorPosX(px(34));
-                if (button("Sí, descargar", Btn::Primary, !m.busy, px(160))) { app.mods->download_file(d.item.id, f.id); app.consent_file = 0; }
-                ImGui::SameLine();
-                if (button("No", Btn::Ghost, true, px(70))) app.consent_file = 0;
-            } else if (button("Descargar y revisar", Btn::Secondary, installable && !m.busy, px(200), "Este archivo no se puede instalar en este port.")) {
-                app.consent_file = f.id;
+            if (i < m.checks.size() && m.checks[i].files) why = "Se modificarán " + std::to_string(m.checks[i].files) + " archivo(s) al abrir el juego.";
+            line("c", "Compatibilidad", why, false);
+            row_pill(p, width, rh, vt, vc == P.warn ? "alerta" : "sesion_activa", vc);
+            if (n > 1) {
+                ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 190 + 150), p.y + px((rh - 44) / 2)));
+                if (app.consent_file != f.id && button("Descargar y revisar", Btn::Secondary, installable && !m.busy, px(190), "Este archivo no se puede instalar en este port.")) app.consent_file = f.id;
             }
+            p.y += px(rh);
             ImGui::PopID();
         }
-        ImGui::SetCursorPosX(px(22));
-        if (button("Abrir página", Btn::Ghost, true, px(150))) SDL_OpenURL(d.item.profile_url.c_str());
-        ImGui::SameLine();
-        if (button("‹ Volver a la lista", Btn::Ghost, true, px(190))) { app.mods->close_detail(); app.consent_file = 0; }
-        ImGui::Dummy(ImVec2(0, px(12)));
-        ImGui::EndChild();
+        line("a", "Información del autor", "La ficha no garantiza que el archivo sea seguro o funcione.", false);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 160), p.y + px((rh - 44) / 2)));
+        if (button("Abrir página", Btn::Secondary, true, px(160))) SDL_OpenURL(d.item.profile_url.c_str());
+        p.y += px(rh);
+        line("v", "Verificación", "El launcher revisa el paquete antes y después de descargar.", true);
+        row_value(p, width, rh, "Al descargar", P.dim, false);
+        ImGui::SetCursorScreenPos(ImVec2(c0.x, c0.y + px(card_h + 14)));
+        if (!d.description.empty()) text(g_regular, 14.5f, P.dim, d.description.substr(0, 500).c_str(), width);
+        // Confirmación de descarga (pide permiso antes de salir a internet).
+        for (const auto& f : d.files) {
+            if (app.consent_file != f.id) continue;
+            text(g_regular, 15, P.warn, ("¿Descargar «" + f.name + "» (" + human_size(f.size) + ") desde gamebanana.com? Se comprobará y te pediré confirmación antes de instalar.").c_str(), width);
+            if (button("Sí, descargar", Btn::Primary, !m.busy, px(170))) { app.mods->download_file(d.item.id, f.id); app.consent_file = 0; }
+            ImGui::SameLine();
+            if (button("No", Btn::Secondary, true, px(90))) app.consent_file = 0;
+        }
+        const float fy = page_footer(fo, width, 0);
+        float bx = fo.x + width - px(250);
+        ImGui::SetCursorScreenPos(ImVec2(bx, fy + px(18)));
+        if (button("Descargar y revisar", Btn::Primary, first_ok >= 0 && !m.busy, px(250), "Este archivo no se puede instalar en este port.", "instalar") && first_ok >= 0)
+            app.consent_file = d.files[(size_t)first_ok].id;
+        ImGui::SetCursorScreenPos(ImVec2(bx - px(10 + 210), fy + px(18)));
+        if (button("Volver a la lista", Btn::Secondary, true, px(210))) { app.mods->close_detail(); app.consent_file = 0; }
+        ImGui::SetCursorScreenPos(ImVec2(fo.x, fy + px(84)));
+        ImGui::Dummy(ImVec2(width, px(4)));
         return;
     }
     const ImVec2 eo = ImGui::GetCursorScreenPos();
@@ -2458,33 +2490,51 @@ void mods_updates_tab(App& app, const ModsSnapshot& m, float x0, float width) {
         mods_explore_tab(app, m, x0, width);
         return;
     }
-    ImGui::SetCursorPosX(x0);
-    text(g_regular, 13.5f, P.dim, "Solo se buscan al pulsar el botón (nunca al arrancar). Una versión nueva se instala aparte: "
-                                  "la anterior sigue instalada y puedes volver a ella marcándola en Instalados.", width);
-    ImGui::SetCursorPosX(x0);
-    if (button("Buscar actualizaciones", Btn::Secondary, !m.busy, px(230))) app.mods->check_updates();
-    if (!m.updates_checked) return;
-    ImGui::SetCursorPosX(x0);
-    ImGui::BeginChild("##updates", ImVec2(width, 0), ImGuiChildFlags_AutoResizeY);
-    ImGui::Dummy(ImVec2(0, px(8)));
-    if (m.updates.empty()) {
-        ImGui::SetCursorPosX(px(22));
-        text(g_regular, 13.5f, P.dim, "No hay mods de GameBanana instalados (los importados a mano no se actualizan solos).");
-    }
-    for (const auto& u : m.updates) {
-        ImGui::PushID(u.key.c_str());
-        ImGui::SetCursorPosX(px(22));
-        text(g_semibold, 14, P.text, (u.name + "  " + u.installed_version).c_str());
-        ImGui::SetCursorPosX(px(34));
-        text(g_regular, 13, u.available ? P.accent : P.faint, u.note.c_str(), width - px(56));
-        if (u.available) {
-            ImGui::SetCursorPosX(px(34));
-            if (button("Ver y actualizar", Btn::Secondary, !m.busy, px(180))) app.mods->open_detail(u.mod_id, u.key);
+    ImDrawList* ud = ImGui::GetWindowDrawList();
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    ud->AddRectFilled(o, ImVec2(o.x + width, o.y + px(83)), IM_COL32(20, 38, 59, 255), px(20));
+    ui::icon(ud, "renovar", ImVec2(o.x + px(36), o.y + px(41)), px(26), P.info);
+    ImGui::PushFont(g_semibold, 18.5f);
+    ud->AddText(ImVec2(o.x + px(66), o.y + px(15)), P.info, "Buscar versiones nuevas");
+    ImGui::PopFont();
+    ImGui::PushFont(g_regular, 15.5f);
+    ud->AddText(ImVec2(o.x + px(66), o.y + px(44)), P.text, "Solo se comprueban los mods de GameBanana cuando lo solicitas. La versión anterior sigue instalada.");
+    ImGui::PopFont();
+    const ImVec2 c0(o.x, o.y + px(105));
+    const float rh = 82.0f;
+    const size_t rows = m.updates_checked ? m.updates.size() : 0;
+    if (rows) {
+        card_bg(ud, c0, width, rh * (float)rows);
+        ImVec2 p = c0;
+        for (size_t i = 0; i < rows; ++i) {
+            const auto& u = m.updates[i];
+            ImGui::PushID(u.key.c_str());
+            list_row("##u", p, width, rh, u.available ? "paquete" : "sesion_activa", u.available ? P.info : IM_COL32(176, 140, 255, 255), u.name.c_str(),
+                     ("Versión " + u.installed_version + (u.available && !u.note.empty() ? "  ·  " + u.note : std::string())).c_str(), i + 1 == rows);
+            if (u.available) {
+                ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 190), p.y + px((rh - 44) / 2)));
+                if (button("Ver y actualizar", Btn::Secondary, !m.busy, px(190))) app.mods->open_detail(u.mod_id, u.key);
+            } else if (u.note.empty() || u.note.find("día") != std::string::npos) {
+                row_pill(p, width, rh, "Al día", "sesion_activa", P.accent);
+            } else {
+                row_value(p, width, rh, u.note.c_str(), P.dim, false);
+            }
+            ImGui::PopID();
+            p.y += px(rh);
         }
-        ImGui::PopID();
+        ImGui::SetCursorScreenPos(ImVec2(o.x, c0.y + px(rh * (float)rows + 12)));
+    } else if (m.updates_checked) {
+        ImGui::SetCursorScreenPos(ImVec2(c0.x, c0.y));
+        text(g_regular, 15.5f, P.dim, "No hay mods de GameBanana instalados (los importados a mano no se actualizan solos).", width);
     }
-    ImGui::Dummy(ImVec2(0, px(12)));
-    ImGui::EndChild();
+    const float fy = page_footer(o, width, 0);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - px(270), fy + px(18)));
+    if (button("Buscar actualizaciones", Btn::Primary, !m.busy, px(270), nullptr, "renovar")) app.mods->check_updates();
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - px(270 + 10 + 140), fy + px(18)));
+    if (button("Volver", Btn::Secondary, true, px(140))) app.mods_tab = 0;
+    ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
+    ImGui::Dummy(ImVec2(width, px(4)));
+    (void)x0;
 }
 
 void mods_page(App& app, float width) {
@@ -2494,7 +2544,7 @@ void mods_page(App& app, float width) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImDrawList* d_mods = dl;
     static const char* mod_titles[] = {"Mods instalados", "Perfiles", "Importar mod", "Explorar mods", "Actualizaciones de mods"};
-    const std::string mods_title = app.mods_tab == 1 ? "Perfiles de mods" : app.mods_tab == 2 ? "Importar mod" : app.mods_tab == 3 ? "Explorar mods" : app.mods_tab == 4 ? "Actualizaciones de mods" : "Mods de " + g.manifest.display_name;
+    const std::string mods_title = m.has_detail && app.mods_tab >= 3 ? "Ficha del mod" : app.mods_tab == 1 ? "Perfiles de mods" : app.mods_tab == 2 ? "Importar mod" : app.mods_tab == 3 ? "Explorar mods" : app.mods_tab == 4 ? "Actualizar mods" : "Mods de " + g.manifest.display_name;
     page_header(app, mods_title.c_str());
     const ImVec2 o = ImGui::GetCursorScreenPos();
     const float x0 = ImGui::GetCursorPosX();
@@ -2583,7 +2633,7 @@ void mods_page(App& app, float width) {
     {
         const ImVec2 p = row_label(3, "Borrar el perfil actual", "El perfil default se conserva siempre.");
         ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 170), p.y + px((rh - 44) / 2)));
-        if (button("Borrar perfil", Btn::Secondary, m.active != "default" && !m.busy, px(170), "El perfil \u00abdefault\u00bb no se borra.")) app.mods->delete_profile(m.active);
+        if (button("Borrar perfil", Btn::Secondary, m.active != "default" && !m.busy, px(170), "El perfil «default» no se borra.")) app.mods->delete_profile(m.active);
     }
     ImGui::SetCursorScreenPos(ImVec2(c0.x, c0.y + px(rh * 4 + 14)));
     std::string summary = eff.vanilla() ? "Sin mods activos: el juego arranca con tu disco original."
