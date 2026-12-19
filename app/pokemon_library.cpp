@@ -1,3 +1,4 @@
+#include "ui_assets.h"
 #include "pokemon_view.h"
 
 #include "wl/adapter.h"
@@ -1056,11 +1057,12 @@ void PokemonUi::View::saves() {
     }
     if (!notice.empty() && save_filter != 4) body(notice.c_str());
     const char* filters[] = {"Activas", "Inactivas", "Archivadas", "Papelera", "Copias y nube"};
-    ImGui::Combo("Vista", &save_filter, filters, 5);
+    if (edition_only) ImGui::Combo("Vista", &save_filter, filters, 5);
     if (save_filter == 4) {
         saves_cloud();
         return;
     }
+    ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputTextWithHint("##buscar-partida", "Buscar partida", save_search.data(), save_search.size());
     bool has_slot = false;
     for (const auto& slot : slots) {
@@ -1068,9 +1070,28 @@ void PokemonUi::View::saves() {
             !matches(slot.name, save_search.data())) continue;
         has_slot = true;
         ImGui::PushID(slot.id.c_str());
-        if (ImGui::Selectable(slot.name.c_str(), slot_id == slot.id)) slot_id = slot.id;
-        caption((std::string(modes[static_cast<int>(slot.mode)]) + " · " + std::to_string(slot.medals) +
-            " medallas · " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min").c_str());
+        {
+            // Fila de partida del diseño: nombre, resumen y flecha.
+            const float w = ImGui::GetContentRegionAvail().x;
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float h = px(76.f);
+            const bool chosen = slot_id == slot.id;
+            if (ImGui::InvisibleButton("##slot", ImVec2(w, h))) { slot_id = slot.id; tick_sound(); }
+            auto* d = ImGui::GetWindowDrawList();
+            const bool hot = ImGui::IsItemHovered();
+            d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), chosen ? colors.selection : hot ? colors.raised : colors.surface, px(18));
+            d->AddRect(p, ImVec2(p.x + w, p.y + h), chosen ? colors.accent : colors.edge, px(18), px(1));
+            const auto* e = find_edition(slot.edition);
+            ImGui::PushFont(strong, 20.f);
+            d->AddText(ImVec2(p.x + px(24), p.y + px(12)), colors.ink, slot.name.c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(regular, 15.f);
+            const std::string line = std::string(e ? e->name : "") + "  ·  " + modes[static_cast<int>(slot.mode)] + "  ·  " + std::to_string(slot.medals) +
+                " medallas  ·  " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min";
+            d->AddText(ImVec2(p.x + px(24), p.y + px(42)), colors.muted, line.c_str());
+            ImGui::PopFont();
+            ui::icon(d, "derecha", ImVec2(p.x + w - px(28), p.y + h * 0.5f), px(22), colors.muted);
+        }
         ImGui::PopID();
     }
     if (!has_slot) body(capabilities().saves ? "No hay partidas en esta vista." : "Los guardados de Pokémon estarán disponibles al integrar un proveedor.");
@@ -1081,7 +1102,24 @@ void PokemonUi::View::saves() {
     auto& slot = *found;
     const auto* edition = find_edition(slot.edition);
     if (!edition) return;
-    section(slot.name.c_str(), slot_states[static_cast<int>(slot.state)]);
+    {
+        // Cabecera de la partida abierta, como en el diseño.
+        auto* d = ImGui::GetWindowDrawList();
+        const float w = ImGui::GetContentRegionAvail().x;
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + w, p.y + px(96.f));
+        d->AddRectFilled(p, q, IM_COL32(18, 52, 56, 255), px(20));
+        ui::draw_cover(d, ui::image("banner_day"), ImVec2(p.x + w * 0.35f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 150));
+        d->AddRect(p, q, IM_COL32(48, 100, 96, 255), px(20), px(1));
+        ImGui::PushFont(strong, 30.f);
+        const std::string head = std::string(edition->name) + "  ·  " + modes[static_cast<int>(slot.mode)];
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 17.f);
+        const std::string sub = std::to_string(slot.medals) + " medallas  ·  " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min  ·  " + slot_states[static_cast<int>(slot.state)];
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(230, 240, 245, 255), sub.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(w, px(106.f)));
+    }
     if (slot.state == SlotState::Active) {
         const auto index = static_cast<std::size_t>(edition - editions.data());
         const auto& install = installs[index];

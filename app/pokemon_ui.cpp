@@ -104,12 +104,18 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
     if (v.screen == S::Edition && v.game().pilot) {
         out = {{0, "Inicio", "jugar", false},
                {1, "Biblioteca", "ediciones", false},
-               {10, "InstalaciÃ³n", "instalar", v.detail_tab == 0},
+               {10, "Instalación", "instalar", v.detail_tab == 0},
                {11, "Pantallas y controles", "opciones", v.detail_tab == 1},
                {2, "Partidas", "partidas", v.detail_tab == 2},
-               {12, "EstadÃ­sticas", "torre", v.detail_tab == 3},
+               {12, "Estadísticas", "torre", v.detail_tab == 3},
                {13, "Novedades", "bandera", v.detail_tab == 4},
                {5, "Apariencia", "apariencia", false}};
+        return out;
+    }
+    if (v.screen == S::Saves) {
+        out = {{20, "Activas", "jugar", v.save_filter == 0}, {21, "Inactivas", "duplicar", v.save_filter == 1},
+               {22, "Archivadas", "archivo", v.save_filter == 2}, {23, "Papelera", "papelera", v.save_filter == 3},
+               {24, "Copias y nube", "nube", v.save_filter == 4}, {0, "Inicio", "jugar", false}};
         return out;
     }
     out = {
@@ -134,6 +140,10 @@ void PokemonUi::nav_go(int id) {
         case 3: v.go(S::Editor); break;
         case 4: v.go(S::Profile); break;
         case 5: v.go(S::Appearance); break;
+        case 20: case 21: case 22: case 23: case 24:
+            v.save_filter = id - 20;
+            v.notice.clear();
+            break;
         case 10: case 11: case 12: case 13:
             v.detail_tab = id == 10 ? 0 : id == 11 ? 1 : id == 12 ? 3 : 4;
             v.notice.clear();
@@ -147,7 +157,10 @@ std::string PokemonUi::title() const {
         case S::Library: return "Biblioteca";
         case S::Edition: return v.game().name;
         case S::Appearance: return "Apariencia";
-        case S::Saves: return "Mis partidas";
+        case S::Saves: {
+            const auto found = std::find_if(v.slots.begin(), v.slots.end(), [&](const auto& s) { return s.id == v.slot_id && static_cast<int>(s.state) == v.save_filter; });
+            return found != v.slots.end() && v.save_filter != 4 ? found->name : std::string("Mis partidas");
+        }
         case S::NewGame: return "Nueva partida";
         case S::Random: return "Randomlocke";
         case S::Dual: return "Dualocke";
@@ -156,7 +169,7 @@ std::string PokemonUi::title() const {
         default: return "Pokémon";
     }
 }
-std::string PokemonUi::subtitle() const { return "Nintendo DS"; }
+std::string PokemonUi::subtitle() const { return view_->screen == View::Screen::Saves ? "Blanco 2 y Negro 2" : "Nintendo DS"; }
 PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
     const auto scaled = [scale](float v) { return v * scale; };
     for (const auto& [slot, value] : {

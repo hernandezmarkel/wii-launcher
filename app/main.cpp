@@ -819,12 +819,12 @@ void sidebar(App& app, float height) {
         }
         case Page::Pokemon: {
             const auto items = app.pokemon.nav_entries();
-            if (items[0].selected) { sidebar_library(app, height); break; }
+            if (items[0].id == 0 && items[0].selected) { sidebar_library(app, height); break; }
             std::vector<SideEntry> entries;
             for (const auto& it : items) entries.push_back({it.label, it.icon, it.selected});
-            const int c = side_context("Pokémon", "Nintendo DS", "partidas", entries, "Biblioteca", height);
+            const int c = side_context(items[0].id >= 20 ? "Mis partidas" : "Pokémon", app.pokemon.subtitle().c_str(), "partidas", entries, "Pokémon", height);
             if (c >= 0) app.pokemon.nav_go(items[(size_t)c].id);
-            else if (c == -2) app.page = Page::Game;
+            else if (c == -2) app.pokemon.nav_go(0);
             break;
         }
         case Page::Room: {
