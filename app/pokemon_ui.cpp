@@ -142,6 +142,7 @@ void PokemonUi::nav_go(int id) {
         case 5: v.go(S::Appearance); break;
         case 20: case 21: case 22: case 23: case 24:
             v.save_filter = id - 20;
+            v.slot_id.clear();
             v.go(S::Saves);
             v.notice.clear();
             break;

@@ -251,6 +251,7 @@ void PokemonUi::View::init_library() {
             if (find_edition(install.edition)->pilot) install.state = PortState::MissingRom;
         }
         if (preview == "saves") screen = Screen::Saves;
+        if (preview == "slot" && !slots.empty()) { screen = Screen::Saves; slot_id = slots.front().id; }
         if (preview == "new") screen = Screen::NewGame;
         if (preview == "random" || preview == "random-advanced") {
             open_random();
@@ -1047,8 +1048,38 @@ bool PokemonUi::View::create_slot(Mode mode, const std::string& rival) {
     return true;
 }
 
+bool PokemonUi::View::action_row(const char* icon, const char* title, const char* action) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = px(66.f);
+    ImGui::PushID(title);
+    const bool clicked = ImGui::InvisibleButton("##accion", ImVec2(w, h));
+    ImGui::PopID();
+    auto* d = ImGui::GetWindowDrawList();
+    const bool hot = ImGui::IsItemHovered();
+    d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), hot ? colors.raised : colors.surface, px(18));
+    d->AddRect(p, ImVec2(p.x + w, p.y + h), colors.edge, px(18), px(1));
+    const float cy = p.y + h * 0.5f;
+    d->AddRectFilled(ImVec2(p.x + px(16), cy - px(20)), ImVec2(p.x + px(56), cy + px(20)), colors.selection, px(12));
+    ui::icon(d, icon, ImVec2(p.x + px(36), cy), px(22), colors.accent);
+    ImGui::PushFont(strong, 18.f);
+    d->AddText(ImVec2(p.x + px(72), cy - ImGui::GetFontSize() * 0.5f), colors.ink, title);
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 16.f);
+    const ImVec2 ts = ImGui::CalcTextSize(action);
+    d->AddText(ImVec2(p.x + w - px(54) - ts.x, cy - ts.y * 0.5f), colors.muted, action);
+    ImGui::PopFont();
+    ui::icon(d, "derecha", ImVec2(p.x + w - px(30), cy), px(20), colors.muted);
+    if (clicked) tick_sound();
+    return clicked;
+}
+
 void PokemonUi::View::saves() {
     const bool edition_only = screen == Screen::Edition;
+    const bool detail_open = save_filter != 4 && std::any_of(slots.begin(), slots.end(), [this, edition_only](const auto& slot) {
+        return slot.id == slot_id && static_cast<int>(slot.state) == save_filter && (!edition_only || slot.edition == game().id);
+    });
+    if (!detail_open) {
     body("Un hueco normal y otro Randomlocke activo por edición. Cada Dualocke activa tiene su propio rival.");
     if (button("Nueva partida", true, !edition_only || game().pilot)) {
         if (!game().pilot) edition_index = 0;
@@ -1095,6 +1126,7 @@ void PokemonUi::View::saves() {
         ImGui::PopID();
     }
     if (!has_slot) body(capabilities().saves ? "No hay partidas en esta vista." : "Los guardados de Pokémon estarán disponibles al integrar un proveedor.");
+    }
     auto found = std::find_if(slots.begin(), slots.end(), [this, edition_only](const auto& slot) {
         return slot.id == slot_id && static_cast<int>(slot.state) == save_filter && (!edition_only || slot.edition == game().id);
     });
@@ -1120,6 +1152,7 @@ void PokemonUi::View::saves() {
         ImGui::PopFont();
         ImGui::Dummy(ImVec2(w, px(106.f)));
     }
+    if (button("Volver a la lista")) { slot_id.clear(); return; }
     if (slot.state == SlotState::Active) {
         const auto index = static_cast<std::size_t>(edition - editions.data());
         const auto& install = installs[index];
@@ -1135,9 +1168,9 @@ void PokemonUi::View::saves() {
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke && spanish_bw2) wonder_card(slot, *edition);
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) story_repair_card(slot, *edition);
         if (real_slots && !mock_active() && (slot.edition == "pokemon-black-2" || slot.edition == "pokemon-white-2") &&
-            button("Editar con PKHeX")) open_pkhex(slot);
-        if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
-        if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
+            action_row("editar", "Editar con PKHeX", "Abrir editor")) open_pkhex(slot);
+        if (action_row("fijar", slot.pinned ? "Quitar de Inicio" : "Fijar en inicio", slot.pinned ? "Fijada" : "Fijar")) slot.pinned = !slot.pinned;
+        if (action_row("archivo", "Archivar partida", "Archivar")) { slot.state = SlotState::Archived; slot.pinned = false; }
     } else if (slot.state != SlotState::Trash) {
         const bool activable = can_activate(slots, slot);
         if (button("Activar", false, activable)) slot.state = SlotState::Active;
@@ -1151,8 +1184,8 @@ void PokemonUi::View::saves() {
         go(Screen::Dual);
     }
     if (slot.state != SlotState::Trash) {
-        if (button("Mover a la papelera")) { slot.state = SlotState::Trash; slot.pinned = false; }
-        if (real_slots && !mock_active() && button("Duplicar como copia inactiva")) {
+        if (action_row("papelera", "Mover a la papelera", "Mover")) { slot.state = SlotState::Trash; slot.pinned = false; }
+        if (real_slots && !mock_active() && action_row("duplicar", "Duplicar como copia inactiva", "Duplicar")) {
             // Copia real de la carpeta (guardado y, si la hay, la partida aleatoria) como partida inactiva.
             SaveSlot copy;
             std::string error;
@@ -1165,7 +1198,7 @@ void PokemonUi::View::saves() {
             } else notice = error;
             return;
         }
-        if (!real_slots && button("Duplicar como copia inactiva")) {
+        if (!real_slots && action_row("duplicar", "Duplicar como copia inactiva", "Duplicar")) {
             auto duplicate = inactive_copy(slot, "fixture-copy-" + std::to_string(next_slot++));
             slot_id = duplicate.id;
             slots.push_back(std::move(duplicate));
