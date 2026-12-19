@@ -96,6 +96,57 @@ bool PokemonUi::busy() const {
         std::any_of(view_->installs.begin(), view_->installs.end(), [](const auto& install) { return install.operation != 0; });
 }
 
+std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
+    using S = View::Screen;
+    const auto& v = *view_;
+    std::vector<NavEntry> out{
+        {0, "Inicio", "jugar", v.screen == S::Home},
+        {1, "Biblioteca", "ediciones", v.screen == S::Library},
+        {2, "Partidas", "partidas", v.screen == S::Saves || v.screen == S::NewGame || v.screen == S::Random || v.screen == S::Dual},
+        {3, "PKHeX", "editar", v.screen == S::Editor},
+        {4, "Perfil", "perfil", v.screen == S::Profile},
+        {5, "Apariencia", "apariencia", v.screen == S::Appearance}};
+    if (v.screen == S::Edition && v.game().pilot) {
+        out.push_back({10, "Instalación", "instalar", v.detail_tab == 0});
+        out.push_back({11, "Pantallas y controles", "opciones", v.detail_tab == 1});
+        out.push_back({12, "Estadísticas", "torre", v.detail_tab == 3});
+        out.push_back({13, "Novedades", "bandera", v.detail_tab == 4});
+    }
+    return out;
+}
+void PokemonUi::nav_go(int id) {
+    using S = View::Screen;
+    auto& v = *view_;
+    switch (id) {
+        case 0: v.go(S::Home); break;
+        case 1: v.go(S::Library); break;
+        case 2: v.go(S::Saves); break;
+        case 3: v.go(S::Editor); break;
+        case 4: v.go(S::Profile); break;
+        case 5: v.go(S::Appearance); break;
+        case 10: case 11: case 12: case 13:
+            v.detail_tab = id == 10 ? 0 : id == 11 ? 1 : id == 12 ? 3 : 4;
+            v.notice.clear();
+            break;
+    }
+}
+std::string PokemonUi::title() const {
+    using S = View::Screen;
+    const auto& v = *view_;
+    switch (v.screen) {
+        case S::Library: return "Biblioteca";
+        case S::Edition: return v.game().name;
+        case S::Appearance: return "Apariencia";
+        case S::Saves: return "Mis partidas";
+        case S::NewGame: return "Nueva partida";
+        case S::Random: return "Randomlocke";
+        case S::Dual: return "Dualocke";
+        case S::Profile: return "Perfil";
+        case S::Editor: return "PKHeX";
+        default: return "Pokémon";
+    }
+}
+std::string PokemonUi::subtitle() const { return "Nintendo DS"; }
 PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
     const auto scaled = [scale](float v) { return v * scale; };
     for (const auto& [slot, value] : {
@@ -108,11 +159,11 @@ PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
         {ImGuiCol_FrameBg, c.raised}, {ImGuiCol_FrameBgHovered, c.selection}, {ImGuiCol_FrameBgActive, c.selection},
         {ImGuiCol_CheckMark, c.accent}, {ImGuiCol_NavCursor, c.accent}, {ImGuiCol_SliderGrab, c.accent},
         {ImGuiCol_PlotHistogram, c.accent}}) ImGui::PushStyleColor(slot, tint(value));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(scaled(18), scaled(16)));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(scaled(22), scaled(10)));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(scaled(10), scaled(compact ? 5 : 7)));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(scaled(8), scaled(compact ? 5 : 8)));
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, scaled(12));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, scaled(6));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, scaled(18));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, scaled(12));
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, scaled(1));
 }
 
@@ -123,8 +174,8 @@ PokemonUi::View::Style::~Style() {
 PokemonUi::View::Colors PokemonUi::View::palette() const {
     Colors c = light ? Colors{color(0xeaf0f5),color(0xfafcfe),color(0xe2ebf3),color(0xc5d3e0),
         color(0x152639),color(0x475e74),color(0x145e88),color(0xffffff),color(0xd0e5f4),color(0x9f2937)}
-      : Colors{color(0x111a27),color(0x172333),color(0x223247),color(0x2d4058),
-        color(0xf0f5fa),color(0xa7b9cc),color(0x99d7f4),color(0x112333),color(0x294560),color(0xffaaae)};
+      : Colors{color(0x0d1018),color(0x191f2d),color(0x222a3b),color(0x2a3345),
+        color(0xf0f4fa),color(0x9aa6bb),color(0x6cf1cf),color(0x08110f),color(0x1b3336),color(0xffaaae)};
     if (region == 1) {
         c.accent = color(light ? 0x544387 : 0xc8b5ff);
         c.selection = color(light ? 0xe6dcf7 : 0x3e365c);
@@ -261,7 +312,7 @@ void PokemonUi::View::draw() {
     colors = palette();
     Style style(colors, compact, scale);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, colors.bg);
-    const bool visible = ImGui::BeginChild("##pokemon", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding,
+    const bool visible = ImGui::BeginChild("##pokemon", ImVec2(-px(14), 0), ImGuiChildFlags_AlwaysUseWindowPadding,
         ImGuiWindowFlags_NoScrollbar);
     ImGui::PopStyleColor();
     if (visible) {
@@ -293,27 +344,11 @@ void PokemonUi::View::draw() {
 }
 
 void PokemonUi::View::header() {
-    caption("POKÉMON  /  NINTENDO DS", colors.accent);
 #ifdef WL_POKEMON_DEV
-    if (mock) {
-        ImGui::SameLine();
-        caption("·  DEMOSTRACIÓN LOCAL");
-    }
+    if (mock) caption("DEMOSTRACIÓN LOCAL");
 #endif
-    nav("Inicio", Screen::Home);
-    ImGui::SameLine();
-    nav("Biblioteca", Screen::Library);
-    ImGui::SameLine();
-    nav("Apariencia", Screen::Appearance);
-    ImGui::SameLine();
-    nav("Partidas", Screen::Saves);
-    ImGui::SameLine();
-    nav("PKHeX", Screen::Editor);
-    ImGui::SameLine();
-    nav("Perfil", Screen::Profile);
-    ImGui::Separator();
-}
-void PokemonUi::View::choose_edition(std::size_t index) {
+    ImGui::Dummy(ImVec2(0, px(2)));
+}void PokemonUi::View::choose_edition(std::size_t index) {
     edition_index = index;
     detail_tab = 0;
     go(Screen::Edition);

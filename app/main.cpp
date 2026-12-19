@@ -817,6 +817,15 @@ void sidebar(App& app, float height) {
             else if (c == -2) app.page = Page::Game;
             break;
         }
+        case Page::Pokemon: {
+            const auto items = app.pokemon.nav_entries();
+            std::vector<SideEntry> entries;
+            for (const auto& it : items) entries.push_back({it.label, it.icon, it.selected});
+            const int c = side_context("Pokémon", "Nintendo DS", "partidas", entries, "Biblioteca", height);
+            if (c >= 0) app.pokemon.nav_go(items[(size_t)c].id);
+            else if (c == -2) app.page = Page::Game;
+            break;
+        }
         case Page::Room: {
             if (app.room_game < 0) break;
             Game& rg = *app.games[app.room_game];
@@ -3536,7 +3545,12 @@ int main(int argc, char** argv) {
             SecureZeroMemory(app.account_code, sizeof app.account_code);
         }
         if (app.page == Page::Pokemon) {
+            ImGui::Indent(px(kPadX));
+            page_header(app, app.pokemon.title().c_str());
+            ImGui::Unindent(px(kPadX));
+            ImGui::Indent(px(kPadX - 22));
             app.pokemon.draw(g_regular, g_semibold, g_scale);
+            ImGui::Unindent(px(kPadX - 22));
         } else {
             const float width = std::min(ImGui::GetContentRegionAvail().x - px(2 * kPadX), px(1180.0f));
             ImGui::Indent(px(kPadX));
