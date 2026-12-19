@@ -735,19 +735,43 @@ void PokemonUi::View::pkhex_party() {
     for (int i = 0; i < 6; ++i) {
         const se::SlotRef ref{-1, i};
         ImGui::PushID(i);
-        std::string label = std::to_string(i + 1) + ".  ";
+        auto* d = ImGui::GetWindowDrawList();
+        const float cw = ImGui::GetContentRegionAvail().x, ch = px(64.f);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const bool chosen = k.selected == ref;
+        std::string title = "—", sub;
+        bool filled = false;
         if (i < k.session.party_count()) {
             const auto pk = k.session.get(ref);
             const auto& c = k.session.catalog();
-            if (!pk) label += "Registro dañado";
+            filled = true;
+            if (!pk) title = "Registro dañado";
             else {
-                label += (pk->is_egg() ? std::string("Huevo") : c.species_name(pk->species())) + "   Nv " + std::to_string(k.session.level_of(*pk)) +
-                         "   " + c.ability_name(pk->ability()) + "   @ " + c.item_name(pk->held_item());
-                if (pk->nicknamed() && !pk->is_egg()) label += "   «" + se::utf8(pk->nickname()) + "»";
+                title = pk->is_egg() ? std::string("Huevo") : c.species_name(pk->species());
+                if (pk->nicknamed() && !pk->is_egg()) title += "  «" + se::utf8(pk->nickname()) + "»";
+                sub = "Nv " + std::to_string(k.session.level_of(*pk)) + "  ·  " + c.ability_name(pk->ability()) + "  ·  " + c.item_name(pk->held_item());
             }
-        } else label += "—";
-        if (ImGui::Selectable(label.c_str(), k.selected == ref, 0, ImVec2(0, px(26)))) pkhex_select(ref);
+        }
+        ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(0, 0, 0, 0));
+        if (ImGui::Selectable("##plaza", chosen, 0, ImVec2(0, ch))) pkhex_select(ref);
+        ImGui::PopStyleColor(3);
         pkhex_drag(ref, i < k.session.party_count());
+        const bool hot = ImGui::IsItemHovered();
+        d->AddRectFilled(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.selection : hot ? colors.raised : colors.surface, px(16));
+        d->AddRect(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.accent : colors.edge, px(16), px(1));
+        d->AddRectFilled(ImVec2(p.x + px(12), p.y + px(12)), ImVec2(p.x + px(52), p.y + ch - px(12)), colors.raised, px(10));
+        const std::string num = std::to_string(i + 1);
+        ImGui::PushFont(strong, 18.f);
+        d->AddText(ImVec2(p.x + px(32) - ImGui::CalcTextSize(num.c_str()).x * 0.5f, p.y + ch * 0.5f - ImGui::GetFontSize() * 0.5f), filled ? colors.accent : colors.muted, num.c_str());
+        d->AddText(ImVec2(p.x + px(68), p.y + (sub.empty() ? ch * 0.5f - ImGui::GetFontSize() * 0.5f : px(8))), filled ? colors.ink : colors.muted, title.c_str());
+        ImGui::PopFont();
+        if (!sub.empty()) {
+            ImGui::PushFont(regular, 15.f);
+            d->AddText(ImVec2(p.x + px(68), p.y + px(35)), colors.muted, sub.c_str());
+            ImGui::PopFont();
+        }
         ImGui::PopID();
     }
     if (k.selected.party()) {
