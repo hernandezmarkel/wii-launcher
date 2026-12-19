@@ -1,4 +1,5 @@
 #include "pokemon_view.h"
+#include "ui_assets.h"
 
 #include <algorithm>
 #include <cctype>
@@ -45,13 +46,21 @@ void PokemonUi::View::init_dual() {
             open_dual();
             if (preview == "dual-rules") dual_step = 1;
         }
-        if (preview == "dual-session" || preview == "pvp") {
+        if (preview == "dual-session" || preview == "pvp" || preview == "dual-compat" || preview == "dual-rival" || preview == "dual-rules-tab" || preview == "dual-combat") {
             const auto found = std::find_if(slots.begin(), slots.end(), [](const SaveSlot& slot) { return slot.mode == Mode::Dualocke; });
             if (found != slots.end()) load_dual(*found);
             screen = Screen::Dual;
             if (preview == "pvp") dual_tab = 2;
+            if (preview == "dual-compat") dual_tab = 3;
+            if (preview == "dual-rival") dual_tab = 4;
+            if (preview == "dual-rules-tab") dual_tab = 1;
+            if (preview == "dual-combat") dual_tab = 2;
         }
         if (preview == "profile") screen = Screen::Profile;
+        if (preview == "profile-captures") { screen = Screen::Profile; profile_tab = 1; }
+        if (preview == "profile-privacy") { screen = Screen::Profile; profile_tab = 3; }
+        if (preview == "profile-card") { screen = Screen::Profile; profile_tab = 4; }
+        if (preview == "profile-graves") { screen = Screen::Profile; profile_tab = 2; }
     }
 #endif
 }
@@ -142,62 +151,68 @@ void PokemonUi::View::seed_dual_fixture() {
 }
 
 void PokemonUi::View::dual_page() {
-    if (button("Volver a partidas")) go(Screen::Saves);
-    caption("AVENTURA COMPARTIDA", colors.accent);
-    heading("Dualocke", 30);
     if (!dual_manage) {
-        body("Elige un rival y acuerda las reglas de vuestro desafío.");
-        if (button("Crear o aceptar", dual_step >= 0)) dual_step = std::max(dual_step, 0);
-        ImGui::SameLine();
-        if (button("Ver gestión", dual_step < 0)) dual_step = -1;
-        ImGui::Separator();
         if (dual_step >= 0) dual_create();
         else dual_dashboard();
     } else {
-        body(dual_archived ? "Sesión archivada." : "Revisa el progreso, las reglas y la preparación del próximo combate.");
+        if (dual_archived) body("Sesión archivada.");
         dual_dashboard();
     }
 }
-
 void PokemonUi::View::dual_create() {
-    const char* steps[] = {"Rival", "Reglas", "Confirmación"};
-    for (int i = 0; i < IM_ARRAYSIZE(steps); ++i) {
-        if (i) ImGui::SameLine();
-        const auto label = std::to_string(i + 1) + ". " + steps[i];
-        if (button(label.c_str(), dual_step == i, dual.invitation != Invitation::Pending && dual.invitation != Invitation::Invited))
-            dual_step = i;
+    {
+        static const char* step_name[] = {"Rival", "Reglas", "Confirmación"};
+        static const char* step_text[] = {"Elige con quién jugarás y su edición.", "Acordad las condiciones antes de generar la partida.", "Revisa la propuesta y envía la invitación."};
+        const int s = std::clamp(dual_step, 0, 2);
+        const auto head = "Paso " + std::to_string(s + 1) + " de 3  ·  " + step_name[s];
+        info_banner(s == 1 ? "opciones" : "grupo", head.c_str(), step_text[s]);
     }
     if (dual_step == 0) {
-        section("Elige un rival");
+        auto* d = ImGui::GetWindowDrawList();
+        const ImVec2 top = ImGui::GetCursorScreenPos();
+        (void)top;
         const char* source[] = {"Amigos", "Código de invitación"};
-        ImGui::SetNextItemWidth(std::min(px(273), ImGui::GetContentRegionAvail().x * .66f));
-        ImGui::Combo("Vía de invitación", &invitation_type, source, 2);
+        form_row_begin("Invitar mediante");
+        ImGui::Combo("##via", &invitation_type, source, 2);
+        form_row_end();
         if (invitation_type == 0) {
             if (mock_active()) {
                 const char* options[] = {"Ámbar (fixture)", "Lumen (fixture)"};
-                ImGui::Combo("Amigo", &friend_index, options, 2);
-            } else body("La lista de amigos aparecerá cuando exista un servicio de invitaciones.");
+                form_row_begin("Amigo");
+                ImGui::Combo("##amigo", &friend_index, options, 2);
+                form_row_end();
+            } else {
+                form_row_begin("Lista de amigos", "Aparecerá cuando exista un servicio de invitaciones.");
+                form_row_end();
+            }
         } else {
-            ImGui::InputTextWithHint("Código", "6–24 letras, números o guiones", invitation_code.data(), invitation_code.size());
+            form_row_begin("Código", "Entre 6 y 24 letras, números o guiones.");
+            ImGui::InputTextWithHint("##codigo", "6–24 letras, números o guiones", invitation_code.data(), invitation_code.size());
+            form_row_end();
             if (invitation_code[0] && !valid_code(invitation_code.data())) status("Código con formato inválido.", true);
-            ImGui::Checkbox("Usar un código recibido", &stranger_code);
+            toggle_row("Usar código recibido", &stranger_code);
         }
         const auto* selected = find_edition(dual.rival.edition);
-        if (ImGui::BeginCombo("Edición del rival", selected ? selected->name : "Seleccionar")) {
+        form_row_begin("Edición del rival");
+        if (ImGui::BeginCombo("##edicion", selected ? selected->name : "Seleccionar")) {
             for (const auto& item : editions) {
                 if (!compatible_editions(game().id, item.id)) continue;
                 if (ImGui::Selectable(item.name, selected == &item)) dual.rival.edition = item.id;
             }
             ImGui::EndCombo();
         }
+        form_row_end();
+        (void)d;
         body("La misma edición y las ediciones de la misma pareja pueden ser compatibles. Se comprueban sus revisiones y contenido.");
-        if (button("Siguiente", true)) dual_step = 1;
+        const int r = step_footer("Volver", "Siguiente");
+        if (r == 1) dual_step = 1;
+        if (r == -1) go(Screen::Saves);
     } else if (dual_step == 1) {
-        section("Configura las reglas");
         dual_rules(dual.rules);
-        if (button("Revisar propuesta", true, validate(dual.rules.battle).empty())) dual_step = 2;
+        const int r1 = step_footer("Volver", "Revisar propuesta", validate(dual.rules.battle).empty());
+        if (r1 == 1) dual_step = 2;
+        if (r1 == -1) dual_step = 0;
     } else {
-        section("Revisa la propuesta");
         const auto* rival = find_edition(dual.rival.edition);
         body((std::string(game().name) + " / " + (rival ? rival->name : "Edición por decidir")).c_str(), false);
         body(dual.rules.shared_seed ? "Semilla compartida. Se confirma con ambos participantes." :
@@ -261,20 +276,22 @@ void PokemonUi::View::dual_create() {
 }
 
 void PokemonUi::View::dual_rules(DualRules& rules) {
-    ImGui::Checkbox("Usar semilla compartida", &rules.shared_seed);
-    ImGui::Checkbox("Permitir jugar con el rival desconectado", &rules.offline_play);
-    ImGui::Checkbox("Acordar rescate manual en gimnasios", &rules.rescue);
+    toggle_row("Semilla compartida", &rules.shared_seed);
+    toggle_row("Jugar con el rival sin conexión", &rules.offline_play);
+    toggle_row("Rescate manual en gimnasios", &rules.rescue);
     if (rules.rescue) body("Si te quedas sin equipo utilizable en un gimnasio, podéis acordar huevos a cuenta de capturas futuras. Los detalles se acuerdan durante la partida.");
-    ImGui::Checkbox("Permitir sustituto con aprobación", &rules.substitute);
+    toggle_row("Permitir sustituto con aprobación", &rules.substitute);
     section("Calendario", "Marca cuándo se juega un combate oficial. Los amistosos quedan fuera de la puntuación.");
     const char* stages[] = {"Gimnasio", "Evento", "Voluntario"};
-    ImGui::InputTextWithHint("Hito", "Nombre del gimnasio o evento", stage_name.data(), stage_name.size());
-    ImGui::Combo("Tipo de hito", &calendar_kind, stages, 3);
-    ImGui::Checkbox("Combate oficial", &calendar_official);
-    ImGui::BeginDisabled(!calendar_official);
-    ImGui::Checkbox("Bloquea la siguiente medalla hasta resolverlo", &calendar_required);
-    ImGui::EndDisabled();
-    if (button("Añadir al calendario", false, stage_name[0] && rules.calendar.size() < 64)) {
+    form_row_begin("Nombre");
+    ImGui::InputTextWithHint("##hito", "Nombre del gimnasio o evento", stage_name.data(), stage_name.size());
+    form_row_end();
+    form_row_begin("Tipo de hito");
+    ImGui::Combo("##tipo-hito", &calendar_kind, stages, 3);
+    form_row_end();
+    toggle_row("Combate oficial", &calendar_official);
+    if (calendar_official) toggle_row("Bloquear la siguiente medalla hasta resolverlo", &calendar_required);
+    if (button("Añadir al calendario", true, stage_name[0] && rules.calendar.size() < 64)) {
         rules.calendar.push_back({"stage-" + std::to_string(next_calendar++), stage_name.data(),
             static_cast<StageKind>(calendar_kind), calendar_official ? ResultKind::Official : ResultKind::Friendly,
             calendar_official && calendar_required});
@@ -296,9 +313,13 @@ void PokemonUi::View::dual_rules(DualRules& rules) {
     auto& battle = rules.battle;
     int format = static_cast<int>(battle.format);
     const char* formats[] = {"Individual", "Dobles"};
-    if (ImGui::Combo("Formato", &format, formats, 2)) battle.format = static_cast<BattleFormat>(format);
-    ImGui::SliderInt("Pokémon por lado", &battle.team_size, 1, 6);
-    ImGui::Checkbox("Vista previa de equipo en el juego", &battle.preview);
+    form_row_begin("Formato");
+    if (ImGui::Combo("##formato", &format, formats, 2)) battle.format = static_cast<BattleFormat>(format);
+    form_row_end();
+    form_row_begin("Pokémon por lado");
+    ImGui::SliderInt("##por-lado", &battle.team_size, 1, 6);
+    form_row_end();
+    toggle_row("Vista previa de equipo en el juego", &battle.preview);
     random_lists("Excluir especies", battle.species, true);
     random_lists("Excluir habilidades", battle.abilities);
     random_lists("Excluir objetos", battle.items);
@@ -308,13 +329,6 @@ void PokemonUi::View::dual_rules(DualRules& rules) {
 }
 
 void PokemonUi::View::dual_dashboard() {
-    const char* tabs[] = {"Progreso", "Reglas", "Combates", "Compatibilidad", "Rival"};
-    const bool horizontal = ImGui::GetContentRegionAvail().x >= px(476);
-    for (int i = 0; i < IM_ARRAYSIZE(tabs); ++i) {
-        if (i && (horizontal || i != 3)) ImGui::SameLine();
-        if (button(tabs[i], dual_tab == i)) { dual_tab = i; notice.clear(); }
-    }
-    ImGui::Separator();
     if (dual_tab == 0) dual_progress_page();
     if (dual_tab == 1) dual_agreement();
     if (dual_tab == 2) dual_battle_page();
@@ -330,11 +344,27 @@ void PokemonUi::View::dual_dashboard() {
 }
 
 void PokemonUi::View::dual_progress_page() {
-    section("Progreso y calendario");
     if (dual_manage) {
-        const auto player = dual_progress.player_medals.value_or(0);
-        const auto rival = dual_progress.rival_medals.value_or(0);
-        body(("Tus medallas  " + std::to_string(player) + "  ·  Rival  " + std::to_string(rival)).c_str(), false);
+        auto* d = ImGui::GetWindowDrawList();
+        const float width = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(14)));
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+        d->AddRectFilled(p, q, IM_COL32(40, 24, 52, 255), px(20));
+        ui::draw_cover(d, ui::image("banner_sunset"), ImVec2(p.x + width * 0.4f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
+        d->AddRect(p, q, IM_COL32(90, 56, 100, 255), px(20), px(1));
+        const auto rival_name = rival_profile.alias.empty() ? std::string("Rival") : rival_profile.alias;
+        const auto head = (own_profile.alias.empty() ? std::string("Tú") : own_profile.alias) + "   " +
+            std::to_string(dual_progress.player_medals.value_or(0)) + " – " + std::to_string(dual_progress.rival_medals.value_or(0)) + "   " + rival_name;
+        ImGui::PushFont(strong, 30.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 16.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 230, 240, 255),
+            dual_progress.online && !dual_progress.stale ? "Medallas  ·  Estado actualizado" : "Medallas  ·  Último progreso confirmado");
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(width, px(110.f)));
+    } else section("Progreso y calendario");
+    if (dual_manage) {
         caption(dual_progress.rival_online ? "Rival conectado (fixture)" : "Rival desconectado (fixture)");
         caption(dual_progress.online && !dual_progress.stale ? "Estado de demostración actualizado" : "Último estado confirmado · sin conexión local");
         switch (next_medal(dual_progress)) {
@@ -347,17 +377,43 @@ void PokemonUi::View::dual_progress_page() {
             if (button("2 frente a 2")) dual_progress = {2,2,true,false,false,true};
             ImGui::SameLine();
             if (button("3 frente a 2")) dual_progress = {3,2,true,false,false,false};
-            ImGui::Checkbox("Combate oficial pendiente", &dual_progress.official_pending);
-            ImGui::Checkbox("Conexión local", &dual_progress.online);
-            ImGui::Checkbox("Datos desactualizados", &dual_progress.stale);
-            ImGui::Checkbox("Rival conectado", &dual_progress.rival_online);
+            toggle_row("Combate oficial pendiente", &dual_progress.official_pending);
+            toggle_row("Conexión local", &dual_progress.online);
+            toggle_row("Datos desactualizados", &dual_progress.stale);
+            toggle_row("Rival conectado", &dual_progress.rival_online);
         }
     } else body("El progreso validado aparecerá cuando haya una sesión activa.");
     body("Explorar y recoger objetos puede seguir disponible. La regla limita la adquisición de la próxima medalla y la aplica el motor del juego.");
     if (dual.rules.calendar.empty()) body("No hay hitos acordados.");
-    for (const auto& stage : dual.rules.calendar) {
-        body((stage.label + " · " + stage_text(stage.kind) + " · " +
-            (stage.scoring == ResultKind::Official ? "Oficial" : "Amistoso") + (stage.required ? " · Obligatorio" : "")).c_str(), false);
+    if (!dual.rules.calendar.empty()) {
+        auto* d = ImGui::GetWindowDrawList();
+        const float width = ImGui::GetContentRegionAvail().x, rh = px(76.f);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float total = rh * static_cast<float>(dual.rules.calendar.size());
+        d->AddRectFilled(p, ImVec2(p.x + width, p.y + total), colors.surface, px(20));
+        d->AddRect(p, ImVec2(p.x + width, p.y + total), colors.edge, px(20), px(1));
+        std::size_t i = 0;
+        for (const auto& stage : dual.rules.calendar) {
+            const ImVec2 r(p.x, p.y + rh * static_cast<float>(i));
+            if (i) d->AddLine(ImVec2(r.x + px(18), r.y), ImVec2(r.x + width - px(18), r.y), colors.edge);
+            d->AddRectFilled(ImVec2(r.x + px(18), r.y + px(16)), ImVec2(r.x + px(62), r.y + px(60)), colors.raised, px(12));
+            ui::icon(d, stage.scoring == ResultKind::Official ? "medalla" : "bandera", ImVec2(r.x + px(40), r.y + px(38)), px(24),
+                stage.scoring == ResultKind::Official ? colors.accent : colors.muted);
+            ImGui::PushFont(strong, 19.f);
+            d->AddText(ImVec2(r.x + px(78), r.y + px(12)), colors.ink, stage.label.c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(regular, 15.f);
+            const std::string sub = std::string(stage_text(stage.kind)) + "  ·  " + (stage.scoring == ResultKind::Official ? "Oficial" : "Amistoso");
+            d->AddText(ImVec2(r.x + px(78), r.y + px(42)), colors.muted, sub.c_str());
+            if (stage.required) {
+                const char* tag = "Obligatorio";
+                const ImVec2 ts = ImGui::CalcTextSize(tag);
+                d->AddText(ImVec2(r.x + width - px(24) - ts.x, r.y + px(38) - ts.y * 0.5f), IM_COL32(255, 200, 100, 255), tag);
+            }
+            ImGui::PopFont();
+            ++i;
+        }
+        ImGui::Dummy(ImVec2(width, total + px(8)));
     }
     if (dual_manage) {
         section("Comparativa");
@@ -415,7 +471,7 @@ void PokemonUi::View::dual_progress_page() {
 }
 
 void PokemonUi::View::dual_agreement() {
-    section("Acuerdo de reglas");
+    info_banner("opciones", "Acuerdo de reglas", "Las reglas vigentes y las revisiones que ambos participantes deben aprobar.");
     body(("Revisión vigente " + std::to_string(dual.rules.revision) +
         (rules_accepted(dual) ? " · Aceptada por ambos" : " · Pendiente de aceptación")).c_str(), false);
     body("Para activar una revisión nueva, ambos participantes deben aprobarla. Los cambios que exigen regenerar se bloquean en esta partida.");
@@ -429,7 +485,7 @@ void PokemonUi::View::dual_agreement() {
             const bool submitted = dual.pending_rules.has_value();
             ImGui::BeginDisabled(submitted);
             dual_rules(proposal);
-            ImGui::Checkbox("El cambio requiere regenerar la partida (fixture)", &proposal_regenerates);
+            toggle_row("El cambio requiere regenerar la partida (fixture)", &proposal_regenerates);
             if (button("Proponer revisión", true, !proposal_regenerates && validate(proposal.battle).empty())) {
                 dual.pending_rules = proposal;
                 dual.pending_player = true;
@@ -456,8 +512,7 @@ void PokemonUi::View::dual_agreement() {
 }
 
 void PokemonUi::View::dual_battle_page() {
-    section("Preparación del combate");
-    body("Inicia el combate frente al rival activo dentro del juego. Aquí puedes revisar calendario, equipo y compatibilidad.");
+    info_banner("medalla", "Preparación del combate", "Inicia el combate frente al rival activo dentro del juego.");
     const auto& rules = dual.rules.battle;
     const auto format = rules.format == BattleFormat::Doubles ? "Dobles" : "Individual";
     body((std::string(format) + " · " + std::to_string(rules.team_size) + " por lado · " +
@@ -473,7 +528,7 @@ void PokemonUi::View::dual_battle_page() {
     body("Los oficiales cuentan en la clasificación. Las revanchas son amistosas salvo fallo técnico registrado. El PvP restaura consumibles y no provoca muertes permanentes.");
     if (dual_manage && mock_active()) {
         const char* states[] = {"Preparación", "Reconectando (demo)", "Interrumpido (demo)"};
-        ImGui::Combo("Estado de combate", &pvp_fixture, states, 3);
+        PK_ROW(Combo, "Estado de combate", &pvp_fixture, states, 3);
         if (pvp_fixture == 1) body("Reconexión pendiente. Los consumibles se restaurarán cuando se cierre la sesión.");
         if (pvp_fixture == 2) status("Sin resultado. La interrupción requiere resolución según las reglas.", true);
     }
@@ -501,8 +556,7 @@ void PokemonUi::View::dual_battle_page() {
 }
 
 void PokemonUi::View::dual_manifest_page() {
-    section("Compatibilidad");
-    body("Antes de conectar, confirma la edición, las reglas, el runtime, el catálogo y las referencias de mods de ambos participantes.");
+    info_banner("hecho", "Compatibilidad", "Antes de conectar, confirma edición, reglas, runtime, catálogo y mods de ambos participantes.");
     if (!dual_manage) {
         body("Necesitas una sesión aceptada para comparar versiones.");
         button("Revalidar", false, false);

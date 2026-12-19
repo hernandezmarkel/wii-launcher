@@ -112,14 +112,16 @@ void PokemonUi::View::sync_seed() {
 }
 
 void PokemonUi::View::random_page() {
-    if (button("Volver a nueva partida")) go(Screen::NewGame);
+    if (button("Volver a nueva partida")) { random_leave(); go(Screen::NewGame); }
+    if (!random_advanced) {
     caption(game().name, colors.accent);
     heading("Randomlocke", 30.f);
     body("Configura la aventura y revisa las reglas antes de crear la partida.");
-    if (button("Básico", !random_advanced)) { random_advanced = false; random_search[0] = 0; }
+    if (button("Básico", !random_advanced)) { random_leave(); random_advanced = false; random_search[0] = 0; }
     ImGui::SameLine();
     if (button("Avanzado", random_advanced)) random_advanced = true;
     ImGui::Separator();
+    }
     if (random_advanced) {
         random_advanced_page();
     } else {
@@ -158,7 +160,8 @@ void PokemonUi::View::random_page() {
         (!random.expansion || capabilities_now.expansion);
     if (!mock_active() && capabilities_now.random && !catalog) body(catalog_job && !catalog_job->done ? "Leyendo el catálogo de tu instalación…" : "Instala la edición para crear una Randomlocke.");
     if (catalog) for (const auto& note : catalog->notes) caption(note.c_str());
-    if (button(generating ? "Generando…" : "Crear Randomlocke", true, available && !generating && errors.empty() && !random.seed.empty()) && create_slot(Mode::Randomlocke)) {
+    if (random_snapshot && export_random(random, true) != export_random(random_applied, true)) body("Aplica o cancela los cambios pendientes antes de crear la partida.");
+    if (button(generating ? "Generando…" : "Crear Randomlocke", true, available && !(random_snapshot && export_random(random, true) != export_random(random_applied, true)) && !generating && errors.empty() && !random.seed.empty()) && create_slot(Mode::Randomlocke)) {
         save_filter = static_cast<int>(slots.back().state);
         go(Screen::Saves);
     }
@@ -179,50 +182,55 @@ void PokemonUi::View::random_option(Option option) {
     const char* blocked = usable ? random_dependency(option) : nullptr;
     bool changed = false;
     // Más compacto, como los paneles de ZX.
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(4), px(2)));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(px(8), px(3)));
     ImGui::BeginDisabled(!usable || blocked);
     const auto tooltip = [&](const char* text) {
         if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", text);
     };
     if (field.choices) {
-        ImGui::TextUnformatted(field.name);
-        tooltip(field.help);
-        ImGui::Indent(px(14));
-        int index = 0;
-        for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++index) {
-            const bool possible = value_available(option, index);
-            ImGui::BeginDisabled(!possible);
-            if (ImGui::RadioButton(choice, value == index) && value != index) { value = index; changed = true; }
-            ImGui::EndDisabled();
-            if (!possible) {
-                ImGui::SameLine();
-                const char* why = value_conflict(option, index);
-                caption(why ? why : "sin soporte en Blanco 2 / Negro 2");
-            }
+        const char* current = "";
+        {
+            int i = 0;
+            for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++i)
+                if (i == value) current = choice;
         }
-        ImGui::Unindent(px(14));
+        form_row_begin(field.name);
+        if (ImGui::BeginCombo("##opcion", current)) {
+            int index = 0;
+            for (const char* choice = field.choices; *choice; choice += std::strlen(choice) + 1, ++index) {
+                const bool possible = value_available(option, index);
+                const char* why = possible ? nullptr : value_conflict(option, index);
+                std::string label = choice;
+                if (!possible) label += std::string("  (") + (why ? why : "sin soporte en Blanco 2 / Negro 2") + ")";
+                ImGui::BeginDisabled(!possible);
+                if (ImGui::Selectable(label.c_str(), value == index) && value != index) { value = index; changed = true; }
+                ImGui::EndDisabled();
+            }
+            ImGui::EndCombo();
+        }
+        tooltip(field.help);
+        form_row_end();
     } else if (field.maximum == 1 && field.minimum == 0) {
         bool checked = value != 0;
-        if (ImGui::Checkbox(field.name, &checked)) { value = checked ? 1 : 0; changed = true; }
+        if (toggle_row(field.name, &checked)) { value = checked ? 1 : 0; changed = true; }
         tooltip(field.help);
     } else if (field.maximum - field.minimum <= 200) {
-        ImGui::SetNextItemWidth(std::min(px(220), ImGui::GetContentRegionAvail().x * .5f));
-        changed = ImGui::SliderInt(field.name, &value, field.minimum, field.maximum, field.minimum < 0 ? "%+d" : "%d");
+        form_row_begin(field.name);
+        changed = ImGui::SliderInt("##valor", &value, field.minimum, field.maximum, field.minimum < 0 ? "%+d" : "%d");
         if (changed) value = std::clamp(value, field.minimum, field.maximum);
         tooltip(field.help);
+        form_row_end();
     } else {
-        ImGui::SetNextItemWidth(px(110));
-        changed = ImGui::InputInt(field.name, &value, 0, 0);
+        form_row_begin(field.name);
+        changed = ImGui::InputInt("##numero", &value, 0, 0);
         if (changed) value = std::clamp(value, field.minimum, field.maximum);
         tooltip(field.help);
+        form_row_end();
         if (catalog && value > 0) {
             for (const auto& s : catalog->species)
-                if (s.id == value) { ImGui::SameLine(); caption(s.name.c_str()); break; }
+                if (s.id == value) { caption(s.name.c_str()); break; }
         }
     }
     ImGui::EndDisabled();
-    ImGui::PopStyleVar(2);
     if (changed) {
         random.preset = "custom";
         random.algorithm.clear();
@@ -283,10 +291,42 @@ const char* PokemonUi::View::random_dependency(Option option) const {
     }
 }
 
+const char* PokemonUi::View::random_category_label() const {
+    static const char* labels[] = {"Rasgos y evolución", "Iniciales e intercambios", "Movimientos", "Entrenadores", "Pokémon salvajes",
+                                   "MT, MO y tutores", "Objetos y tiendas", "Otros ajustes", "Reglas del reto"};
+    return labels[std::clamp(random_category, 0, 8)];
+}
+
 void PokemonUi::View::random_advanced_page() {
+    if (!random_snapshot) { random_applied = random; random_snapshot = true; }
+    const auto footer = [&] {
+        const bool dirty = export_random(random, true) != export_random(random_applied, true);
+        const float w = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(10)));
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine(p, ImVec2(p.x + w, p.y), colors.edge);
+        ImGui::Dummy(ImVec2(0, px(12)));
+        const float y = ImGui::GetCursorScreenPos().y;
+        if (button("Restablecer sección", false, true, px(190))) {
+            const RandomConfig base;
+            for (const auto& g : groups())
+                if (g.category == static_cast<Category>(random_category)) for (Option o : g.options) random[o] = base[o];
+            random.preset = "custom";
+            sanitize_random();
+        }
+        ImGui::SetCursorScreenPos(ImVec2(p.x + w - px(190 + 130 + 10), y));
+        if (button("Cancelar", false, dirty, px(130))) random = random_applied;
+        ImGui::SetCursorScreenPos(ImVec2(p.x + w - px(190), y));
+        if (button("Aplicar cambios", true, dirty, px(190))) random_applied = random;
+        ImGui::Dummy(ImVec2(w, px(8)));
+    };
     // Una configuración guardada antes de esta regla puede traer un modo de salvajes incompatible: se corrige solo.
     if (value_conflict(Option::Wild, random[Option::Wild]) || value_conflict(Option::WildRestriction, random[Option::WildRestriction]))
         sanitize_random();
+    {
+        static const char* hints[] = {"Estadísticas, tipos, habilidades y evoluciones.", "Pokémon iniciales, estáticos e intercambios.", "Movimientos de los Pokémon y su aprendizaje.", "Equipos y dificultad de los entrenadores.", "Qué Pokémon aparecen en la naturaleza.", "Máquinas, tutores y compatibilidades.", "Objetos del suelo, bolsa y tiendas.", "Ajustes sueltos del reto.", "Reglas y restricciones del reto."};
+        info_banner("opciones", random_category_label(), hints[std::clamp(random_category, 0, 8)]);
+    }
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x, px(340)));
     ImGui::InputTextWithHint("##buscar-regla", "Buscar ajustes, p. ej. Superguarda", random_search.data(), random_search.size());
     const std::string_view filter = random_search.data();
@@ -300,11 +340,11 @@ void PokemonUi::View::random_advanced_page() {
             random_option(field.option);
         }
         if (!found) body("No hay ajustes que coincidan con la búsqueda.");
+        footer();
         return;
     }
-    if (!ImGui::BeginTabBar("##zx-pestanas", ImGuiTabBarFlags_FittingPolicyScroll)) return;
-    for (int tab = 0; tab < IM_ARRAYSIZE(categories); ++tab) {
-        if (!ImGui::BeginTabItem(categories[tab])) continue;
+    for (int tab = random_category; tab == random_category; ++tab) {
+        if (!(tab >= 0 && tab < IM_ARRAYSIZE(categories))) break;
         random_category = tab;
         const auto category = static_cast<Category>(tab);
         std::vector<const Group*> shown;
@@ -347,14 +387,13 @@ void PokemonUi::View::random_advanced_page() {
         } else if (category == Category::Items) {
             body("Los objetos clave y los necesarios para avanzar siempre quedan protegidos.");
         }
-        ImGui::EndTabItem();
     }
-    ImGui::EndTabBar();
+    footer();
 }
 
 void PokemonUi::View::random_generations() {
     ImGui::BeginDisabled(!mock_active() && !capabilities().expansion);
-    const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
+    const bool toggled = toggle_row("Preparar expansión Gen IX", &random.expansion);
     ImGui::EndDisabled();
     if (toggled) {
         random.items_sha256.clear();
@@ -525,7 +564,7 @@ void PokemonUi::View::random_exchange() {    const bool valid = validate(random)
         ImGui::SetClipboardText(export_random(seed_config(), true).c_str());
     const char* names[] = {"Mi preset 1", "Mi preset 2", "Mi preset 3"};
     ImGui::SetNextItemWidth(px(180));
-    ImGui::Combo("Presets propios", &preset_slot, names, IM_ARRAYSIZE(names));
+    PK_ROW(Combo, "Presets propios", &preset_slot, names, IM_ARRAYSIZE(names));
     const std::string key = "pokemon.random.preset." + std::to_string(preset_slot);
     if (button("Guardar preset", false, valid && !mock_active())) {
         prefs->set(key, export_random(random, false));

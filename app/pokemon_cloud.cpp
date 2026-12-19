@@ -2,6 +2,7 @@
 // (docs/account-sync/POKEMON_NUBE.md). Sin cuenta se juega igual; con cuenta, cada partida vinculada se sube sola al
 // guardar y al cerrar el juego, y antes de jugar se comprueba si otro PC la avanzó.
 #include "pokemon_view.h"
+#include "ui_assets.h"
 
 #include "wl/account/service.h"
 #include "wl/pokemon/rand/core.h"
@@ -313,34 +314,59 @@ void PokemonUi::View::continue_button(const SaveSlot& slot, std::size_t index) {
 // ---------------------------------------------------------------- pestaña «Copias y nube»
 
 void PokemonUi::View::saves_cloud_real() {
-    section("Copias y nube", "Tu cuenta de Erronka Ports guarda tus partidas de Blanco 2 y Negro 2 para seguirlas en otro PC. "
-                             "Sin cuenta se juega igual; la cuenta solo hace falta para la nube.");
-    if (!cloud) {
-        body("La nube no está disponible: instala el port de Blanco 2 o Negro 2 primero.");
+    auto* d = ImGui::GetWindowDrawList();
+    if (!cloud && !cloud_demo) {
+        info_banner("nube", "La nube no está disponible", "Instala el port de Blanco 2 o Negro 2 primero.");
         return;
     }
-    const auto v = cloud->view();
+    const auto v = cloud_demo ? *cloud_demo : cloud->view();
     if (!v.configured) {
-        body("Esta versión del launcher no tiene la nube configurada. Tus partidas siguen guardadas en este PC.");
+        info_banner("sin_conexion", "Nube sin configurar", "Esta versión del launcher no tiene la nube. Tus partidas siguen guardadas en este PC.");
         return;
     }
     if (!v.signed_in) {
-        body("Inicia sesión en Ajustes del launcher → Cuenta para sincronizar tus partidas. Puedes seguir jugando sin cuenta.");
+        info_banner("sesion", "Inicia sesión para sincronizar", "Ajustes del launcher → Cuenta. Puedes seguir jugando sin cuenta.");
         if (v.busy && !v.activity.empty()) status(v.activity.c_str());
         return;
     }
-    // Estado de la cuenta.
-    caption(("Cuenta: " + (v.alias.empty() ? std::string("sin nombre de usuario") : v.alias) + " · " +
-             (v.online ? "En línea" : "Sin conexión: los cambios esperan en este PC") + " · Última sincronización: " +
-             local_time(v.last_sync)).c_str());
-    if (button("Sincronizar ahora", true, !v.busy)) cloud->sync_now();
-    ImGui::SameLine();
-    if (button("Actualizar lista de la nube", false, !v.busy)) cloud->refresh_games();
+    const float width = ImGui::GetContentRegionAvail().x;
+    bool conflict = false;
+    int linked_count = 0;
+    for (const auto& [id, st] : v.slots) {
+        if (st.state == LinkState::Conflict) conflict = true;
+        if (st.state != LinkState::Unlinked && st.state != LinkState::OtherAccount) ++linked_count;
+    }
+    // Banner de estado.
+    {
+        ImGui::Dummy(ImVec2(0, px(14)));
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+        d->AddRectFilled(p, q, IM_COL32(24, 26, 60, 255), px(20));
+        ui::draw_cover(d, ui::image("banner_night"), ImVec2(p.x + width * 0.4f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
+        d->AddRect(p, q, IM_COL32(60, 64, 120, 255), px(20), px(1));
+        const char* head = v.busy ? "Sincronizando…" : conflict ? "Hay conflictos que resolver" : !v.online ? "Sin conexión" : "Copias al día";
+        ImGui::PushFont(strong, 30.f);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head);
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 16.f);
+        const std::string sub = std::string("Cuenta: ") + (v.alias.empty() ? "sin nombre de usuario" : v.alias) + "  ·  Última sincronización  ·  " + local_time(v.last_sync);
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 240, 245, 255), sub.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(width, px(110.f)));
+    }
+    if (!v.online) body("Sin conexión: los cambios esperan en este PC.");
     if (!v.activity.empty()) status(v.activity.c_str());
     if (!v.message.empty()) status(v.message.c_str(), v.warning);
+    const int sec = std::clamp(cloud_section, 0, 2);
+    if (sec == 0) {
 
-    // Partidas de este PC.
-    section("Partidas de este PC");
+    ImGui::PushFont(strong, 24.f);
+    ImGui::TextUnformatted("Partidas de este PC");
+    ImGui::PopFont();
+    ImGui::SameLine(width - px(200));
+    }
+    if (button("Actualizar lista", false, !v.busy, px(200))) { if (cloud) cloud->refresh_games(); }
+
+    static const char* carts[] = {"cart_blanco_2", "cart_negro_2"};
     // Primero las vinculadas, después las que tienen guardado y al final las que aún no se han guardado nunca.
     std::vector<std::pair<int, const SaveSlot*>> order;
     for (const auto& slot : slots) {
@@ -348,56 +374,85 @@ void PokemonUi::View::saves_cloud_real() {
         const auto it = v.slots.find(slot.id);
         const bool linked = it != v.slots.end() && it->second.state != LinkState::Unlinked && it->second.state != LinkState::OtherAccount;
         std::error_code ec;
-        const bool saved = fs::exists(store.folder(slot) / "save.bin", ec);
+        const bool saved = cloud_demo ? true : fs::exists(store.folder(slot) / "save.bin", ec);
         order.push_back({linked ? 0 : saved ? 1 : 2, &slot});
     }
     std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const bool any = !order.empty();
     for (const auto& [rank, slot_ptr] : order) {
+        if (sec != 0) break;
         const auto& slot = *slot_ptr;
         const auto it = v.slots.find(slot.id);
         const auto st = it == v.slots.end() ? cloud::SlotStatus{} : it->second;
         ImGui::PushID(slot.id.c_str());
         const std::string edition = edition_name(slot.edition);
-        body((slot.name.find(edition) == std::string::npos ? slot.name + " · " + edition : slot.name).c_str(), false);
-        if (rank == 2) {
-            caption("Aún sin guardado: guarda una vez en el juego para poder vincularla.");
-            ImGui::Separator();
-            ImGui::PopID();
-            continue;
-        }
-        std::string line = state_text(st.state);
-        if (st.last_sync) line += " · " + local_time(st.last_sync);
-        status(line.c_str(), st.state == LinkState::Conflict || st.state == LinkState::Error);
-        if (!st.message.empty() && st.state != LinkState::Synced) body(st.message.c_str());
         const bool open = playing.count(slot.edition) != 0;
-        switch (st.state) {
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float h = px(88.f);
+        d->AddRectFilled(p, ImVec2(p.x + width, p.y + h), colors.surface, px(18));
+        d->AddRect(p, ImVec2(p.x + width, p.y + h), st.state == LinkState::Conflict ? colors.danger : colors.edge, px(18), px(1));
+        if (const auto* cart = ui::image(slot.edition == "pokemon-black-2" ? carts[1] : carts[0]))
+            ui::draw(d, cart, ImVec2(p.x + px(18), p.y + px(14)), ImVec2(p.x + px(78), p.y + px(74)), IM_COL32_WHITE, 0);
+        ImGui::PushFont(strong, 20.f);
+        d->AddText(ImVec2(p.x + px(96), p.y + px(18)), colors.ink, slot.name.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 15.f);
+        const std::string sub = edition + "  ·  " + (slot.mode == Mode::Randomlocke ? "Randomlocke" : slot.mode == Mode::Dualocke ? "Dualocke" : "Normal");
+        d->AddText(ImVec2(p.x + px(96), p.y + px(50)), colors.muted, sub.c_str());
+        std::string line = rank == 2 ? std::string("Sin guardado") : state_text(st.state);
+        (void)0;
+        const bool good = rank != 2 && st.state == LinkState::Synced;
+        const bool bad = rank != 2 && (st.state == LinkState::Conflict || st.state == LinkState::Error);
+        const ImVec2 ts = ImGui::CalcTextSize(line.c_str());
+        const float mx = p.x + width - px(24 + 170 + 28) - ts.x - (good ? px(40) : 0.f);
+        const float name_end = p.x + px(96) + std::max(ImGui::CalcTextSize(sub.c_str()).x, ImGui::CalcTextSize(slot.name.c_str()).x * 1.25f) + px(16);
+        if (mx < name_end) {
+        } else if (good) {
+            d->AddRectFilled(ImVec2(mx - px(14), p.y + h * 0.5f - px(16)), ImVec2(mx + ts.x + px(40), p.y + h * 0.5f + px(16)), colors.selection, px(8));
+            ui::icon(d, "hecho", ImVec2(mx + px(8), p.y + h * 0.5f), px(16), colors.accent);
+            d->AddText(ImVec2(mx + px(24), p.y + h * 0.5f - ts.y * 0.5f), colors.accent, line.c_str());
+        } else d->AddText(ImVec2(mx, p.y + h * 0.5f - ts.y * 0.5f), bad ? colors.danger : colors.muted, line.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(24 + 170), p.y + px(22)));
+        if (rank == 2) {
+            ImGui::BeginDisabled();
+            button("Sin guardado", false, false, px(170));
+            ImGui::EndDisabled();
+        } else switch (st.state) {
         case LinkState::Unlinked:
-            if (button("Vincular a mi cuenta", false, !v.busy && !open)) cloud_confirm = slot.id;
+            if (button("Vincular", false, !v.busy && !open, px(170))) cloud_confirm = slot.id;
             break;
         case LinkState::OtherAccount:
             break;
         case LinkState::Conflict:
-            body("La partida avanzó en otro PC y también en este. Las dos versiones están guardadas en la nube; la que no "
-                 "elijas queda en el historial y la de este PC, además, en una copia local.");
-            if (button("Seguir con la de este PC", true, !v.busy && !open)) cloud->resolve_conflict(slot.id, true);
-            ImGui::SameLine();
-            if (button("Seguir con la del otro PC", false, !v.busy && !open)) cloud->resolve_conflict(slot.id, false);
+            if (button("Resolver conflicto", true, !v.busy && !open, px(170))) cloud_conflict_slot = cloud_conflict_slot == slot.id ? std::string() : slot.id;
             break;
         default:
-            if (button("Sincronizar", false, !v.busy)) cloud->sync_now(slot.id);
+            if (button("Historial", false, !v.busy && !st.game_uuid.empty(), px(170))) { if (cloud) cloud->load_history(st.game_uuid); }
+            break;
+        }
+        ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + px(6)));
+        ImGui::Dummy(ImVec2(width, 0));
+        if (rank == 2) caption("Aún sin guardado: guarda una vez en el juego para poder vincularla.");
+        if (!st.message.empty() && st.state != LinkState::Synced) body(st.message.c_str());
+        if (st.state == LinkState::Conflict && cloud_conflict_slot == slot.id) {
+            body("La partida avanzó en otro PC y también en este. Las dos versiones están guardadas en la nube; la que no "
+                 "elijas queda en el historial y la de este PC, además, en una copia local.");
+            if (button("Seguir con la de este PC", true, !v.busy && !open)) { if (cloud) cloud->resolve_conflict(slot.id, true); }
             ImGui::SameLine();
-            if (button("Historial", false, !v.busy && !st.game_uuid.empty())) cloud->load_history(st.game_uuid);
+            if (button("Seguir con la del otro PC", false, !v.busy && !open)) { if (cloud) cloud->resolve_conflict(slot.id, false); }
+        }
+        if (st.state != LinkState::Unlinked && st.state != LinkState::OtherAccount && st.state != LinkState::Conflict && rank != 2) {
+            if (button("Sincronizar", false, !v.busy)) { if (cloud) cloud->sync_now(slot.id); }
             ImGui::SameLine();
             if (button("Dejar de sincronizar aquí", false, !v.busy)) cloud_unlink = slot.id;
-            break;
         }
         if (cloud_confirm == slot.id) {
             body("Se hará antes una copia completa de la partida en este PC y no se modificará nada. Después se sube a tu "
                  "cuenta y se comprueba que la copia de la nube rehace exactamente esta partida. En las Randomlockes se sube "
                  "una receta pequeña: el otro PC necesita la misma ROM y la misma expansión.");
             if (button("Vincular", true, !v.busy)) {
-                cloud->link(slot.id);
+                if (cloud) cloud->link(slot.id);
                 cloud_confirm.clear();
             }
             ImGui::SameLine();
@@ -406,30 +461,52 @@ void PokemonUi::View::saves_cloud_real() {
         if (cloud_unlink == slot.id) {
             body("Este PC dejará de subir esta partida. La nube conserva todas sus copias y la partida sigue en este PC.");
             if (button("Dejar de sincronizar", true)) {
-                cloud->unlink(slot.id);
+                if (cloud) cloud->unlink(slot.id);
                 cloud_unlink.clear();
             }
             ImGui::SameLine();
             if (button("Cancelar")) cloud_unlink.clear();
         }
-        ImGui::Separator();
         ImGui::PopID();
     }
-    if (!any) body("No hay partidas de Blanco 2 ni Negro 2 en este PC.");
+    if (sec == 0 && !any) body("No hay partidas de Blanco 2 ni Negro 2 en este PC.");
+    if (sec == 0) {
+        ImGui::Dummy(ImVec2(0, px(6)));
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ui::icon(d, "ayuda", ImVec2(p.x + px(10), p.y + px(12)), px(20), IM_COL32(140, 200, 255, 255));
+        ImGui::SetCursorScreenPos(ImVec2(p.x + px(28), p.y));
+        body("Para traer una partida de otro ordenador, mira «Partidas en tu cuenta» más abajo.");
+    }
 
+    if (sec == 1) {
     // Partidas de la nube.
-    section("Partidas en tu cuenta");
+    ImGui::PushFont(strong, 24.f);
+    ImGui::TextUnformatted("Partidas en tu cuenta");
+    ImGui::PopFont();
     if (!v.games_loaded) body(v.online ? "Cargando…" : "Sin conexión: la lista de la nube no está disponible.");
     else if (v.games.empty()) body("Aún no has subido ninguna partida.");
     for (const auto& game : v.games) {
         ImGui::PushID(game.game_uuid.c_str());
         const std::string game_edition = edition_name(game.edition);
-        body((game.name.find(game_edition) == std::string::npos ? game.name + " · " + game_edition : game.name).c_str(), false);
-        caption(("Último avance subido: " + server_time(game.updated_at) +
-                 (game.local_slot.empty() ? " · No está en este PC" : " · También en este PC")).c_str());
-        if (game.local_slot.empty() && button("Descargar a este PC", true, !v.busy && !playing.count(game.edition)))
-            cloud->download(game.game_uuid);
-        if (!game.local_slot.empty() && button("Historial", false, !v.busy)) cloud->load_history(game.game_uuid);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const float h = px(88.f);
+        d->AddRectFilled(p, ImVec2(p.x + width, p.y + h), colors.surface, px(18));
+        d->AddRect(p, ImVec2(p.x + width, p.y + h), colors.edge, px(18), px(1));
+        d->AddRectFilled(ImVec2(p.x + px(18), p.y + px(22)), ImVec2(p.x + px(62), p.y + px(66)), colors.raised, px(12));
+        ui::icon(d, "nube", ImVec2(p.x + px(40), p.y + px(44)), px(24), colors.accent);
+        ImGui::PushFont(strong, 20.f);
+        d->AddText(ImVec2(p.x + px(78), p.y + px(18)), colors.ink, game.name.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 15.f);
+        const std::string sub = game_edition + "  ·  Último avance " + server_time(game.updated_at) + (game.local_slot.empty() ? "  ·  No está en este PC" : "  ·  También en este PC");
+        d->AddText(ImVec2(p.x + px(78), p.y + px(50)), colors.muted, sub.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(24 + 190), p.y + px(22)));
+        if (game.local_slot.empty()) {
+            if (button("Descargar a este PC", true, !v.busy && !playing.count(game.edition), px(190))) { if (cloud) cloud->download(game.game_uuid); }
+        } else if (button("Historial", false, !v.busy, px(190))) { if (cloud) cloud->load_history(game.game_uuid); }
+        ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + px(6)));
+        ImGui::Dummy(ImVec2(width, 0));
         if (v.history_uuid == game.game_uuid) {
             if (v.history.empty()) body("Sin copias en el historial.");
             for (const auto& rev : v.history) {
@@ -445,7 +522,7 @@ void PokemonUi::View::saves_cloud_real() {
                     body("La partida de este PC se aparta entera en una copia local (.respaldos-nube) y se sustituye por esta "
                          "versión. Si no estaba en este PC, se añade como partida nueva.");
                     if (button("Recuperar", true, !v.busy)) {
-                        cloud->download(cloud_pick_uuid, cloud_pick_rev);
+                        if (cloud) cloud->download(cloud_pick_uuid, cloud_pick_rev);
                         cloud_pick_rev.clear();
                     }
                     ImGui::SameLine();
@@ -454,13 +531,13 @@ void PokemonUi::View::saves_cloud_real() {
                 ImGui::PopID();
             }
         }
-        ImGui::Separator();
         ImGui::PopID();
+    }
     }
 
     // Copias locales que hizo la nube antes de vincular o de sustituir una partida.
-    if (ImGui::CollapsingHeader("Copias de seguridad de este PC")) {
-        if (button("Actualizar", false, !v.busy)) cloud->refresh_backups();
+    if (sec == 2) {
+        if (button("Actualizar", false, !v.busy)) { if (cloud) cloud->refresh_backups(); }
         if (v.backups.empty()) body("No hay copias. Se crean al vincular una partida y antes de sustituirla por otra versión.");
         for (const auto& b : v.backups) {
             ImGui::PushID(b.path.u8string().c_str());
@@ -469,6 +546,21 @@ void PokemonUi::View::saves_cloud_real() {
             if (button("Abrir carpeta")) SDL_OpenURL(("file:///" + b.path.generic_u8string()).c_str());
             ImGui::PopID();
         }
+    }
+    // Pie: resumen y sincronizar.
+    {
+        ImGui::Dummy(ImVec2(0, px(10)));
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        d->AddLine(p, ImVec2(p.x + width, p.y), colors.edge);
+        ImGui::Dummy(ImVec2(0, px(12)));
+        const float y = ImGui::GetCursorScreenPos().y;
+        ImGui::PushFont(regular, 16.f);
+        const std::string count = std::to_string(linked_count) + (linked_count == 1 ? " partida vinculada a esta cuenta" : " partidas vinculadas a esta cuenta");
+        d->AddText(ImVec2(p.x, y + px(14)), colors.muted, count.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(210), y));
+        if (button("Sincronizar ahora", true, !v.busy, px(210))) { if (cloud) cloud->sync_now(); }
+        ImGui::Dummy(ImVec2(width, px(8)));
     }
 }
 

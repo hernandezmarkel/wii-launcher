@@ -1,3 +1,4 @@
+#include "ui_assets.h"
 #include "pokemon_view.h"
 
 #include "wl/adapter.h"
@@ -250,6 +251,7 @@ void PokemonUi::View::init_library() {
             if (find_edition(install.edition)->pilot) install.state = PortState::MissingRom;
         }
         if (preview == "saves") screen = Screen::Saves;
+        if (preview == "slot" && !slots.empty()) { screen = Screen::Saves; slot_id = slots.front().id; }
         if (preview == "new") screen = Screen::NewGame;
         if (preview == "random" || preview == "random-advanced") {
             open_random();
@@ -257,6 +259,27 @@ void PokemonUi::View::init_library() {
         }
         if (preview == "ds") { screen = Screen::Edition; detail_tab = 1; }
         if (preview == "conflict") { screen = Screen::Saves; save_filter = 4; }
+        if (preview == "cloud" || preview == "cloud-conflict") {
+            screen = Screen::Saves;
+            save_filter = 4;
+            pokemon::cloud::CloudView demo;
+            demo.configured = demo.signed_in = true;
+            demo.alias = "MaukyH";
+            demo.last_sync = 1766000000;
+            demo.games_loaded = true;
+            std::size_t n = 0;
+            for (const auto& slot : slots) {
+                pokemon::cloud::SlotStatus st;
+                st.slot_id = slot.id;
+                st.game_uuid = "uuid-" + slot.id;
+                st.state = n == 0 ? (preview == "cloud-conflict" ? pokemon::cloud::LinkState::Conflict : pokemon::cloud::LinkState::Synced) : pokemon::cloud::LinkState::Unlinked;
+                st.last_sync = 1766000000;
+                demo.slots[slot.id] = st;
+                if (++n == 3) break;
+            }
+            if (!slots.empty()) demo.games.push_back({"uuid-x", "pokemon-black-2", "Faro", "2026-12-17T19:42:06.000+00:00", "", "", pokemon::Mode::Randomlocke});
+            cloud_demo = demo;
+        }
     }
 #endif
 }
@@ -431,21 +454,12 @@ void PokemonUi::View::toggle_favorite() {
 }
 
 void PokemonUi::View::edition() {
-    if (button("Volver a biblioteca")) go(Screen::Library);
     caption(game().region, colors.accent);
-    heading(game().name, 30);
-    if (button(favorites[edition_index] ? "Quitar de favoritas" : "Fijar en inicio")) toggle_favorite();
+    if (detail_tab == 0 && action_row("fijar", favorites[edition_index] ? "Quitar de Inicio" : "Fijar en inicio", favorites[edition_index] ? "Fijada" : "Fijar")) toggle_favorite();
     if (!game().pilot) {
         section("Próximamente", "Esta edición aún no tiene un port disponible en el launcher.");
         return;
     }
-    const char* tabs[] = {"Instalación", "Pantallas y controles", "Partidas", "Estadísticas", "Novedades"};
-    const bool horizontal = ImGui::GetContentRegionAvail().x >= px(498);
-    for (int tab = 0; tab < IM_ARRAYSIZE(tabs); ++tab) {
-        if (tab && horizontal) ImGui::SameLine();
-        if (button(tabs[tab], detail_tab == tab)) { detail_tab = tab; notice.clear(); }
-    }
-    ImGui::Separator();
     if (detail_tab == 0) {
         installation_page();
         expansion_card();
@@ -500,7 +514,7 @@ void PokemonUi::View::installation_page() {
                                   port && port->rom_image(i.edition).has_value();
         const bool bw2 = i.rom && (i.rom->code == "IRES" || i.rom->code == "IRDS");
         if (!retry_update && i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
-            if (bw2) ImGui::Checkbox("Instalar también la expansión hasta Gen IX (opcional, recomendada)", &install_expansion_too);
+            if (bw2) toggle_row("Instalar también la expansión hasta Gen IX (opcional, recomendada)", &install_expansion_too);
             ImGui::SameLine();
             if (button(i.state == PortState::Error ? "Reintentar" : "Instalar", true, cap.install)) {
                 if (confirm_build) { no_confirm = false; ImGui::OpenPopup("Confirmar instalación"); }
@@ -514,7 +528,7 @@ void PokemonUi::View::installation_page() {
         ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Confirmar instalación", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             body("La instalación se genera en este equipo a partir de tu ROM y puede tardar varios minutos. El guardado usa su propio directorio.");
-            if (!mock_active()) ImGui::Checkbox("Recordar mi elección", &no_confirm);
+            if (!mock_active()) toggle_row("Recordar mi elección", &no_confirm);
             if (button("Compilar e instalar", true, cap.install)) {
                 if (no_confirm) { confirm_build = false; prefs->set("pokemon.confirmBuild", "0"); }
                 if (submit(PortAction::Install)) expansion_after_install[edition_index] = bw2 && install_expansion_too;
@@ -529,7 +543,7 @@ void PokemonUi::View::installation_page() {
     if (mock && ImGui::CollapsingHeader("Escenarios del fixture local")) {
         int scenario = static_cast<int>(mock->scenario);
         const char* cases[] = {"Correcto", "Edición distinta", "Error de build"};
-        if (ImGui::Combo("Resultado siguiente", &scenario, cases, 3)) mock->scenario = static_cast<dev::Scenario>(scenario);
+        if (PK_ROW(Combo, "Resultado siguiente", &scenario, cases, 3)) mock->scenario = static_cast<dev::Scenario>(scenario);
         if (button("Inspeccionar muestra", false, !i.operation && i.state != PortState::Ready && i.state != PortState::UpdateAvailable))
             inspect({edition_index, "fixture.nds"});
         if (i.state == PortState::Ready && button("Mostrar actualización pendiente")) i.state = PortState::UpdateAvailable;
@@ -916,7 +930,7 @@ void PokemonUi::View::ds_page() {
     auto& override = ds_override[edition_index];
     bool custom = override.has_value();
     const auto key = std::string("pokemon.ds.") + game().id;
-    if (ImGui::Checkbox("Personalizar esta edición", &custom)) {
+    if (toggle_row("Personalizar esta edición", &custom)) {
         if (custom) override = ds_global;
         else {
             override.reset();
@@ -948,10 +962,10 @@ void PokemonUi::View::ds_page() {
     else if (values.layout == ScreenLayout::Stacked) { screen_box(70,3,true); screen_box(70,68,false); }
     else { screen_box(70,18,true); draw->AddText(pos + ImVec2(px(46),px(100)), colors.muted, "Espacio / LT para la pantalla inferior"); }
     const char* resolutions[] = {"Automática", "1×", "2×", "3×", "4×"};
-    ImGui::Combo("Escala de resolución", &values.resolution, resolutions, 5);
-    ImGui::Checkbox("Pantalla completa", &values.fullscreen);
-    ImGui::Checkbox("Entrada táctil", &values.touch);
-    ImGui::Checkbox("Continuar desde el guardado al iniciar", &values.continue_saved);
+    PK_ROW(Combo, "Escala de resolución", &values.resolution, resolutions, 5);
+    toggle_row("Pantalla completa", &values.fullscreen);
+    toggle_row("Entrada táctil", &values.touch);
+    toggle_row("Continuar desde el guardado al iniciar", &values.continue_saved);
     if (ImGui::CollapsingHeader("Asignaciones de teclado y mando")) {
         body("F1 o pulsar el stick izquierdo abre los ajustes del runtime cuando exista un port. Los nombres de asignaciones son un borrador local.");
         if (ImGui::BeginTable("##bindings", 3)) {
@@ -1048,9 +1062,39 @@ bool PokemonUi::View::create_slot(Mode mode, const std::string& rival) {
     return true;
 }
 
+bool PokemonUi::View::action_row(const char* icon, const char* title, const char* action) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = px(66.f);
+    ImGui::PushID(title);
+    const bool clicked = ImGui::InvisibleButton("##accion", ImVec2(w, h));
+    ImGui::PopID();
+    auto* d = ImGui::GetWindowDrawList();
+    const bool hot = ImGui::IsItemHovered();
+    d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), hot ? colors.raised : colors.surface, px(18));
+    d->AddRect(p, ImVec2(p.x + w, p.y + h), colors.edge, px(18), px(1));
+    const float cy = p.y + h * 0.5f;
+    d->AddRectFilled(ImVec2(p.x + px(16), cy - px(20)), ImVec2(p.x + px(56), cy + px(20)), colors.selection, px(12));
+    ui::icon(d, icon, ImVec2(p.x + px(36), cy), px(22), colors.accent);
+    ImGui::PushFont(strong, 18.f);
+    d->AddText(ImVec2(p.x + px(72), cy - ImGui::GetFontSize() * 0.5f), colors.ink, title);
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 16.f);
+    const ImVec2 ts = ImGui::CalcTextSize(action);
+    d->AddText(ImVec2(p.x + w - px(54) - ts.x, cy - ts.y * 0.5f), colors.muted, action);
+    ImGui::PopFont();
+    ui::icon(d, "derecha", ImVec2(p.x + w - px(30), cy), px(20), colors.muted);
+    if (clicked) tick_sound();
+    return clicked;
+}
+
 void PokemonUi::View::saves() {
     const bool edition_only = screen == Screen::Edition;
-    if (!edition_only) heading("Partidas");
+    const bool detail_open = save_filter != 4 && std::any_of(slots.begin(), slots.end(), [this, edition_only](const auto& slot) {
+        return slot.id == slot_id && static_cast<int>(slot.state) == save_filter && (!edition_only || slot.edition == game().id);
+    });
+    if (!detail_open) {
+    if (save_filter == 4 && !edition_only) { saves_cloud(); return; }
     body("Un hueco normal y otro Randomlocke activo por edición. Cada Dualocke activa tiene su propio rival.");
     if (button("Nueva partida", true, !edition_only || game().pilot)) {
         if (!game().pilot) edition_index = 0;
@@ -1059,11 +1103,12 @@ void PokemonUi::View::saves() {
     }
     if (!notice.empty() && save_filter != 4) body(notice.c_str());
     const char* filters[] = {"Activas", "Inactivas", "Archivadas", "Papelera", "Copias y nube"};
-    ImGui::Combo("Vista", &save_filter, filters, 5);
+    if (edition_only) PK_ROW(Combo, "Vista", &save_filter, filters, 5);
     if (save_filter == 4) {
         saves_cloud();
         return;
     }
+    ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputTextWithHint("##buscar-partida", "Buscar partida", save_search.data(), save_search.size());
     bool has_slot = false;
     for (const auto& slot : slots) {
@@ -1071,12 +1116,32 @@ void PokemonUi::View::saves() {
             !matches(slot.name, save_search.data())) continue;
         has_slot = true;
         ImGui::PushID(slot.id.c_str());
-        if (ImGui::Selectable(slot.name.c_str(), slot_id == slot.id)) slot_id = slot.id;
-        caption((std::string(modes[static_cast<int>(slot.mode)]) + " · " + std::to_string(slot.medals) +
-            " medallas · " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min").c_str());
+        {
+            // Fila de partida del diseño: nombre, resumen y flecha.
+            const float w = ImGui::GetContentRegionAvail().x;
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float h = px(76.f);
+            const bool chosen = slot_id == slot.id;
+            if (ImGui::InvisibleButton("##slot", ImVec2(w, h))) { slot_id = slot.id; tick_sound(); }
+            auto* d = ImGui::GetWindowDrawList();
+            const bool hot = ImGui::IsItemHovered();
+            d->AddRectFilled(p, ImVec2(p.x + w, p.y + h), chosen ? colors.selection : hot ? colors.raised : colors.surface, px(18));
+            d->AddRect(p, ImVec2(p.x + w, p.y + h), chosen ? colors.accent : colors.edge, px(18), px(1));
+            const auto* e = find_edition(slot.edition);
+            ImGui::PushFont(strong, 20.f);
+            d->AddText(ImVec2(p.x + px(24), p.y + px(12)), colors.ink, slot.name.c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(regular, 15.f);
+            const std::string line = std::string(e ? e->name : "") + "  ·  " + modes[static_cast<int>(slot.mode)] + "  ·  " + std::to_string(slot.medals) +
+                " medallas  ·  " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min";
+            d->AddText(ImVec2(p.x + px(24), p.y + px(42)), colors.muted, line.c_str());
+            ImGui::PopFont();
+            ui::icon(d, "derecha", ImVec2(p.x + w - px(28), p.y + h * 0.5f), px(22), colors.muted);
+        }
         ImGui::PopID();
     }
     if (!has_slot) body(capabilities().saves ? "No hay partidas en esta vista." : "Los guardados de Pokémon estarán disponibles al integrar un proveedor.");
+    }
     auto found = std::find_if(slots.begin(), slots.end(), [this, edition_only](const auto& slot) {
         return slot.id == slot_id && static_cast<int>(slot.state) == save_filter && (!edition_only || slot.edition == game().id);
     });
@@ -1084,7 +1149,25 @@ void PokemonUi::View::saves() {
     auto& slot = *found;
     const auto* edition = find_edition(slot.edition);
     if (!edition) return;
-    section(slot.name.c_str(), slot_states[static_cast<int>(slot.state)]);
+    {
+        // Cabecera de la partida abierta, como en el diseño.
+        auto* d = ImGui::GetWindowDrawList();
+        const float w = ImGui::GetContentRegionAvail().x;
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + w, p.y + px(96.f));
+        d->AddRectFilled(p, q, IM_COL32(18, 52, 56, 255), px(20));
+        ui::draw_cover(d, ui::image("banner_day"), ImVec2(p.x + w * 0.35f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 150));
+        d->AddRect(p, q, IM_COL32(48, 100, 96, 255), px(20), px(1));
+        ImGui::PushFont(strong, 30.f);
+        const std::string head = std::string(edition->name) + "  ·  " + modes[static_cast<int>(slot.mode)];
+        d->AddText(ImVec2(p.x + px(24), p.y + px(14)), IM_COL32(240, 244, 250, 255), head.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 17.f);
+        const std::string sub = std::to_string(slot.medals) + " medallas  ·  " + std::to_string(slot.minutes / 60) + " h " + std::to_string(slot.minutes % 60) + " min  ·  " + slot_states[static_cast<int>(slot.state)];
+        d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(230, 240, 245, 255), sub.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(w, px(106.f)));
+    }
+    if (button("Volver a la lista")) { slot_id.clear(); return; }
     if (slot.state == SlotState::Active) {
         const auto index = static_cast<std::size_t>(edition - editions.data());
         const auto& install = installs[index];
@@ -1100,9 +1183,9 @@ void PokemonUi::View::saves() {
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke && spanish_bw2) wonder_card(slot, *edition);
         if (real_slots && !mock_active() && slot.mode == Mode::Randomlocke) story_repair_card(slot, *edition);
         if (real_slots && !mock_active() && (slot.edition == "pokemon-black-2" || slot.edition == "pokemon-white-2") &&
-            button("Editar con PKHeX")) open_pkhex(slot);
-        if (button(slot.pinned ? "Quitar partida de Inicio" : "Fijar partida en Inicio")) slot.pinned = !slot.pinned;
-        if (button("Archivar partida")) { slot.state = SlotState::Archived; slot.pinned = false; }
+            action_row("editar", "Editar con PKHeX", "Abrir editor")) open_pkhex(slot);
+        if (action_row("fijar", slot.pinned ? "Quitar de Inicio" : "Fijar en inicio", slot.pinned ? "Fijada" : "Fijar")) slot.pinned = !slot.pinned;
+        if (action_row("archivo", "Archivar partida", "Archivar")) { slot.state = SlotState::Archived; slot.pinned = false; }
     } else if (slot.state != SlotState::Trash) {
         const bool activable = can_activate(slots, slot);
         if (button("Activar", false, activable)) slot.state = SlotState::Active;
@@ -1116,8 +1199,8 @@ void PokemonUi::View::saves() {
         go(Screen::Dual);
     }
     if (slot.state != SlotState::Trash) {
-        if (button("Mover a la papelera")) { slot.state = SlotState::Trash; slot.pinned = false; }
-        if (real_slots && !mock_active() && button("Duplicar como copia inactiva")) {
+        if (action_row("papelera", "Mover a la papelera", "Mover")) { slot.state = SlotState::Trash; slot.pinned = false; }
+        if (real_slots && !mock_active() && action_row("duplicar", "Duplicar como copia inactiva", "Duplicar")) {
             // Copia real de la carpeta (guardado y, si la hay, la partida aleatoria) como partida inactiva.
             SaveSlot copy;
             std::string error;
@@ -1130,7 +1213,7 @@ void PokemonUi::View::saves() {
             } else notice = error;
             return;
         }
-        if (!real_slots && button("Duplicar como copia inactiva")) {
+        if (!real_slots && action_row("duplicar", "Duplicar como copia inactiva", "Duplicar")) {
             auto duplicate = inactive_copy(slot, "fixture-copy-" + std::to_string(next_slot++));
             slot_id = duplicate.id;
             slots.push_back(std::move(duplicate));
@@ -1166,8 +1249,8 @@ void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) 
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##coliseo-ip", "IP del anfitrión", coliseum_address.data(), coliseum_address.size());
     }
-    ImGui::InputInt("Puerto TCP", &coliseum_port, 0);
-    ImGui::Checkbox("Combate doble", &coliseum_doubles);
+    PK_ROW(InputInt, "Puerto TCP", &coliseum_port, 0);
+    toggle_row("Combate doble", &coliseum_doubles);
     body("Usa una partida guardada. Ambos jugadores confirman con L+R+Select desde el mapa. El guardado queda protegido durante la sesión.");
     const bool valid = coliseum_port > 0 && coliseum_port <= 65535
         && (!coliseum_guest || coliseum_address[0] != '\0');
@@ -1192,7 +1275,7 @@ void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) 
 }
 
 void PokemonUi::View::saves_cloud() {
-    if (!mock_active()) {
+    if (!mock_active() || cloud_demo) {
         saves_cloud_real();
         if (!notice.empty()) status(notice.c_str());
         return;
@@ -1323,39 +1406,180 @@ bool PokemonUi::View::mock_active() const {
 
 
 void PokemonUi::View::new_game() {
-    if (button("Volver a partidas")) go(Screen::Saves);
-    heading("Nueva partida");
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    const ImU32 info_bg = IM_COL32(20, 38, 59, 255), info = IM_COL32(120, 182, 255, 255);
+    // Aviso según la modalidad.
+    const char* tip_title = new_mode == Mode::Normal ? "Aventura original" : new_mode == Mode::Randomlocke ? "Aventura aleatoria" : "Aventura compartida";
+    const char* tip = new_mode == Mode::Normal ? "Un espacio normal por edición. Podrás crear una Randomlocke aparte."
+                    : new_mode == Mode::Randomlocke ? "Configura las reglas y el parche se genera antes de empezar."
+                                                    : "Elige un rival y acuerda las reglas de vuestro desafío.";
+    d->AddRectFilled(o, ImVec2(o.x + width, o.y + px(83)), info_bg, px(20));
+    ui::icon(d, "partidas", ImVec2(o.x + px(36), o.y + px(41)), px(26), info);
+    ImGui::PushFont(strong, 18.5f);
+    d->AddText(ImVec2(o.x + px(66), o.y + px(15)), info, tip_title);
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 15.5f);
+    d->AddText(ImVec2(o.x + px(66), o.y + px(44)), colors.ink, tip);
+    ImGui::PopFont();
+    const bool show_exp = new_mode != Mode::Normal;
+    const int rows = 5 + (show_exp ? 1 : 0);
+    const float rh = 68.f;
+    const ImVec2 c0(o.x, o.y + px(105));
+    d->AddRectFilled(c0, ImVec2(c0.x + width, c0.y + px(rh) * rows), colors.surface, px(20));
+    d->AddRect(c0, ImVec2(c0.x + width, c0.y + px(rh) * rows), colors.edge, px(20), px(1));
+    int row = 0;
+    const auto label = [&](const char* text) {
+        const ImVec2 p(c0.x, c0.y + px(rh) * row);
+        ImGui::PushFont(strong, 18.f);
+        d->AddText(ImVec2(p.x + px(28), p.y + px(rh) * 0.5f - ImGui::GetFontSize() * 0.5f), colors.ink, text);
+        ImGui::PopFont();
+        if (row < rows - 1) d->AddLine(ImVec2(p.x + px(20), p.y + px(rh)), ImVec2(p.x + width - px(20), p.y + px(rh)), colors.edge);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 240), p.y + (px(rh) - px(44)) * 0.5f));
+        ImGui::SetNextItemWidth(px(240));
+        ++row;
+    };
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(16), px(11)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(12));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.f);
+    ImGui::PushStyleColor(ImGuiCol_Border, colors.edge);
+    ImGui::PushFont(regular, 17.f);
     const char* pilots[] = {editions[0].name, editions[1].name};
     int game_index = static_cast<int>(std::min(edition_index, static_cast<std::size_t>(1)));
-    if (ImGui::Combo("Edición", &game_index, pilots, 2)) edition_index = static_cast<std::size_t>(game_index);
+    label("Edición");
+    if (ImGui::Combo("##edicion", &game_index, pilots, 2)) edition_index = static_cast<std::size_t>(game_index);
     int mode = static_cast<int>(new_mode);
-    ImGui::Combo("Modalidad", &mode, modes, 3);
+    label("Modalidad");
+    ImGui::Combo("##modalidad", &mode, modes, 3);
     new_mode = static_cast<Mode>(mode);
-    ImGui::InputTextWithHint("Nombre", "Nombre de tu aventura", new_name.data(), new_name.size());
+    label("Nombre");
+    ImGui::InputTextWithHint("##nombre", "Nombre de tu aventura", new_name.data(), new_name.size());
     const char* icons[] = {"Faro", "Brújula", "Montaña"}, *hues[] = {"Azul", "Ámbar", "Verde"};
-    ImGui::Combo("Icono", &new_icon, icons, 3);
-    ImGui::Combo("Color", &new_color, hues, 3);
-    section("Expansión de especies");
+    label("Icono");
+    ImGui::Combo("##icono", &new_icon, icons, 3);
+    label("Color");
+    ImGui::Combo("##color", &new_color, hues, 3);
     // La expansión llega a la partida en el parche de la Randomlocke; una partida normal no lleva parche.
     if (new_mode == Mode::Normal) new_expansion = false;
-    ImGui::BeginDisabled(new_mode == Mode::Normal);
-    ImGui::Checkbox("Preparar expansión hasta Gen IX", &new_expansion);
-    ImGui::EndDisabled();
-    body(new_mode == Mode::Normal
-             ? "Las partidas normales juegan el juego original. Para la expansión Gen IX (y las animaciones de Boundless), crea una Randomlocke."
-         : capabilities().expansion
-             ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
-             : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
-    if (new_mode == Mode::Randomlocke) {
-        if (button("Configurar Randomlocke", true)) open_random();
-    } else if (new_mode == Mode::Dualocke) {
-        if (button("Configurar Dualocke", true)) begin_dual();
-    } else {
-        if (button("Crear partida", true, capabilities().saves && (!new_expansion || capabilities().expansion)) && create_slot(new_mode)) {
-            save_filter = static_cast<int>(slots.back().state);
-            go(Screen::Saves);
-        }
-        if (!capabilities().saves) body("Crear y jugar requiere el servicio de partidas de Pokémon.");
+    if (show_exp) {
+        label("Expansión de especies");
+        toggle_row("Hasta Gen IX", &new_expansion);
     }
+    ImGui::PopFont();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+    ImGui::SetCursorScreenPos(ImVec2(o.x, c0.y + px(rh) * rows + px(14)));
+    if (show_exp) {
+        body(capabilities().expansion
+                 ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
+                 : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
+    }
+    if (new_mode == Mode::Normal && !capabilities().saves) body("Crear y jugar requiere el servicio de partidas de Pokémon.");
+    // Pie
+    const float fy = std::max(ImGui::GetCursorScreenPos().y + px(20), ImGui::GetWindowPos().y + ImGui::GetWindowHeight() - px(89));
+    d->AddLine(ImVec2(o.x, fy), ImVec2(o.x + width, fy), colors.edge);
+    const char* main_label = new_mode == Mode::Randomlocke ? "Configurar Randomlocke" : new_mode == Mode::Dualocke ? "Configurar Dualocke" : "Crear partida";
+    const float mw = px(new_mode == Mode::Normal ? 190.f : 270.f);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - mw, fy + px(18)));
+    if (new_mode == Mode::Randomlocke) {
+        if (button(main_label, true, true, mw)) open_random();
+    } else if (new_mode == Mode::Dualocke) {
+        if (button(main_label, true, true, mw)) begin_dual();
+    } else if (button(main_label, true, capabilities().saves && (!new_expansion || capabilities().expansion), mw) && create_slot(new_mode)) {
+        save_filter = static_cast<int>(slots.back().state);
+        go(Screen::Saves);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - mw - px(10 + 140), fy + px(18)));
+    if (button("Volver", false, true, px(140))) go(Screen::Saves);
+    ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
+    ImGui::Dummy(ImVec2(width, px(4)));
+}
+// (el espacio de nombres anidado se cierra al final del archivo)
+
+void PokemonUi::View::info_banner(const char* icon, const char* title, const char* text) {
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0, px(14)));
+    const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(83.f));
+    d->AddRectFilled(p, q, IM_COL32(22, 38, 58, 255), px(20));
+    ui::icon(d, icon, ImVec2(p.x + px(40), p.y + px(41)), px(30), IM_COL32(140, 200, 255, 255));
+    ImGui::PushFont(strong, 21.f);
+    d->AddText(ImVec2(p.x + px(72), p.y + px(12)), IM_COL32(140, 200, 255, 255), title);
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 16.f);
+    d->AddText(ImVec2(p.x + px(72), p.y + px(46)), colors.ink, text);
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(width, px(99.f)));
+}
+
+bool PokemonUi::View::toggle_row(const char* label, bool* value) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = px(60.f);
+    ImGui::PushID(label);
+    const bool clicked = ImGui::InvisibleButton("##interruptor", ImVec2(w, h));
+    ImGui::PopID();
+    auto* d = ImGui::GetWindowDrawList();
+    const float cy = p.y + h * 0.5f;
+    ImGui::PushFont(strong, 18.f);
+    d->AddText(ImVec2(p.x + px(8), cy - ImGui::GetFontSize() * 0.5f), colors.ink, label);
+    ImGui::PopFont();
+    const float tw = px(46), th = px(26), x1 = p.x + w - px(8);
+    d->AddRectFilled(ImVec2(x1 - tw, cy - th * 0.5f), ImVec2(x1, cy + th * 0.5f), *value ? colors.accent : colors.raised, th * 0.5f);
+    d->AddCircleFilled(ImVec2(*value ? x1 - th * 0.5f : x1 - tw + th * 0.5f, cy), px(10), *value ? colors.accent_ink : colors.ink);
+    d->AddLine(ImVec2(p.x, p.y + h), ImVec2(p.x + w, p.y + h), colors.edge);
+    if (clicked) { *value = !*value; tick_sound(); }
+    return clicked;
+}
+}  // namespace wl
+
+namespace wl {
+void PokemonUi::View::form_row_begin(const char* label, const char* hint) {
+    form_row_y = ImGui::GetCursorScreenPos().y;
+    const float x = ImGui::GetCursorScreenPos().x, w = ImGui::GetContentRegionAvail().x;
+    auto* d = ImGui::GetWindowDrawList();
+    const float h = px(hint ? 76.f : 64.f);
+    ImGui::PushFont(strong, 18.f);
+    d->AddText(ImVec2(x + px(8), form_row_y + (hint ? px(12) : h * 0.5f - ImGui::GetFontSize() * 0.5f)), colors.ink, label);
+    ImGui::PopFont();
+    if (hint) {
+        ImGui::PushFont(regular, 15.f);
+        d->AddText(ImVec2(x + px(8), form_row_y + px(40)), colors.muted, hint);
+        ImGui::PopFont();
+    }
+    form_row_h = h;
+    const float cw = px(250.f);
+    ImGui::SetCursorScreenPos(ImVec2(x + w - cw - px(8), form_row_y + (h - ImGui::GetFrameHeight()) * 0.5f));
+    ImGui::SetNextItemWidth(cw);
+}
+
+void PokemonUi::View::form_row_end() {
+    const float x = ImGui::GetWindowPos().x;
+    (void)x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    (void)p;
+    const float left = ImGui::GetCursorStartPos().x + ImGui::GetWindowPos().x - ImGui::GetScrollX();
+    const float w = ImGui::GetContentRegionAvail().x;
+    auto* d = ImGui::GetWindowDrawList();
+    ImGui::SetCursorScreenPos(ImVec2(left, form_row_y + form_row_h));
+    d->AddLine(ImVec2(left, form_row_y + form_row_h), ImVec2(left + w, form_row_y + form_row_h), colors.edge);
+    ImGui::Dummy(ImVec2(w, 0));
+}
+
+int PokemonUi::View::step_footer(const char* back, const char* next, bool next_enabled) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0, px(10)));
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddLine(p, ImVec2(p.x + w, p.y), colors.edge);
+    ImGui::Dummy(ImVec2(0, px(12)));
+    const float nw = px(190.f), bw = px(110.f), y = ImGui::GetCursorScreenPos().y;
+    int result = 0;
+    ImGui::SetCursorScreenPos(ImVec2(p.x + w - nw - bw - px(10), y));
+    if (back && button(back, false, true, bw)) result = -1;
+    ImGui::SetCursorScreenPos(ImVec2(p.x + w - nw, y));
+    if (next && button(next, true, next_enabled, nw)) result = 1;
+    ImGui::Dummy(ImVec2(w, px(8)));
+    return result;
 }
 }  // namespace wl

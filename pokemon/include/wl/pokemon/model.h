@@ -280,6 +280,7 @@ constexpr Permissions reciprocal(Permissions own, Permissions rival) { return ow
 struct TeamMember {
     std::string species, nickname, types, ability, nature, held, origin;
     std::array<std::string, 4> moves{};
+    int national = 0;  // número nacional (Gen V) para el icono; 0 = desconocido
     int level = 0, hp = 0, max_hp = 0, friendship = 0;
     std::array<int, 6> stats{}, iv{}, ev{};
 };

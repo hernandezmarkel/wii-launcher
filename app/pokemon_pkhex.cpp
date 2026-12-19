@@ -2,6 +2,7 @@
 // Implementación propia (pokemon/savedit), sin código de PKHeX. Todo se edita en memoria y solo se escribe al
 // pulsar «Guardar», con copia de seguridad, comprobación de que el juego está cerrado y sustitución atómica.
 #include "pokemon_view.h"
+#include "ui_assets.h"
 
 #include "wl/adapter.h"
 #include "wl/pokemon/gen5.h"
@@ -121,7 +122,7 @@ struct PokemonUi::View::Pkhex {
     bool game_open = false;
     std::string game_detail;
     std::shared_ptr<const se::Catalog> catalog;  // catálogo de la sesión abierta
-    bool tab_request = false;
+    bool tab_request = false, close_request = false;
     int qa_tab = -1;
     // Diálogos de confirmación
     fs::path restore_target;
@@ -466,17 +467,7 @@ void PokemonUi::View::pkhex_note(const std::string& text, bool error) {
 void PokemonUi::View::pkhex_page() {
     auto& k = pk();
     pkhex_tick();
-    heading("PKHeX");
-    body("Editor de partidas de Blanco 2 y Negro 2 integrado: originales y Randomlockes (también las de la expansión), "
-         "con el catálogo propio de cada partida. Abrir una partida no modifica ningún archivo.");
-    if (!k.message.empty()) {
-        ImGui::Spacing();
-        ImGui::PushStyleColor(ImGuiCol_Text, k.message_error ? colors.danger : colors.accent);
-        ImGui::PushTextWrapPos(0);
-        ImGui::TextUnformatted(k.message.c_str());
-        ImGui::PopTextWrapPos();
-        ImGui::PopStyleColor();
-    }
+    if (!k.message.empty()) info_banner(k.message_error ? "alerta" : "hecho", k.message_error ? "No se ha podido" : "Hecho", k.message.c_str());
     if (k.job) {
         status("Leyendo el catálogo de la partida (ROM y parche de la Randomlocke)…");
         animate_until = std::max(animate_until, ImGui::GetTime() + 0.3);
@@ -487,28 +478,18 @@ void PokemonUi::View::pkhex_page() {
         return;
     }
     pkhex_toolbar();
-    if (ImGui::BeginTabBar("##pkhex-tabs")) {
-        const char* names[] = {"Equipo", "Cajas del PC", "Editor Pokémon", "Objetos", "Entrenador", "Pokédex", "Herramientas", "Copias de seguridad"};
-        for (int i = 0; i < 8; ++i) {
-            ImGuiTabItemFlags flags = k.tab == i && k.tab_request ? ImGuiTabItemFlags_SetSelected : 0;
-            if (ImGui::BeginTabItem(names[i], nullptr, flags)) {
-                if (!k.tab_request) k.tab = i;
-                switch (i) {
-                    case 0: pkhex_party(); break;
-                    case 1: pkhex_boxes(); break;
-                    case 2: pkhex_editor(); break;
-                    case 3: pkhex_bag(); break;
-                    case 4: pkhex_trainer(); break;
-                    case 5: pkhex_dex(); break;
-                    case 6: pkhex_tools(); break;
-                    default: pkhex_backups(); break;
-                }
-                ImGui::EndTabItem();
-            }
-        }
-        k.tab_request = false;
-        ImGui::EndTabBar();
+    k.tab_request = false;
+    switch (std::clamp(k.tab, 0, 7)) {
+        case 0: pkhex_party(); break;
+        case 1: pkhex_boxes(); break;
+        case 2: pkhex_editor(); break;
+        case 3: pkhex_bag(); break;
+        case 4: pkhex_trainer(); break;
+        case 5: pkhex_dex(); break;
+        case 6: pkhex_tools(); break;
+        default: pkhex_backups(); break;
     }
+    pkhex_footer();
 }
 
 void PokemonUi::View::pkhex_open_tab(int tab) {
@@ -518,42 +499,72 @@ void PokemonUi::View::pkhex_open_tab(int tab) {
 
 void PokemonUi::View::pkhex_chooser() {
     auto& k = *pkhex;
-    section("Elige una partida", "Partidas de Blanco 2 y Negro 2 de este PC. También puedes abrir un guardado externo (save.bin).");
-    bool any = false;
-    for (const auto& slot : slots) {
-        if (!gen5_edition(slot.edition) || slot.state == SlotState::Trash) continue;
-        any = true;
-        ImGui::PushID(slot.id.c_str());
-        card("##slot", 0, [&] {
-            heading(slot.name.c_str(), 17.f);
-            caption((std::string(edition_label(slot.edition)) + " · " + (slot.mode == Mode::Randomlocke ? "Randomlocke" : slot.mode == Mode::Dualocke ? "Dualocke" : "Normal") +
-                     (slot.state == SlotState::Active ? " · activa" : " · inactiva")).c_str());
-            if (button("Editar con PKHeX", true, real_slots && !mock_active())) open_pkhex(slot);
-        });
+    (void)k;
+    info_banner("editar", "Elige la partida que quieres editar", "Abrir un guardado no lo modifica. El editor usa el catálogo de cada partida.");
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x, rh = px(88.f);
+    std::vector<const pokemon::SaveSlot*> list;
+    for (const auto& slot : slots)
+        if (gen5_edition(slot.edition) && slot.state != SlotState::Trash) list.push_back(&slot);
+    const std::size_t rows = list.size() + 1;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    d->AddRectFilled(p, ImVec2(p.x + width, p.y + rh * static_cast<float>(rows)), colors.surface, px(20));
+    d->AddRect(p, ImVec2(p.x + width, p.y + rh * static_cast<float>(rows)), colors.edge, px(20), px(1));
+    for (std::size_t i = 0; i < rows; ++i) {
+        const bool external = i == list.size();
+        const pokemon::SaveSlot* slot = external ? nullptr : list[i];
+        ImGui::PushID(external ? "externo" : slot->id.c_str());
+        const ImVec2 r(p.x, p.y + rh * static_cast<float>(i));
+        if (i) d->AddLine(ImVec2(r.x + px(18), r.y), ImVec2(r.x + width - px(18), r.y), colors.edge);
+        d->AddRectFilled(ImVec2(r.x + px(18), r.y + px(22)), ImVec2(r.x + px(62), r.y + px(66)), colors.raised, px(12));
+        ui::icon(d, external ? "carpeta" : slot->mode == Mode::Randomlocke ? "aleatorio" : "partidas", ImVec2(r.x + px(40), r.y + px(44)), px(24),
+            external ? colors.accent : slot->mode == Mode::Randomlocke ? IM_COL32(120, 190, 255, 255) : IM_COL32(190, 160, 255, 255));
+        ImGui::PushFont(strong, 19.f);
+        d->AddText(ImVec2(r.x + px(78), r.y + px(16)), colors.ink, external ? "Guardado externo" : slot->name.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 15.f);
+        const std::string sub = external ? std::string("Archivos .bin y .sav de Blanco 2 o Negro 2")
+            : std::string(edition_label(slot->edition)) + "  ·  " + (slot->mode == Mode::Randomlocke ? "Randomlocke" : slot->mode == Mode::Dualocke ? "Dualocke" : "Normal") +
+              (slot->state == SlotState::Active ? "  ·  activa" : "  ·  inactiva");
+        d->AddText(ImVec2(r.x + px(78), r.y + px(46)), colors.muted, sub.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(r.x + width - px(24 + 170), r.y + px(22)));
+        if (external) {
+            if (button("Elegir archivo", false, true, px(170))) pkhex_dialog(1, false, "Guardado de Blanco 2 / Negro 2", "bin;sav", nullptr);
+        } else if (button("Abrir en PKHeX", false, real_slots && !mock_active(), px(170))) open_pkhex(*slot);
         ImGui::PopID();
     }
-    if (!any) body("No hay partidas de Blanco 2 ni de Negro 2 en este PC.");
-    ImGui::Spacing();
-    if (button("Abrir guardado externo…")) pkhex_dialog(1, false, "Guardado de Blanco 2 / Negro 2", "bin;sav", nullptr);
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + rh * static_cast<float>(rows) + px(12)));
+    if (list.empty()) body("No hay partidas de Blanco 2 ni de Negro 2 en este PC.");
     caption("Si junto al archivo hay una carpeta «random» con run.json y run.g5rp, se usa el catálogo de esa Randomlocke.");
 }
-
 void PokemonUi::View::pkhex_toolbar() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
-    card("##pkhex-file", 0, [&] {
+    {
         heading(k.label.c_str(), 18.f);
         std::string kind = c.randomlocke ? (c.expansion ? "Randomlocke con expansión" : "Randomlocke") : (c.expansion ? "Partida con expansión" : "Partida original");
         caption((std::string(edition_label(k.edition)) + " · " + kind + (c.catalog_id.empty() ? "" : " · catálogo " + c.catalog_id) +
                  " · validación " + (k.session.mode() == se::ValidationMode::Randomlocke ? "Randomlocke/Expansión" : "original")).c_str());
         const auto changes = k.session.changes();
-        if (k.game_open) status(("Juego abierto: no se puede guardar hasta cerrarlo desde el propio juego. " + k.game_detail).c_str(), true);
+    }
+}
+
+void PokemonUi::View::pkhex_footer() {
+    auto& k = *pkhex;
+    {
+        const auto changes = k.session.changes();
+        const float fw = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(10)));
+        const ImVec2 fp = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine(fp, ImVec2(fp.x + fw, fp.y), colors.edge);
+        ImGui::Dummy(ImVec2(0, px(10)));
         if (changes.empty()) caption("Sin cambios pendientes.");
         else if (ImGui::TreeNode("##pend", "%d cambios pendientes", static_cast<int>(changes.size()))) {
             for (const auto& line : changes) ImGui::BulletText("%s", line.c_str());
             ImGui::TreePop();
         }
-        if (button("Guardar", true, !changes.empty() && !k.game_open)) {
+        if (button("Guardar partida", true, !changes.empty() && !k.game_open)) {
             const auto r = k.session.save([this](std::string& d) { return pkhex_game_running(d); });
             pkhex_note(r.message, !r.ok);
             if (r.written) {
@@ -569,14 +580,7 @@ void PokemonUi::View::pkhex_toolbar() {
         }
         ImGui::SameLine();
         if (button("Descartar cambios", false, !changes.empty())) ImGui::OpenPopup("Descartar cambios");
-        ImGui::SameLine();
-        if (button("Cerrar partida")) {
-            if (changes.empty()) {
-                k.session = se::Session{};
-                k.draft.reset();
-                k.message.clear();
-            } else ImGui::OpenPopup("Cerrar con cambios");
-        }
+        if (k.close_request) { k.close_request = false; ImGui::OpenPopup("Cerrar con cambios"); }
         if (ImGui::BeginPopupModal("Descartar cambios", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             body("Se perderán todos los cambios pendientes. El archivo no se ha tocado.", false);
             if (button("Descartar", true)) {
@@ -602,7 +606,7 @@ void PokemonUi::View::pkhex_toolbar() {
             if (button("Cancelar", true)) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
-    });
+    }
 }
 
 // Texto corto de una plaza.
@@ -714,7 +718,7 @@ void PokemonUi::View::pkhex_slot_actions(se::SlotRef ref) {
         ImGui::SetNextItemWidth(px(120));
         ImGui::InputInt("Nivel##crear", &k.create_level);
         k.create_level = std::clamp(k.create_level, 1, 100);
-        ImGui::Checkbox("Huevo##crear", &k.create_egg);
+        toggle_row("Huevo##crear", &k.create_egg);
         if (button("Crear", true, k.session.catalog().valid_species(k.create_species))) {
             auto pk = k.session.create(k.create_species, k.create_level, k.create_egg);
             if (run([&] { return k.session.put(ref, pk, error); }, "Pokémon creado. Edítalo en «Editor Pokémon».")) pkhex_select(ref);
@@ -724,25 +728,57 @@ void PokemonUi::View::pkhex_slot_actions(se::SlotRef ref) {
 }
 
 void PokemonUi::View::pkhex_party() {
+    sync_species_rom();
     auto& k = *pkhex;
     section("Equipo", "Hasta seis Pokémon. Arrastra entre el equipo y las cajas para moverlos o intercambiarlos.");
     if (k.session.party_count() == 0) body("La partida aún no tiene equipo (guardado anterior a elegir el primer Pokémon).");
     for (int i = 0; i < 6; ++i) {
         const se::SlotRef ref{-1, i};
         ImGui::PushID(i);
-        std::string label = std::to_string(i + 1) + ".  ";
+        auto* d = ImGui::GetWindowDrawList();
+        const float cw = ImGui::GetContentRegionAvail().x, ch = px(64.f);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const bool chosen = k.selected == ref;
+        std::string title = "—", sub;
+        bool filled = false;
         if (i < k.session.party_count()) {
             const auto pk = k.session.get(ref);
             const auto& c = k.session.catalog();
-            if (!pk) label += "Registro dañado";
+            filled = true;
+            if (!pk) title = "Registro dañado";
             else {
-                label += (pk->is_egg() ? std::string("Huevo") : c.species_name(pk->species())) + "   Nv " + std::to_string(k.session.level_of(*pk)) +
-                         "   " + c.ability_name(pk->ability()) + "   @ " + c.item_name(pk->held_item());
-                if (pk->nicknamed() && !pk->is_egg()) label += "   «" + se::utf8(pk->nickname()) + "»";
+                title = pk->is_egg() ? std::string("Huevo") : c.species_name(pk->species());
+                if (pk->nicknamed() && !pk->is_egg()) title += "  «" + se::utf8(pk->nickname()) + "»";
+                sub = "Nv " + std::to_string(k.session.level_of(*pk)) + "  ·  " + c.ability_name(pk->ability()) + "  ·  " + c.item_name(pk->held_item());
             }
-        } else label += "—";
-        if (ImGui::Selectable(label.c_str(), k.selected == ref, 0, ImVec2(0, px(26)))) pkhex_select(ref);
+        }
+        ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(0, 0, 0, 0));
+        if (ImGui::Selectable("##plaza", chosen, 0, ImVec2(0, ch))) pkhex_select(ref);
+        ImGui::PopStyleColor(3);
         pkhex_drag(ref, i < k.session.party_count());
+        const bool hot = ImGui::IsItemHovered();
+        d->AddRectFilled(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.selection : hot ? colors.raised : colors.surface, px(16));
+        d->AddRect(p, ImVec2(p.x + cw, p.y + ch), chosen ? colors.accent : colors.edge, px(16), px(1));
+        d->AddRectFilled(ImVec2(p.x + px(12), p.y + px(12)), ImVec2(p.x + px(52), p.y + ch - px(12)), colors.raised, px(10));
+        const std::string num = std::to_string(i + 1);
+        const ui::Image* sprite = nullptr;
+        if (const auto pk = i < k.session.party_count() ? k.session.get(ref) : std::nullopt; pk && !pk->is_egg()) sprite = ui::species_icon(pk->species());
+        ImGui::PushFont(strong, 18.f);
+        if (sprite) {
+            const float side = std::min(px(44), ch - px(24));
+            const ImVec2 c0(p.x + px(32) - side * 0.5f, p.y + ch * 0.5f - side * 0.5f);
+            ui::draw(d, sprite, c0, ImVec2(c0.x + side, c0.y + side));
+        } else
+        d->AddText(ImVec2(p.x + px(32) - ImGui::CalcTextSize(num.c_str()).x * 0.5f, p.y + ch * 0.5f - ImGui::GetFontSize() * 0.5f), filled ? colors.accent : colors.muted, num.c_str());
+        d->AddText(ImVec2(p.x + px(68), p.y + (sub.empty() ? ch * 0.5f - ImGui::GetFontSize() * 0.5f : px(8))), filled ? colors.ink : colors.muted, title.c_str());
+        ImGui::PopFont();
+        if (!sub.empty()) {
+            ImGui::PushFont(regular, 15.f);
+            d->AddText(ImVec2(p.x + px(68), p.y + px(35)), colors.muted, sub.c_str());
+            ImGui::PopFont();
+        }
         ImGui::PopID();
     }
     if (k.selected.party()) {
@@ -760,6 +796,7 @@ void PokemonUi::View::pkhex_party() {
 }
 
 void PokemonUi::View::pkhex_boxes() {
+    sync_species_rom();
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
     section("Cajas del PC", nullptr);
@@ -787,7 +824,17 @@ void PokemonUi::View::pkhex_boxes() {
         const bool sel = k.selected == ref;
         if (sel) ImGui::PushStyleColor(ImGuiCol_Button, colors.selection);
         auto text = pkhex_slot_label(ref);
-        if (ImGui::Button((text.empty() ? std::string("·") : text).c_str(), ImVec2(width, px(46)))) pkhex_select(ref);
+        const ui::Image* sprite = nullptr;
+        if (!k.session.empty(ref) && !k.session.damaged(ref))
+            if (const auto pk = k.session.get(ref); pk && !pk->is_egg()) sprite = ui::species_icon(pk->species());
+        const ImVec2 cell = ImGui::GetCursorScreenPos();
+        if (ImGui::Button(((sprite ? std::string() : text.empty() ? std::string("·") : text) + "##celda").c_str(), ImVec2(width, px(46)))) pkhex_select(ref);
+        if (sprite) {
+            const float side = px(40);
+            const ImVec2 a(cell.x + (width - side) * 0.5f, cell.y + (px(46) - side) * 0.5f);
+            ui::draw(ImGui::GetWindowDrawList(), sprite, a, ImVec2(a.x + side, a.y + side));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", text.c_str());
+        }
         if (sel) ImGui::PopStyleColor();
         pkhex_drag(ref, !k.session.empty(ref) && !k.session.damaged(ref));
         ImGui::PopID();
@@ -813,9 +860,9 @@ void PokemonUi::View::pkhex_boxes() {
     ImGui::SetNextItemWidth(px(220));
     ImGui::InputTextWithHint("##buscar", "Especie o mote", k.search.data(), k.search.size());
     ImGui::SameLine();
-    ImGui::Checkbox("Variocolor", &k.search_shiny);
+    toggle_row("Variocolor", &k.search_shiny);
     ImGui::SameLine();
-    ImGui::Checkbox("Huevos", &k.search_egg);
+    toggle_row("Huevos", &k.search_egg);
     ImGui::SetNextItemWidth(px(160));
     const std::string type_label = k.search_type < 0 ? "Cualquier tipo" : c.type_name(k.search_type);
     if (ImGui::BeginCombo("##tipo", type_label.c_str())) {
@@ -878,7 +925,7 @@ void PokemonUi::View::pkhex_editor() {
     if (ImGui::CollapsingHeader("Datos básicos", ImGuiTreeNodeFlags_DefaultOpen)) {
         int sp = pk.species();
         ImGui::SetNextItemWidth(field);
-        if (pick("Especie", sp, k.species, k.combo_filter)) {
+        if (PK_PICK("Especie", sp, k.species, k.combo_filter)) {
             const bool default_name = !pk.nicknamed();
             pk.set_species(sp);
             if (pk.form() > c.max_form(sp)) pk.set_form(0);
@@ -906,7 +953,7 @@ void PokemonUi::View::pkhex_editor() {
         std::array<char, 48> nick{};
         std::snprintf(nick.data(), nick.size(), "%s", se::utf8(pk.nickname()).c_str());
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputText("Mote", nick.data(), nick.size())) {
+        if (PK_ROW(InputText, "Mote", nick.data(), nick.size())) {
             auto s = se::utf16(nick.data());
             if (s.size() <= 10) {
                 pk.set_nickname(s);
@@ -917,36 +964,36 @@ void PokemonUi::View::pkhex_editor() {
         int gender = pk.gender();
         const char* genders[] = {"Macho", "Hembra", "Sin sexo"};
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Sexo", &gender, genders, 3)) { pk.set_gender(gender); dirty = true; }
+        if (PK_ROW(Combo, "Sexo", &gender, genders, 3)) { pk.set_gender(gender); dirty = true; }
         if (row) {
             int level = k.session.level_of(pk);
             ImGui::SetNextItemWidth(field);
-            if (ImGui::InputInt("Nivel", &level)) {
+            if (PK_ROW(InputInt, "Nivel", &level)) {
                 pk.set_exp(se::exp_for_level(row->growth, std::clamp(level, 1, 100)));
                 dirty = true;
             }
         }
         std::uint32_t exp = pk.exp();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputScalar("Experiencia", ImGuiDataType_U32, &exp)) {
+        if (PK_ROW(InputScalar, "Experiencia", ImGuiDataType_U32, &exp)) {
             if (row) exp = std::min(exp, se::exp_for_level(row->growth, 100));
             pk.set_exp(exp);
             dirty = true;
         }
         int nature = pk.nature();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Naturaleza", &nature, se::nature_names().data(), 25)) { pk.set_nature(nature); dirty = true; }
+        if (PK_ROW(Combo, "Naturaleza", &nature, se::nature_names().data(), 25)) { pk.set_nature(nature); dirty = true; }
         int mint = pk.mint() + 1;
         std::vector<const char*> mint_names{"Sin menta"};
         for (auto* n : se::nature_names()) mint_names.push_back(n);
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Menta", &mint, mint_names.data(), 26)) {
+        if (PK_ROW(Combo, "Menta", &mint, mint_names.data(), 26)) {
             if (mint > 0 && pk.ability() > 255 == false && !pk.owns_extended_word() && pk.extended_word() != 0) pkhex_note("La palabra ampliada tiene datos ajenos: no se puede añadir menta.", true);
             else { pk.set_mint(mint - 1); dirty = true; }
         }
         int ability = pk.ability();
         ImGui::SetNextItemWidth(field);
-        if (pick("Habilidad", ability, k.abilities, k.combo_filter)) {
+        if (PK_PICK("Habilidad", ability, k.abilities, k.combo_filter)) {
             if (ability > 255 && !c.wide_abilities) pkhex_note("Esta partida no admite habilidades por encima de 255.", true);
             else if (!pk.set_ability(ability)) pkhex_note("La habilidad no cabe en este registro (su palabra ampliada tiene otros datos).", true);
             else dirty = true;
@@ -955,15 +1002,15 @@ void PokemonUi::View::pkhex_editor() {
                           c.ability_name(row->abilities[2]) + ". Se admite cualquier habilidad; es individual de este Pokémon y al evolucionar el juego "
                           "puede recalcularla según la ranura.").c_str());
         bool hidden = pk.hidden_ability();
-        if (ImGui::Checkbox("Habilidad oculta (marca)", &hidden)) { pk.set_hidden_ability(hidden); dirty = true; }
+        if (toggle_row("Habilidad oculta (marca)", &hidden)) { pk.set_hidden_ability(hidden); dirty = true; }
         int item = pk.held_item();
         ImGui::SetNextItemWidth(field);
-        if (pick("Objeto", item, k.items, k.combo_filter)) { pk.set_held_item(item); dirty = true; }
+        if (PK_PICK("Objeto", item, k.items, k.combo_filter)) { pk.set_held_item(item); dirty = true; }
         if (item && c.valid_item(item) && !c.items[static_cast<std::size_t>(item)].description.empty())
             caption(c.items[static_cast<std::size_t>(item)].description.c_str());
         int friendship = pk.friendship();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt(pk.is_egg() ? "Ciclos para eclosionar" : "Amistad", &friendship)) { pk.set_friendship(std::clamp(friendship, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, pk.is_egg() ? "Ciclos para eclosionar" : "Amistad", &friendship)) { pk.set_friendship(std::clamp(friendship, 0, 255)); dirty = true; }
         int language = pk.language();
         ImGui::SetNextItemWidth(field);
         if (ImGui::BeginCombo("Idioma", se::language_name(language))) {
@@ -972,10 +1019,10 @@ void PokemonUi::View::pkhex_editor() {
             ImGui::EndCombo();
         }
         bool shiny = pk.shiny();
-        if (ImGui::Checkbox("Variocolor", &shiny)) { pk.set_shiny(shiny); dirty = true; }
+        if (toggle_row("Variocolor", &shiny)) { pk.set_shiny(shiny); dirty = true; }
         ImGui::SameLine();
         bool egg = pk.is_egg();
-        if (ImGui::Checkbox("Huevo", &egg)) {
+        if (toggle_row("Huevo", &egg)) {
             pk.set_egg(egg);
             if (egg) {
                 pk.set_nickname(u"Huevo");
@@ -990,7 +1037,7 @@ void PokemonUi::View::pkhex_editor() {
         }
         int rus = pk.pokerus();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Pokérus (cepa×16 + días)", &rus)) { pk.set_pokerus(std::clamp(rus, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, "Pokérus (cepa×16 + días)", &rus)) { pk.set_pokerus(std::clamp(rus, 0, 255)); dirty = true; }
         caption(("PID " + [&] { char b[16]; std::snprintf(b, sizeof b, "%08X", pk.pid()); return std::string(b); }() +
                  (pk.n_pokemon() ? " · Pokémon de N" : "") + (pk.owns_extended_word() ? " · usa la palabra ampliada de la expansión" : "")).c_str());
     }
@@ -1036,7 +1083,7 @@ void PokemonUi::View::pkhex_editor() {
             ImGui::PushID(i);
             int m = pk.move(i);
             ImGui::SetNextItemWidth(field);
-            if (pick(("Movimiento " + std::to_string(i + 1)).c_str(), m, k.moves, k.combo_filter)) {
+            if (PK_PICK(("Movimiento " + std::to_string(i + 1)), m, k.moves, k.combo_filter)) {
                 pk.set_move(i, m);
                 pk.set_pp(i, k.session.max_pp(m, pk.pp_ups(i)));
                 dirty = true;
@@ -1063,39 +1110,39 @@ void PokemonUi::View::pkhex_editor() {
         std::array<char, 32> ot{};
         std::snprintf(ot.data(), ot.size(), "%s", se::utf8(pk.ot_name()).c_str());
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputText("Entrenador original", ot.data(), ot.size()) && se::utf16(ot.data()).size() <= 7) { pk.set_ot_name(se::utf16(ot.data())); dirty = true; }
+        if (PK_ROW(InputText, "Entrenador original", ot.data(), ot.size()) && se::utf16(ot.data()).size() <= 7) { pk.set_ot_name(se::utf16(ot.data())); dirty = true; }
         int ot_gender = pk.ot_gender();
         const char* og[] = {"Chico", "Chica"};
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Sexo del entrenador", &ot_gender, og, 2)) { pk.set_ot_gender(ot_gender); dirty = true; }
+        if (PK_ROW(Combo, "Sexo del entrenador", &ot_gender, og, 2)) { pk.set_ot_gender(ot_gender); dirty = true; }
         std::uint16_t tid = pk.tid(), sid = pk.sid();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputScalar("TID", ImGuiDataType_U16, &tid)) { pk.set_tid(tid); dirty = true; }
+        if (PK_ROW(InputScalar, "TID", ImGuiDataType_U16, &tid)) { pk.set_tid(tid); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputScalar("SID", ImGuiDataType_U16, &sid)) { pk.set_sid(sid); dirty = true; }
+        if (PK_ROW(InputScalar, "SID", ImGuiDataType_U16, &sid)) { pk.set_sid(sid); dirty = true; }
         int met = pk.met_location(), met_level = pk.met_level(), egg_loc = pk.egg_location(), ball = pk.ball(), game = pk.origin_game();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Lugar de encuentro (ID)", &met)) { pk.set_met_location(std::clamp(met, 0, 65535)); dirty = true; }
+        if (PK_ROW(InputInt, "Lugar de encuentro (ID)", &met)) { pk.set_met_location(std::clamp(met, 0, 65535)); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Nivel de encuentro", &met_level)) { pk.set_met_level(std::clamp(met_level, 0, 100)); dirty = true; }
+        if (PK_ROW(InputInt, "Nivel de encuentro", &met_level)) { pk.set_met_level(std::clamp(met_level, 0, 100)); dirty = true; }
         auto date = pk.met_date();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt3("Fecha de encuentro (aa mm dd)", date.data())) { pk.set_met_date(date); dirty = true; }
+        if (PK_ROW(InputInt3, "Fecha de encuentro (aa mm dd)", date.data())) { pk.set_met_date(date); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Lugar del huevo (ID)", &egg_loc)) { pk.set_egg_location(std::clamp(egg_loc, 0, 65535)); dirty = true; }
+        if (PK_ROW(InputInt, "Lugar del huevo (ID)", &egg_loc)) { pk.set_egg_location(std::clamp(egg_loc, 0, 65535)); dirty = true; }
         auto egg_date = pk.egg_date();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt3("Fecha del huevo (aa mm dd)", egg_date.data())) { pk.set_egg_date(egg_date); dirty = true; }
+        if (PK_ROW(InputInt3, "Fecha del huevo (aa mm dd)", egg_date.data())) { pk.set_egg_date(egg_date); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Ball", &ball)) { pk.set_ball(std::clamp(ball, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, "Ball", &ball)) { pk.set_ball(std::clamp(ball, 0, 255)); dirty = true; }
         ImGui::SameLine();
         ImGui::TextUnformatted(c.item_name(pk.ball()).c_str());
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Juego de origen", &game)) { pk.set_origin_game(std::clamp(game, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, "Juego de origen", &game)) { pk.set_origin_game(std::clamp(game, 0, 255)); dirty = true; }
         ImGui::SameLine();
         ImGui::TextUnformatted(se::origin_game_name(pk.origin_game()));
         bool fateful = pk.fateful();
-        if (ImGui::Checkbox("Encuentro fatídico", &fateful)) { pk.set_fateful(fateful); dirty = true; }
+        if (toggle_row("Encuentro fatídico", &fateful)) { pk.set_fateful(fateful); dirty = true; }
         caption("Las cintas, los datos de concurso y el resto de campos del registro se conservan exactamente como están.");
     }
     if (dirty) {
@@ -1119,7 +1166,7 @@ void PokemonUi::View::pkhex_editor() {
             ImGui::PopTextWrapPos();
             ImGui::PopStyleColor();
         }
-        if (technical) ImGui::Checkbox("Entiendo el riesgo y quiero aplicarlo igualmente", &k.accept_risk);
+        if (technical) toggle_row("Entiendo el riesgo y quiero aplicarlo igualmente", &k.accept_risk);
     }
     ImGui::Spacing();
     if (button("Aplicar cambios", true, k.draft_dirty && (!technical || k.accept_risk) && c.valid_species(pk.species()))) {
@@ -1160,18 +1207,23 @@ void PokemonUi::View::pkhex_bag() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
     std::string error;
-    if (ImGui::BeginTabBar("##bolsillos")) {
-        for (int p = 0; p < 5; ++p) {
+    info_banner("paquete", "Objetos", "Cantidades y objetos de cada bolsillo de la mochila.");
+    for (int q = 0; q < 5; ++q) {
+        if (q) ImGui::SameLine();
+        if (button(se::bag_pockets()[static_cast<std::size_t>(q)].name, k.pocket == q)) { k.pocket = q; k.add_item = 0; }
+    }
+    ImGui::Spacing();
+    {
+        {
+            const int p = std::clamp(k.pocket, 0, 4);
             const auto& pocket = se::bag_pockets()[static_cast<std::size_t>(p)];
-            if (!ImGui::BeginTabItem(pocket.name)) continue;
-            if (k.pocket != p) { k.pocket = p; k.add_item = 0; }
             const bool key = pocket.kind == se::Pocket::Key;
             if (key) {
-                ImGui::Checkbox("Editar objetos clave (avanzado)", &k.key_items);
+                toggle_row("Editar objetos clave (avanzado)", &k.key_items);
                 if (k.key_items) status("Quitar o añadir objetos clave puede bloquear la historia. No cambia eventos ya ocurridos.", true);
             }
             const auto entries = k.session.bag(p);
-            if (ImGui::BeginTable("##bolsa", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            if (ImGui::BeginTable("##bolsa", 3, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) {
                 for (const auto& e : entries) {
                     ImGui::PushID(e.index);
                     ImGui::TableNextRow();
@@ -1223,9 +1275,7 @@ void PokemonUi::View::pkhex_bag() {
                     caption("Megapiedra de la expansión: el Pokémon compatible megaevoluciona al llevarla.");
                 if (k.add_item > 671) caption("Objeto ampliado: se guarda con su ID real; el registro de «espacio libre» del juego solo llega al 671.");
             }
-            ImGui::EndTabItem();
         }
-        ImGui::EndTabBar();
     }
 }
 
@@ -1240,29 +1290,29 @@ void PokemonUi::View::pkhex_trainer() {
     const float field = px(240);
     section("Entrenador", nullptr);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputText("Nombre", k.trainer_name.data(), k.trainer_name.size());
+    PK_ROW(InputText, "Nombre", k.trainer_name.data(), k.trainer_name.size());
     ImGui::SetNextItemWidth(field);
-    ImGui::InputScalar("Dinero", ImGuiDataType_U32, &t.money);
+    PK_ROW(InputScalar, "Dinero", ImGuiDataType_U32, &t.money);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Puntos de Batalla", &t.battle_points);
+    PK_ROW(InputInt, "Puntos de Batalla", &t.battle_points);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Horas", &t.hours);
+    PK_ROW(InputInt, "Horas", &t.hours);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Minutos", &t.minutes);
+    PK_ROW(InputInt, "Minutos", &t.minutes);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Segundos", &t.seconds);
+    PK_ROW(InputInt, "Segundos", &t.seconds);
     caption((std::string("Versión del guardado: ") + (t.version == 22 ? "Blanco 2" : t.version == 23 ? "Negro 2" : "?")).c_str());
     if (ImGui::CollapsingHeader("Opciones avanzadas")) {
-        ImGui::Checkbox("Permitir cambiar TID, SID, sexo y medallas", &k.trainer_advanced);
+        toggle_row("Permitir cambiar TID, SID, sexo y medallas", &k.trainer_advanced);
         status("Cambiar el TID/SID afecta a qué Pokémon te obedecen y al variocolor. Las medallas no cambian el progreso de la historia.", true);
         ImGui::BeginDisabled(!k.trainer_advanced);
         ImGui::SetNextItemWidth(field);
-        ImGui::InputScalar("TID", ImGuiDataType_U16, &t.tid);
+        PK_ROW(InputScalar, "TID", ImGuiDataType_U16, &t.tid);
         ImGui::SetNextItemWidth(field);
-        ImGui::InputScalar("SID", ImGuiDataType_U16, &t.sid);
+        PK_ROW(InputScalar, "SID", ImGuiDataType_U16, &t.sid);
         const char* genders[] = {"Chico", "Chica"};
         ImGui::SetNextItemWidth(field);
-        ImGui::Combo("Sexo", &t.gender, genders, 2);
+        PK_ROW(Combo, "Sexo", &t.gender, genders, 2);
         for (int b = 0; b < 8; ++b) {
             if (b % 4) ImGui::SameLine();
             bool on = t.badges >> b & 1;
@@ -1295,7 +1345,7 @@ void PokemonUi::View::pkhex_dex() {
     ImGui::SetNextItemWidth(px(240));
     ImGui::InputTextWithHint("##dex", "Buscar especie", k.dex_filter.data(), k.dex_filter.size());
     ImGui::SameLine();
-    ImGui::Checkbox("Solo vistos", &k.dex_seen_only);
+    toggle_row("Solo vistos", &k.dex_seen_only);
     std::vector<const se::DexEntry*> shown;
     const std::string f = fold(k.dex_filter.data());
     for (const auto& e : entries)
@@ -1481,4 +1531,24 @@ void PokemonUi::View::pkhex_backups() {
     }
 }
 
+}  // namespace wl
+
+namespace wl {
+int PokemonUi::View::pkhex_nav_tab() const { return pkhex && pkhex->session.opened() && !pkhex->job ? pkhex->tab : -1; }
+void PokemonUi::View::pkhex_nav_close() {
+    if (!pkhex) return;
+    if (pkhex->session.changes().empty()) { pkhex->session = se::Session{}; pkhex->draft.reset(); pkhex->message.clear(); }
+    else pkhex->close_request = true;
+}
+void PokemonUi::View::pkhex_nav_set(int tab) { if (pkhex) { pkhex->tab = tab; pkhex->tab_request = true; } }
+}  // namespace wl
+
+namespace wl {
+// Los iconos salen de la ROM instalada de la edición (o, en el build de desarrollo, de WL_ICON_ROM).
+void PokemonUi::View::sync_species_rom() {
+    if (const auto rom = port ? port->rom_image(game().id) : std::nullopt) ui::set_species_rom(rom->u8string());
+#ifdef WL_POKEMON_DEV
+    else if (const char* qa = std::getenv("WL_ICON_ROM")) ui::set_species_rom(qa);
+#endif
+}
 }  // namespace wl

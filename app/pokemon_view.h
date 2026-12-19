@@ -123,7 +123,10 @@ struct PokemonUi::View {
     std::array<char, 48> coliseum_address{};
     std::uint64_t next_slot = 1;
     pokemon::RandomConfig random;
-    bool random_advanced = false;
+    int cloud_section = 0;
+    bool random_advanced = false, random_snapshot = false;
+    pokemon::RandomConfig random_applied;
+    void random_leave() { if (random_snapshot) { random = random_applied; random_snapshot = false; } }
     int random_category = 0, preset_slot = 0;
     std::array<char, 65> seed_buffer{};
     std::array<char, 100> random_search{};
@@ -219,6 +222,10 @@ struct PokemonUi::View {
     void open_random();
     void random_page();
     void random_advanced_page();
+    void sync_species_rom();
+    void pkhex_footer();
+    void pkhex_nav_close();
+    const char* random_category_label() const;
     void random_option(pokemon::Option option);
     const char* random_dependency(pokemon::Option option) const;
     void random_generations();
@@ -274,6 +281,8 @@ struct PokemonUi::View {
     };
     account::AccountService* accounts = nullptr;
     std::unique_ptr<pokemon::cloud::PokemonCloud> cloud;
+    std::optional<pokemon::cloud::CloudView> cloud_demo;
+    std::string cloud_conflict_slot;
     std::shared_ptr<CloudRoms> cloud_roms = std::make_shared<CloudRoms>();
     std::filesystem::path cache_root;
     std::string cloud_slots_sig, pending_play, gate_failed, cloud_confirm, cloud_unlink, cloud_pick_uuid, cloud_pick_rev;
@@ -302,6 +311,15 @@ struct PokemonUi::View {
     void appearance();
     void choose_edition(std::size_t index);
     void tick_sound() const;
+    bool action_row(const char* icon, const char* title, const char* action);
+    void info_banner(const char* icon, const char* title, const char* text);
+    bool toggle_row(const char* label, bool* value);
+    void form_row_begin(const char* label, const char* hint = nullptr);
+    void form_row_end();
+    int step_footer(const char* back, const char* next, bool next_enabled = true);
+    float form_row_y = 0.f, form_row_h = 0.f;
+    int pkhex_nav_tab() const;
+    void pkhex_nav_set(int tab);
     Colors palette() const;
     static bool matches(std::string_view text, std::string_view query);
 
@@ -343,3 +361,7 @@ struct PokemonUi::View {
 };
 
 }  // namespace wl
+
+// Fila de formulario del diseño: etiqueta a la izquierda y control a la derecha (dentro de métodos de View).
+#define PK_ROW(fn, label, ...) ([&]() { form_row_begin(label); const bool r_ = ImGui::fn((std::string("##") + (label)).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
+#define PK_PICK(label, ...) ([&]() { const std::string l_ = (label); form_row_begin(l_.c_str()); const bool r_ = pick(("##" + l_).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
