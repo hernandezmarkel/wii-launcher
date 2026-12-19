@@ -73,11 +73,11 @@ void PokemonUi::View::profile_page() {
             ImGui::PopFont();
             ImGui::Dummy(ImVec2(width, px(110.f)));
             card("##trainer-card", 0, [&] {
-                if (ImGui::Combo("Avatar", &avatar_index, avatars, IM_ARRAYSIZE(avatars)) && !mock_active())
+                if (PK_ROW(Combo, "Avatar", &avatar_index, avatars, IM_ARRAYSIZE(avatars)) && !mock_active())
                     prefs->set("pokemon.avatar", std::to_string(avatar_index));
-                if (ImGui::Combo("Fondo", &background_index, backgrounds, IM_ARRAYSIZE(backgrounds)) && !mock_active())
+                if (PK_ROW(Combo, "Fondo", &background_index, backgrounds, IM_ARRAYSIZE(backgrounds)) && !mock_active())
                     prefs->set("pokemon.background", std::to_string(background_index));
-                if (ImGui::InputTextWithHint("Pokémon favorito", "Nombre que verás en la tarjeta", favorite_species.data(), favorite_species.size()) &&
+                if (PK_ROW(InputTextWithHint, "Pokémon favorito", "Nombre que verás en la tarjeta", favorite_species.data(), favorite_species.size()) &&
                     !mock_active()) prefs->set("pokemon.favoriteSpecies", favorite_species.data());
             });
             break;
@@ -123,7 +123,7 @@ void PokemonUi::View::profile_settings() {
     body("Por defecto, Entre amigos comparte especie, apodo, nivel y tipos. Las medallas y victorias oficiales se usan para el desafío.");
     if (mock_active()) {
         int simulated = rival_visibility == 0 ? 1 : rival_visibility == transparent ? 2 : 0;
-        if (ImGui::Combo("Privacidad del rival (demo)", &simulated, labels, IM_ARRAYSIZE(labels))) rival_visibility = presets[simulated];
+        if (PK_ROW(Combo, "Privacidad del rival (demo)", &simulated, labels, IM_ARRAYSIZE(labels))) rival_visibility = presets[simulated];
         const auto shared = rival_view(rival_profile, own_visibility, rival_visibility);
         const auto mask = reciprocal(own_visibility, rival_visibility);
         if (ImGui::CollapsingHeader("Comprobar qué puedo ver del rival")) {
@@ -133,12 +133,12 @@ void PokemonUi::View::profile_settings() {
         }
     }
     section("Discord Rich Presence", "La integración está pendiente. Si se habilita, solo compartirá los textos que autorices.");
-    if (ImGui::Checkbox("Consentir la publicación de actividad", &presence.consent) && !mock_active())
+    if (toggle_row("Consentir la publicación de actividad", &presence.consent) && !mock_active())
         prefs->set("pokemon.presence", presence.consent ? "1" : "0");
     ImGui::BeginDisabled(!presence.consent);
-    if (ImGui::Checkbox("Compartir ruta o ciudad", &presence.share_location) && !mock_active())
+    if (toggle_row("Compartir ruta o ciudad", &presence.share_location) && !mock_active())
         prefs->set("pokemon.presenceLocation", presence.share_location ? "1" : "0");
-    if (ImGui::Checkbox("Compartir actividad actual", &presence.share_activity) && !mock_active())
+    if (toggle_row("Compartir actividad actual", &presence.share_activity) && !mock_active())
         prefs->set("pokemon.presenceActivity", presence.share_activity ? "1" : "0");
     ImGui::EndDisabled();
     if (mock_active()) {

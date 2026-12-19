@@ -373,10 +373,10 @@ void PokemonUi::View::dual_progress_page() {
             if (button("2 frente a 2")) dual_progress = {2,2,true,false,false,true};
             ImGui::SameLine();
             if (button("3 frente a 2")) dual_progress = {3,2,true,false,false,false};
-            ImGui::Checkbox("Combate oficial pendiente", &dual_progress.official_pending);
-            ImGui::Checkbox("Conexión local", &dual_progress.online);
-            ImGui::Checkbox("Datos desactualizados", &dual_progress.stale);
-            ImGui::Checkbox("Rival conectado", &dual_progress.rival_online);
+            toggle_row("Combate oficial pendiente", &dual_progress.official_pending);
+            toggle_row("Conexión local", &dual_progress.online);
+            toggle_row("Datos desactualizados", &dual_progress.stale);
+            toggle_row("Rival conectado", &dual_progress.rival_online);
         }
     } else body("El progreso validado aparecerá cuando haya una sesión activa.");
     body("Explorar y recoger objetos puede seguir disponible. La regla limita la adquisición de la próxima medalla y la aplica el motor del juego.");
@@ -481,7 +481,7 @@ void PokemonUi::View::dual_agreement() {
             const bool submitted = dual.pending_rules.has_value();
             ImGui::BeginDisabled(submitted);
             dual_rules(proposal);
-            ImGui::Checkbox("El cambio requiere regenerar la partida (fixture)", &proposal_regenerates);
+            toggle_row("El cambio requiere regenerar la partida (fixture)", &proposal_regenerates);
             if (button("Proponer revisión", true, !proposal_regenerates && validate(proposal.battle).empty())) {
                 dual.pending_rules = proposal;
                 dual.pending_player = true;
@@ -525,7 +525,7 @@ void PokemonUi::View::dual_battle_page() {
     body("Los oficiales cuentan en la clasificación. Las revanchas son amistosas salvo fallo técnico registrado. El PvP restaura consumibles y no provoca muertes permanentes.");
     if (dual_manage && mock_active()) {
         const char* states[] = {"Preparación", "Reconectando (demo)", "Interrumpido (demo)"};
-        ImGui::Combo("Estado de combate", &pvp_fixture, states, 3);
+        PK_ROW(Combo, "Estado de combate", &pvp_fixture, states, 3);
         if (pvp_fixture == 1) body("Reconexión pendiente. Los consumibles se restaurarán cuando se cierre la sesión.");
         if (pvp_fixture == 2) status("Sin resultado. La interrupción requiere resolución según las reglas.", true);
     }

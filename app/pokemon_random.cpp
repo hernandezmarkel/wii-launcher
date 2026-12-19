@@ -364,7 +364,7 @@ void PokemonUi::View::random_advanced_page() {
 
 void PokemonUi::View::random_generations() {
     ImGui::BeginDisabled(!mock_active() && !capabilities().expansion);
-    const bool toggled = ImGui::Checkbox("Preparar expansión Gen IX", &random.expansion);
+    const bool toggled = toggle_row("Preparar expansión Gen IX", &random.expansion);
     ImGui::EndDisabled();
     if (toggled) {
         random.items_sha256.clear();
@@ -535,7 +535,7 @@ void PokemonUi::View::random_exchange() {    const bool valid = validate(random)
         ImGui::SetClipboardText(export_random(seed_config(), true).c_str());
     const char* names[] = {"Mi preset 1", "Mi preset 2", "Mi preset 3"};
     ImGui::SetNextItemWidth(px(180));
-    ImGui::Combo("Presets propios", &preset_slot, names, IM_ARRAYSIZE(names));
+    PK_ROW(Combo, "Presets propios", &preset_slot, names, IM_ARRAYSIZE(names));
     const std::string key = "pokemon.random.preset." + std::to_string(preset_slot);
     if (button("Guardar preset", false, valid && !mock_active())) {
         prefs->set(key, export_random(random, false));

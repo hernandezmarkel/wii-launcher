@@ -719,7 +719,7 @@ void PokemonUi::View::pkhex_slot_actions(se::SlotRef ref) {
         ImGui::SetNextItemWidth(px(120));
         ImGui::InputInt("Nivel##crear", &k.create_level);
         k.create_level = std::clamp(k.create_level, 1, 100);
-        ImGui::Checkbox("Huevo##crear", &k.create_egg);
+        toggle_row("Huevo##crear", &k.create_egg);
         if (button("Crear", true, k.session.catalog().valid_species(k.create_species))) {
             auto pk = k.session.create(k.create_species, k.create_level, k.create_egg);
             if (run([&] { return k.session.put(ref, pk, error); }, "Pokémon creado. Edítalo en «Editor Pokémon».")) pkhex_select(ref);
@@ -842,9 +842,9 @@ void PokemonUi::View::pkhex_boxes() {
     ImGui::SetNextItemWidth(px(220));
     ImGui::InputTextWithHint("##buscar", "Especie o mote", k.search.data(), k.search.size());
     ImGui::SameLine();
-    ImGui::Checkbox("Variocolor", &k.search_shiny);
+    toggle_row("Variocolor", &k.search_shiny);
     ImGui::SameLine();
-    ImGui::Checkbox("Huevos", &k.search_egg);
+    toggle_row("Huevos", &k.search_egg);
     ImGui::SetNextItemWidth(px(160));
     const std::string type_label = k.search_type < 0 ? "Cualquier tipo" : c.type_name(k.search_type);
     if (ImGui::BeginCombo("##tipo", type_label.c_str())) {
@@ -890,8 +890,6 @@ void PokemonUi::View::pkhex_boxes() {
     if (!hits) body("Sin resultados.");
 }
 
-#define PK_ROW(fn, label, ...) ([&]() { form_row_begin(label); const bool r_ = ImGui::fn((std::string("##") + (label)).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
-#define PK_PICK(label, ...) ([&]() { const std::string l_ = (label); form_row_begin(l_.c_str()); const bool r_ = pick(("##" + l_).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
 void PokemonUi::View::pkhex_editor() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
@@ -1198,7 +1196,7 @@ void PokemonUi::View::pkhex_bag() {
             if (k.pocket != p) { k.pocket = p; k.add_item = 0; }
             const bool key = pocket.kind == se::Pocket::Key;
             if (key) {
-                ImGui::Checkbox("Editar objetos clave (avanzado)", &k.key_items);
+                toggle_row("Editar objetos clave (avanzado)", &k.key_items);
                 if (k.key_items) status("Quitar o añadir objetos clave puede bloquear la historia. No cambia eventos ya ocurridos.", true);
             }
             const auto entries = k.session.bag(p);
@@ -1326,7 +1324,7 @@ void PokemonUi::View::pkhex_dex() {
     ImGui::SetNextItemWidth(px(240));
     ImGui::InputTextWithHint("##dex", "Buscar especie", k.dex_filter.data(), k.dex_filter.size());
     ImGui::SameLine();
-    ImGui::Checkbox("Solo vistos", &k.dex_seen_only);
+    toggle_row("Solo vistos", &k.dex_seen_only);
     std::vector<const se::DexEntry*> shown;
     const std::string f = fold(k.dex_filter.data());
     for (const auto& e : entries)

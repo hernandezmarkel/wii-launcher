@@ -355,3 +355,7 @@ struct PokemonUi::View {
 };
 
 }  // namespace wl
+
+// Fila de formulario del diseño: etiqueta a la izquierda y control a la derecha (dentro de métodos de View).
+#define PK_ROW(fn, label, ...) ([&]() { form_row_begin(label); const bool r_ = ImGui::fn((std::string("##") + (label)).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
+#define PK_PICK(label, ...) ([&]() { const std::string l_ = (label); form_row_begin(l_.c_str()); const bool r_ = pick(("##" + l_).c_str(), __VA_ARGS__); form_row_end(); return r_; }())

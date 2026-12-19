@@ -455,18 +455,11 @@ void PokemonUi::View::toggle_favorite() {
 
 void PokemonUi::View::edition() {
     caption(game().region, colors.accent);
-    if (button(favorites[edition_index] ? "Quitar de favoritas" : "Fijar en inicio")) toggle_favorite();
+    if (detail_tab == 0 && action_row("fijar", favorites[edition_index] ? "Quitar de Inicio" : "Fijar en inicio", favorites[edition_index] ? "Fijada" : "Fijar")) toggle_favorite();
     if (!game().pilot) {
         section("Próximamente", "Esta edición aún no tiene un port disponible en el launcher.");
         return;
     }
-    const char* tabs[] = {"Instalación", "Pantallas y controles", "Partidas", "Estadísticas", "Novedades"};
-    const bool horizontal = ImGui::GetContentRegionAvail().x >= px(498);
-    for (int tab = 0; tab < IM_ARRAYSIZE(tabs); ++tab) {
-        if (tab && horizontal) ImGui::SameLine();
-        if (button(tabs[tab], detail_tab == tab)) { detail_tab = tab; notice.clear(); }
-    }
-    ImGui::Separator();
     if (detail_tab == 0) {
         installation_page();
         expansion_card();
@@ -521,7 +514,7 @@ void PokemonUi::View::installation_page() {
                                   port && port->rom_image(i.edition).has_value();
         const bool bw2 = i.rom && (i.rom->code == "IRES" || i.rom->code == "IRDS");
         if (!retry_update && i.rom && !i.operation && (i.state == PortState::NotInstalled || i.state == PortState::Error)) {
-            if (bw2) ImGui::Checkbox("Instalar también la expansión hasta Gen IX (opcional, recomendada)", &install_expansion_too);
+            if (bw2) toggle_row("Instalar también la expansión hasta Gen IX (opcional, recomendada)", &install_expansion_too);
             ImGui::SameLine();
             if (button(i.state == PortState::Error ? "Reintentar" : "Instalar", true, cap.install)) {
                 if (confirm_build) { no_confirm = false; ImGui::OpenPopup("Confirmar instalación"); }
@@ -535,7 +528,7 @@ void PokemonUi::View::installation_page() {
         ImGui::SetNextWindowSize(ImVec2(px(418), 0), ImGuiCond_Appearing);
         if (ImGui::BeginPopupModal("Confirmar instalación", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             body("La instalación se genera en este equipo a partir de tu ROM y puede tardar varios minutos. El guardado usa su propio directorio.");
-            if (!mock_active()) ImGui::Checkbox("Recordar mi elección", &no_confirm);
+            if (!mock_active()) toggle_row("Recordar mi elección", &no_confirm);
             if (button("Compilar e instalar", true, cap.install)) {
                 if (no_confirm) { confirm_build = false; prefs->set("pokemon.confirmBuild", "0"); }
                 if (submit(PortAction::Install)) expansion_after_install[edition_index] = bw2 && install_expansion_too;
@@ -550,7 +543,7 @@ void PokemonUi::View::installation_page() {
     if (mock && ImGui::CollapsingHeader("Escenarios del fixture local")) {
         int scenario = static_cast<int>(mock->scenario);
         const char* cases[] = {"Correcto", "Edición distinta", "Error de build"};
-        if (ImGui::Combo("Resultado siguiente", &scenario, cases, 3)) mock->scenario = static_cast<dev::Scenario>(scenario);
+        if (PK_ROW(Combo, "Resultado siguiente", &scenario, cases, 3)) mock->scenario = static_cast<dev::Scenario>(scenario);
         if (button("Inspeccionar muestra", false, !i.operation && i.state != PortState::Ready && i.state != PortState::UpdateAvailable))
             inspect({edition_index, "fixture.nds"});
         if (i.state == PortState::Ready && button("Mostrar actualización pendiente")) i.state = PortState::UpdateAvailable;
@@ -937,7 +930,7 @@ void PokemonUi::View::ds_page() {
     auto& override = ds_override[edition_index];
     bool custom = override.has_value();
     const auto key = std::string("pokemon.ds.") + game().id;
-    if (ImGui::Checkbox("Personalizar esta edición", &custom)) {
+    if (toggle_row("Personalizar esta edición", &custom)) {
         if (custom) override = ds_global;
         else {
             override.reset();
@@ -969,10 +962,10 @@ void PokemonUi::View::ds_page() {
     else if (values.layout == ScreenLayout::Stacked) { screen_box(70,3,true); screen_box(70,68,false); }
     else { screen_box(70,18,true); draw->AddText(pos + ImVec2(px(46),px(100)), colors.muted, "Espacio / LT para la pantalla inferior"); }
     const char* resolutions[] = {"Automática", "1×", "2×", "3×", "4×"};
-    ImGui::Combo("Escala de resolución", &values.resolution, resolutions, 5);
-    ImGui::Checkbox("Pantalla completa", &values.fullscreen);
-    ImGui::Checkbox("Entrada táctil", &values.touch);
-    ImGui::Checkbox("Continuar desde el guardado al iniciar", &values.continue_saved);
+    PK_ROW(Combo, "Escala de resolución", &values.resolution, resolutions, 5);
+    toggle_row("Pantalla completa", &values.fullscreen);
+    toggle_row("Entrada táctil", &values.touch);
+    toggle_row("Continuar desde el guardado al iniciar", &values.continue_saved);
     if (ImGui::CollapsingHeader("Asignaciones de teclado y mando")) {
         body("F1 o pulsar el stick izquierdo abre los ajustes del runtime cuando exista un port. Los nombres de asignaciones son un borrador local.");
         if (ImGui::BeginTable("##bindings", 3)) {
@@ -1110,7 +1103,7 @@ void PokemonUi::View::saves() {
     }
     if (!notice.empty() && save_filter != 4) body(notice.c_str());
     const char* filters[] = {"Activas", "Inactivas", "Archivadas", "Papelera", "Copias y nube"};
-    if (edition_only) ImGui::Combo("Vista", &save_filter, filters, 5);
+    if (edition_only) PK_ROW(Combo, "Vista", &save_filter, filters, 5);
     if (save_filter == 4) {
         saves_cloud();
         return;
@@ -1256,8 +1249,8 @@ void PokemonUi::View::coliseum_popup(const SaveSlot& slot, std::size_t edition) 
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##coliseo-ip", "IP del anfitrión", coliseum_address.data(), coliseum_address.size());
     }
-    ImGui::InputInt("Puerto TCP", &coliseum_port, 0);
-    ImGui::Checkbox("Combate doble", &coliseum_doubles);
+    PK_ROW(InputInt, "Puerto TCP", &coliseum_port, 0);
+    toggle_row("Combate doble", &coliseum_doubles);
     body("Usa una partida guardada. Ambos jugadores confirman con L+R+Select desde el mapa. El guardado queda protegido durante la sesión.");
     const bool valid = coliseum_port > 0 && coliseum_port <= 65535
         && (!coliseum_guest || coliseum_address[0] != '\0');
@@ -1471,7 +1464,7 @@ void PokemonUi::View::new_game() {
     if (new_mode == Mode::Normal) new_expansion = false;
     if (show_exp) {
         label("Expansión de especies");
-        ImGui::Checkbox("Hasta Gen IX", &new_expansion);
+        toggle_row("Hasta Gen IX", &new_expansion);
     }
     ImGui::PopFont();
     ImGui::PopStyleColor();

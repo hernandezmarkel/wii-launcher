@@ -699,16 +699,16 @@ void PokemonUi::View::appearance() {
     body("Elige una región y combínala con tema claro u oscuro.");
     card("##theme", 0, [&] {
         ImGui::SetNextItemWidth(std::min(px(220), ImGui::GetContentRegionAvail().x));
-        if (ImGui::Combo("Región", &region, regional, IM_ARRAYSIZE(regional))) prefs->set("pokemon.region", std::to_string(region));
-        if (ImGui::Checkbox("Tema claro", &light)) prefs->set("pokemon.light", light ? "1" : "0");
-        if (ImGui::Checkbox("Movimiento reducido", &reduced)) prefs->set("pokemon.reduced", reduced ? "1" : "0");
+        if (PK_ROW(Combo, "Región", &region, regional, IM_ARRAYSIZE(regional))) prefs->set("pokemon.region", std::to_string(region));
+        if (toggle_row("Tema claro", &light)) prefs->set("pokemon.light", light ? "1" : "0");
+        if (toggle_row("Movimiento reducido", &reduced)) prefs->set("pokemon.reduced", reduced ? "1" : "0");
         if (system_reduced) body("Windows tiene las animaciones desactivadas.");
-        if (ImGui::Checkbox("Modo compacto", &compact)) prefs->set("pokemon.compact", compact ? "1" : "0");
-        if (ImGui::Checkbox("Sonidos de interfaz", &sounds)) prefs->set("pokemon.sounds", sounds ? "1" : "0");
+        if (toggle_row("Modo compacto", &compact)) prefs->set("pokemon.compact", compact ? "1" : "0");
+        if (toggle_row("Sonidos de interfaz", &sounds)) prefs->set("pokemon.sounds", sounds ? "1" : "0");
         const char* levels[] = {"25 %", "50 %", "75 %", "100 %"};
         ImGui::BeginDisabled(!sounds);
         ImGui::SetNextItemWidth(px(112));
-        if (ImGui::Combo("Volumen", &volume, levels, 4)) prefs->set("pokemon.volume", std::to_string(volume));
+        if (PK_ROW(Combo, "Volumen", &volume, levels, 4)) prefs->set("pokemon.volume", std::to_string(volume));
         ImGui::SameLine();
         button("Probar sonido");
         ImGui::EndDisabled();
