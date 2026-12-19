@@ -179,7 +179,8 @@ std::string PokemonUi::title() const {
         case S::NewGame: return "Nueva partida";
         case S::Saves: {
             const auto found = std::find_if(v.slots.begin(), v.slots.end(), [&](const auto& s) { return s.id == v.slot_id && static_cast<int>(s.state) == v.save_filter; });
-            return found != v.slots.end() && v.save_filter != 4 ? found->name : std::string("Mis partidas");
+            if (v.save_filter == 4) return std::string("Copias y nube");
+            return found != v.slots.end() ? found->name : std::string("Mis partidas");
         }
         case S::Random: return v.random_advanced ? std::string(v.random_category_label()) : std::string("Randomlocke");
         case S::Dual: return "Dualocke";
