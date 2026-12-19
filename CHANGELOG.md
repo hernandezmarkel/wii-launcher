@@ -9,7 +9,7 @@ solo una etiqueta `vX.Y.Z` aprobada publica algo.
 ## [1.1.0-beta.3.6.28] - 2026-12-19
 
 - Nuevo diseño del launcher: barra lateral por secciones, cabecera con la sesión, biblioteca y fichas de juego, salas, ajustes, cuenta, mods, avisos y portada e inicio de Pokémon. Mismas funciones que antes.
-- Pokémon con el nuevo diseño: Perfil, Dualocke, Randomlocke avanzado (con Restablecer sección, Cancelar y Aplicar cambios), PKHeX (cabecera, pie con Guardar partida, Cerrar partida en la barra lateral), Copias y nube con barra propia y temas claro y regionales. Los iconos de Pokémon de Gen V se leen de la ROM del propio usuario, solo en memoria.
+- Pokémon con el nuevo diseño: Perfil, Dualocke, Randomlocke avanzado (Restablecer sección y Aplicar cambios), PKHeX (pie con Guardar partida), Copias y nube con barra propia y temas claro y regionales. Iconos de Pokémon leídos de tu propia ROM.
 
 ## [1.1.0-beta.3.6.27] - 2026-12-18
 
