@@ -53,6 +53,8 @@ void PokemonUi::View::init_dual() {
         }
         if (preview == "profile") screen = Screen::Profile;
         if (preview == "profile-captures") { screen = Screen::Profile; profile_tab = 1; }
+        if (preview == "profile-privacy") { screen = Screen::Profile; profile_tab = 3; }
+        if (preview == "profile-card") { screen = Screen::Profile; profile_tab = 4; }
         if (preview == "profile-graves") { screen = Screen::Profile; profile_tab = 2; }
     }
 #endif

@@ -52,12 +52,27 @@ void PokemonUi::View::profile_page() {
         case 3:
             profile_settings();
             break;
-        case 4:
+        case 4: {
+            auto* d = ImGui::GetWindowDrawList();
+            const float width = ImGui::GetContentRegionAvail().x;
+            static const char* bg_images[] = {"banner_sunset", "banner_night", "banner_day"};
+            static const ImU32 bg_tints[] = {IM_COL32(40, 24, 52, 255), IM_COL32(24, 26, 60, 255), IM_COL32(18, 52, 56, 255)};
+            ImGui::Dummy(ImVec2(0, px(14)));
+            const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+            const int bi = std::clamp(background_index, 0, 2);
+            d->AddRectFilled(p, q, bg_tints[bi], px(20));
+            ui::draw_cover(d, ui::image(bg_images[bi]), ImVec2(p.x + width * 0.4f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
+            d->AddRect(p, q, colors.edge, px(20), px(1));
+            ImGui::PushFont(strong, 30.f);
+            d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, own_profile.alias.empty() ? "Tu tarjeta" : own_profile.alias.c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(regular, 16.f);
+            d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 240, 245, 255),
+                (std::string("Avatar ") + avatars[std::clamp(avatar_index, 0, 2)] +
+                    (favorite_species[0] ? std::string("  ·  Favorito: ") + favorite_species.data() : std::string())).c_str());
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(width, px(110.f)));
             card("##trainer-card", 0, [&] {
-                caption(backgrounds[background_index], colors.accent);
-                heading(own_profile.alias.empty() ? "Tu tarjeta" : own_profile.alias.c_str(), 23);
-                body((std::string("Avatar ") + avatars[avatar_index] +
-                    (favorite_species[0] ? std::string(" · Favorito: ") + favorite_species.data() : "")).c_str());
                 if (ImGui::Combo("Avatar", &avatar_index, avatars, IM_ARRAYSIZE(avatars)) && !mock_active())
                     prefs->set("pokemon.avatar", std::to_string(avatar_index));
                 if (ImGui::Combo("Fondo", &background_index, backgrounds, IM_ARRAYSIZE(backgrounds)) && !mock_active())
@@ -66,11 +81,25 @@ void PokemonUi::View::profile_page() {
                     !mock_active()) prefs->set("pokemon.favoriteSpecies", favorite_species.data());
             });
             break;
+        }
     }
 }
-
 void PokemonUi::View::profile_settings() {
-    section("Visibilidad recíproca", "Solo se intercambian los campos que ambos aceptáis compartir.");
+    {
+        auto* d = ImGui::GetWindowDrawList();
+        const float width = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(14)));
+        const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(83.f));
+        d->AddRectFilled(p, q, IM_COL32(22, 38, 58, 255), px(20));
+        ui::icon(d, "perfil", ImVec2(p.x + px(40), p.y + px(41)), px(30), IM_COL32(140, 200, 255, 255));
+        ImGui::PushFont(strong, 21.f);
+        d->AddText(ImVec2(p.x + px(72), p.y + px(12)), IM_COL32(140, 200, 255, 255), "Visibilidad recíproca");
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 16.f);
+        d->AddText(ImVec2(p.x + px(72), p.y + px(46)), colors.ink, "Solo se intercambian los campos que ambos aceptáis compartir.");
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(width, px(99.f)));
+    }
     const char* labels[] = {"Entre amigos", "Competitivo", "Transparente"};
     const Permissions presets[] = {friends, 0, transparent};
     bool changed = false;
