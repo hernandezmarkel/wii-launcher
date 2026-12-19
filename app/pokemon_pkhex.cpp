@@ -866,6 +866,8 @@ void PokemonUi::View::pkhex_boxes() {
     if (!hits) body("Sin resultados.");
 }
 
+#define PK_ROW(fn, label, ...) ([&]() { form_row_begin(label); const bool r_ = ImGui::fn((std::string("##") + (label)).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
+#define PK_PICK(label, ...) ([&]() { const std::string l_ = (label); form_row_begin(l_.c_str()); const bool r_ = pick(("##" + l_).c_str(), __VA_ARGS__); form_row_end(); return r_; }())
 void PokemonUi::View::pkhex_editor() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
@@ -883,7 +885,7 @@ void PokemonUi::View::pkhex_editor() {
     if (ImGui::CollapsingHeader("Datos básicos", ImGuiTreeNodeFlags_DefaultOpen)) {
         int sp = pk.species();
         ImGui::SetNextItemWidth(field);
-        if (pick("Especie", sp, k.species, k.combo_filter)) {
+        if (PK_PICK("Especie", sp, k.species, k.combo_filter)) {
             const bool default_name = !pk.nicknamed();
             pk.set_species(sp);
             if (pk.form() > c.max_form(sp)) pk.set_form(0);
@@ -911,7 +913,7 @@ void PokemonUi::View::pkhex_editor() {
         std::array<char, 48> nick{};
         std::snprintf(nick.data(), nick.size(), "%s", se::utf8(pk.nickname()).c_str());
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputText("Mote", nick.data(), nick.size())) {
+        if (PK_ROW(InputText, "Mote", nick.data(), nick.size())) {
             auto s = se::utf16(nick.data());
             if (s.size() <= 10) {
                 pk.set_nickname(s);
@@ -922,36 +924,36 @@ void PokemonUi::View::pkhex_editor() {
         int gender = pk.gender();
         const char* genders[] = {"Macho", "Hembra", "Sin sexo"};
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Sexo", &gender, genders, 3)) { pk.set_gender(gender); dirty = true; }
+        if (PK_ROW(Combo, "Sexo", &gender, genders, 3)) { pk.set_gender(gender); dirty = true; }
         if (row) {
             int level = k.session.level_of(pk);
             ImGui::SetNextItemWidth(field);
-            if (ImGui::InputInt("Nivel", &level)) {
+            if (PK_ROW(InputInt, "Nivel", &level)) {
                 pk.set_exp(se::exp_for_level(row->growth, std::clamp(level, 1, 100)));
                 dirty = true;
             }
         }
         std::uint32_t exp = pk.exp();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputScalar("Experiencia", ImGuiDataType_U32, &exp)) {
+        if (PK_ROW(InputScalar, "Experiencia", ImGuiDataType_U32, &exp)) {
             if (row) exp = std::min(exp, se::exp_for_level(row->growth, 100));
             pk.set_exp(exp);
             dirty = true;
         }
         int nature = pk.nature();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Naturaleza", &nature, se::nature_names().data(), 25)) { pk.set_nature(nature); dirty = true; }
+        if (PK_ROW(Combo, "Naturaleza", &nature, se::nature_names().data(), 25)) { pk.set_nature(nature); dirty = true; }
         int mint = pk.mint() + 1;
         std::vector<const char*> mint_names{"Sin menta"};
         for (auto* n : se::nature_names()) mint_names.push_back(n);
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Menta", &mint, mint_names.data(), 26)) {
+        if (PK_ROW(Combo, "Menta", &mint, mint_names.data(), 26)) {
             if (mint > 0 && pk.ability() > 255 == false && !pk.owns_extended_word() && pk.extended_word() != 0) pkhex_note("La palabra ampliada tiene datos ajenos: no se puede añadir menta.", true);
             else { pk.set_mint(mint - 1); dirty = true; }
         }
         int ability = pk.ability();
         ImGui::SetNextItemWidth(field);
-        if (pick("Habilidad", ability, k.abilities, k.combo_filter)) {
+        if (PK_PICK("Habilidad", ability, k.abilities, k.combo_filter)) {
             if (ability > 255 && !c.wide_abilities) pkhex_note("Esta partida no admite habilidades por encima de 255.", true);
             else if (!pk.set_ability(ability)) pkhex_note("La habilidad no cabe en este registro (su palabra ampliada tiene otros datos).", true);
             else dirty = true;
@@ -960,15 +962,15 @@ void PokemonUi::View::pkhex_editor() {
                           c.ability_name(row->abilities[2]) + ". Se admite cualquier habilidad; es individual de este Pokémon y al evolucionar el juego "
                           "puede recalcularla según la ranura.").c_str());
         bool hidden = pk.hidden_ability();
-        if (ImGui::Checkbox("Habilidad oculta (marca)", &hidden)) { pk.set_hidden_ability(hidden); dirty = true; }
+        if (toggle_row("Habilidad oculta (marca)", &hidden)) { pk.set_hidden_ability(hidden); dirty = true; }
         int item = pk.held_item();
         ImGui::SetNextItemWidth(field);
-        if (pick("Objeto", item, k.items, k.combo_filter)) { pk.set_held_item(item); dirty = true; }
+        if (PK_PICK("Objeto", item, k.items, k.combo_filter)) { pk.set_held_item(item); dirty = true; }
         if (item && c.valid_item(item) && !c.items[static_cast<std::size_t>(item)].description.empty())
             caption(c.items[static_cast<std::size_t>(item)].description.c_str());
         int friendship = pk.friendship();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt(pk.is_egg() ? "Ciclos para eclosionar" : "Amistad", &friendship)) { pk.set_friendship(std::clamp(friendship, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, pk.is_egg() ? "Ciclos para eclosionar" : "Amistad", &friendship)) { pk.set_friendship(std::clamp(friendship, 0, 255)); dirty = true; }
         int language = pk.language();
         ImGui::SetNextItemWidth(field);
         if (ImGui::BeginCombo("Idioma", se::language_name(language))) {
@@ -977,10 +979,10 @@ void PokemonUi::View::pkhex_editor() {
             ImGui::EndCombo();
         }
         bool shiny = pk.shiny();
-        if (ImGui::Checkbox("Variocolor", &shiny)) { pk.set_shiny(shiny); dirty = true; }
+        if (toggle_row("Variocolor", &shiny)) { pk.set_shiny(shiny); dirty = true; }
         ImGui::SameLine();
         bool egg = pk.is_egg();
-        if (ImGui::Checkbox("Huevo", &egg)) {
+        if (toggle_row("Huevo", &egg)) {
             pk.set_egg(egg);
             if (egg) {
                 pk.set_nickname(u"Huevo");
@@ -995,7 +997,7 @@ void PokemonUi::View::pkhex_editor() {
         }
         int rus = pk.pokerus();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Pokérus (cepa×16 + días)", &rus)) { pk.set_pokerus(std::clamp(rus, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, "Pokérus (cepa×16 + días)", &rus)) { pk.set_pokerus(std::clamp(rus, 0, 255)); dirty = true; }
         caption(("PID " + [&] { char b[16]; std::snprintf(b, sizeof b, "%08X", pk.pid()); return std::string(b); }() +
                  (pk.n_pokemon() ? " · Pokémon de N" : "") + (pk.owns_extended_word() ? " · usa la palabra ampliada de la expansión" : "")).c_str());
     }
@@ -1041,7 +1043,7 @@ void PokemonUi::View::pkhex_editor() {
             ImGui::PushID(i);
             int m = pk.move(i);
             ImGui::SetNextItemWidth(field);
-            if (pick(("Movimiento " + std::to_string(i + 1)).c_str(), m, k.moves, k.combo_filter)) {
+            if (PK_PICK(("Movimiento " + std::to_string(i + 1)), m, k.moves, k.combo_filter)) {
                 pk.set_move(i, m);
                 pk.set_pp(i, k.session.max_pp(m, pk.pp_ups(i)));
                 dirty = true;
@@ -1068,39 +1070,39 @@ void PokemonUi::View::pkhex_editor() {
         std::array<char, 32> ot{};
         std::snprintf(ot.data(), ot.size(), "%s", se::utf8(pk.ot_name()).c_str());
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputText("Entrenador original", ot.data(), ot.size()) && se::utf16(ot.data()).size() <= 7) { pk.set_ot_name(se::utf16(ot.data())); dirty = true; }
+        if (PK_ROW(InputText, "Entrenador original", ot.data(), ot.size()) && se::utf16(ot.data()).size() <= 7) { pk.set_ot_name(se::utf16(ot.data())); dirty = true; }
         int ot_gender = pk.ot_gender();
         const char* og[] = {"Chico", "Chica"};
         ImGui::SetNextItemWidth(field);
-        if (ImGui::Combo("Sexo del entrenador", &ot_gender, og, 2)) { pk.set_ot_gender(ot_gender); dirty = true; }
+        if (PK_ROW(Combo, "Sexo del entrenador", &ot_gender, og, 2)) { pk.set_ot_gender(ot_gender); dirty = true; }
         std::uint16_t tid = pk.tid(), sid = pk.sid();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputScalar("TID", ImGuiDataType_U16, &tid)) { pk.set_tid(tid); dirty = true; }
+        if (PK_ROW(InputScalar, "TID", ImGuiDataType_U16, &tid)) { pk.set_tid(tid); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputScalar("SID", ImGuiDataType_U16, &sid)) { pk.set_sid(sid); dirty = true; }
+        if (PK_ROW(InputScalar, "SID", ImGuiDataType_U16, &sid)) { pk.set_sid(sid); dirty = true; }
         int met = pk.met_location(), met_level = pk.met_level(), egg_loc = pk.egg_location(), ball = pk.ball(), game = pk.origin_game();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Lugar de encuentro (ID)", &met)) { pk.set_met_location(std::clamp(met, 0, 65535)); dirty = true; }
+        if (PK_ROW(InputInt, "Lugar de encuentro (ID)", &met)) { pk.set_met_location(std::clamp(met, 0, 65535)); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Nivel de encuentro", &met_level)) { pk.set_met_level(std::clamp(met_level, 0, 100)); dirty = true; }
+        if (PK_ROW(InputInt, "Nivel de encuentro", &met_level)) { pk.set_met_level(std::clamp(met_level, 0, 100)); dirty = true; }
         auto date = pk.met_date();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt3("Fecha de encuentro (aa mm dd)", date.data())) { pk.set_met_date(date); dirty = true; }
+        if (PK_ROW(InputInt3, "Fecha de encuentro (aa mm dd)", date.data())) { pk.set_met_date(date); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Lugar del huevo (ID)", &egg_loc)) { pk.set_egg_location(std::clamp(egg_loc, 0, 65535)); dirty = true; }
+        if (PK_ROW(InputInt, "Lugar del huevo (ID)", &egg_loc)) { pk.set_egg_location(std::clamp(egg_loc, 0, 65535)); dirty = true; }
         auto egg_date = pk.egg_date();
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt3("Fecha del huevo (aa mm dd)", egg_date.data())) { pk.set_egg_date(egg_date); dirty = true; }
+        if (PK_ROW(InputInt3, "Fecha del huevo (aa mm dd)", egg_date.data())) { pk.set_egg_date(egg_date); dirty = true; }
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Ball", &ball)) { pk.set_ball(std::clamp(ball, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, "Ball", &ball)) { pk.set_ball(std::clamp(ball, 0, 255)); dirty = true; }
         ImGui::SameLine();
         ImGui::TextUnformatted(c.item_name(pk.ball()).c_str());
         ImGui::SetNextItemWidth(field);
-        if (ImGui::InputInt("Juego de origen", &game)) { pk.set_origin_game(std::clamp(game, 0, 255)); dirty = true; }
+        if (PK_ROW(InputInt, "Juego de origen", &game)) { pk.set_origin_game(std::clamp(game, 0, 255)); dirty = true; }
         ImGui::SameLine();
         ImGui::TextUnformatted(se::origin_game_name(pk.origin_game()));
         bool fateful = pk.fateful();
-        if (ImGui::Checkbox("Encuentro fatídico", &fateful)) { pk.set_fateful(fateful); dirty = true; }
+        if (toggle_row("Encuentro fatídico", &fateful)) { pk.set_fateful(fateful); dirty = true; }
         caption("Las cintas, los datos de concurso y el resto de campos del registro se conservan exactamente como están.");
     }
     if (dirty) {
@@ -1124,7 +1126,7 @@ void PokemonUi::View::pkhex_editor() {
             ImGui::PopTextWrapPos();
             ImGui::PopStyleColor();
         }
-        if (technical) ImGui::Checkbox("Entiendo el riesgo y quiero aplicarlo igualmente", &k.accept_risk);
+        if (technical) toggle_row("Entiendo el riesgo y quiero aplicarlo igualmente", &k.accept_risk);
     }
     ImGui::Spacing();
     if (button("Aplicar cambios", true, k.draft_dirty && (!technical || k.accept_risk) && c.valid_species(pk.species()))) {
@@ -1245,29 +1247,29 @@ void PokemonUi::View::pkhex_trainer() {
     const float field = px(240);
     section("Entrenador", nullptr);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputText("Nombre", k.trainer_name.data(), k.trainer_name.size());
+    PK_ROW(InputText, "Nombre", k.trainer_name.data(), k.trainer_name.size());
     ImGui::SetNextItemWidth(field);
-    ImGui::InputScalar("Dinero", ImGuiDataType_U32, &t.money);
+    PK_ROW(InputScalar, "Dinero", ImGuiDataType_U32, &t.money);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Puntos de Batalla", &t.battle_points);
+    PK_ROW(InputInt, "Puntos de Batalla", &t.battle_points);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Horas", &t.hours);
+    PK_ROW(InputInt, "Horas", &t.hours);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Minutos", &t.minutes);
+    PK_ROW(InputInt, "Minutos", &t.minutes);
     ImGui::SetNextItemWidth(field);
-    ImGui::InputInt("Segundos", &t.seconds);
+    PK_ROW(InputInt, "Segundos", &t.seconds);
     caption((std::string("Versión del guardado: ") + (t.version == 22 ? "Blanco 2" : t.version == 23 ? "Negro 2" : "?")).c_str());
     if (ImGui::CollapsingHeader("Opciones avanzadas")) {
-        ImGui::Checkbox("Permitir cambiar TID, SID, sexo y medallas", &k.trainer_advanced);
+        toggle_row("Permitir cambiar TID, SID, sexo y medallas", &k.trainer_advanced);
         status("Cambiar el TID/SID afecta a qué Pokémon te obedecen y al variocolor. Las medallas no cambian el progreso de la historia.", true);
         ImGui::BeginDisabled(!k.trainer_advanced);
         ImGui::SetNextItemWidth(field);
-        ImGui::InputScalar("TID", ImGuiDataType_U16, &t.tid);
+        PK_ROW(InputScalar, "TID", ImGuiDataType_U16, &t.tid);
         ImGui::SetNextItemWidth(field);
-        ImGui::InputScalar("SID", ImGuiDataType_U16, &t.sid);
+        PK_ROW(InputScalar, "SID", ImGuiDataType_U16, &t.sid);
         const char* genders[] = {"Chico", "Chica"};
         ImGui::SetNextItemWidth(field);
-        ImGui::Combo("Sexo", &t.gender, genders, 2);
+        PK_ROW(Combo, "Sexo", &t.gender, genders, 2);
         for (int b = 0; b < 8; ++b) {
             if (b % 4) ImGui::SameLine();
             bool on = t.badges >> b & 1;
