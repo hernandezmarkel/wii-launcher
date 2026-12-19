@@ -401,7 +401,9 @@ void PokemonUi::View::saves_cloud_real() {
         const bool bad = rank != 2 && (st.state == LinkState::Conflict || st.state == LinkState::Error);
         const ImVec2 ts = ImGui::CalcTextSize(line.c_str());
         const float mx = p.x + width - px(24 + 170 + 28) - ts.x - (good ? px(40) : 0.f);
-        if (good) {
+        const float name_end = p.x + px(96) + std::max(ImGui::CalcTextSize(sub.c_str()).x, ImGui::CalcTextSize(slot.name.c_str()).x * 1.25f) + px(16);
+        if (mx < name_end) {
+        } else if (good) {
             d->AddRectFilled(ImVec2(mx - px(14), p.y + h * 0.5f - px(16)), ImVec2(mx + ts.x + px(40), p.y + h * 0.5f + px(16)), colors.selection, px(8));
             ui::icon(d, "hecho", ImVec2(mx + px(8), p.y + h * 0.5f), px(16), colors.accent);
             d->AddText(ImVec2(mx + px(24), p.y + h * 0.5f - ts.y * 0.5f), colors.accent, line.c_str());
