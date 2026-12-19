@@ -2185,7 +2185,11 @@ void game_page(App& app, Game& g, float width) {
 // ---------------------------------------------------------------- mods
 
 void open_mods(App& app) {
-    app.mods_tab = SDL_getenv("WL_MODS_TAB") ? std::atoi(SDL_getenv("WL_MODS_TAB")) : 0;  // gancho de capturas
+#ifdef WL_POKEMON_DEV
+    app.mods_tab = SDL_getenv("WL_MODS_TAB") ? std::atoi(SDL_getenv("WL_MODS_TAB")) : 0;  // gancho de capturas (solo desarrollo)
+#else
+    app.mods_tab = 0;
+#endif
     Game& g = *app.games[app.selected];
     if (!app.mods) app.mods = std::make_unique<ModsService>([] { wake(); });
     if (app.mods_game != app.selected) {
