@@ -306,6 +306,10 @@ struct PokemonUi::View {
     bool action_row(const char* icon, const char* title, const char* action);
     void info_banner(const char* icon, const char* title, const char* text);
     bool toggle_row(const char* label, bool* value);
+    void form_row_begin(const char* label, const char* hint = nullptr);
+    void form_row_end();
+    int step_footer(const char* back, const char* next, bool next_enabled = true);
+    float form_row_y = 0.f, form_row_h = 0.f;
     int pkhex_nav_tab() const;
     void pkhex_nav_set(int tab);
     Colors palette() const;

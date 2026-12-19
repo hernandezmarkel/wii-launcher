@@ -1518,3 +1518,53 @@ bool PokemonUi::View::toggle_row(const char* label, bool* value) {
     return clicked;
 }
 }  // namespace wl
+
+namespace wl {
+void PokemonUi::View::form_row_begin(const char* label, const char* hint) {
+    form_row_y = ImGui::GetCursorScreenPos().y;
+    const float x = ImGui::GetCursorScreenPos().x, w = ImGui::GetContentRegionAvail().x;
+    auto* d = ImGui::GetWindowDrawList();
+    const float h = px(hint ? 76.f : 64.f);
+    ImGui::PushFont(strong, 18.f);
+    d->AddText(ImVec2(x + px(8), form_row_y + (hint ? px(12) : h * 0.5f - ImGui::GetFontSize() * 0.5f)), colors.ink, label);
+    ImGui::PopFont();
+    if (hint) {
+        ImGui::PushFont(regular, 15.f);
+        d->AddText(ImVec2(x + px(8), form_row_y + px(40)), colors.muted, hint);
+        ImGui::PopFont();
+    }
+    form_row_h = h;
+    const float cw = px(250.f);
+    ImGui::SetCursorScreenPos(ImVec2(x + w - cw - px(8), form_row_y + (h - ImGui::GetFrameHeight()) * 0.5f));
+    ImGui::SetNextItemWidth(cw);
+}
+
+void PokemonUi::View::form_row_end() {
+    const float x = ImGui::GetWindowPos().x;
+    (void)x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    (void)p;
+    const float left = ImGui::GetCursorStartPos().x + ImGui::GetWindowPos().x - ImGui::GetScrollX();
+    const float w = ImGui::GetContentRegionAvail().x;
+    auto* d = ImGui::GetWindowDrawList();
+    ImGui::SetCursorScreenPos(ImVec2(left, form_row_y + form_row_h));
+    d->AddLine(ImVec2(left, form_row_y + form_row_h), ImVec2(left + w, form_row_y + form_row_h), colors.edge);
+    ImGui::Dummy(ImVec2(w, 0));
+}
+
+int PokemonUi::View::step_footer(const char* back, const char* next, bool next_enabled) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0, px(10)));
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    ImGui::GetWindowDrawList()->AddLine(p, ImVec2(p.x + w, p.y), colors.edge);
+    ImGui::Dummy(ImVec2(0, px(12)));
+    const float nw = px(190.f), bw = px(110.f), y = ImGui::GetCursorScreenPos().y;
+    int result = 0;
+    ImGui::SetCursorScreenPos(ImVec2(p.x + w - nw - bw - px(10), y));
+    if (back && button(back, false, true, bw)) result = -1;
+    ImGui::SetCursorScreenPos(ImVec2(p.x + w - nw, y));
+    if (next && button(next, true, next_enabled, nw)) result = 1;
+    ImGui::Dummy(ImVec2(w, px(8)));
+    return result;
+}
+}  // namespace wl

@@ -163,32 +163,50 @@ void PokemonUi::View::dual_create() {
         info_banner(s == 1 ? "opciones" : "grupo", head.c_str(), step_text[s]);
     }
     if (dual_step == 0) {
+        auto* d = ImGui::GetWindowDrawList();
+        const ImVec2 top = ImGui::GetCursorScreenPos();
+        (void)top;
         const char* source[] = {"Amigos", "Código de invitación"};
-        ImGui::SetNextItemWidth(std::min(px(273), ImGui::GetContentRegionAvail().x * .66f));
-        ImGui::Combo("Vía de invitación", &invitation_type, source, 2);
+        form_row_begin("Invitar mediante");
+        ImGui::Combo("##via", &invitation_type, source, 2);
+        form_row_end();
         if (invitation_type == 0) {
             if (mock_active()) {
                 const char* options[] = {"Ámbar (fixture)", "Lumen (fixture)"};
-                ImGui::Combo("Amigo", &friend_index, options, 2);
-            } else body("La lista de amigos aparecerá cuando exista un servicio de invitaciones.");
+                form_row_begin("Amigo");
+                ImGui::Combo("##amigo", &friend_index, options, 2);
+                form_row_end();
+            } else {
+                form_row_begin("Lista de amigos", "Aparecerá cuando exista un servicio de invitaciones.");
+                form_row_end();
+            }
         } else {
-            ImGui::InputTextWithHint("Código", "6–24 letras, números o guiones", invitation_code.data(), invitation_code.size());
+            form_row_begin("Código", "Entre 6 y 24 letras, números o guiones.");
+            ImGui::InputTextWithHint("##codigo", "6–24 letras, números o guiones", invitation_code.data(), invitation_code.size());
+            form_row_end();
             if (invitation_code[0] && !valid_code(invitation_code.data())) status("Código con formato inválido.", true);
-            ImGui::Checkbox("Usar un código recibido", &stranger_code);
+            toggle_row("Usar código recibido", &stranger_code);
         }
         const auto* selected = find_edition(dual.rival.edition);
-        if (ImGui::BeginCombo("Edición del rival", selected ? selected->name : "Seleccionar")) {
+        form_row_begin("Edición del rival");
+        if (ImGui::BeginCombo("##edicion", selected ? selected->name : "Seleccionar")) {
             for (const auto& item : editions) {
                 if (!compatible_editions(game().id, item.id)) continue;
                 if (ImGui::Selectable(item.name, selected == &item)) dual.rival.edition = item.id;
             }
             ImGui::EndCombo();
         }
+        form_row_end();
+        (void)d;
         body("La misma edición y las ediciones de la misma pareja pueden ser compatibles. Se comprueban sus revisiones y contenido.");
-        if (button("Siguiente", true)) dual_step = 1;
+        const int r = step_footer("Volver", "Siguiente");
+        if (r == 1) dual_step = 1;
+        if (r == -1) go(Screen::Saves);
     } else if (dual_step == 1) {
         dual_rules(dual.rules);
-        if (button("Revisar propuesta", true, validate(dual.rules.battle).empty())) dual_step = 2;
+        const int r1 = step_footer("Volver", "Revisar propuesta", validate(dual.rules.battle).empty());
+        if (r1 == 1) dual_step = 2;
+        if (r1 == -1) dual_step = 0;
     } else {
         const auto* rival = find_edition(dual.rival.edition);
         body((std::string(game().name) + " / " + (rival ? rival->name : "Edición por decidir")).c_str(), false);
@@ -260,13 +278,15 @@ void PokemonUi::View::dual_rules(DualRules& rules) {
     toggle_row("Permitir sustituto con aprobación", &rules.substitute);
     section("Calendario", "Marca cuándo se juega un combate oficial. Los amistosos quedan fuera de la puntuación.");
     const char* stages[] = {"Gimnasio", "Evento", "Voluntario"};
-    ImGui::InputTextWithHint("Hito", "Nombre del gimnasio o evento", stage_name.data(), stage_name.size());
-    ImGui::Combo("Tipo de hito", &calendar_kind, stages, 3);
-    ImGui::Checkbox("Combate oficial", &calendar_official);
-    ImGui::BeginDisabled(!calendar_official);
-    ImGui::Checkbox("Bloquea la siguiente medalla hasta resolverlo", &calendar_required);
-    ImGui::EndDisabled();
-    if (button("Añadir al calendario", false, stage_name[0] && rules.calendar.size() < 64)) {
+    form_row_begin("Nombre");
+    ImGui::InputTextWithHint("##hito", "Nombre del gimnasio o evento", stage_name.data(), stage_name.size());
+    form_row_end();
+    form_row_begin("Tipo de hito");
+    ImGui::Combo("##tipo-hito", &calendar_kind, stages, 3);
+    form_row_end();
+    toggle_row("Combate oficial", &calendar_official);
+    if (calendar_official) toggle_row("Bloquear la siguiente medalla hasta resolverlo", &calendar_required);
+    if (button("Añadir al calendario", true, stage_name[0] && rules.calendar.size() < 64)) {
         rules.calendar.push_back({"stage-" + std::to_string(next_calendar++), stage_name.data(),
             static_cast<StageKind>(calendar_kind), calendar_official ? ResultKind::Official : ResultKind::Friendly,
             calendar_official && calendar_required});
@@ -288,9 +308,13 @@ void PokemonUi::View::dual_rules(DualRules& rules) {
     auto& battle = rules.battle;
     int format = static_cast<int>(battle.format);
     const char* formats[] = {"Individual", "Dobles"};
-    if (ImGui::Combo("Formato", &format, formats, 2)) battle.format = static_cast<BattleFormat>(format);
-    ImGui::SliderInt("Pokémon por lado", &battle.team_size, 1, 6);
-    ImGui::Checkbox("Vista previa de equipo en el juego", &battle.preview);
+    form_row_begin("Formato");
+    if (ImGui::Combo("##formato", &format, formats, 2)) battle.format = static_cast<BattleFormat>(format);
+    form_row_end();
+    form_row_begin("Pokémon por lado");
+    ImGui::SliderInt("##por-lado", &battle.team_size, 1, 6);
+    form_row_end();
+    toggle_row("Vista previa de equipo en el juego", &battle.preview);
     random_lists("Excluir especies", battle.species, true);
     random_lists("Excluir habilidades", battle.abilities);
     random_lists("Excluir objetos", battle.items);
