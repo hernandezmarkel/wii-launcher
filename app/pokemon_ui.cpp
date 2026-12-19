@@ -117,7 +117,16 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
         static const char* icons[] = {"grupo", "archivo", "semilla", "opciones", "perfil"};
         for (int i = 0; i < 5; ++i) out.push_back({40 + i, labels[i], icons[i], v.profile_tab == i});
         return out;
-    }    if (v.screen == S::Random && v.random_advanced) {
+    }
+    if (v.screen == S::Dual) {
+        static const char* labels[] = {"Progreso", "Reglas", "Combates", "Compatibilidad", "Rival"};
+        static const char* icons[] = {"torre", "opciones", "medalla", "hecho", "cuenta"};
+        const bool dash = v.dual_step < 0 || v.dual_manage;
+        out.push_back({50, "Crear o aceptar", "mas", !dash});
+        for (int i = 0; i < 5; ++i) out.push_back({51 + i, labels[i], icons[i], dash && v.dual_tab == i});
+        return out;
+    }
+    if (v.screen == S::Random && v.random_advanced) {
         static const char* labels[] = {"Rasgos y evolución", "Iniciales e intercambios", "Movimientos", "Entrenadores", "Pokémon salvajes",
                                        "MT, MO y tutores", "Objetos y tiendas", "Otros ajustes", "Reglas del reto"};
         static const char* icons[] = {"torre", "aleatorio", "jugar", "grupo", "semilla", "cartucho", "paquete", "opciones", "medalla"};
@@ -156,6 +165,12 @@ void PokemonUi::nav_go(int id) {
             v.random_search[0] = 0;
             break;
         case 99: v.random_advanced = false; break;
+        case 50: if (!v.dual_manage) v.dual_step = std::max(v.dual_step, 0); v.notice.clear(); break;
+        case 51: case 52: case 53: case 54: case 55:
+            if (!v.dual_manage) v.dual_step = -1;
+            v.dual_tab = id - 51;
+            v.notice.clear();
+            break;
         case 40: case 41: case 42: case 43: case 44: v.profile_tab = id - 40; break;
         case 20: case 21: case 22: case 23: case 24:
             v.save_filter = id - 20;
@@ -183,13 +198,13 @@ std::string PokemonUi::title() const {
             return found != v.slots.end() ? found->name : std::string("Mis partidas");
         }
         case S::Random: return v.random_advanced ? std::string(v.random_category_label()) : std::string("Randomlocke");
-        case S::Dual: return "Dualocke";
+        case S::Dual: return v.dual_step >= 0 && !v.dual_manage ? std::string(v.dual_step == 0 ? "Elige un rival" : v.dual_step == 1 ? "Reglas del desafío" : "Revisa la propuesta") : std::string("Dualocke");
         case S::Profile: return std::string("Perfil de entrenador");
         case S::Editor: return "PKHeX";
         default: return "Pokémon";
     }
 }
-std::string PokemonUi::subtitle() const { return (view_->screen == View::Screen::Random && view_->random_advanced) ? view_->game().name + std::string("  ·  ") + "Randomlocke" : (view_->screen == View::Screen::Saves || view_->screen == View::Screen::NewGame) ? "Blanco 2 y Negro 2" : "Nintendo DS"; }
+std::string PokemonUi::subtitle() const { return (view_->screen == View::Screen::Random && view_->random_advanced) ? view_->game().name + std::string("  ·  ") + "Randomlocke" : (view_->screen == View::Screen::Saves || view_->screen == View::Screen::NewGame) ? "Blanco 2 y Negro 2" : view_->screen == View::Screen::Dual ? "Aventura compartida" : "Nintendo DS"; }
 PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
     const auto scaled = [scale](float v) { return v * scale; };
     for (const auto& [slot, value] : {

@@ -1479,4 +1479,42 @@ void PokemonUi::View::new_game() {
     if (button("Volver", false, true, px(140))) go(Screen::Saves);
     ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
     ImGui::Dummy(ImVec2(width, px(4)));
-}}  // namespace wl
+}
+// (el espacio de nombres anidado se cierra al final del archivo)
+
+void PokemonUi::View::info_banner(const char* icon, const char* title, const char* text) {
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0, px(14)));
+    const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(83.f));
+    d->AddRectFilled(p, q, IM_COL32(22, 38, 58, 255), px(20));
+    ui::icon(d, icon, ImVec2(p.x + px(40), p.y + px(41)), px(30), IM_COL32(140, 200, 255, 255));
+    ImGui::PushFont(strong, 21.f);
+    d->AddText(ImVec2(p.x + px(72), p.y + px(12)), IM_COL32(140, 200, 255, 255), title);
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 16.f);
+    d->AddText(ImVec2(p.x + px(72), p.y + px(46)), colors.ink, text);
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(width, px(99.f)));
+}
+
+bool PokemonUi::View::toggle_row(const char* label, bool* value) {
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    const float h = px(60.f);
+    ImGui::PushID(label);
+    const bool clicked = ImGui::InvisibleButton("##interruptor", ImVec2(w, h));
+    ImGui::PopID();
+    auto* d = ImGui::GetWindowDrawList();
+    const float cy = p.y + h * 0.5f;
+    ImGui::PushFont(strong, 18.f);
+    d->AddText(ImVec2(p.x + px(8), cy - ImGui::GetFontSize() * 0.5f), colors.ink, label);
+    ImGui::PopFont();
+    const float tw = px(46), th = px(26), x1 = p.x + w - px(8);
+    d->AddRectFilled(ImVec2(x1 - tw, cy - th * 0.5f), ImVec2(x1, cy + th * 0.5f), *value ? colors.accent : colors.raised, th * 0.5f);
+    d->AddCircleFilled(ImVec2(*value ? x1 - th * 0.5f : x1 - tw + th * 0.5f, cy), px(10), *value ? colors.accent_ink : colors.ink);
+    d->AddLine(ImVec2(p.x, p.y + h), ImVec2(p.x + w, p.y + h), colors.edge);
+    if (clicked) { *value = !*value; tick_sound(); }
+    return clicked;
+}
+}  // namespace wl

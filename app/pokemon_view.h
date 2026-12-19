@@ -304,6 +304,8 @@ struct PokemonUi::View {
     void choose_edition(std::size_t index);
     void tick_sound() const;
     bool action_row(const char* icon, const char* title, const char* action);
+    void info_banner(const char* icon, const char* title, const char* text);
+    bool toggle_row(const char* label, bool* value);
     Colors palette() const;
     static bool matches(std::string_view text, std::string_view query);
 
