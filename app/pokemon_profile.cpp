@@ -161,6 +161,7 @@ static ImU32 type_color(const std::string& types) {
 }
 
 void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Permissions view) {
+    sync_species_rom();
     ImGui::PushID(rival ? "equipo-rival" : "equipo-propio");
     auto* d = ImGui::GetWindowDrawList();
     const float width = ImGui::GetContentRegionAvail().x;
@@ -203,7 +204,8 @@ void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Perm
             const float cy = p.y + ch * 0.5f;
             const ImU32 tone = member ? type_color(member->types) : colors.muted;
             d->AddRectFilled(ImVec2(p.x + px(18), cy - px(30)), ImVec2(p.x + px(78), cy + px(30)), (tone & 0x00ffffffu) | (40u << 24), px(16));
-            d->AddCircleFilled(ImVec2(p.x + px(48), cy), px(11), tone);
+            if (const auto* sp = member && member->national > 0 ? ui::species_icon(member->national) : nullptr) ui::draw(d, sp, ImVec2(p.x + px(24), cy - px(24)), ImVec2(p.x + px(72), cy + px(24)));
+            else d->AddCircleFilled(ImVec2(p.x + px(48), cy), px(11), tone);
             if (!member) {
                 ImGui::PushFont(regular, 18.f);
                 d->AddText(ImVec2(p.x + px(96), cy - ImGui::GetFontSize() * 0.5f), colors.muted, ("Hueco " + std::to_string(i + 1) + "  ·  Vacío").c_str());
@@ -236,7 +238,8 @@ void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Perm
                 // Cabecera de la ficha: nombre, nivel, tipo, PS y amistad.
                 d->AddRectFilled(p, ImVec2(p.x + width, p.y + px(83)), (tone & 0x00ffffffu) | (30u << 24), px(20));
                 d->AddRect(p, ImVec2(p.x + width, p.y + px(83)), (tone & 0x00ffffffu) | (60u << 24), px(20), px(1));
-                d->AddCircleFilled(ImVec2(p.x + px(40), p.y + px(41)), px(13), tone);
+                if (const auto* sp = member->national > 0 ? ui::species_icon(member->national) : nullptr) ui::draw(d, sp, ImVec2(p.x + px(16), p.y + px(17)), ImVec2(p.x + px(64), p.y + px(65)));
+                else d->AddCircleFilled(ImVec2(p.x + px(40), p.y + px(41)), px(13), tone);
                 ImGui::PushFont(strong, 21.f);
                 d->AddText(ImVec2(p.x + px(72), p.y + px(12)), tone, (member->species + "  ·  Nv. " + std::to_string(member->level)).c_str());
                 ImGui::PopFont();
