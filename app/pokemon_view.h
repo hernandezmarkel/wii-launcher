@@ -123,6 +123,7 @@ struct PokemonUi::View {
     std::array<char, 48> coliseum_address{};
     std::uint64_t next_slot = 1;
     pokemon::RandomConfig random;
+    int cloud_section = 0;
     bool random_advanced = false, random_snapshot = false;
     pokemon::RandomConfig random_applied;
     void random_leave() { if (random_snapshot) { random = random_applied; random_snapshot = false; } }

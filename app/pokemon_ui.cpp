@@ -139,7 +139,13 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
         static const char* icons[] = {"torre", "aleatorio", "jugar", "grupo", "semilla", "cartucho", "paquete", "opciones", "medalla"};
         for (int i = 0; i < 9; ++i) out.push_back({30 + i, labels[i], icons[i], v.random_category == i});
         return out;
-    }    if (v.screen == S::Saves || v.screen == S::NewGame) {
+    }    if (v.screen == S::Saves && v.save_filter == 4) {
+        static const char* labels[] = {"Este PC", "En mi cuenta", "Copias de este PC"};
+        static const char* icons[] = {"cartucho", "nube", "archivo"};
+        for (int i = 0; i < 3; ++i) out.push_back({70 + i, labels[i], icons[i], v.cloud_section == i});
+        return out;
+    }
+    if (v.screen == S::Saves || v.screen == S::NewGame) {
         out = {{20, "Activas", "jugar", v.save_filter == 0 && v.screen == S::Saves}, {21, "Inactivas", "duplicar", v.save_filter == 1},
                {22, "Archivadas", "archivo", v.save_filter == 2}, {23, "Papelera", "papelera", v.save_filter == 3},
                {24, "Copias y nube", "nube", v.save_filter == 4}, {0, "Inicio", "jugar", false}};
@@ -174,6 +180,7 @@ void PokemonUi::nav_go(int id) {
             break;
         case 99: v.random_advanced = false; break;
         case 68: v.pkhex_nav_close(); break;
+        case 70: case 71: case 72: v.cloud_section = id - 70; break;
         case 60: case 61: case 62: case 63: case 64: case 65: case 66: case 67:
             v.pkhex_nav_set(id - 60);
             break;

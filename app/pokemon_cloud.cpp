@@ -356,11 +356,14 @@ void PokemonUi::View::saves_cloud_real() {
     if (!v.online) body("Sin conexión: los cambios esperan en este PC.");
     if (!v.activity.empty()) status(v.activity.c_str());
     if (!v.message.empty()) status(v.message.c_str(), v.warning);
+    const int sec = std::clamp(cloud_section, 0, 2);
+    if (sec == 0) {
 
     ImGui::PushFont(strong, 24.f);
     ImGui::TextUnformatted("Partidas de este PC");
     ImGui::PopFont();
     ImGui::SameLine(width - px(200));
+    }
     if (button("Actualizar lista", false, !v.busy, px(200))) { if (cloud) cloud->refresh_games(); }
 
     static const char* carts[] = {"cart_blanco_2", "cart_negro_2"};
@@ -377,6 +380,7 @@ void PokemonUi::View::saves_cloud_real() {
     std::stable_sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const bool any = !order.empty();
     for (const auto& [rank, slot_ptr] : order) {
+        if (sec != 0) break;
         const auto& slot = *slot_ptr;
         const auto it = v.slots.find(slot.id);
         const auto st = it == v.slots.end() ? cloud::SlotStatus{} : it->second;
@@ -465,8 +469,8 @@ void PokemonUi::View::saves_cloud_real() {
         }
         ImGui::PopID();
     }
-    if (!any) body("No hay partidas de Blanco 2 ni Negro 2 en este PC.");
-    {
+    if (sec == 0 && !any) body("No hay partidas de Blanco 2 ni Negro 2 en este PC.");
+    if (sec == 0) {
         ImGui::Dummy(ImVec2(0, px(6)));
         const ImVec2 p = ImGui::GetCursorScreenPos();
         ui::icon(d, "ayuda", ImVec2(p.x + px(10), p.y + px(12)), px(20), IM_COL32(140, 200, 255, 255));
@@ -474,6 +478,7 @@ void PokemonUi::View::saves_cloud_real() {
         body("Para traer una partida de otro ordenador, mira «Partidas en tu cuenta» más abajo.");
     }
 
+    if (sec == 1) {
     // Partidas de la nube.
     ImGui::PushFont(strong, 24.f);
     ImGui::TextUnformatted("Partidas en tu cuenta");
@@ -528,9 +533,10 @@ void PokemonUi::View::saves_cloud_real() {
         }
         ImGui::PopID();
     }
+    }
 
     // Copias locales que hizo la nube antes de vincular o de sustituir una partida.
-    if (ImGui::CollapsingHeader("Copias de seguridad de este PC")) {
+    if (sec == 2) {
         if (button("Actualizar", false, !v.busy)) { if (cloud) cloud->refresh_backups(); }
         if (v.backups.empty()) body("No hay copias. Se crean al vincular una partida y antes de sustituirla por otra versión.");
         for (const auto& b : v.backups) {
