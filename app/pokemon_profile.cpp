@@ -39,14 +39,6 @@ void PokemonUi::View::init_profile() {
 }
 
 void PokemonUi::View::profile_page() {
-    heading("Perfil de entrenador", 30);
-    const char* tabs[] = {"Equipo", "Capturas", "Cementerio", "Privacidad", "Tarjeta"};
-    const bool horizontal = ImGui::GetContentRegionAvail().x >= px(480);
-    for (int i = 0; i < IM_ARRAYSIZE(tabs); ++i) {
-        if (i && (horizontal || i != 3)) ImGui::SameLine();
-        if (button(tabs[i], profile_tab == i)) profile_tab = i;
-    }
-    ImGui::Separator();
     switch (profile_tab) {
         case 0:
             team_page(own_profile, false, transparent);
