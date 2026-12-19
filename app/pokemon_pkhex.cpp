@@ -122,7 +122,7 @@ struct PokemonUi::View::Pkhex {
     bool game_open = false;
     std::string game_detail;
     std::shared_ptr<const se::Catalog> catalog;  // catálogo de la sesión abierta
-    bool tab_request = false;
+    bool tab_request = false, close_request = false;
     int qa_tab = -1;
     // Diálogos de confirmación
     fs::path restore_target;
@@ -467,14 +467,7 @@ void PokemonUi::View::pkhex_note(const std::string& text, bool error) {
 void PokemonUi::View::pkhex_page() {
     auto& k = pk();
     pkhex_tick();
-    if (!k.message.empty()) {
-        ImGui::Spacing();
-        ImGui::PushStyleColor(ImGuiCol_Text, k.message_error ? colors.danger : colors.accent);
-        ImGui::PushTextWrapPos(0);
-        ImGui::TextUnformatted(k.message.c_str());
-        ImGui::PopTextWrapPos();
-        ImGui::PopStyleColor();
-    }
+    if (!k.message.empty()) info_banner(k.message_error ? "alerta" : "hecho", k.message_error ? "No se ha podido" : "Hecho", k.message.c_str());
     if (k.job) {
         status("Leyendo el catálogo de la partida (ROM y parche de la Randomlocke)…");
         animate_until = std::max(animate_until, ImGui::GetTime() + 0.3);
@@ -495,7 +488,9 @@ void PokemonUi::View::pkhex_page() {
         case 5: pkhex_dex(); break;
         case 6: pkhex_tools(); break;
         default: pkhex_backups(); break;
-    }}
+    }
+    pkhex_footer();
+}
 
 void PokemonUi::View::pkhex_open_tab(int tab) {
     pkhex->tab = tab;
@@ -546,19 +541,30 @@ void PokemonUi::View::pkhex_chooser() {
 void PokemonUi::View::pkhex_toolbar() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
-    card("##pkhex-file", 0, [&] {
+    {
         heading(k.label.c_str(), 18.f);
         std::string kind = c.randomlocke ? (c.expansion ? "Randomlocke con expansión" : "Randomlocke") : (c.expansion ? "Partida con expansión" : "Partida original");
         caption((std::string(edition_label(k.edition)) + " · " + kind + (c.catalog_id.empty() ? "" : " · catálogo " + c.catalog_id) +
                  " · validación " + (k.session.mode() == se::ValidationMode::Randomlocke ? "Randomlocke/Expansión" : "original")).c_str());
         const auto changes = k.session.changes();
-        if (k.game_open) status(("Juego abierto: no se puede guardar hasta cerrarlo desde el propio juego. " + k.game_detail).c_str(), true);
+    }
+}
+
+void PokemonUi::View::pkhex_footer() {
+    auto& k = *pkhex;
+    {
+        const auto changes = k.session.changes();
+        const float fw = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(10)));
+        const ImVec2 fp = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine(fp, ImVec2(fp.x + fw, fp.y), colors.edge);
+        ImGui::Dummy(ImVec2(0, px(10)));
         if (changes.empty()) caption("Sin cambios pendientes.");
         else if (ImGui::TreeNode("##pend", "%d cambios pendientes", static_cast<int>(changes.size()))) {
             for (const auto& line : changes) ImGui::BulletText("%s", line.c_str());
             ImGui::TreePop();
         }
-        if (button("Guardar", true, !changes.empty() && !k.game_open)) {
+        if (button("Guardar partida", true, !changes.empty() && !k.game_open)) {
             const auto r = k.session.save([this](std::string& d) { return pkhex_game_running(d); });
             pkhex_note(r.message, !r.ok);
             if (r.written) {
@@ -574,14 +580,7 @@ void PokemonUi::View::pkhex_toolbar() {
         }
         ImGui::SameLine();
         if (button("Descartar cambios", false, !changes.empty())) ImGui::OpenPopup("Descartar cambios");
-        ImGui::SameLine();
-        if (button("Cerrar partida")) {
-            if (changes.empty()) {
-                k.session = se::Session{};
-                k.draft.reset();
-                k.message.clear();
-            } else ImGui::OpenPopup("Cerrar con cambios");
-        }
+        if (k.close_request) { k.close_request = false; ImGui::OpenPopup("Cerrar con cambios"); }
         if (ImGui::BeginPopupModal("Descartar cambios", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             body("Se perderán todos los cambios pendientes. El archivo no se ha tocado.", false);
             if (button("Descartar", true)) {
@@ -607,7 +606,7 @@ void PokemonUi::View::pkhex_toolbar() {
             if (button("Cancelar", true)) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
-    });
+    }
 }
 
 // Texto corto de una plaza.
@@ -1533,6 +1532,11 @@ void PokemonUi::View::pkhex_backups() {
 
 namespace wl {
 int PokemonUi::View::pkhex_nav_tab() const { return pkhex && pkhex->session.opened() && !pkhex->job ? pkhex->tab : -1; }
+void PokemonUi::View::pkhex_nav_close() {
+    if (!pkhex) return;
+    if (pkhex->session.changes().empty()) { pkhex->session = se::Session{}; pkhex->draft.reset(); pkhex->message.clear(); }
+    else pkhex->close_request = true;
+}
 void PokemonUi::View::pkhex_nav_set(int tab) { if (pkhex) { pkhex->tab = tab; pkhex->tab_request = true; } }
 }  // namespace wl
 

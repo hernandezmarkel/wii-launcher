@@ -122,6 +122,7 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
         static const char* labels[] = {"Equipo", "Cajas del PC", "Editor Pokémon", "Objetos", "Entrenador", "Pokédex", "Herramientas", "Copias de seguridad"};
         static const char* icons[] = {"grupo", "paquete", "editar", "cartucho", "perfil", "archivo", "opciones", "nube"};
         for (int i = 0; i < 8; ++i) out.push_back({60 + i, labels[i], icons[i], v.pkhex_nav_tab() == i});
+        out.push_back({68, "Cerrar partida", "cerrar", false});
         return out;
     }
     if (v.screen == S::Dual) {
@@ -172,6 +173,7 @@ void PokemonUi::nav_go(int id) {
             v.random_search[0] = 0;
             break;
         case 99: v.random_advanced = false; break;
+        case 68: v.pkhex_nav_close(); break;
         case 60: case 61: case 62: case 63: case 64: case 65: case 66: case 67:
             v.pkhex_nav_set(id - 60);
             break;

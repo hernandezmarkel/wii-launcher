@@ -222,6 +222,8 @@ struct PokemonUi::View {
     void random_page();
     void random_advanced_page();
     void sync_species_rom();
+    void pkhex_footer();
+    void pkhex_nav_close();
     const char* random_category_label() const;
     void random_option(pokemon::Option option);
     const char* random_dependency(pokemon::Option option) const;
