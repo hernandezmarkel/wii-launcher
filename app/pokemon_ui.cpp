@@ -363,7 +363,8 @@ void PokemonUi::View::draw() {
     if (visible) {
         header();
         ImGui::PushID(static_cast<int>(screen));
-        if (focus_screen) ImGui::SetNextWindowScroll(ImVec2(0, 0));
+        if (SDL_getenv("WL_POKEMON_SCROLL")) ImGui::SetNextWindowScroll(ImVec2(0, static_cast<float>(std::atof(SDL_getenv("WL_POKEMON_SCROLL")))));
+        else if (focus_screen) ImGui::SetNextWindowScroll(ImVec2(0, 0));
         if (ImGui::BeginChild("##pokemon-body", ImVec2(0, 0), ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoBackground)) {
             if (focus_screen) {
                 ImGui::SetKeyboardFocusHere();

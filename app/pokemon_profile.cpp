@@ -199,16 +199,117 @@ void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Perm
         if (selected >= 0 && selected < 6) {
             const auto& member = profile.team[static_cast<std::size_t>(selected)];
             if (member) {
-                section(member->species.c_str());
-                if (allowed(view, Visibility::Stats)) {
-                    body(("PS " + std::to_string(member->hp) + " / " + std::to_string(member->max_hp) +
-                        " · Amistad " + std::to_string(member->friendship)).c_str());
-                    stat_chart(member->stats);
+                ImGui::Dummy(ImVec2(0, px(10)));
+                const ImVec2 p = ImGui::GetCursorScreenPos();
+                const ImU32 tone = type_color(member->types);
+                // Cabecera de la ficha: nombre, nivel, tipo, PS y amistad.
+                d->AddRectFilled(p, ImVec2(p.x + width, p.y + px(83)), (tone & 0x00ffffffu) | (30u << 24), px(20));
+                d->AddRect(p, ImVec2(p.x + width, p.y + px(83)), (tone & 0x00ffffffu) | (60u << 24), px(20), px(1));
+                d->AddCircleFilled(ImVec2(p.x + px(40), p.y + px(41)), px(13), tone);
+                ImGui::PushFont(strong, 21.f);
+                d->AddText(ImVec2(p.x + px(72), p.y + px(12)), tone, (member->species + "  ·  Nv. " + std::to_string(member->level)).c_str());
+                ImGui::PopFont();
+                ImGui::PushFont(regular, 16.f);
+                d->AddText(ImVec2(p.x + px(72), p.y + px(46)), colors.ink,
+                    (member->types + "  ·  " + std::to_string(member->hp) + " / " + std::to_string(member->max_hp) + " PS  ·  Amistad " + std::to_string(member->friendship)).c_str());
+                ImGui::PopFont();
+                ImGui::Dummy(ImVec2(width, px(83 + 16)));
+                const ImVec2 c0 = ImGui::GetCursorScreenPos();
+                const bool stats_ok = allowed(view, Visibility::Stats), build_ok = allowed(view, Visibility::Build);
+                const float gap2 = px(16.f), lw = stats_ok ? (width - gap2) * 0.46f : 0.f, rw = stats_ok ? width - gap2 - lw : width;
+                const float ch2 = px(330.f);
+                if (stats_ok) {
+                    d->AddRectFilled(c0, ImVec2(c0.x + lw, c0.y + ch2), colors.surface, px(20));
+                    d->AddRect(c0, ImVec2(c0.x + lw, c0.y + ch2), colors.edge, px(20), px(1));
+                    const auto& stats = member->stats;
+                    const int limit = std::max(100, *std::max_element(stats.begin(), stats.end()));
+                    if (radar) {
+                        const ImVec2 center(c0.x + lw * 0.5f, c0.y + ch2 * 0.5f);
+                        const float radius = std::min(lw * 0.3f, ch2 * 0.32f);
+                        std::array<ImVec2, 6> data;
+                        for (int ring = 1; ring <= 4; ++ring) {
+                            std::array<ImVec2, 6> poly;
+                            for (std::size_t i = 0; i < 6; ++i) {
+                                const float a = -1.5707963f + static_cast<float>(i) * 1.04719755f;
+                                poly[i] = ImVec2(center.x + std::cos(a) * radius * ring / 4.f, center.y + std::sin(a) * radius * ring / 4.f);
+                            }
+                            d->AddPolyline(poly.data(), 6, colors.edge, px(1), ImDrawFlags_Closed);
+                        }
+                        for (std::size_t i = 0; i < 6; ++i) {
+                            const float a = -1.5707963f + static_cast<float>(i) * 1.04719755f;
+                            const ImVec2 dir(std::cos(a), std::sin(a));
+                            d->AddLine(center, ImVec2(center.x + dir.x * radius, center.y + dir.y * radius), colors.edge);
+                            const float f = std::clamp(static_cast<float>(stats[i]) / static_cast<float>(limit), 0.f, 1.f);
+                            data[i] = ImVec2(center.x + dir.x * radius * f, center.y + dir.y * radius * f);
+                            ImGui::PushFont(regular, 15.f);
+                            const ImVec2 ts = ImGui::CalcTextSize(stat_names[i]);
+                            d->AddText(ImVec2(center.x + dir.x * (radius + px(30)) - ts.x * 0.5f, center.y + dir.y * (radius + px(24)) - ts.y * 0.5f), colors.muted, stat_names[i]);
+                            ImGui::PopFont();
+                        }
+                        d->AddConvexPolyFilled(data.data(), 6, (colors.accent & 0x00ffffffu) | 0x50000000u);
+                        d->AddPolyline(data.data(), 6, colors.accent, px(2), ImDrawFlags_Closed);
+                        for (const auto& v : data) d->AddCircleFilled(v, px(4), colors.accent);
+                    } else {
+                        for (std::size_t i = 0; i < 6; ++i) {
+                            const float y = c0.y + px(26.f) + static_cast<float>(i) * px(46.f);
+                            ImGui::PushFont(regular, 16.f);
+                            d->AddText(ImVec2(c0.x + px(24), y), colors.muted, stat_names[i]);
+                            const std::string value = std::to_string(stats[i]);
+                            d->AddText(ImVec2(c0.x + lw - px(24) - ImGui::CalcTextSize(value.c_str()).x, y), colors.ink, value.c_str());
+                            ImGui::PopFont();
+                            const float f = std::clamp(static_cast<float>(stats[i]) / static_cast<float>(limit), 0.f, 1.f);
+                            d->AddRectFilled(ImVec2(c0.x + px(24), y + px(24)), ImVec2(c0.x + lw - px(24), y + px(30)), colors.raised, px(3));
+                            d->AddRectFilled(ImVec2(c0.x + px(24), y + px(24)), ImVec2(c0.x + px(24) + (lw - px(48)) * f, y + px(30)), colors.accent, px(3));
+                        }
+                    }
                 }
-                if (allowed(view, Visibility::Build)) {
-                    body(("Habilidad: " + member->ability + " · Naturaleza: " + member->nature + " · Objeto: " + member->held).c_str());
-                    for (const auto& move : member->moves) if (!move.empty()) ImGui::BulletText("%s", move.c_str());
+                {
+                    const ImVec2 r0(c0.x + (stats_ok ? lw + gap2 : 0.f), c0.y);
+                    d->AddRectFilled(r0, ImVec2(r0.x + rw, r0.y + ch2), colors.surface, px(20));
+                    d->AddRect(r0, ImVec2(r0.x + rw, r0.y + ch2), colors.edge, px(20), px(1));
+                    int rows = 0;
+                    const auto row = [&](const char* label, std::string value) {
+                        ImGui::PushFont(regular, 16.f);
+                        if (ImGui::CalcTextSize(value.c_str()).x > rw - px(210)) {
+                            while (value.size() > 1 && ImGui::CalcTextSize((value + "...").c_str()).x > rw - px(210)) value.pop_back();
+                            value += "...";
+                        }
+                        ImGui::PopFont();
+                        const float y = r0.y + px(55.f) * static_cast<float>(rows);
+                        ImGui::PushFont(strong, 17.f);
+                        d->AddText(ImVec2(r0.x + px(24), y + px(18)), colors.ink, label);
+                        ImGui::PopFont();
+                        ImGui::PushFont(regular, 16.f);
+                        d->AddText(ImVec2(r0.x + rw - px(24) - ImGui::CalcTextSize(value.c_str()).x, y + px(19)), colors.muted, value.c_str());
+                        ImGui::PopFont();
+                        d->AddLine(ImVec2(r0.x + px(18), y + px(55)), ImVec2(r0.x + rw - px(18), y + px(55)), colors.edge);
+                        ++rows;
+                    };
+                    if (build_ok) {
+                        row("Habilidad", member->ability);
+                        row("Naturaleza", member->nature);
+                        row("Objeto", member->held.empty() ? std::string("Ninguno") : member->held);
+                    }
+                    if (allowed(view, Visibility::Origin) && !member->origin.empty()) row("Origen", member->origin);
+                    if (build_ok) {
+                        std::string moves;
+                        for (const auto& move : member->moves) if (!move.empty()) moves += (moves.empty() ? "" : "  ·  ") + move;
+                        row("Movimientos", moves);
+                    }
+                    if (stats_ok) {
+                        const float y = r0.y + px(55.f) * static_cast<float>(rows);
+                        ImGui::PushFont(strong, 17.f);
+                        d->AddText(ImVec2(r0.x + px(24), y + px(18)), colors.ink, "Gráfico hexagonal");
+                        ImGui::PopFont();
+                        ImGui::SetCursorScreenPos(ImVec2(r0.x + rw - px(24 + 46), y + px(14)));
+                        ImGui::PushID("radar");
+                        if (ImGui::InvisibleButton("##radar", ImVec2(px(46), px(26)))) radar = !radar;
+                        ImGui::PopID();
+                        d->AddRectFilled(ImVec2(r0.x + rw - px(24 + 46), y + px(14)), ImVec2(r0.x + rw - px(24), y + px(40)), radar ? colors.accent : colors.raised, px(13));
+                        d->AddCircleFilled(ImVec2(r0.x + rw - px(radar ? 24 + 13 : 24 + 33), y + px(27)), px(10), radar ? colors.accent_ink : colors.ink);
+                    }
                 }
+                ImGui::SetCursorScreenPos(ImVec2(c0.x, c0.y + ch2 + px(16.f)));
                 if (allowed(view, Visibility::Genetics)) {
                     if (ImGui::BeginTable("##genes", 3)) {
                         ImGui::TableSetupColumn("Estadística");
@@ -223,7 +324,6 @@ void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Perm
                         ImGui::EndTable();
                     }
                 }
-                if (allowed(view, Visibility::Origin) && !member->origin.empty()) body(("Origen: " + member->origin).c_str());
             }
         }
     }
@@ -265,33 +365,50 @@ void PokemonUi::View::stat_chart(const std::array<int,6>& stats) {
 }
 
 void PokemonUi::View::medals(const ProfileSnapshot& profile) {
-    section("Medallas");
-    if (profile.medal_dates.empty()) {
-        body("El port todavía no ha proporcionado datos.");
-        return;
-    }
-    const int columns = ImGui::GetContentRegionAvail().x >= px(590) ? 8 : 4;
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy(ImVec2(0, px(14)));
+    const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + width, p.y + px(96.f));
+    int earned_count = 0;
+    for (const auto& date : profile.medal_dates) if (date) ++earned_count;
+    d->AddRectFilled(p, q, IM_COL32(40, 24, 52, 255), px(20));
+    ui::draw_cover(d, ui::image("banner_sunset"), ImVec2(p.x + width * 0.35f, p.y), q, px(20), 1.0f, IM_COL32(255, 255, 255, 170));
+    d->AddRect(p, q, IM_COL32(90, 56, 100, 255), px(20), px(1));
+    ImGui::PushFont(strong, 30.f);
+    const std::string head = profile.medal_dates.empty() ? std::string("Medallas") : std::to_string(earned_count) + " de " + std::to_string(profile.medal_dates.size()) + " medallas";
+    d->AddText(ImVec2(p.x + px(24), p.y + px(14)), colors.ink, head.c_str());
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 16.f);
+    d->AddText(ImVec2(p.x + px(24), p.y + px(58)), IM_COL32(235, 230, 240, 255), profile.medal_dates.empty() ? "El port todavía no ha proporcionado datos." : "Región de Teselia");
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(width, px(110.f)));
+    if (profile.medal_dates.empty()) return;
+    static const ImU32 tones[] = {IM_COL32(108, 241, 207, 255), IM_COL32(190, 160, 255, 255), IM_COL32(120, 190, 255, 255), IM_COL32(255, 200, 100, 255)};
+    const int columns = 4;
+    const float gap = px(16.f), cw = (width - gap * (columns - 1)) / columns, ch = px(150.f);
     for (std::size_t i = 0; i < profile.medal_dates.size(); ++i) {
-        if (i % columns) ImGui::SameLine();
+        if (i % columns) ImGui::SameLine(0, gap);
         ImGui::PushID(static_cast<int>(i));
         const bool earned = profile.medal_dates[i].has_value();
-        const auto slot = std::to_string(i + 1);
-        const auto label = earned ? "Ganada##medal" : "Pendiente##medal";
-        button(label, false, earned, px(68));
-        const auto start = ImGui::GetItemRectMin();
-        const bool lit = earned && (ImGui::IsItemHovered() || ImGui::IsItemFocused());
-        const auto accent = earned ? colors.accent : colors.muted;
-        auto* draw = ImGui::GetWindowDrawList();
-        const float y = start.y + px(8) - ((!reduced && !system_reduced && lit) ? px(2) : 0);
-        const float x = start.x + px(4);
-        if (i % 2 == 0)
-            draw->AddQuadFilled(ImVec2(x+px(3),y), ImVec2(x+px(6),y+px(3)), ImVec2(x+px(3),y+px(6)), ImVec2(x,y+px(3)), accent);
-        else draw->AddRectFilled(ImVec2(x,y), ImVec2(x+px(5),y+px(5)), accent);
-        if (lit) ImGui::SetTooltip("Medalla %s · %s", slot.c_str(), profile.medal_dates[i]->c_str());
+        const ImVec2 c = ImGui::GetCursorScreenPos();
+        ImGui::InvisibleButton("##medalla", ImVec2(cw, ch));
+        const bool hot = ImGui::IsItemHovered();
+        d->AddRectFilled(c, ImVec2(c.x + cw, c.y + ch), hot && earned ? colors.raised : colors.surface, px(18));
+        d->AddRect(c, ImVec2(c.x + cw, c.y + ch), colors.edge, px(18), px(1));
+        const ImU32 tone = earned ? tones[i % 4] : colors.edge;
+        ui::icon(d, "medalla", ImVec2(c.x + cw * 0.5f, c.y + px(46)), px(46), tone);
+        ImGui::PushFont(strong, 18.f);
+        const std::string name = "Medalla " + std::to_string(i + 1);
+        d->AddText(ImVec2(c.x + (cw - ImGui::CalcTextSize(name.c_str()).x) * 0.5f, c.y + px(86)), colors.ink, name.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 15.f);
+        const char* state = earned ? "Conseguida" : "Pendiente";
+        d->AddText(ImVec2(c.x + (cw - ImGui::CalcTextSize(state).x) * 0.5f, c.y + px(114)), earned ? tone : colors.muted, state);
+        ImGui::PopFont();
+        if (hot && earned) ImGui::SetTooltip("Medalla %zu · %s", i + 1, profile.medal_dates[i]->c_str());
         ImGui::PopID();
     }
 }
-
 void PokemonUi::View::journal_page(const ProfileSnapshot& profile, bool cemetery) {
     ImGui::PushID(cemetery ? "journal-loss" : "journal-capture");
     section(cemetery ? "Cementerio" : "Historial de capturas");
