@@ -207,7 +207,7 @@ std::string PokemonUi::title() const {
             return found != v.slots.end() ? found->name : std::string("Mis partidas");
         }
         case S::Random: return v.random_advanced ? std::string(v.random_category_label()) : std::string("Randomlocke");
-        case S::Dual: return v.dual_step >= 0 && !v.dual_manage ? std::string(v.dual_step == 0 ? "Elige un rival" : v.dual_step == 1 ? "Reglas del desafío" : "Revisa la propuesta") : std::string("Dualocke");
+        case S::Dual: if (v.dual_step < 0 || v.dual_manage) { static const char* dt[] = {"Progreso y calendario", "Acuerdo de reglas", "Combates", "Compatibilidad", "Rival"}; return std::string(dt[std::clamp(v.dual_tab, 0, 4)]); } return v.dual_step >= 0 && !v.dual_manage ? std::string(v.dual_step == 0 ? "Elige un rival" : v.dual_step == 1 ? "Reglas del desafío" : "Revisa la propuesta") : std::string("Dualocke");
         case S::Profile: return std::string("Perfil de entrenador");
         case S::Editor: return "PKHeX";
         default: return "Pokémon";

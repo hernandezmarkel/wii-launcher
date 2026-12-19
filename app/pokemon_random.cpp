@@ -300,6 +300,10 @@ void PokemonUi::View::random_advanced_page() {
     // Una configuración guardada antes de esta regla puede traer un modo de salvajes incompatible: se corrige solo.
     if (value_conflict(Option::Wild, random[Option::Wild]) || value_conflict(Option::WildRestriction, random[Option::WildRestriction]))
         sanitize_random();
+    {
+        static const char* hints[] = {"Estadísticas, tipos, habilidades y evoluciones.", "Pokémon iniciales, estáticos e intercambios.", "Movimientos de los Pokémon y su aprendizaje.", "Equipos y dificultad de los entrenadores.", "Qué Pokémon aparecen en la naturaleza.", "Máquinas, tutores y compatibilidades.", "Objetos del suelo, bolsa y tiendas.", "Ajustes sueltos del reto.", "Reglas y restricciones del reto."};
+        info_banner("opciones", random_category_label(), hints[std::clamp(random_category, 0, 8)]);
+    }
     ImGui::SetNextItemWidth(std::min(ImGui::GetContentRegionAvail().x, px(340)));
     ImGui::InputTextWithHint("##buscar-regla", "Buscar ajustes, p. ej. Superguarda", random_search.data(), random_search.size());
     const std::string_view filter = random_search.data();

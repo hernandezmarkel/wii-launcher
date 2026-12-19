@@ -46,11 +46,14 @@ void PokemonUi::View::init_dual() {
             open_dual();
             if (preview == "dual-rules") dual_step = 1;
         }
-        if (preview == "dual-session" || preview == "pvp") {
+        if (preview == "dual-session" || preview == "pvp" || preview == "dual-compat" || preview == "dual-rival" || preview == "dual-rules-tab") {
             const auto found = std::find_if(slots.begin(), slots.end(), [](const SaveSlot& slot) { return slot.mode == Mode::Dualocke; });
             if (found != slots.end()) load_dual(*found);
             screen = Screen::Dual;
             if (preview == "pvp") dual_tab = 2;
+            if (preview == "dual-compat") dual_tab = 3;
+            if (preview == "dual-rival") dual_tab = 4;
+            if (preview == "dual-rules-tab") dual_tab = 1;
         }
         if (preview == "profile") screen = Screen::Profile;
         if (preview == "profile-captures") { screen = Screen::Profile; profile_tab = 1; }
@@ -151,7 +154,7 @@ void PokemonUi::View::dual_page() {
         if (dual_step >= 0) dual_create();
         else dual_dashboard();
     } else {
-        body(dual_archived ? "Sesión archivada." : "Revisa el progreso, las reglas y la preparación del próximo combate.");
+        if (dual_archived) body("Sesión archivada.");
         dual_dashboard();
     }
 }
@@ -467,7 +470,7 @@ void PokemonUi::View::dual_progress_page() {
 }
 
 void PokemonUi::View::dual_agreement() {
-    section("Acuerdo de reglas");
+    info_banner("opciones", "Acuerdo de reglas", "Las reglas vigentes y las revisiones que ambos participantes deben aprobar.");
     body(("Revisión vigente " + std::to_string(dual.rules.revision) +
         (rules_accepted(dual) ? " · Aceptada por ambos" : " · Pendiente de aceptación")).c_str(), false);
     body("Para activar una revisión nueva, ambos participantes deben aprobarla. Los cambios que exigen regenerar se bloquean en esta partida.");
@@ -508,8 +511,7 @@ void PokemonUi::View::dual_agreement() {
 }
 
 void PokemonUi::View::dual_battle_page() {
-    section("Preparación del combate");
-    body("Inicia el combate frente al rival activo dentro del juego. Aquí puedes revisar calendario, equipo y compatibilidad.");
+    info_banner("medalla", "Preparación del combate", "Inicia el combate frente al rival activo dentro del juego.");
     const auto& rules = dual.rules.battle;
     const auto format = rules.format == BattleFormat::Doubles ? "Dobles" : "Individual";
     body((std::string(format) + " · " + std::to_string(rules.team_size) + " por lado · " +
@@ -553,8 +555,7 @@ void PokemonUi::View::dual_battle_page() {
 }
 
 void PokemonUi::View::dual_manifest_page() {
-    section("Compatibilidad");
-    body("Antes de conectar, confirma la edición, las reglas, el runtime, el catálogo y las referencias de mods de ambos participantes.");
+    info_banner("hecho", "Compatibilidad", "Antes de conectar, confirma edición, reglas, runtime, catálogo y mods de ambos participantes.");
     if (!dual_manage) {
         body("Necesitas una sesión aceptada para comparar versiones.");
         button("Revalidar", false, false);

@@ -217,10 +217,12 @@ void PokemonUi::View::team_page(const ProfileSnapshot& profile, bool rival, Perm
             ImGui::PushFont(regular, 15.f);
             d->AddText(ImVec2(p.x + px(96), p.y + px(42)), tone, (member->types + "  ·  Nv. " + std::to_string(member->level)).c_str());
             const float bx0 = p.x + px(96), bx1 = p.x + cw - px(120);
+            if (member->max_hp > 0) {
             const float frac = member->max_hp ? std::clamp(static_cast<float>(member->hp) / static_cast<float>(member->max_hp), 0.f, 1.f) : 0.f;
             d->AddRectFilled(ImVec2(bx0, p.y + px(80)), ImVec2(bx1, p.y + px(88)), colors.raised, px(4));
             d->AddRectFilled(ImVec2(bx0, p.y + px(80)), ImVec2(bx0 + (bx1 - bx0) * frac, p.y + px(88)), colors.accent, px(4));
             d->AddText(ImVec2(bx1 + px(12), p.y + px(76)), colors.muted, (std::to_string(member->hp) + " / " + std::to_string(member->max_hp) + " PS").c_str());
+            }
             ImGui::PopFont();
             ui::icon(d, "derecha", ImVec2(p.x + cw - px(28), p.y + px(26)), px(20), colors.muted);
             ImGui::PopID();
