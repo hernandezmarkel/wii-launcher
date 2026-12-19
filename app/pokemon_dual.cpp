@@ -46,7 +46,7 @@ void PokemonUi::View::init_dual() {
             open_dual();
             if (preview == "dual-rules") dual_step = 1;
         }
-        if (preview == "dual-session" || preview == "pvp" || preview == "dual-compat" || preview == "dual-rival" || preview == "dual-rules-tab") {
+        if (preview == "dual-session" || preview == "pvp" || preview == "dual-compat" || preview == "dual-rival" || preview == "dual-rules-tab" || preview == "dual-combat") {
             const auto found = std::find_if(slots.begin(), slots.end(), [](const SaveSlot& slot) { return slot.mode == Mode::Dualocke; });
             if (found != slots.end()) load_dual(*found);
             screen = Screen::Dual;
@@ -54,6 +54,7 @@ void PokemonUi::View::init_dual() {
             if (preview == "dual-compat") dual_tab = 3;
             if (preview == "dual-rival") dual_tab = 4;
             if (preview == "dual-rules-tab") dual_tab = 1;
+            if (preview == "dual-combat") dual_tab = 2;
         }
         if (preview == "profile") screen = Screen::Profile;
         if (preview == "profile-captures") { screen = Screen::Profile; profile_tab = 1; }
