@@ -113,6 +113,7 @@ void PokemonUi::View::sync_seed() {
 
 void PokemonUi::View::random_page() {
     if (button("Volver a nueva partida")) go(Screen::NewGame);
+    if (!random_advanced) {
     caption(game().name, colors.accent);
     heading("Randomlocke", 30.f);
     body("Configura la aventura y revisa las reglas antes de crear la partida.");
@@ -120,6 +121,7 @@ void PokemonUi::View::random_page() {
     ImGui::SameLine();
     if (button("Avanzado", random_advanced)) random_advanced = true;
     ImGui::Separator();
+    }
     if (random_advanced) {
         random_advanced_page();
     } else {
@@ -283,6 +285,12 @@ const char* PokemonUi::View::random_dependency(Option option) const {
     }
 }
 
+const char* PokemonUi::View::random_category_label() const {
+    static const char* labels[] = {"Rasgos y evolución", "Iniciales e intercambios", "Movimientos", "Entrenadores", "Pokémon salvajes",
+                                   "MT, MO y tutores", "Objetos y tiendas", "Otros ajustes", "Reglas del reto"};
+    return labels[std::clamp(random_category, 0, 8)];
+}
+
 void PokemonUi::View::random_advanced_page() {
     // Una configuración guardada antes de esta regla puede traer un modo de salvajes incompatible: se corrige solo.
     if (value_conflict(Option::Wild, random[Option::Wild]) || value_conflict(Option::WildRestriction, random[Option::WildRestriction]))
@@ -302,9 +310,8 @@ void PokemonUi::View::random_advanced_page() {
         if (!found) body("No hay ajustes que coincidan con la búsqueda.");
         return;
     }
-    if (!ImGui::BeginTabBar("##zx-pestanas", ImGuiTabBarFlags_FittingPolicyScroll)) return;
-    for (int tab = 0; tab < IM_ARRAYSIZE(categories); ++tab) {
-        if (!ImGui::BeginTabItem(categories[tab])) continue;
+    for (int tab = random_category; tab == random_category; ++tab) {
+        if (!(tab >= 0 && tab < IM_ARRAYSIZE(categories))) break;
         random_category = tab;
         const auto category = static_cast<Category>(tab);
         std::vector<const Group*> shown;
@@ -347,9 +354,7 @@ void PokemonUi::View::random_advanced_page() {
         } else if (category == Category::Items) {
             body("Los objetos clave y los necesarios para avanzar siempre quedan protegidos.");
         }
-        ImGui::EndTabItem();
     }
-    ImGui::EndTabBar();
 }
 
 void PokemonUi::View::random_generations() {

@@ -633,7 +633,7 @@ int side_context(const char* title, const char* subtitle, const char* title_icon
         ImGui::PushFont(e.selected ? g_semibold : g_regular, 15.5f);
         d->AddText(ImVec2(r.Min.x + px(44), (r.Min.y + r.Max.y) * 0.5f - ImGui::GetFontSize() * 0.5f), ink, e.label);
         ImGui::PopFont();
-        y += 51.0f;
+        y += entries.size() > 8 ? 46.0f : 51.0f;
     }
     const float fy = height - px(80);
     d->AddLine(ImVec2(o.x + px(26), o.y + fy), ImVec2(o.x + px(214), o.y + fy), P.line);
@@ -822,9 +822,9 @@ void sidebar(App& app, float height) {
             if (items[0].id == 0 && items[0].selected) { sidebar_library(app, height); break; }
             std::vector<SideEntry> entries;
             for (const auto& it : items) entries.push_back({it.label, it.icon, it.selected});
-            const int c = side_context(items[0].id >= 20 ? "Mis partidas" : "Pokémon", app.pokemon.subtitle().c_str(), "partidas", entries, "Pokémon", height);
+            const int c = side_context(items[0].id >= 30 ? "Randomlocke" : items[0].id >= 20 ? "Mis partidas" : "Pokémon", app.pokemon.subtitle().c_str(), items[0].id >= 30 ? "aleatorio" : "partidas", entries, items[0].id >= 30 ? "Modo básico" : "Pokémon", height);
             if (c >= 0) app.pokemon.nav_go(items[(size_t)c].id);
-            else if (c == -2) app.pokemon.nav_go(0);
+            else if (c == -2) app.pokemon.nav_go(items[0].id >= 30 ? 99 : 0);
             break;
         }
         case Page::Room: {
