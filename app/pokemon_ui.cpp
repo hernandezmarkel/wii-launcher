@@ -156,6 +156,7 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
 void PokemonUi::nav_go(int id) {
     using S = View::Screen;
     auto& v = *view_;
+    if (v.screen == S::Random && (id < 30 || id >= 40)) v.random_leave();
     switch (id) {
         case 0: v.go(S::Home); break;
         case 1: v.go(S::Library); break;

@@ -112,12 +112,12 @@ void PokemonUi::View::sync_seed() {
 }
 
 void PokemonUi::View::random_page() {
-    if (button("Volver a nueva partida")) go(Screen::NewGame);
+    if (button("Volver a nueva partida")) { random_leave(); go(Screen::NewGame); }
     if (!random_advanced) {
     caption(game().name, colors.accent);
     heading("Randomlocke", 30.f);
     body("Configura la aventura y revisa las reglas antes de crear la partida.");
-    if (button("Básico", !random_advanced)) { random_advanced = false; random_search[0] = 0; }
+    if (button("Básico", !random_advanced)) { random_leave(); random_advanced = false; random_search[0] = 0; }
     ImGui::SameLine();
     if (button("Avanzado", random_advanced)) random_advanced = true;
     ImGui::Separator();
@@ -160,7 +160,8 @@ void PokemonUi::View::random_page() {
         (!random.expansion || capabilities_now.expansion);
     if (!mock_active() && capabilities_now.random && !catalog) body(catalog_job && !catalog_job->done ? "Leyendo el catálogo de tu instalación…" : "Instala la edición para crear una Randomlocke.");
     if (catalog) for (const auto& note : catalog->notes) caption(note.c_str());
-    if (button(generating ? "Generando…" : "Crear Randomlocke", true, available && !generating && errors.empty() && !random.seed.empty()) && create_slot(Mode::Randomlocke)) {
+    if (random_snapshot && export_random(random, true) != export_random(random_applied, true)) body("Aplica o cancela los cambios pendientes antes de crear la partida.");
+    if (button(generating ? "Generando…" : "Crear Randomlocke", true, available && !(random_snapshot && export_random(random, true) != export_random(random_applied, true)) && !generating && errors.empty() && !random.seed.empty()) && create_slot(Mode::Randomlocke)) {
         save_filter = static_cast<int>(slots.back().state);
         go(Screen::Saves);
     }
@@ -297,6 +298,28 @@ const char* PokemonUi::View::random_category_label() const {
 }
 
 void PokemonUi::View::random_advanced_page() {
+    if (!random_snapshot) { random_applied = random; random_snapshot = true; }
+    const auto footer = [&] {
+        const bool dirty = export_random(random, true) != export_random(random_applied, true);
+        const float w = ImGui::GetContentRegionAvail().x;
+        ImGui::Dummy(ImVec2(0, px(10)));
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine(p, ImVec2(p.x + w, p.y), colors.edge);
+        ImGui::Dummy(ImVec2(0, px(12)));
+        const float y = ImGui::GetCursorScreenPos().y;
+        if (button("Restablecer sección", false, true, px(190))) {
+            const RandomConfig base;
+            for (const auto& g : groups())
+                if (g.category == static_cast<Category>(random_category)) for (Option o : g.options) random[o] = base[o];
+            random.preset = "custom";
+            sanitize_random();
+        }
+        ImGui::SetCursorScreenPos(ImVec2(p.x + w - px(190 + 130 + 10), y));
+        if (button("Cancelar", false, dirty, px(130))) random = random_applied;
+        ImGui::SetCursorScreenPos(ImVec2(p.x + w - px(190), y));
+        if (button("Aplicar cambios", true, dirty, px(190))) random_applied = random;
+        ImGui::Dummy(ImVec2(w, px(8)));
+    };
     // Una configuración guardada antes de esta regla puede traer un modo de salvajes incompatible: se corrige solo.
     if (value_conflict(Option::Wild, random[Option::Wild]) || value_conflict(Option::WildRestriction, random[Option::WildRestriction]))
         sanitize_random();
@@ -317,6 +340,7 @@ void PokemonUi::View::random_advanced_page() {
             random_option(field.option);
         }
         if (!found) body("No hay ajustes que coincidan con la búsqueda.");
+        footer();
         return;
     }
     for (int tab = random_category; tab == random_category; ++tab) {
@@ -364,6 +388,7 @@ void PokemonUi::View::random_advanced_page() {
             body("Los objetos clave y los necesarios para avanzar siempre quedan protegidos.");
         }
     }
+    footer();
 }
 
 void PokemonUi::View::random_generations() {
