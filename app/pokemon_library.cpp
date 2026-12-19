@@ -1358,39 +1358,92 @@ bool PokemonUi::View::mock_active() const {
 
 
 void PokemonUi::View::new_game() {
-    if (button("Volver a partidas")) go(Screen::Saves);
-    heading("Nueva partida");
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    const ImU32 info_bg = IM_COL32(20, 38, 59, 255), info = IM_COL32(120, 182, 255, 255);
+    // Aviso según la modalidad.
+    const char* tip_title = new_mode == Mode::Normal ? "Aventura original" : new_mode == Mode::Randomlocke ? "Aventura aleatoria" : "Aventura compartida";
+    const char* tip = new_mode == Mode::Normal ? "Un espacio normal por edición. Podrás crear una Randomlocke aparte."
+                    : new_mode == Mode::Randomlocke ? "Configura las reglas y el parche se genera antes de empezar."
+                                                    : "Elige un rival y acuerda las reglas de vuestro desafío.";
+    d->AddRectFilled(o, ImVec2(o.x + width, o.y + px(83)), info_bg, px(20));
+    ui::icon(d, "partidas", ImVec2(o.x + px(36), o.y + px(41)), px(26), info);
+    ImGui::PushFont(strong, 18.5f);
+    d->AddText(ImVec2(o.x + px(66), o.y + px(15)), info, tip_title);
+    ImGui::PopFont();
+    ImGui::PushFont(regular, 15.5f);
+    d->AddText(ImVec2(o.x + px(66), o.y + px(44)), colors.ink, tip);
+    ImGui::PopFont();
+    const bool show_exp = new_mode != Mode::Normal;
+    const int rows = 5 + (show_exp ? 1 : 0);
+    const float rh = 68.f;
+    const ImVec2 c0(o.x, o.y + px(105));
+    d->AddRectFilled(c0, ImVec2(c0.x + width, c0.y + px(rh) * rows), colors.surface, px(20));
+    d->AddRect(c0, ImVec2(c0.x + width, c0.y + px(rh) * rows), colors.edge, px(20), px(1));
+    int row = 0;
+    const auto label = [&](const char* text) {
+        const ImVec2 p(c0.x, c0.y + px(rh) * row);
+        ImGui::PushFont(strong, 18.f);
+        d->AddText(ImVec2(p.x + px(28), p.y + px(rh) * 0.5f - ImGui::GetFontSize() * 0.5f), colors.ink, text);
+        ImGui::PopFont();
+        if (row < rows - 1) d->AddLine(ImVec2(p.x + px(20), p.y + px(rh)), ImVec2(p.x + width - px(20), p.y + px(rh)), colors.edge);
+        ImGui::SetCursorScreenPos(ImVec2(p.x + width - px(20 + 240), p.y + (px(rh) - px(44)) * 0.5f));
+        ImGui::SetNextItemWidth(px(240));
+        ++row;
+    };
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(16), px(11)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(12));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.f);
+    ImGui::PushStyleColor(ImGuiCol_Border, colors.edge);
+    ImGui::PushFont(regular, 17.f);
     const char* pilots[] = {editions[0].name, editions[1].name};
     int game_index = static_cast<int>(std::min(edition_index, static_cast<std::size_t>(1)));
-    if (ImGui::Combo("Edición", &game_index, pilots, 2)) edition_index = static_cast<std::size_t>(game_index);
+    label("Edición");
+    if (ImGui::Combo("##edicion", &game_index, pilots, 2)) edition_index = static_cast<std::size_t>(game_index);
     int mode = static_cast<int>(new_mode);
-    ImGui::Combo("Modalidad", &mode, modes, 3);
+    label("Modalidad");
+    ImGui::Combo("##modalidad", &mode, modes, 3);
     new_mode = static_cast<Mode>(mode);
-    ImGui::InputTextWithHint("Nombre", "Nombre de tu aventura", new_name.data(), new_name.size());
+    label("Nombre");
+    ImGui::InputTextWithHint("##nombre", "Nombre de tu aventura", new_name.data(), new_name.size());
     const char* icons[] = {"Faro", "Brújula", "Montaña"}, *hues[] = {"Azul", "Ámbar", "Verde"};
-    ImGui::Combo("Icono", &new_icon, icons, 3);
-    ImGui::Combo("Color", &new_color, hues, 3);
-    section("Expansión de especies");
+    label("Icono");
+    ImGui::Combo("##icono", &new_icon, icons, 3);
+    label("Color");
+    ImGui::Combo("##color", &new_color, hues, 3);
     // La expansión llega a la partida en el parche de la Randomlocke; una partida normal no lleva parche.
     if (new_mode == Mode::Normal) new_expansion = false;
-    ImGui::BeginDisabled(new_mode == Mode::Normal);
-    ImGui::Checkbox("Preparar expansión hasta Gen IX", &new_expansion);
-    ImGui::EndDisabled();
-    body(new_mode == Mode::Normal
-             ? "Las partidas normales juegan el juego original. Para la expansión Gen IX (y las animaciones de Boundless), crea una Randomlocke."
-         : capabilities().expansion
-             ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
-             : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
-    if (new_mode == Mode::Randomlocke) {
-        if (button("Configurar Randomlocke", true)) open_random();
-    } else if (new_mode == Mode::Dualocke) {
-        if (button("Configurar Dualocke", true)) begin_dual();
-    } else {
-        if (button("Crear partida", true, capabilities().saves && (!new_expansion || capabilities().expansion)) && create_slot(new_mode)) {
-            save_filter = static_cast<int>(slots.back().state);
-            go(Screen::Saves);
-        }
-        if (!capabilities().saves) body("Crear y jugar requiere el servicio de partidas de Pokémon.");
+    if (show_exp) {
+        label("Expansión de especies");
+        ImGui::Checkbox("Hasta Gen IX", &new_expansion);
     }
-}
-}  // namespace wl
+    ImGui::PopFont();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+    ImGui::SetCursorScreenPos(ImVec2(o.x, c0.y + px(rh) * rows + px(14)));
+    if (show_exp) {
+        body(capabilities().expansion
+                 ? "La partida usará la expansión preparada para esta edición, con las animaciones de Boundless si ya las aplicaste en Instalación."
+                 : "No disponible en esta edición: hace falta instalarla y preparar su expansión Gen IX con un motor compatible.");
+    }
+    if (new_mode == Mode::Normal && !capabilities().saves) body("Crear y jugar requiere el servicio de partidas de Pokémon.");
+    // Pie
+    const float fy = std::max(ImGui::GetCursorScreenPos().y + px(20), ImGui::GetWindowPos().y + ImGui::GetWindowHeight() - px(89));
+    d->AddLine(ImVec2(o.x, fy), ImVec2(o.x + width, fy), colors.edge);
+    const char* main_label = new_mode == Mode::Randomlocke ? "Configurar Randomlocke" : new_mode == Mode::Dualocke ? "Configurar Dualocke" : "Crear partida";
+    const float mw = px(new_mode == Mode::Normal ? 190.f : 270.f);
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - mw, fy + px(18)));
+    if (new_mode == Mode::Randomlocke) {
+        if (button(main_label, true, true, mw)) open_random();
+    } else if (new_mode == Mode::Dualocke) {
+        if (button(main_label, true, true, mw)) begin_dual();
+    } else if (button(main_label, true, capabilities().saves && (!new_expansion || capabilities().expansion), mw) && create_slot(new_mode)) {
+        save_filter = static_cast<int>(slots.back().state);
+        go(Screen::Saves);
+    }
+    ImGui::SetCursorScreenPos(ImVec2(o.x + width - mw - px(10 + 140), fy + px(18)));
+    if (button("Volver", false, true, px(140))) go(Screen::Saves);
+    ImGui::SetCursorScreenPos(ImVec2(o.x, fy + px(84)));
+    ImGui::Dummy(ImVec2(width, px(4)));
+}}  // namespace wl

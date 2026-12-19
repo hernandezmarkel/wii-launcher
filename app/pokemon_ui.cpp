@@ -112,8 +112,8 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
                {5, "Apariencia", "apariencia", false}};
         return out;
     }
-    if (v.screen == S::Saves) {
-        out = {{20, "Activas", "jugar", v.save_filter == 0}, {21, "Inactivas", "duplicar", v.save_filter == 1},
+    if (v.screen == S::Saves || v.screen == S::NewGame) {
+        out = {{20, "Activas", "jugar", v.save_filter == 0 && v.screen == S::Saves}, {21, "Inactivas", "duplicar", v.save_filter == 1},
                {22, "Archivadas", "archivo", v.save_filter == 2}, {23, "Papelera", "papelera", v.save_filter == 3},
                {24, "Copias y nube", "nube", v.save_filter == 4}, {0, "Inicio", "jugar", false}};
         return out;
@@ -142,6 +142,7 @@ void PokemonUi::nav_go(int id) {
         case 5: v.go(S::Appearance); break;
         case 20: case 21: case 22: case 23: case 24:
             v.save_filter = id - 20;
+            v.go(S::Saves);
             v.notice.clear();
             break;
         case 10: case 11: case 12: case 13:
@@ -157,11 +158,11 @@ std::string PokemonUi::title() const {
         case S::Library: return "Biblioteca";
         case S::Edition: return v.game().name;
         case S::Appearance: return "Apariencia";
+        case S::NewGame: return "Nueva partida";
         case S::Saves: {
             const auto found = std::find_if(v.slots.begin(), v.slots.end(), [&](const auto& s) { return s.id == v.slot_id && static_cast<int>(s.state) == v.save_filter; });
             return found != v.slots.end() && v.save_filter != 4 ? found->name : std::string("Mis partidas");
         }
-        case S::NewGame: return "Nueva partida";
         case S::Random: return "Randomlocke";
         case S::Dual: return "Dualocke";
         case S::Profile: return "Perfil";
@@ -169,7 +170,7 @@ std::string PokemonUi::title() const {
         default: return "Pokémon";
     }
 }
-std::string PokemonUi::subtitle() const { return view_->screen == View::Screen::Saves ? "Blanco 2 y Negro 2" : "Nintendo DS"; }
+std::string PokemonUi::subtitle() const { return (view_->screen == View::Screen::Saves || view_->screen == View::Screen::NewGame) ? "Blanco 2 y Negro 2" : "Nintendo DS"; }
 PokemonUi::View::Style::Style(const Colors& c, bool compact, float scale) {
     const auto scaled = [scale](float v) { return v * scale; };
     for (const auto& [slot, value] : {
