@@ -306,6 +306,8 @@ struct PokemonUi::View {
     bool action_row(const char* icon, const char* title, const char* action);
     void info_banner(const char* icon, const char* title, const char* text);
     bool toggle_row(const char* label, bool* value);
+    int pkhex_nav_tab() const;
+    void pkhex_nav_set(int tab);
     Colors palette() const;
     static bool matches(std::string_view text, std::string_view query);
 

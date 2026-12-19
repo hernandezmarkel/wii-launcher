@@ -2,6 +2,7 @@
 // Implementación propia (pokemon/savedit), sin código de PKHeX. Todo se edita en memoria y solo se escribe al
 // pulsar «Guardar», con copia de seguridad, comprobación de que el juego está cerrado y sustitución atómica.
 #include "pokemon_view.h"
+#include "ui_assets.h"
 
 #include "wl/adapter.h"
 #include "wl/pokemon/gen5.h"
@@ -466,9 +467,6 @@ void PokemonUi::View::pkhex_note(const std::string& text, bool error) {
 void PokemonUi::View::pkhex_page() {
     auto& k = pk();
     pkhex_tick();
-    heading("PKHeX");
-    body("Editor de partidas de Blanco 2 y Negro 2 integrado: originales y Randomlockes (también las de la expansión), "
-         "con el catálogo propio de cada partida. Abrir una partida no modifica ningún archivo.");
     if (!k.message.empty()) {
         ImGui::Spacing();
         ImGui::PushStyleColor(ImGuiCol_Text, k.message_error ? colors.danger : colors.accent);
@@ -487,29 +485,17 @@ void PokemonUi::View::pkhex_page() {
         return;
     }
     pkhex_toolbar();
-    if (ImGui::BeginTabBar("##pkhex-tabs")) {
-        const char* names[] = {"Equipo", "Cajas del PC", "Editor Pokémon", "Objetos", "Entrenador", "Pokédex", "Herramientas", "Copias de seguridad"};
-        for (int i = 0; i < 8; ++i) {
-            ImGuiTabItemFlags flags = k.tab == i && k.tab_request ? ImGuiTabItemFlags_SetSelected : 0;
-            if (ImGui::BeginTabItem(names[i], nullptr, flags)) {
-                if (!k.tab_request) k.tab = i;
-                switch (i) {
-                    case 0: pkhex_party(); break;
-                    case 1: pkhex_boxes(); break;
-                    case 2: pkhex_editor(); break;
-                    case 3: pkhex_bag(); break;
-                    case 4: pkhex_trainer(); break;
-                    case 5: pkhex_dex(); break;
-                    case 6: pkhex_tools(); break;
-                    default: pkhex_backups(); break;
-                }
-                ImGui::EndTabItem();
-            }
-        }
-        k.tab_request = false;
-        ImGui::EndTabBar();
-    }
-}
+    k.tab_request = false;
+    switch (std::clamp(k.tab, 0, 7)) {
+        case 0: pkhex_party(); break;
+        case 1: pkhex_boxes(); break;
+        case 2: pkhex_editor(); break;
+        case 3: pkhex_bag(); break;
+        case 4: pkhex_trainer(); break;
+        case 5: pkhex_dex(); break;
+        case 6: pkhex_tools(); break;
+        default: pkhex_backups(); break;
+    }}
 
 void PokemonUi::View::pkhex_open_tab(int tab) {
     pkhex->tab = tab;
@@ -518,26 +504,45 @@ void PokemonUi::View::pkhex_open_tab(int tab) {
 
 void PokemonUi::View::pkhex_chooser() {
     auto& k = *pkhex;
-    section("Elige una partida", "Partidas de Blanco 2 y Negro 2 de este PC. También puedes abrir un guardado externo (save.bin).");
-    bool any = false;
-    for (const auto& slot : slots) {
-        if (!gen5_edition(slot.edition) || slot.state == SlotState::Trash) continue;
-        any = true;
-        ImGui::PushID(slot.id.c_str());
-        card("##slot", 0, [&] {
-            heading(slot.name.c_str(), 17.f);
-            caption((std::string(edition_label(slot.edition)) + " · " + (slot.mode == Mode::Randomlocke ? "Randomlocke" : slot.mode == Mode::Dualocke ? "Dualocke" : "Normal") +
-                     (slot.state == SlotState::Active ? " · activa" : " · inactiva")).c_str());
-            if (button("Editar con PKHeX", true, real_slots && !mock_active())) open_pkhex(slot);
-        });
+    (void)k;
+    info_banner("editar", "Elige la partida que quieres editar", "Abrir un guardado no lo modifica. El editor usa el catálogo de cada partida.");
+    auto* d = ImGui::GetWindowDrawList();
+    const float width = ImGui::GetContentRegionAvail().x, rh = px(88.f);
+    std::vector<const pokemon::SaveSlot*> list;
+    for (const auto& slot : slots)
+        if (gen5_edition(slot.edition) && slot.state != SlotState::Trash) list.push_back(&slot);
+    const std::size_t rows = list.size() + 1;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    d->AddRectFilled(p, ImVec2(p.x + width, p.y + rh * static_cast<float>(rows)), colors.surface, px(20));
+    d->AddRect(p, ImVec2(p.x + width, p.y + rh * static_cast<float>(rows)), colors.edge, px(20), px(1));
+    for (std::size_t i = 0; i < rows; ++i) {
+        const bool external = i == list.size();
+        const pokemon::SaveSlot* slot = external ? nullptr : list[i];
+        ImGui::PushID(external ? "externo" : slot->id.c_str());
+        const ImVec2 r(p.x, p.y + rh * static_cast<float>(i));
+        if (i) d->AddLine(ImVec2(r.x + px(18), r.y), ImVec2(r.x + width - px(18), r.y), colors.edge);
+        d->AddRectFilled(ImVec2(r.x + px(18), r.y + px(22)), ImVec2(r.x + px(62), r.y + px(66)), colors.raised, px(12));
+        ui::icon(d, external ? "carpeta" : slot->mode == Mode::Randomlocke ? "aleatorio" : "partidas", ImVec2(r.x + px(40), r.y + px(44)), px(24),
+            external ? colors.accent : slot->mode == Mode::Randomlocke ? IM_COL32(120, 190, 255, 255) : IM_COL32(190, 160, 255, 255));
+        ImGui::PushFont(strong, 19.f);
+        d->AddText(ImVec2(r.x + px(78), r.y + px(16)), colors.ink, external ? "Guardado externo" : slot->name.c_str());
+        ImGui::PopFont();
+        ImGui::PushFont(regular, 15.f);
+        const std::string sub = external ? std::string("Archivos .bin y .sav de Blanco 2 o Negro 2")
+            : std::string(edition_label(slot->edition)) + "  ·  " + (slot->mode == Mode::Randomlocke ? "Randomlocke" : slot->mode == Mode::Dualocke ? "Dualocke" : "Normal") +
+              (slot->state == SlotState::Active ? "  ·  activa" : "  ·  inactiva");
+        d->AddText(ImVec2(r.x + px(78), r.y + px(46)), colors.muted, sub.c_str());
+        ImGui::PopFont();
+        ImGui::SetCursorScreenPos(ImVec2(r.x + width - px(24 + 170), r.y + px(22)));
+        if (external) {
+            if (button("Elegir archivo", false, true, px(170))) pkhex_dialog(1, false, "Guardado de Blanco 2 / Negro 2", "bin;sav", nullptr);
+        } else if (button("Abrir en PKHeX", false, real_slots && !mock_active(), px(170))) open_pkhex(*slot);
         ImGui::PopID();
     }
-    if (!any) body("No hay partidas de Blanco 2 ni de Negro 2 en este PC.");
-    ImGui::Spacing();
-    if (button("Abrir guardado externo…")) pkhex_dialog(1, false, "Guardado de Blanco 2 / Negro 2", "bin;sav", nullptr);
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + rh * static_cast<float>(rows) + px(12)));
+    if (list.empty()) body("No hay partidas de Blanco 2 ni de Negro 2 en este PC.");
     caption("Si junto al archivo hay una carpeta «random» con run.json y run.g5rp, se usa el catálogo de esa Randomlocke.");
 }
-
 void PokemonUi::View::pkhex_toolbar() {
     auto& k = *pkhex;
     const auto& c = k.session.catalog();
@@ -1481,4 +1486,9 @@ void PokemonUi::View::pkhex_backups() {
     }
 }
 
+}  // namespace wl
+
+namespace wl {
+int PokemonUi::View::pkhex_nav_tab() const { return pkhex && pkhex->session.opened() && !pkhex->job ? pkhex->tab : -1; }
+void PokemonUi::View::pkhex_nav_set(int tab) { if (pkhex) { pkhex->tab = tab; pkhex->tab_request = true; } }
 }  // namespace wl

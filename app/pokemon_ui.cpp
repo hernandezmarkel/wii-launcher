@@ -118,6 +118,12 @@ std::vector<PokemonUi::NavEntry> PokemonUi::nav_entries() const {
         for (int i = 0; i < 5; ++i) out.push_back({40 + i, labels[i], icons[i], v.profile_tab == i});
         return out;
     }
+    if (v.screen == S::Editor && v.pkhex_nav_tab() >= 0) {
+        static const char* labels[] = {"Equipo", "Cajas del PC", "Editor Pokémon", "Objetos", "Entrenador", "Pokédex", "Herramientas", "Copias de seguridad"};
+        static const char* icons[] = {"grupo", "paquete", "editar", "cartucho", "perfil", "archivo", "opciones", "nube"};
+        for (int i = 0; i < 8; ++i) out.push_back({60 + i, labels[i], icons[i], v.pkhex_nav_tab() == i});
+        return out;
+    }
     if (v.screen == S::Dual) {
         static const char* labels[] = {"Progreso", "Reglas", "Combates", "Compatibilidad", "Rival"};
         static const char* icons[] = {"torre", "opciones", "medalla", "hecho", "cuenta"};
@@ -165,6 +171,9 @@ void PokemonUi::nav_go(int id) {
             v.random_search[0] = 0;
             break;
         case 99: v.random_advanced = false; break;
+        case 60: case 61: case 62: case 63: case 64: case 65: case 66: case 67:
+            v.pkhex_nav_set(id - 60);
+            break;
         case 50: if (!v.dual_manage) v.dual_step = std::max(v.dual_step, 0); v.notice.clear(); break;
         case 51: case 52: case 53: case 54: case 55:
             if (!v.dual_manage) v.dual_step = -1;
@@ -355,6 +364,7 @@ void PokemonUi::View::init(Prefs& p, SDL_Window* sdl_window, const char* stage) 
 #ifdef WL_POKEMON_DEV
     if (!preview.empty()) mock = std::make_unique<pokemon::dev::Mock>();
     if (preview == "library") screen = Screen::Library;
+    if (preview == "editor") screen = Screen::Editor;
     if (preview == "edition") screen = Screen::Edition;
     if (preview == "appearance") screen = Screen::Appearance;
 #endif
